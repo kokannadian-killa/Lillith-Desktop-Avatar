@@ -194,6 +194,18 @@ pub struct Clip {
     pub frames: Vec<FrameRect>,
 }
 
+impl Clip {
+    /// Ground speed (canvas px/s at playback speed 1) the clip's planted
+    /// feet are locked to, from the importer's `move_speed_px_s:<n>` tag.
+    pub fn move_speed_px_s(&self) -> Option<f32> {
+        self.tags
+            .iter()
+            .find_map(|t| t.strip_prefix("move_speed_px_s:"))
+            .and_then(|v| v.parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0)
+    }
+}
+
 /// One mouth patch image.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MouthPatch {

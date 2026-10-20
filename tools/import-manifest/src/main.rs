@@ -254,6 +254,17 @@ fn convert(
     if let Some(px) = int_field(&anim.extra, side, "feet_off_ground_px") {
         tags.push(format!("feet_off_ground_px:{px}"));
     }
+    // Gait-rig clips (walk/strut/run): the planted boot moves at exactly
+    // this canvas speed, so the overlay can translate her without sliding.
+    if let Some(v) = anim
+        .extra
+        .get("move_speed_px_s")
+        .or_else(|| side.and_then(|m| m.get("move_speed_px_s")))
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite() && *v > 0.0)
+    {
+        tags.push(format!("move_speed_px_s:{}", (v * 100.0).round() / 100.0));
+    }
     let scale = match &anim.scale {
         Some(JsonScale::Single(s)) => Some(*s),
         Some(JsonScale::Phases(phases)) => {
@@ -847,6 +858,30 @@ mod tests {
         let s = toml::to_string(&sample()).unwrap();
         let back = Manifest::from_toml_str(&s).unwrap();
         assert_eq!(back.clips, sample().clips);
+    }
+
+    #[test]
+    fn gait_clips_carry_their_ground_speed() {
+        // The rebuilt walk/strut/run clips add move_speed_px_s + a gait
+        // object; the speed becomes a tag, the rest is ignored.
+        let json: JsonManifest = serde_json::from_str(
+            r#"{ "animations": [ { "name": "walk_right", "sheet": "w.png", "frame_count": 1,
+                 "fps": 9, "loop": true, "anchor": [200, 392], "baseline_y": 392,
+                 "move_speed_px_s": 134, "contact_frames": [0, 5],
+                 "gait": { "cycle_s": 1.15, "duty_factor": 0.6, "per_frame": [] } } ] }"#,
+        )
+        .unwrap();
+        let clip = convert(&json.animations[0], None, "w.png".into(), &[]).unwrap();
+        assert!(clip.tags.contains(&"move_speed_px_s:134".to_string()));
+        assert_eq!(clip.move_speed_px_s(), Some(134.0));
+        let side: Value = serde_json::from_str(r#"{ "move_speed_px_s": 346.5 }"#).unwrap();
+        let json: JsonManifest = serde_json::from_str(
+            r#"{ "animations": [ { "name": "run_right", "sheet": "r.png", "frame_count": 1,
+                 "fps": 9, "anchor": [200, 392] } ] }"#,
+        )
+        .unwrap();
+        let clip = convert(&json.animations[0], side.as_object(), "r.png".into(), &[]).unwrap();
+        assert_eq!(clip.move_speed_px_s(), Some(346.5));
     }
 
     #[test]

@@ -638,6 +638,11 @@ impl Animator {
         self.cfg.playback_speed = speed;
     }
 
+    /// Effective clip playback speed (sanitised).
+    pub fn playback_speed(&self) -> f32 {
+        clamp_speed(self.cfg.playback_speed)
+    }
+
     /// Spring tuning + gains (live, Settings): applied to the driver's
     /// config (mood multipliers stay on top) or the plain springs.
     pub fn set_springs(&mut self, s: &lillith_core::config::Springs) {

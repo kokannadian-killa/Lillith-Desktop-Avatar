@@ -161,7 +161,25 @@ impl Controller {
         }
         let mut c = Self::with_stage(stage, opts);
         c.load_selected_avatar();
+        c.sync_walk_speed();
         Ok(c)
+    }
+
+    /// Match the wander speed to the walk clip's foot-locked ground speed
+    /// (`move_speed_px_s` × on-screen scale × playback speed) so her
+    /// planted boots don't slide. No-op for manifests without the field.
+    pub fn sync_walk_speed(&mut self) {
+        let anim = self.stage.animator();
+        let Some(v) = ["walk_right", "walk_left", "walk"]
+            .iter()
+            .find_map(|n| anim.manifest().clips.get(*n))
+            .and_then(|c| c.move_speed_px_s())
+        else {
+            return;
+        };
+        let px_s = v * self.stage.scale() * anim.playback_speed();
+        self.brain.set_walk_speed(px_s);
+        tracing::debug!(px_s, "walk speed matched to the gait rig");
     }
 
     pub fn with_stage(stage: Stage, opts: &OverlayOptions) -> Self {
@@ -272,6 +290,7 @@ impl Controller {
             if let Some((sw, _)) = self.screen {
                 self.set_screen((sw, self.screen.map_or(0, |s| s.1)));
             }
+            self.sync_walk_speed();
         }
         if save {
             if let Some(path) = &self.config_path {
@@ -455,6 +474,7 @@ impl Controller {
         }
         // Avatar choice / strength / anchors may have changed too.
         self.load_selected_avatar();
+        self.sync_walk_speed();
         tracing::info!("settings applied");
     }
 
@@ -895,11 +915,33 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             "event_input_click_right",
         ] {
             toml.push_str(&format!("[clips.{c}]\n{frames}\n"));
+            if c == "walk_right" {
+                // Gait-rig ground speed (importer tag).
+                toml.push_str("tags = [\"move_speed_px_s:40\"]\n");
+            }
         }
         (
             dir,
             lillith_anim::atlas::Manifest::from_toml_str(&toml).unwrap(),
         )
+    }
+
+    #[test]
+    fn walk_speed_follows_the_gait_rig_and_scale() {
+        let (dir, mut c) = m3_controller("gait", MoveMode::Wander);
+        let before = c.brain.config().wander_speed_px_s;
+        c.sync_walk_speed();
+        // 40 canvas px/s x scale 2 x playback 1.
+        assert!(
+            (c.brain.config().wander_speed_px_s - 80.0).abs() < 1e-3,
+            "{before}"
+        );
+        c.set_scale(1.0, false);
+        assert!((c.brain.config().wander_speed_px_s - 40.0).abs() < 1e-3);
+        c.stage.animator_mut().set_playback_speed(0.5);
+        c.sync_walk_speed();
+        assert!((c.brain.config().wander_speed_px_s - 20.0).abs() < 1e-3);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     fn m3_controller(tag: &str, mode: MoveMode) -> (std::path::PathBuf, Controller) {
