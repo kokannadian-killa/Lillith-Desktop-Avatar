@@ -155,6 +155,100 @@ impl Default for MonitorConfig {
     }
 }
 
+/// Optional local `llama-server` the app starts itself (`[chat.server]`).
+/// Both `binary` and `model_path` must be set; otherwise nothing is spawned
+/// and the app only talks to whatever already serves [`ChatConfig::endpoint`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LlamaServerConfig {
+    /// Path to the `llama-server` executable (empty = don't spawn).
+    pub binary: String,
+    /// Path to the `.gguf` model file (empty = don't spawn).
+    pub model_path: String,
+    /// Context window (`-c`).
+    pub ctx_size: u32,
+    /// CPU threads (`-t`); 0 = llama-server's default.
+    pub threads: u32,
+    /// Layers to offload to the GPU (`-ngl`); `None` = llama-server's default.
+    pub gpu_layers: Option<i32>,
+    /// Extra command-line arguments, passed through verbatim.
+    pub extra_args: Vec<String>,
+    /// How long to wait for `/health` after spawning (s).
+    pub startup_timeout_s: f32,
+}
+
+impl Default for LlamaServerConfig {
+    fn default() -> Self {
+        Self {
+            binary: String::new(),
+            model_path: String::new(),
+            ctx_size: 4096,
+            threads: 0,
+            gpu_layers: None,
+            extra_args: Vec::new(),
+            startup_timeout_s: 90.0,
+        }
+    }
+}
+
+impl LlamaServerConfig {
+    /// `true` when both paths are set, i.e. the app should spawn the server.
+    pub fn should_spawn(&self) -> bool {
+        !self.binary.trim().is_empty() && !self.model_path.trim().is_empty()
+    }
+}
+
+/// Click-to-chat with a local llama.cpp `llama-server` (`[chat]`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ChatConfig {
+    /// Master switch for the chat bubble.
+    pub enabled: bool,
+    /// A plain left click on her opens the bubble (`Y`/`Enter` always do).
+    pub open_on_click: bool,
+    /// Base URL of the OpenAI-compatible server (`/v1/chat/completions`
+    /// is appended).
+    pub endpoint: String,
+    /// `model` field of the request (llama-server serves whatever it
+    /// loaded and ignores it; other OpenAI-compatible servers need it).
+    pub model: String,
+    /// System prompt; empty = Lillith's built-in persona.
+    pub system_prompt: String,
+    pub temperature: f32,
+    /// Reply length cap (`max_tokens`).
+    pub max_tokens: u32,
+    /// How many past user/assistant turns are sent with each message.
+    pub history_turns: usize,
+    /// Whole-request timeout (s); the connect timeout is fixed at 3 s.
+    pub timeout_s: f32,
+    /// Keep the conversation across bubble openings and restarts
+    /// (`~/.local/share/lillith/chat_history.json`).
+    pub save_history: bool,
+    /// Optional `Authorization: Bearer` key (llama-server `--api-key`).
+    pub api_key: String,
+    /// Optional self-spawned server.
+    pub server: LlamaServerConfig,
+}
+
+impl Default for ChatConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            open_on_click: true,
+            endpoint: "http://127.0.0.1:8080".into(),
+            model: "local".into(),
+            system_prompt: String::new(),
+            temperature: 0.8,
+            max_tokens: 320,
+            history_turns: 12,
+            timeout_s: 120.0,
+            save_history: true,
+            api_key: String::new(),
+            server: LlamaServerConfig::default(),
+        }
+    }
+}
+
 /// Top-level config.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -179,6 +273,8 @@ pub struct Config {
     pub behavior: BehaviorConfig,
     /// M4 system monitor (`[monitor]`).
     pub monitor: MonitorConfig,
+    /// Click-to-chat with a local llama-server (`[chat]`).
+    pub chat: ChatConfig,
 }
 
 impl Default for Config {
@@ -201,6 +297,7 @@ impl Default for Config {
             overlay: OverlayPos::default(),
             behavior: BehaviorConfig::default(),
             monitor: MonitorConfig::default(),
+            chat: ChatConfig::default(),
         }
     }
 }
@@ -288,6 +385,20 @@ mod tests {
         assert_eq!(c.monitor.cpu_high_percent, 90.0);
         assert_eq!(c.monitor.battery_low_percent, 15.0);
         assert!(c.monitor.cpu_rearm_percent < MonitorConfig::default().cpu_high_percent);
+    }
+
+    #[test]
+    fn chat_table() {
+        let c = Config::from_toml_str(
+            "[chat]\nendpoint = \"http://127.0.0.1:9090\"\ntemperature = 0.5\n\
+             [chat.server]\nbinary = \"/opt/llama-server\"\nmodel_path = \"/m/q.gguf\"\n",
+        )
+        .unwrap();
+        assert_eq!(c.chat.endpoint, "http://127.0.0.1:9090");
+        assert_eq!(c.chat.temperature, 0.5);
+        assert_eq!(c.chat.history_turns, 12);
+        assert!(c.chat.server.should_spawn());
+        assert!(!ChatConfig::default().server.should_spawn());
     }
 
     #[test]

@@ -25,6 +25,7 @@ use lillith_core::{rules::RuleSet, Event};
 use lillith_overlay::{Backend, OverlayOptions};
 use std::path::PathBuf;
 
+mod chat;
 mod preview;
 
 #[derive(Debug, Parser)]
@@ -113,6 +114,33 @@ enum Cmd {
     /// Headless clip preview: list clips, write contact sheets / frames,
     /// or simulate idle life (M2).
     Preview(preview::PreviewArgs),
+    /// Chat with her in the terminal through the local llama-server
+    /// (`[chat]` in config.toml). One message, or a prompt loop on stdin.
+    Chat {
+        /// Message to send (omit for an interactive loop; `/quit` ends it).
+        message: Option<String>,
+        /// Start llama-server from `[chat.server]` first (and stop it after).
+        #[arg(long)]
+        spawn_server: bool,
+        /// Don't load or save the chat history file.
+        #[arg(long)]
+        no_history: bool,
+        /// Override `[chat] endpoint`, e.g. http://127.0.0.1:8080.
+        #[arg(long)]
+        endpoint: Option<String>,
+    },
+    /// The click-to-chat bubble window (started by the overlay; prints
+    /// chat events as JSON lines on stdout).
+    #[command(hide = true)]
+    ChatBubble {
+        #[arg(long, allow_hyphen_values = true)]
+        x: Option<i32>,
+        #[arg(long, allow_hyphen_values = true)]
+        y: Option<i32>,
+        /// Reply with an in-character "switched off" line (`--no-llm`).
+        #[arg(long)]
+        offline: bool,
+    },
 }
 
 fn parse_backend(s: &str) -> Result<Backend, String> {
@@ -201,7 +229,24 @@ async fn main() -> Result<()> {
                 .map_err(|e| anyhow::anyhow!("panel: {e}"))?;
         }
         Some(Cmd::Preview(args)) => preview::run(args)?,
-        None => run_overlay(&cli, rules.rules.len())?,
+        Some(Cmd::Chat {
+            ref message,
+            spawn_server,
+            no_history,
+            ref endpoint,
+        }) => {
+            let mut cfg = load_config(&cli).0.chat;
+            if let Some(e) = endpoint {
+                cfg.endpoint = e.clone();
+            }
+            chat::cli_chat(cfg, message.clone(), spawn_server, no_history).await?;
+        }
+        Some(Cmd::ChatBubble { x, y, offline }) => {
+            let cfg = load_config(&cli).0.chat;
+            let pos = x.zip(y);
+            chat::bubble_main(cfg, pos, offline || cli.no_llm)?;
+        }
+        None => run_overlay(&cli, rules.rules.len()).await?,
     }
     Ok(())
 }
@@ -223,31 +268,27 @@ fn load_config(cli: &Cli) -> (Config, Option<PathBuf>) {
     (cfg, config_path)
 }
 
-/// Starts the system monitor (unless disabled) and returns the feed the
-/// overlay drains plus the handle that keeps the monitors alive.
+/// Starts the system monitor (unless disabled), sending into `tx`, and
+/// returns the handle that keeps the monitors alive.
 fn start_monitor(
     cli: &Cli,
     cfg: &Config,
-) -> (
-    Option<lillith_overlay::EventFeed>,
-    Option<lillith_sense::MonitorHandle>,
-) {
+    tx: std::sync::mpsc::Sender<Event>,
+) -> Option<lillith_sense::MonitorHandle> {
     if cli.no_monitor || !cfg.monitor.enabled {
         tracing::info!("system monitor off (--no-monitor or [monitor] enabled = false)");
-        return (None, None);
+        return None;
     }
-    let (tx, rx) = std::sync::mpsc::channel::<Event>();
+    let tx = std::sync::Mutex::new(tx);
     let sink: lillith_sense::Sink = std::sync::Arc::new(move |ev| {
-        let _ = tx.send(ev);
+        if let Ok(tx) = tx.lock() {
+            let _ = tx.send(ev);
+        }
     });
-    let handle = lillith_sense::spawn(cfg.monitor.clone(), sink);
-    (
-        Some(std::sync::Arc::new(std::sync::Mutex::new(rx))),
-        Some(handle),
-    )
+    Some(lillith_sense::spawn(cfg.monitor.clone(), sink))
 }
 
-fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
+async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
     let backend = Backend::detect_env(cli.backend);
     let (cfg, config_path) = load_config(cli);
     let manifest = preview::resolve(cli.manifest.clone())?;
@@ -303,6 +344,8 @@ fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
         mode,
         muted: cfg.muted,
         events: None,
+        chat: None,
+        chat_on_click: cfg.chat.open_on_click,
     };
     tracing::info!(
         ?backend,
@@ -317,10 +360,38 @@ fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
         ?mode,
         "Lillith overlay (M4): click/hover/drag her; keys while focused (G wander/stay, S sleep, Q/Esc quit)"
     );
-    let (feed, _monitor) = start_monitor(cli, &cfg);
+    // One feed for the system monitor and the chat bubble.
+    let (tx, rx) = std::sync::mpsc::channel::<Event>();
+    let monitor = start_monitor(cli, &cfg, tx.clone());
+    let chat_on = cfg.chat.enabled;
+    let launcher = chat_on.then(|| chat::Launcher::new(tx.clone(), cli.config.clone(), cli.no_llm));
+    // Optional self-spawned llama-server (`[chat.server]`), stopped on exit.
+    let server = if chat_on && !cli.no_llm {
+        chat::ServerGuard::start(&cfg.chat).await
+    } else {
+        chat::ServerGuard::default()
+    };
+    if chat_on {
+        tracing::info!(
+            endpoint = %cfg.chat.endpoint,
+            on_click = cfg.chat.open_on_click,
+            offline = cli.no_llm,
+            "chat bubble: click her (or Y/Enter) to talk"
+        );
+    }
     let opts = OverlayOptions {
-        events: feed,
+        events: (monitor.is_some() || chat_on)
+            .then(|| std::sync::Arc::new(std::sync::Mutex::new(rx))),
+        chat: launcher.as_ref().map(chat::Launcher::hook),
         ..opts
     };
-    lillith_overlay::run(backend, opts).map_err(|e| anyhow::anyhow!("overlay: {e}"))
+    drop(tx);
+    // The overlay blocks this thread until she is closed.
+    let r = tokio::task::block_in_place(|| lillith_overlay::run(backend, opts));
+    if let Some(l) = &launcher {
+        l.close();
+    }
+    server.stop();
+    drop(monitor);
+    r.map_err(|e| anyhow::anyhow!("overlay: {e}"))
 }

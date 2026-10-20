@@ -21,6 +21,8 @@
 //! # rule_events = ["window.opened.folder"]  # every rule event it serves
 //! # optional per-frame attachment points (one [x, y] per frame):
 //! # frame_points = { chest_point = [[242, 133], ...], hip_point = [...] }
+//! # optional speaking-clip mouth shape per frame (lip-flap):
+//! # mouth_sequence = ["closed", "mid", "open", "smile", ...]
 //! # optional blend-helper metadata (transition clips between two clips):
 //! # blend = { from = "idle", to = "wave", from_frame = 9, to_frame = 0,
 //! #           blend_t = [0.2, 0.4, 0.6, 0.8], easing = "smoothstep" }
@@ -139,6 +141,12 @@ pub struct Clip {
     /// Optional blend-helper metadata (transition between two clips).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blend: Option<Blend>,
+    /// Speaking clips: the mouth shape baked into each frame
+    /// (`closed` / `mid` / `open` / `smile`, one per frame), from the
+    /// JSON's `lip_flap.baked_sequence`. Drives the token lip-flap
+    /// ([`crate::talk`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mouth_sequence: Vec<String>,
     pub frames: Vec<FrameRect>,
 }
 
@@ -162,6 +170,7 @@ impl Default for Clip {
             rule_events: Vec::new(),
             frame_points: BTreeMap::new(),
             blend: None,
+            mouth_sequence: Vec::new(),
             frames: Vec::new(),
         }
     }
@@ -247,6 +256,13 @@ impl Clip {
                     self.frames.len()
                 )));
             }
+        }
+        if !self.mouth_sequence.is_empty() && self.mouth_sequence.len() != self.frames.len() {
+            return Err(bad(format!(
+                "mouth_sequence has {} entries but clip has {} frames",
+                self.mouth_sequence.len(),
+                self.frames.len()
+            )));
         }
         for (pname, v) in &self.frame_points {
             if v.len() != self.frames.len() {
@@ -535,6 +551,7 @@ mod tests {
                 base_frames: Some(vec![0]),
                 rule_events: vec!["cpu.high".into()],
                 frame_points: [("chest_point".to_string(), vec![(240, 130)])].into(),
+                mouth_sequence: vec!["open".into()],
                 blend: Some(Blend {
                     from: "a".into(),
                     to: "a".into(),

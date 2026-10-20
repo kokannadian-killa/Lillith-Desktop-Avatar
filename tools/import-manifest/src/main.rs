@@ -249,6 +249,27 @@ fn convert(
         None => None,
     };
 
+    // Speaking clips: the baked mouth shape of each frame
+    // (`mouth_sequence`, else `lip_flap.baked_sequence`), e.g.
+    // ["closed", "mid", "open", "smile", ...]. (`mouth_shapes` in the JSON
+    // is the patch-image map, not used here.)
+    let mouth_sequence: Vec<String> =
+        match typed_field(&anim.name, &anim.extra, side, "mouth_sequence")? {
+            Some(v) => v,
+            None => typed_field::<Value>(&anim.name, &anim.extra, side, "lip_flap")?
+                .and_then(|lf| lf.get("baked_sequence").cloned())
+                .map(serde_json::from_value::<Vec<String>>)
+                .transpose()
+                .with_context(|| format!("{}: lip_flap.baked_sequence", anim.name))?
+                .unwrap_or_default(),
+        };
+    ensure!(
+        mouth_sequence.is_empty() || mouth_sequence.len() == anim.frame_count as usize,
+        "{}: mouth_sequence has {} entries for {} frames",
+        anim.name,
+        mouth_sequence.len(),
+        anim.frame_count
+    );
     let frame_points: BTreeMap<String, Vec<(i32, i32)>> =
         typed_field(&anim.name, &anim.extra, side, "frame_points")?.unwrap_or_default();
     for (pname, v) in &frame_points {
@@ -300,6 +321,7 @@ fn convert(
         rule_events: typed_field(&anim.name, &anim.extra, side, "rule_events")?.unwrap_or_default(),
         frame_points,
         blend,
+        mouth_sequence,
         frames,
     })
 }

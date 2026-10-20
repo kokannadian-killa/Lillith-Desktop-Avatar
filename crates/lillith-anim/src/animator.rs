@@ -297,6 +297,9 @@ pub struct Animator {
     idle_pick: usize,
     /// xorshift state for the variant pick (seeded from `cfg.seed`).
     variant_rng: u64,
+    /// Externally chosen base frame (lip-flap on `talk_loop`); cleared
+    /// whenever the base clip changes.
+    pinned_base_frame: Option<usize>,
 }
 
 /// Variant clips of `base` (tag `variant_of:<base>`), sorted by name.
@@ -381,6 +384,7 @@ impl Animator {
             idle_variants,
             idle_pick: 0,
             variant_rng: cfg.seed | 1,
+            pinned_base_frame: None,
             manifest,
             cfg,
         })
@@ -533,8 +537,27 @@ impl Animator {
             }
             self.base = name.to_string();
             self.base_flip = flip;
+            self.pinned_base_frame = None;
         }
         Ok(())
+    }
+
+    /// Draws frame `frame` of the base clip instead of the player's frame
+    /// (`None` = play normally). Used for token-driven lip-flap on the
+    /// `talk_loop` base; reactions still draw over it. Changing the base
+    /// clip clears the pin.
+    pub fn pin_base_frame(&mut self, frame: Option<usize>) {
+        self.pinned_base_frame = frame;
+    }
+
+    /// Frame the base player is on (ignores the pin).
+    pub fn base_frame(&self) -> usize {
+        self.base_player.frame()
+    }
+
+    /// The pinned base frame, if any.
+    pub fn pinned_base_frame(&self) -> Option<usize> {
+        self.pinned_base_frame
     }
 
     /// Picks the walk (or run) clip for `dir`: the dedicated `<kind>_left` /
@@ -869,7 +892,10 @@ impl Animator {
         }
         let name = self.drawn_base(&self.base);
         let clip = &self.manifest.clips[name];
-        let frame = self.base_player.frame().min(clip.frames.len() - 1);
+        let frame = self
+            .pinned_base_frame
+            .unwrap_or_else(|| self.base_player.frame())
+            .min(clip.frames.len() - 1);
         let transform = self.transform_for(clip);
         FrameRef {
             clip_name: name,

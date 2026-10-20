@@ -2356,6 +2356,7 @@ dependencies = [
  "lillith-sense",
  "lillith-tray",
  "lillith-voice",
+ "serde_json",
  "tokio",
  "tracing",
  "tracing-appender",
@@ -2390,6 +2391,7 @@ dependencies = [
 name = "lillith-mind"
 version = "0.0.1"
 dependencies = [
+ "futures-util",
  "lillith-core",
  "regex",
  "reqwest",
@@ -2426,6 +2428,9 @@ dependencies = [
  "eframe",
  "lillith-anim",
  "lillith-core",
+ "lillith-mind",
+ "serde_json",
+ "tokio",
  "tracing",
 ]
 

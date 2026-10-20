@@ -4,6 +4,7 @@
 //! Wander/Stay, pose cycle).
 
 use crate::backend::Backend;
+use crate::chat::{ChatAnchor, ChatHook, ClickGate, Talk};
 use crate::drag::{Drag, Placement, Release};
 use crate::stage::{Changed, Stage, StageError};
 use lillith_anim::animator::{AnimatorConfig, Dir};
@@ -24,6 +25,10 @@ pub type EventFeed = Arc<Mutex<Receiver<Event>>>;
 
 /// Most feed events applied per frame (a burst cannot stall rendering).
 pub const MAX_EVENTS_PER_TICK: usize = 16;
+
+/// Reactions below this priority are skipped while she is talking
+/// (hover, idle poses); system alerts and clicks still play.
+pub const TALK_INTERRUPT_PRIORITY: u8 = 60;
 
 /// Px of her window kept on screen when dragging off an edge.
 pub const KEEP_ON_SCREEN: i32 = 64;
@@ -70,8 +75,13 @@ pub struct OverlayOptions {
     pub mode: MoveMode,
     /// Start muted (no SFX cues).
     pub muted: bool,
-    /// System-monitor events (`None` = `--no-monitor` / tests).
+    /// System-monitor and chat events (`None` = nothing feeds her).
     pub events: Option<EventFeed>,
+    /// Opens the chat bubble (`None` = chat disabled). A single left click
+    /// on her (when `chat_on_click`) or `Y`/`Enter` calls it.
+    pub chat: Option<ChatHook>,
+    /// A plain left click opens the chat (`[chat] open_on_click`).
+    pub chat_on_click: bool,
 }
 
 /// Shared overlay logic, independent of the windowing system.
@@ -89,6 +99,14 @@ pub struct Controller {
     screen: Option<(u32, u32)>,
     quit: bool,
     feed: Option<EventFeed>,
+    chat: Option<ChatHook>,
+    chat_on_click: bool,
+    click_gate: ClickGate,
+    /// Speaking state (chat replies → `talk_loop` lip-flap, speech text).
+    pub talk: Talk,
+    /// Seconds since start (click timing).
+    clock: f32,
+    double_click_s: f32,
 }
 
 impl Controller {
@@ -121,6 +139,12 @@ impl Controller {
             screen: None,
             quit: false,
             feed: opts.events.clone(),
+            chat: opts.chat.clone(),
+            chat_on_click: opts.chat_on_click,
+            click_gate: ClickGate::default(),
+            talk: Talk::default(),
+            clock: 0.0,
+            double_click_s: opts.behavior.gestures.double_click_s,
         }
     }
 
@@ -147,12 +171,38 @@ impl Controller {
 
     /// Advances the brain and the stage by `dt` seconds.
     pub fn tick(&mut self, dt: f32) -> Result<Changed, OverlayError> {
+        self.clock += dt;
         self.drain_feed();
+        if self.click_gate.poll(self.clock, self.double_click_s) {
+            self.open_chat();
+        }
         let anim = self.stage.animator();
-        let busy = anim.overlay_clip().is_some() || anim.queued() > 0;
+        // While she talks the brain does not start walks or idle poses.
+        let busy = anim.overlay_clip().is_some() || anim.queued() > 0 || self.talk.active();
         let actions = self.brain.tick(dt, busy);
         self.apply(actions);
+        self.talk.tick(dt, self.stage.animator_mut());
         Ok(self.stage.tick(dt)?)
+    }
+
+    /// Asks the app to open the chat bubble next to her.
+    pub fn open_chat(&mut self) {
+        let Some(hook) = &self.chat else {
+            tracing::info!("chat requested but chat is disabled ([chat] enabled = false)");
+            return;
+        };
+        let (w, h) = self.stage.size();
+        let (x, y) = match self.screen {
+            Some((_, sh)) => self.placement.to_xy(h, sh),
+            None => (self.placement.left, 0),
+        };
+        hook.open(ChatAnchor {
+            x,
+            y,
+            w,
+            h,
+            screen: self.screen,
+        });
     }
 
     /// Applies brain actions to the animator / window.
@@ -161,6 +211,11 @@ impl Controller {
             let anim = self.stage.animator_mut();
             match a {
                 Action::React { clip, priority } => {
+                    // While she talks, only important events interrupt her.
+                    if self.talk.active() && priority < TALK_INTERRUPT_PRIORITY {
+                        tracing::debug!(clip, priority, "react skipped (talking)");
+                        continue;
+                    }
                     tracing::debug!(clip, priority, "react");
                     if anim.has_clip(&clip) {
                         let _ = anim.react(&clip, priority);
@@ -189,7 +244,7 @@ impl Controller {
                 Action::Sfx(cue) => tracing::debug!(cue, "sfx (audio lands with lillith-voice)"),
                 Action::MoodChanged(m) => tracing::info!(mood = ?m, "mood"),
                 Action::ContextMenu => tracing::info!("right-click: pose menu (stub until M6)"),
-                Action::OpenChat => tracing::info!("chat requested (panel chat lands in M7)"),
+                Action::OpenChat => self.open_chat(),
                 Action::Muted(m) => tracing::info!(muted = m, "sound"),
                 Action::ModeChanged(m) => tracing::info!(mode = ?m, "movement mode"),
                 Action::Quit => {
@@ -239,6 +294,11 @@ impl Controller {
 
     /// A bus event (system monitor feed, tests, the injector).
     pub fn event(&mut self, ev: &Event) {
+        if ev.name.starts_with("chat.") {
+            self.talk
+                .event(&ev.name, ev.detail.as_deref(), self.stage.animator_mut());
+            return;
+        }
         tracing::debug!(event = %ev.name, detail = ?ev.detail, "event");
         let a = self.brain.event(ev);
         self.apply(a);
@@ -266,6 +326,7 @@ impl Controller {
         let was = self.drag.dragging();
         let p = self.drag.motion(at, self.placement)?;
         if !was {
+            self.click_gate.cancel();
             let a = self.brain.input(Input::DragStart);
             self.apply(a);
             self.pending_move = None;
@@ -286,6 +347,9 @@ impl Controller {
                 tracing::debug!("left click");
                 let a = self.brain.input(Input::Click(Button::Left));
                 self.apply(a);
+                if self.chat.is_some() && self.chat_on_click {
+                    self.click_gate.click(self.clock, self.double_click_s);
+                }
             }
             Release::None => {}
         }
@@ -398,6 +462,8 @@ mod tests {
             mode: MoveMode::Stay,
             muted: false,
             events: None,
+            chat: None,
+            chat_on_click: false,
         };
         let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         let mut c = Controller::with_stage(stage, &opts);
@@ -477,6 +543,8 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             mode,
             muted: false,
             events: None,
+            chat: None,
+            chat_on_click: false,
         };
         let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         let mut c = Controller::with_stage(stage, &opts);
@@ -541,6 +609,116 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
     }
 
     #[test]
+    fn click_opens_chat_and_reply_drives_talk_loop() {
+        let (dir, _) = fixture("chat");
+        let frames = |n: usize| {
+            let f: Vec<String> = (0..n)
+                .map(|i| {
+                    format!(
+                        "{{ x = {}, y = 0, w = 40, h = 40, anchor = [20, 38] }}",
+                        (i % 2) * 40
+                    )
+                })
+                .collect();
+            format!(
+                "page = \"idle.png\"\nfps = 8.0\nframes = [ {} ]\n",
+                f.join(", ")
+            )
+        };
+        let toml = format!(
+            "[clips.idle]\n{}[clips.wave]\n{}[clips.knife_tap]\n{}[clips.talk_loop]\n{}",
+            frames(2),
+            frames(2),
+            frames(2),
+            frames(4)
+        );
+        let m = lillith_anim::atlas::Manifest::from_toml_str(&toml).unwrap();
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let sink = opened.clone();
+        let opts = OverlayOptions {
+            manifest: dir.join("manifest.toml"),
+            scale: 2.0,
+            opacity: 1.0,
+            render_hz: 30.0,
+            animator: AnimatorConfig {
+                idle_enabled: false,
+                ..AnimatorConfig::default()
+            },
+            position: OverlayPos {
+                margin_left: 100,
+                margin_bottom: 50,
+                output: None,
+            },
+            config_path: None,
+            forced: false,
+            exit_after: None,
+            behavior: BehaviorConfig::default(),
+            mode: MoveMode::Stay,
+            muted: false,
+            events: None,
+            chat: Some(ChatHook::new(move |a| sink.lock().unwrap().push(a))),
+            chat_on_click: true,
+        };
+        let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
+        let mut c = Controller::with_stage(stage, &opts);
+        c.set_screen((1920, 1080));
+        c.stage.render().unwrap();
+        // Single click: opens after the double-click window.
+        assert!(c.press((40.0, 40.0), (40.0, 40.0), true));
+        assert_eq!(c.release(), Release::Click);
+        c.tick(0.1).unwrap();
+        assert!(
+            opened.lock().unwrap().is_empty(),
+            "waits for a possible double click"
+        );
+        c.tick(0.4).unwrap();
+        let a = opened.lock().unwrap()[0];
+        assert_eq!((a.x, a.w, a.h), (100, 80, 80));
+        assert_eq!(a.y, 1080 - 50 - 80);
+        // Double click: no second bubble.
+        for _ in 0..2 {
+            assert!(c.press((40.0, 40.0), (40.0, 40.0), true));
+            c.release();
+            c.tick(0.05).unwrap();
+        }
+        c.tick(1.0).unwrap();
+        assert_eq!(opened.lock().unwrap().len(), 1);
+        // Drag: no bubble.
+        assert!(c.press((40.0, 40.0), (40.0, 40.0), true));
+        c.motion((70.0, 20.0));
+        c.release();
+        c.tick(1.0).unwrap();
+        assert_eq!(opened.lock().unwrap().len(), 1);
+
+        // A streamed reply: talk_loop with lip-flap, then back to idle.
+        c.event(&Event::new(crate::chat::CHAT_START));
+        assert_eq!(c.stage.animator().base(), "talk_loop");
+        c.event(&Event::with_detail(crate::chat::CHAT_TOKEN, "Hey cutie"));
+        let mut seen = std::collections::BTreeSet::new();
+        for _ in 0..20 {
+            c.tick(1.0 / 30.0).unwrap();
+            seen.insert(c.stage.animator().current().frame);
+        }
+        assert!(
+            seen.contains(&0) && seen.contains(&2),
+            "mouth moves: {seen:?}"
+        );
+        assert_eq!(c.talk.speech.as_ref().unwrap().text, "Hey cutie");
+        c.event(&Event::with_detail(crate::chat::CHAT_END, "Hey cutie~"));
+        for _ in 0..60 {
+            c.tick(1.0 / 30.0).unwrap();
+        }
+        assert!(!c.talk.active());
+        assert_eq!(c.stage.animator().base(), "idle");
+        assert_eq!(c.stage.animator().pinned_base_frame(), None);
+        assert_eq!(c.talk.speech.as_ref().unwrap().text, "Hey cutie~");
+        // Y/Enter opens the bubble too.
+        c.key(Key::Enter);
+        assert_eq!(opened.lock().unwrap().len(), 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn wander_moves_the_window() {
         let (dir, mut c) = m3_controller("m3w", MoveMode::Wander);
         c.set_screen((1200, 800));
@@ -578,6 +756,8 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             mode: MoveMode::Stay,
             muted: false,
             events: None,
+            chat: None,
+            chat_on_click: false,
         };
         // Either the backend is not compiled in, or the manifest is missing:
         // both are clean errors, never a panic or a hang.

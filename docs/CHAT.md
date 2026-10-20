@@ -1,0 +1,160 @@
+# Chatting with Lillith (local llama.cpp)
+
+Click Lillith and a small chat bubble opens beside her. She answers through a
+**local** [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` running a
+GGUF model. Nothing leaves your machine. While her reply streams in, she plays her
+speaking animation (`talk_loop` / `talk_loop_flirty`), and her lips follow the text
+as it arrives.
+
+- **Open:** single left click on her (after the double-click window, ~0.35 s), or
+  `Y` / `Enter` while she has focus. Double clicks and drags don't open it, so
+  dragging her around still works as before.
+- **Close:** `Esc`, the `×` button, a click anywhere outside the bubble, or another
+  click on her.
+- **Type** in the box at the bottom and press `Enter`. `/clear` forgets the
+  conversation.
+- **Server down?** She tells you in character ("my brain's napping, is
+  llama-server running?") and the app keeps running. Try again once the server is up.
+
+## 1. Get llama-server
+
+Prebuilt binaries are on the [llama.cpp releases page](https://github.com/ggml-org/llama.cpp/releases)
+(look for the newest `bNNNNN` build).
+
+| OS | Download / install | Binary |
+|----|--------------------|--------|
+| **Linux** (x64, CPU) | `llama-bNNNNN-bin-ubuntu-x64.tar.gz` (or `-vulkan-x64` for most GPUs). Extract it anywhere, e.g. `~/opt/llama.cpp/`. Arch: `yay -S llama.cpp` (or `-vulkan`/`-cuda`). | `llama-server` (keep the `.so` files next to it; Lillith sets `LD_LIBRARY_PATH` to that folder when she starts it) |
+| **Windows** | `llama-bNNNNN-bin-win-cpu-x64.zip`, `-vulkan-x64.zip` (AMD/Intel/NVIDIA) or `-cuda-12.4-x64.zip` plus `cudart-llama-bin-win-cuda-12.4-x64.zip` (NVIDIA). Or run `winget install llama.cpp`. | `llama-server.exe` |
+| **macOS** | `brew install llama.cpp`, or `llama-bNNNNN-bin-macos-arm64.tar.gz` (Apple Silicon, Metal is on by default) | `llama-server` (Homebrew: `/opt/homebrew/bin/llama-server`) |
+
+You can also build it from source: `cmake -B build && cmake --build build --config Release -t llama-server`.
+
+## 2. Get a GGUF model
+
+Any instruct/chat GGUF works. Q4_K_M quantizations are a good size/quality trade-off:
+
+| Model | Size | Notes |
+|-------|------|-------|
+| [Qwen2.5-0.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf) | ~490 MB | Tiny and fast on any CPU. Good for testing, but it keeps character poorly. |
+| [Qwen2.5-3B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF) | ~2 GB | Good default on a laptop |
+| [Llama-3.2-3B-Instruct Q4_K_M](https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF) | ~2 GB | Playful, keeps the persona well |
+| 7–8B instruct models (Qwen2.5-7B, Llama-3.1-8B) Q4_K_M | 4.5–5 GB | Best personality if you have a GPU or 16 GB of RAM |
+
+```sh
+mkdir -p ~/models && cd ~/models
+curl -LO https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+```
+
+(On Windows, download it in the browser or use `curl.exe -LO …` in PowerShell.)
+
+## 3a. Run the server yourself
+
+```sh
+llama-server -m ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 8080 -c 4096
+# GPU builds: add -ngl 99 to offload all layers
+```
+
+Check it with `curl http://127.0.0.1:8080/health`, which should print `{"status":"ok"}`. The
+defaults already point to `http://127.0.0.1:8080`, so no config is needed.
+
+## 3b. …or let Lillith start it
+
+Set both paths under `[chat.server]`. Lillith then starts `llama-server` with the app
+(unless something already answers at `endpoint`) and stops it when she quits,
+including on Ctrl-C or SIGTERM.
+
+```toml
+# ~/.config/lillith/config.toml  (or any file passed with --config)
+[chat.server]
+binary = "/home/me/opt/llama.cpp/llama-server"      # Windows: 'C:\llama\llama-server.exe'
+model_path = "/home/me/models/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+```
+
+## Config keys (`[chat]`)
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `enabled` | `true` | Master switch for the bubble |
+| `open_on_click` | `true` | A single left click opens the bubble (`Y`/`Enter` always do) |
+| `endpoint` | `"http://127.0.0.1:8080"` | Base URL of the OpenAI-compatible server (`/v1/chat/completions` is appended). Other compatible servers work too (LM Studio `:1234`, Ollama `:11434`, …) |
+| `model` | `"local"` | `model` field of the request (llama-server ignores it; other servers need the real name) |
+| `system_prompt` | `""` | Empty means her built-in persona: confident, playful and flirty, but kept PG-13 (`crates/lillith-mind/src/persona.rs`) |
+| `temperature` | `0.8` | Sampling temperature |
+| `max_tokens` | `320` | Reply length cap |
+| `history_turns` | `12` | Past user/assistant turns sent with each message |
+| `timeout_s` | `120` | Whole-request timeout (connecting times out after 3 s) |
+| `save_history` | `true` | Keep the chat in `~/.local/share/lillith/chat_history.json` (last 200 messages) |
+| `api_key` | `""` | Sent as `Authorization: Bearer …` (llama-server `--api-key`; also passed when spawning) |
+
+`[chat.server]` (optional, self-spawned server):
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `binary` | `""` | Path to `llama-server`; empty means don't spawn |
+| `model_path` | `""` | Path to the `.gguf`; empty means don't spawn |
+| `ctx_size` | `4096` | `-c` |
+| `threads` | `0` | `-t` (0 leaves it to llama-server) |
+| `gpu_layers` | unset | `-ngl` |
+| `extra_args` | `[]` | Extra arguments, passed through verbatim (e.g. `["--jinja"]`) |
+| `startup_timeout_s` | `90` | How long to wait for `/health` before warning |
+
+The host and port are taken from `endpoint`.
+
+`lillith --no-llm` keeps the bubble but answers with an "I'm switched off" line,
+and doesn't spawn the server.
+
+## Terminal chat / smoke test
+
+```sh
+lillith chat "Hi Lillith!"                  # one message, streamed to stdout
+lillith chat                                # prompt loop (/quit to exit)
+lillith chat --spawn-server "Hi"            # start [chat.server] first, stop it after
+lillith chat --endpoint http://127.0.0.1:9000 --no-history "Hi"
+```
+
+Live test of the client code against a real server:
+
+```sh
+LILLITH_LLAMA_URL=http://127.0.0.1:8080 cargo test -p lillith-mind --test llama_live -- --nocapture
+# or let the test spawn the server:
+LILLITH_LLAMA_BIN=/path/llama-server LILLITH_LLAMA_GGUF=/path/model.gguf \
+  cargo test -p lillith-mind --test llama_live -- --nocapture
+```
+
+## How it works
+
+```
+ overlay process (lillith)                    bubble process (lillith chat-bubble)
+ ┌──────────────────────────┐  spawn --x --y  ┌──────────────────────────────┐
+ │ click → ClickGate (0.35s)├────────────────▶│ eframe window (300×380,      │
+ │ ChatHook → chat::Launcher│                 │ undecorated, on top)         │
+ │                          │ stdout JSON     │ ChatSession → llama-server   │
+ │ EventFeed ◀── chat.start/token/end ────────┤ /v1/chat/completions (SSE)   │
+ │ Talk: talk_loop + lipflap│                 └──────────────────────────────┘
+ │ ServerGuard (llama-server child, optional)
+ └──────────────────────────┘
+```
+
+- The bubble is a separate process because the overlay already owns this process's
+  windowing event loop (layer-shell or winit). It prints one JSON line per event
+  (`{"event":"chat.token","detail":"…"}`), and the overlay feeds those into the same
+  event queue as the system monitor.
+- **Lip-flap** (`crates/lillith-anim/src/talk.rs`): every streamed text piece queues
+  mouth shapes. Vowels open the mouth, consonants half-open it, punctuation closes it,
+  and `~`, emoji or `<3` make her smile. Her lips move at speaking pace and never fall more
+  than 4 s behind the text. `talk_loop` has a baked mouth shape per frame (`mouth_sequence`, imported from
+  `lip_flap.baked_sequence`). The body keeps playing, and whenever the current frame has
+  the wrong mouth, the nearest frame (within ±3) with the right one is drawn instead.
+  Replies alternate between `talk_loop` and `talk_loop_flirty`. At the end she holds a
+  smile for 0.8 s and goes back to idle. Without a talk clip she just stays idle.
+- The reply text is also kept as her current speech bubble (`Controller::talk.speech`).
+  Drawing it on the overlay canvas waits on the overlay text renderer (feature `text`).
+  Until then, the chat bubble window shows the text.
+
+### Known limits
+
+- **Wayland:** normal windows can't position themselves, so the compositor decides
+  where the bubble appears (KWin usually centres it). With X11/XWayland it opens next
+  to her head. A layer-shell bubble would fix this later.
+- Closing on a click outside relies on focus-out events. Window managers with
+  focus-stealing prevention may need a click into the bubble first.
