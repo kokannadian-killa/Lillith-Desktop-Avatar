@@ -326,6 +326,9 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
             seed,
             // Tuned jiggle physics from assets/physics.toml (PhysicsDriver).
             physics_driver: true,
+            // [anim]: she isn't in a rush.
+            playback_speed: cfg.anim.playback_speed,
+            talk_speed: cfg.anim.talk_speed,
             ..Default::default()
         },
         position: if cli.reset_position {

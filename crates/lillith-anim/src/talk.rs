@@ -197,12 +197,17 @@ impl MouthFrames {
     }
 }
 
-/// Seconds per scheduled shape.
+/// Seconds per scheduled shape at `talk_speed = 1.0` (the original, fast
+/// pace). Actual durations are these divided by the speed.
 const FLAP_S: f32 = 0.085;
 const PAUSE_S: f32 = 0.16;
 const SMILE_S: f32 = 0.30;
-/// Smile held after the reply ends, before she goes back to idle.
-pub const END_SMILE_S: f32 = 0.8;
+/// Default `talk_speed`: mouth shapes change ~38% less often than at 1.0
+/// (she isn't in a rush).
+pub const DEFAULT_TALK_SPEED: f32 = 0.62;
+/// Smile held after the reply ends at [`DEFAULT_TALK_SPEED`] (s); scales
+/// with the speed like the other shapes.
+pub const END_SMILE_S: f32 = 1.5;
 /// Most speech (s) waiting in the queue. Local models stream a sentence in
 /// well under a second, so she keeps "saying" it at speaking pace for a
 /// moment after the text is in, but never more than this behind the stream
@@ -210,21 +215,59 @@ pub const END_SMILE_S: f32 = 0.8;
 pub const MAX_QUEUE_S: f32 = 4.0;
 
 /// Lip-flap state machine.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct LipFlap {
     queue: VecDeque<(Mouth, f32)>,
     current: Option<(Mouth, f32)>,
     finishing: bool,
     end_left: f32,
     active: bool,
+    speed: f32,
+}
+
+impl Default for LipFlap {
+    fn default() -> Self {
+        Self::with_speed(DEFAULT_TALK_SPEED)
+    }
 }
 
 impl LipFlap {
+    /// Lip-flap at `speed` (1.0 = original pace, [`DEFAULT_TALK_SPEED`] =
+    /// default; clamped to 0.1..=4).
+    pub fn with_speed(speed: f32) -> Self {
+        Self {
+            queue: VecDeque::new(),
+            current: None,
+            finishing: false,
+            end_left: 0.0,
+            active: false,
+            speed: if speed.is_finite() {
+                speed.clamp(0.1, 4.0)
+            } else {
+                DEFAULT_TALK_SPEED
+            },
+        }
+    }
+
+    pub fn speed(&self) -> f32 {
+        self.speed
+    }
+
+    /// Seconds a shape of base length `base_s` lasts at this speed.
+    fn dur(&self, base_s: f32) -> f32 {
+        base_s / self.speed
+    }
+
+    /// Seconds the end smile lasts at this speed.
+    pub fn end_smile_s(&self) -> f32 {
+        END_SMILE_S * DEFAULT_TALK_SPEED / self.speed
+    }
+
     /// Starts a reply.
     pub fn start(&mut self) {
         *self = Self {
             active: true,
-            ..Self::default()
+            ..Self::with_speed(self.speed)
         };
     }
 
@@ -242,13 +285,13 @@ impl LipFlap {
         let mut chars = text.chars().peekable();
         while let Some(c) = chars.next() {
             let shape = if c == '~' || (c == '<' && chars.peek() == Some(&'3')) || is_emoji(c) {
-                Some((Mouth::Smile, SMILE_S))
+                Some((Mouth::Smile, self.dur(SMILE_S)))
             } else if matches!(c, '.' | '!' | '?' | ',' | ';' | ':' | '…' | '\n') {
-                Some((Mouth::Closed, PAUSE_S))
+                Some((Mouth::Closed, self.dur(PAUSE_S)))
             } else if "aeiouyAEIOUYäöüáéíóú".contains(c) {
-                Some((Mouth::Open, FLAP_S))
+                Some((Mouth::Open, self.dur(FLAP_S)))
             } else if c.is_alphanumeric() {
-                Some((Mouth::Mid, FLAP_S))
+                Some((Mouth::Mid, self.dur(FLAP_S)))
             } else {
                 None
             };
@@ -261,7 +304,8 @@ impl LipFlap {
             self.queue.push_back((m, d));
             if m == Mouth::Open || m == Mouth::Mid {
                 // A short close between beats makes it read as talking.
-                self.queue.push_back((Mouth::Closed, FLAP_S * 0.5));
+                self.queue
+                    .push_back((Mouth::Closed, self.dur(FLAP_S * 0.5)));
                 last = Some(Mouth::Closed);
             }
         }
@@ -274,13 +318,13 @@ impl LipFlap {
     pub fn finish(&mut self) {
         if self.active {
             self.finishing = true;
-            self.end_left = END_SMILE_S;
+            self.end_left = self.end_smile_s();
         }
     }
 
     /// Stops at once (bubble closed, error).
     pub fn stop(&mut self) {
-        *self = Self::default();
+        *self = Self::with_speed(self.speed);
     }
 
     /// Advances by `dt` and returns the shape to draw (`None` when inactive).
@@ -413,7 +457,7 @@ mod tests {
         assert_eq!(f.tick(0.1), None);
         f.start();
         f.on_token("Hey cutie");
-        let shapes = run(&mut f, 0.6);
+        let shapes = run(&mut f, 1.5);
         assert!(
             shapes.contains(&Mouth::Open) && shapes.contains(&Mouth::Closed),
             "{shapes:?}"
@@ -424,10 +468,40 @@ mod tests {
         f.on_token("~");
         assert_eq!(f.tick(0.01), Some(Mouth::Smile));
         f.finish();
-        let tail = run(&mut f, 2.0);
+        let tail = run(&mut f, 3.0);
         assert_eq!(tail.last(), Some(&Mouth::Smile));
         assert!(!f.active());
         assert_eq!(f.tick(0.1), None);
+    }
+
+    #[test]
+    fn default_pace_is_slower_and_smile_holds_1_5s() {
+        fn shapes_in(f: &mut LipFlap, secs: f32) -> usize {
+            f.start();
+            f.on_token("hello there");
+            let (mut n, mut last, mut t) = (0, None, 0.0);
+            while t < secs {
+                let m = f.tick(0.01);
+                if m != last {
+                    n += 1;
+                    last = m;
+                }
+                t += 0.01;
+            }
+            n
+        }
+        let slow = shapes_in(&mut LipFlap::default(), 0.8);
+        let fast = shapes_in(&mut LipFlap::with_speed(1.0), 0.8);
+        assert!(
+            (slow as f32) <= fast as f32 * 0.7,
+            "default changes shape less often: {slow} vs {fast}"
+        );
+        let mut f = LipFlap::default();
+        assert!((f.end_smile_s() - 1.5).abs() < 1e-4);
+        f.start();
+        f.finish();
+        assert_eq!(f.tick(1.4), Some(Mouth::Smile));
+        assert_eq!(f.tick(0.2), None);
     }
 
     #[test]
@@ -442,7 +516,7 @@ mod tests {
         while f.active() {
             f.tick(1.0 / 30.0);
             t += 1.0 / 30.0;
-            assert!(t < MAX_QUEUE_S + END_SMILE_S + 0.5, "lip-flap must end");
+            assert!(t < MAX_QUEUE_S + f.end_smile_s() + 0.5, "lip-flap must end");
         }
     }
 }

@@ -100,6 +100,13 @@ model_path = "/home/me/models/qwen2.5-0.5b-instruct-q4_k_m.gguf"
 
 The host and port are taken from `endpoint`.
 
+`[anim]` (pacing, shared with all animation):
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `talk_speed` | `0.62` | Lip-flap pace; 1.0 = the original fast pace. At 0.62, mouth shapes change about 38% less often and the end smile holds about 1.5 s (it scales with the speed). |
+| `playback_speed` | `0.7` | Global clip playback speed: every clip's frame timing (fps / `frame_durations_ms`) is stretched by 1/speed. Physics, breathing and idle timers stay real-time. Range 0.1–4. |
+
 `lillith --no-llm` keeps the bubble but answers with an "I'm switched off" line,
 and doesn't spawn the server.
 
@@ -141,12 +148,12 @@ LILLITH_LLAMA_BIN=/path/llama-server LILLITH_LLAMA_GGUF=/path/model.gguf \
   event queue as the system monitor.
 - **Lip-flap** (`crates/lillith-anim/src/talk.rs`): every streamed text piece queues
   mouth shapes. Vowels open the mouth, consonants half-open it, punctuation closes it,
-  and `~`, emoji or `<3` make her smile. Her lips move at speaking pace and never fall more
+  and `~`, emoji or `<3` make her smile. Her lips move at an unhurried pace (`[anim] talk_speed`) and never fall more
   than 4 s behind the text. `talk_loop` has a baked mouth shape per frame (`mouth_sequence`, imported from
   `lip_flap.baked_sequence`). The body keeps playing, and whenever the current frame has
   the wrong mouth, the nearest frame (within ±3) with the right one is drawn instead.
   Replies alternate between `talk_loop` and `talk_loop_flirty`. At the end she holds a
-  smile for 0.8 s and goes back to idle. Without a talk clip she just stays idle.
+  smile for about 1.5 s and goes back to idle. Without a talk clip she just stays idle.
 - The reply text is also kept as her current speech bubble (`Controller::talk.speech`).
   Drawing it on the overlay canvas waits on the overlay text renderer (feature `text`).
   Until then, the chat bubble window shows the text.

@@ -89,6 +89,13 @@ pub struct AnimatorConfig {
     /// into the pixels; full engine springs on top would double the motion.
     /// 1.0 = no change, 0.0 = off. Root offset/angle (drag, footfalls) stay.
     pub baked_motion_gain: f32,
+    /// Global clip playback speed: frame timing (fps / `frame_durations_ms`)
+    /// of every clip is stretched by `1 / playback_speed` (0.7 = 30%
+    /// slower). Physics, breathing and idle timers keep real time.
+    pub playback_speed: f32,
+    /// Lip-flap pace while she talks (1.0 = original fast pace; lower is
+    /// slower). See [`crate::talk::LipFlap::with_speed`].
+    pub talk_speed: f32,
 }
 
 /// Clip tag: the frames already contain bouncy secondary motion.
@@ -113,6 +120,8 @@ impl Default for AnimatorConfig {
             idle_enabled: true,
             physics_driver: false,
             baked_motion_gain: 0.2,
+            playback_speed: 1.0,
+            talk_speed: crate::talk::DEFAULT_TALK_SPEED,
         }
     }
 }
@@ -300,6 +309,15 @@ pub struct Animator {
     /// Externally chosen base frame (lip-flap on `talk_loop`); cleared
     /// whenever the base clip changes.
     pinned_base_frame: Option<usize>,
+}
+
+/// `playback_speed` sanitised to 0.1..=4 (non-finite = 1).
+fn clamp_speed(s: f32) -> f32 {
+    if s.is_finite() {
+        s.clamp(0.1, 4.0)
+    } else {
+        1.0
+    }
 }
 
 /// Variant clips of `base` (tag `variant_of:<base>`), sorted by name.
@@ -788,8 +806,11 @@ impl Animator {
                 .set_target(Channel::Chest, self.cfg.breath_chest * b);
         }
 
+        // Clip frame timing runs at `playback_speed`; everything else
+        // (physics, breath, idle timers, transition lengths) in real time.
+        let clip_dt = dt * clamp_speed(self.cfg.playback_speed);
         let before = self.base_player.frame();
-        self.base_player.advance(dt);
+        self.base_player.advance(clip_dt);
         // Idle variants: a new random take at every loop end of the idle base.
         if self.base == self.idle_base && self.base_player.frame() < before {
             self.next_idle_variant();
@@ -802,7 +823,7 @@ impl Animator {
         }
         let mut done = false;
         if let Some(o) = &mut self.overlay {
-            o.player.advance(dt);
+            o.player.advance(clip_dt);
             done = match &mut o.kind {
                 OverlayKind::Reaction { .. } => o.player.finished(),
                 OverlayKind::Transition { remaining_s } => {
@@ -952,6 +973,34 @@ mod tests {
             idle_enabled: false,
             ..AnimatorConfig::default()
         }
+    }
+
+    #[test]
+    fn playback_speed_stretches_clip_timing() {
+        // idle: 4 frames at 10 fps.
+        let mut normal = Animator::new(manifest(), quiet()).unwrap();
+        let mut slow = Animator::new(
+            manifest(),
+            AnimatorConfig {
+                playback_speed: 0.5,
+                ..quiet()
+            },
+        )
+        .unwrap();
+        for _ in 0..3 {
+            normal.tick(0.05);
+            slow.tick(0.05);
+        }
+        assert_eq!(normal.base_frame(), 1);
+        assert_eq!(
+            slow.base_frame(),
+            0,
+            "half speed: still on frame 0 after 0.15 s"
+        );
+        for _ in 0..2 {
+            slow.tick(0.05);
+        }
+        assert_eq!(slow.base_frame(), 1);
     }
 
     fn run(a: &mut Animator, secs: f32) {

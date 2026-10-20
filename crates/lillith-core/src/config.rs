@@ -249,6 +249,28 @@ impl Default for ChatConfig {
     }
 }
 
+/// Animation pacing (`[anim]`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AnimConfig {
+    /// Global clip playback speed (frame timing only; physics and timers
+    /// stay real-time). 1.0 = as authored, 0.7 = 30% slower.
+    pub playback_speed: f32,
+    /// Lip-flap pace while she talks: 1.0 = the original fast pace; the
+    /// default 0.62 changes mouth shapes ~38% less often and holds the
+    /// end-of-reply smile ~1.5 s.
+    pub talk_speed: f32,
+}
+
+impl Default for AnimConfig {
+    fn default() -> Self {
+        Self {
+            playback_speed: 0.7,
+            talk_speed: 0.62,
+        }
+    }
+}
+
 /// Top-level config.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -275,6 +297,8 @@ pub struct Config {
     pub monitor: MonitorConfig,
     /// Click-to-chat with a local llama-server (`[chat]`).
     pub chat: ChatConfig,
+    /// Animation pacing (`[anim]`).
+    pub anim: AnimConfig,
 }
 
 impl Default for Config {
@@ -298,6 +322,7 @@ impl Default for Config {
             behavior: BehaviorConfig::default(),
             monitor: MonitorConfig::default(),
             chat: ChatConfig::default(),
+            anim: AnimConfig::default(),
         }
     }
 }
@@ -399,6 +424,10 @@ mod tests {
         assert_eq!(c.chat.history_turns, 12);
         assert!(c.chat.server.should_spawn());
         assert!(!ChatConfig::default().server.should_spawn());
+        let a = Config::from_toml_str("[anim]\ntalk_speed = 1.0\n")
+            .unwrap()
+            .anim;
+        assert_eq!((a.talk_speed, a.playback_speed), (1.0, 0.7));
     }
 
     #[test]

@@ -142,7 +142,7 @@ impl Controller {
             chat: opts.chat.clone(),
             chat_on_click: opts.chat_on_click,
             click_gate: ClickGate::default(),
-            talk: Talk::default(),
+            talk: Talk::with_speed(opts.animator.talk_speed),
             clock: 0.0,
             double_click_s: opts.behavior.gestures.double_click_s,
         }
@@ -705,13 +705,18 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
         );
         assert_eq!(c.talk.speech.as_ref().unwrap().text, "Hey cutie");
         c.event(&Event::with_detail(crate::chat::CHAT_END, "Hey cutie~"));
-        for _ in 0..60 {
+        assert_eq!(c.talk.speech.as_ref().unwrap().text, "Hey cutie~");
+        // Slow default pace: still talking/smiling after 1 s, idle by 5 s.
+        for _ in 0..30 {
+            c.tick(1.0 / 30.0).unwrap();
+        }
+        assert!(c.talk.active());
+        for _ in 0..120 {
             c.tick(1.0 / 30.0).unwrap();
         }
         assert!(!c.talk.active());
         assert_eq!(c.stage.animator().base(), "idle");
         assert_eq!(c.stage.animator().pinned_base_frame(), None);
-        assert_eq!(c.talk.speech.as_ref().unwrap().text, "Hey cutie~");
         // Y/Enter opens the bubble too.
         c.key(Key::Enter);
         assert_eq!(opened.lock().unwrap().len(), 2);

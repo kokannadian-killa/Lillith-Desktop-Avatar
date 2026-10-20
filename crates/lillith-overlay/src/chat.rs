@@ -141,6 +141,14 @@ pub struct Talk {
 }
 
 impl Talk {
+    /// Talk state with lip-flap at `speed` (`[anim] talk_speed`).
+    pub fn with_speed(speed: f32) -> Self {
+        Self {
+            flap: LipFlap::with_speed(speed),
+            ..Self::default()
+        }
+    }
+
     /// `true` while she is speaking (stream + end smile).
     pub fn active(&self) -> bool {
         self.flap.active()
