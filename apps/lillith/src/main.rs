@@ -336,6 +336,16 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
             playback_speed: cfg.anim.playback_speed,
             talk_speed: cfg.anim.talk_speed,
             prefer_jiggle_variants: cli.baked_jiggle || cfg.baked_jiggle,
+            // [chat] talk_jiggle = false: clean talk clips even in
+            // baked-jiggle mode.
+            no_jiggle_clips: if cfg.chat.talk_jiggle {
+                Vec::new()
+            } else {
+                vec![
+                    lillith_anim::talk::TALK_CLIP.to_string(),
+                    lillith_anim::talk::TALK_CLIP_FLIRTY.to_string(),
+                ]
+            },
             ..Default::default()
         },
         position: if cli.reset_position {
@@ -356,6 +366,7 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
         events: None,
         chat: None,
         chat_on_click: cfg.chat.open_on_click,
+        overlay_speech: cfg.chat.enabled && cfg.chat.overlay_speech,
     };
     tracing::info!(
         ?backend,

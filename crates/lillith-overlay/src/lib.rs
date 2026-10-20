@@ -26,6 +26,7 @@ pub mod drag;
 pub mod input_region;
 pub mod pixels;
 pub mod run;
+pub mod speech;
 pub mod stage;
 
 #[cfg(feature = "wayland")]

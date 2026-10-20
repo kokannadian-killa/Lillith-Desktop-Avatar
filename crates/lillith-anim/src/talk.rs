@@ -94,6 +94,16 @@ pub enum Mouth {
 }
 
 impl Mouth {
+    /// Manifest name (`closed`, `mid`, `open`, `smile`).
+    pub fn name(self) -> &'static str {
+        match self {
+            Mouth::Closed => "closed",
+            Mouth::Mid => "mid",
+            Mouth::Open => "open",
+            Mouth::Smile => "smile",
+        }
+    }
+
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "closed" => Some(Mouth::Closed),
@@ -223,6 +233,11 @@ pub struct LipFlap {
     end_left: f32,
     active: bool,
     speed: f32,
+    /// Patch mode ([`LipFlap::set_shape_ms`]): seconds per mouth shape.
+    shape_s: Option<f32>,
+    /// Patch mode: previous char was a vowel / next syllable is `Mid`.
+    in_vowel: bool,
+    alt: bool,
 }
 
 impl Default for LipFlap {
@@ -246,7 +261,27 @@ impl LipFlap {
             } else {
                 DEFAULT_TALK_SPEED
             },
+            shape_s: None,
+            in_vowel: false,
+            alt: false,
         }
+    }
+
+    /// Patch mode (mouth patches pasted over a playing body): one shape
+    /// per syllable, each lasting the art's recommended
+    /// `mouth_shape_change_ms` (mean of the range, tuned for
+    /// [`DEFAULT_TALK_SPEED`]) scaled by `talk_speed`. `None` = the
+    /// per-letter frame-pinning pace.
+    pub fn set_shape_ms(&mut self, ms: Option<(u32, u32)>) {
+        self.shape_s = ms.map(|(a, b)| {
+            let mean = (a.min(b) + a.max(b)) as f32 / 2000.0;
+            (mean.max(0.02) * DEFAULT_TALK_SPEED / self.speed).clamp(0.05, 1.5)
+        });
+    }
+
+    /// Seconds per shape in patch mode.
+    pub fn shape_s(&self) -> Option<f32> {
+        self.shape_s
     }
 
     pub fn speed(&self) -> f32 {
@@ -267,6 +302,7 @@ impl LipFlap {
     pub fn start(&mut self) {
         *self = Self {
             active: true,
+            shape_s: self.shape_s,
             ..Self::with_speed(self.speed)
         };
     }
@@ -280,6 +316,10 @@ impl LipFlap {
     pub fn on_token(&mut self, text: &str) {
         if !self.active {
             self.start();
+        }
+        if let Some(s) = self.shape_s {
+            self.on_token_syllables(text, s);
+            return;
         }
         let mut last: Option<Mouth> = None;
         let mut chars = text.chars().peekable();
@@ -312,6 +352,41 @@ impl LipFlap {
         while self.queue.iter().map(|q| q.1).sum::<f32>() > MAX_QUEUE_S {
             self.queue.pop_front();
         }
+    }
+
+    /// Patch mode: open on each vowel group (alternating open / mid), close
+    /// on punctuation, smile on `~`/`<3`/emoji; consonants and spaces add
+    /// nothing (the mouth rests closed between queued shapes). Text split
+    /// across calls schedules the same shapes.
+    fn on_token_syllables(&mut self, text: &str, s: f32) {
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            let vowel = "aeiouyAEIOUYäöüáéíóú".contains(c);
+            let shape = if c == '~' || (c == '<' && chars.peek() == Some(&'3')) || is_emoji(c) {
+                Some((Mouth::Smile, s * 1.6))
+            } else if matches!(c, '.' | '!' | '?' | ',' | ';' | ':' | '…' | '\n') {
+                Some((Mouth::Closed, s * 1.4))
+            } else if vowel && !self.in_vowel {
+                self.alt = !self.alt;
+                Some((if self.alt { Mouth::Open } else { Mouth::Mid }, s))
+            } else {
+                None
+            };
+            self.in_vowel = vowel;
+            let Some((m, d)) = shape else { continue };
+            if m != Mouth::Open && m != Mouth::Mid && self.queue.back().map(|q| q.0) == Some(m) {
+                continue;
+            }
+            self.queue.push_back((m, d));
+        }
+        while self.queue.iter().map(|q| q.1).sum::<f32>() > MAX_QUEUE_S {
+            self.queue.pop_front();
+        }
+    }
+
+    /// Shapes waiting (s), excluding the one showing.
+    pub fn queued_s(&self) -> f32 {
+        self.queue.iter().map(|q| q.1).sum()
     }
 
     /// The reply is complete: drain, smile, then stop.
@@ -518,5 +593,39 @@ mod tests {
             t += 1.0 / 30.0;
             assert!(t < MAX_QUEUE_S + f.end_smile_s() + 0.5, "lip-flap must end");
         }
+    }
+
+    #[test]
+    fn patch_mode_uses_recommended_shape_rate() {
+        let mut f = LipFlap::with_speed(DEFAULT_TALK_SPEED);
+        f.set_shape_ms(Some((200, 260)));
+        assert!((f.shape_s().unwrap() - 0.23).abs() < 1e-4);
+        // Faster talk_speed -> shorter shapes.
+        let mut fast = LipFlap::with_speed(DEFAULT_TALK_SPEED * 2.0);
+        fast.set_shape_ms(Some((200, 260)));
+        assert!((fast.shape_s().unwrap() - 0.115).abs() < 1e-4);
+        // One shape per vowel group, alternating open/mid; punctuation
+        // closes; split tokens schedule the same as one.
+        f.start();
+        f.on_token("hello the");
+        f.on_token("re, cutie~");
+        let mut g = LipFlap::with_speed(DEFAULT_TALK_SPEED);
+        g.set_shape_ms(Some((200, 260)));
+        g.start();
+        g.on_token("hello there, cutie~");
+        assert!((f.queued_s() - g.queued_s()).abs() < 1e-4);
+        // he-llo the-re , cu-tie ~ : 6 syllables + close + smile.
+        let expect = 6.0 * 0.23 + 0.23 * 1.4 + 0.23 * 1.6;
+        assert!((g.queued_s() - expect).abs() < 1e-3, "{}", g.queued_s());
+        let seq = run(&mut g, 3.0);
+        assert_eq!(seq[0], Mouth::Open);
+        assert!(seq.contains(&Mouth::Mid) && seq.contains(&Mouth::Smile));
+        // Shapes last ~230 ms: ~4-5 changes per second at most.
+        let mut h = LipFlap::with_speed(DEFAULT_TALK_SPEED);
+        h.set_shape_ms(Some((200, 260)));
+        h.start();
+        h.on_token("banana banana banana banana banana");
+        let changes = run(&mut h, 1.0).len();
+        assert!((3..=6).contains(&changes), "{changes} changes in 1 s");
     }
 }

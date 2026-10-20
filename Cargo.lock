@@ -2368,6 +2368,8 @@ dependencies = [
 name = "lillith-anim"
 version = "0.0.1"
 dependencies = [
+ "ab_glyph",
+ "epaint_default_fonts",
  "glam",
  "image",
  "lillith-core",

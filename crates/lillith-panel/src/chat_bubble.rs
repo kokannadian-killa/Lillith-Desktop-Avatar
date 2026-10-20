@@ -109,14 +109,23 @@ fn spawn_worker(opts: &BubbleOptions, ctx: egui::Context) -> (Sender<Req>, Recei
                     Req::Clear => session.clear(),
                     Req::Send(text) => {
                         emit("chat.start", None);
+                        let mut streamed = false;
                         let out = rt.block_on(session.send(&text, |t| {
+                            streamed = true;
                             emit("chat.token", Some(t));
                             let _ = ui_tx.send(Ui::Token(t.to_string()));
                             ctx.request_repaint();
                         }));
                         match &out {
                             Outcome::Reply(r) => emit("chat.end", Some(r)),
-                            Outcome::Fallback { error, .. } => emit("chat.error", Some(error)),
+                            Outcome::Fallback { line, error } => {
+                                // She still says her in-character line on
+                                // the overlay.
+                                if !streamed {
+                                    emit("chat.token", Some(line));
+                                }
+                                emit("chat.error", Some(error));
+                            }
                         }
                         let _ = ui_tx.send(Ui::Done(out));
                         ctx.request_repaint();
@@ -219,6 +228,7 @@ fn bubble_line(ui: &mut egui::Ui, me: bool, text: &str) {
             .inner_margin(egui::Margin::symmetric(9, 6))
             .show(ui, |ui| {
                 ui.set_max_width(max_w);
+                let text = lillith_anim::text::sanitize(text);
                 ui.add(egui::Label::new(egui::RichText::new(text).color(color)).wrap());
             });
     });
@@ -339,6 +349,36 @@ impl eframe::App for Bubble {
     }
 }
 
+/// egui's default fonts plus current Noto Emoji (bundled, SIL OFL; covers
+/// emoji newer than egui's copy, e.g. 🥰 🥺 🫶) ahead of the old emoji
+/// fonts, and DejaVu Sans from the system (if installed) as a last resort:
+/// no more boxes for emoji.
+pub fn bubble_fonts() -> egui::FontDefinitions {
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert(
+        "lillith-noto-emoji".into(),
+        std::sync::Arc::new(egui::FontData::from_static(lillith_anim::text::NOTO_EMOJI)),
+    );
+    let system = lillith_anim::text::SYSTEM_FALLBACKS
+        .iter()
+        .find_map(|p| std::fs::read(p).ok());
+    if let Some(bytes) = system {
+        fonts.font_data.insert(
+            "lillith-system-fallback".into(),
+            std::sync::Arc::new(egui::FontData::from_owned(bytes)),
+        );
+    }
+    for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+        let list = fonts.families.entry(family).or_default();
+        let at = 1.min(list.len());
+        list.insert(at, "lillith-noto-emoji".into());
+        if fonts.font_data.contains_key("lillith-system-fallback") {
+            list.push("lillith-system-fallback".into());
+        }
+    }
+    fonts
+}
+
 /// Opens the bubble (blocks until it closes).
 pub fn run_chat_bubble(opts: BubbleOptions) -> eframe::Result<()> {
     let mut viewport = egui::ViewportBuilder::default()
@@ -369,6 +409,7 @@ pub fn run_chat_bubble(opts: BubbleOptions) -> eframe::Result<()> {
             style.visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(10);
             style.visuals.widgets.active.corner_radius = egui::CornerRadius::same(10);
             cc.egui_ctx.set_style(style);
+            cc.egui_ctx.set_fonts(bubble_fonts());
             let (tx, rx) = spawn_worker(&opts, cc.egui_ctx.clone());
             (opts.emit)("chat.opened", None);
             Ok(Box::new(Bubble {
@@ -385,4 +426,27 @@ pub fn run_chat_bubble(opts: BubbleOptions) -> eframe::Result<()> {
             }))
         }),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn emoji_render_with_bundled_font() {
+        let fonts = bubble_fonts();
+        assert_eq!(
+            fonts.families[&egui::FontFamily::Proportional][1],
+            "lillith-noto-emoji"
+        );
+        let ctx = egui::Context::default();
+        ctx.set_fonts(fonts);
+        let _ = ctx.run(egui::RawInput::default(), |_| {});
+        let id = egui::FontId::proportional(14.0);
+        ctx.fonts(|f| {
+            for c in "😘🥰🥺🫶🫠🤭💕✨❤".chars() {
+                assert!(f.has_glyph(&id, c), "no glyph for {c}");
+            }
+        });
+    }
 }

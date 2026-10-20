@@ -100,6 +100,10 @@ pub struct AnimatorConfig {
     /// whenever one exists. The sibling's `disable_springs` then switches the
     /// matching engine springs off while it is drawn (no double bounce).
     pub prefer_jiggle_variants: bool,
+    /// Clips always drawn engine-clean even when
+    /// [`AnimatorConfig::prefer_jiggle_variants`] is on (e.g. the talk
+    /// clips when `[chat] talk_jiggle = false`).
+    pub no_jiggle_clips: Vec<String>,
 }
 
 /// Clip tag: the frames already contain bouncy secondary motion.
@@ -127,6 +131,7 @@ impl Default for AnimatorConfig {
             playback_speed: 1.0,
             talk_speed: crate::talk::DEFAULT_TALK_SPEED,
             prefer_jiggle_variants: false,
+            no_jiggle_clips: Vec::new(),
         }
     }
 }
@@ -285,6 +290,47 @@ pub struct FrameRef<'a> {
     pub flip: bool,
     pub layer: Layer,
     pub transform: Transform,
+    /// Mouth patch to paste over the face (true lip-sync while talking).
+    pub mouth: Option<MouthDraw<'a>>,
+}
+
+/// A mouth patch placed on the current frame, in cell coordinates.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MouthDraw<'a> {
+    pub patch: &'a crate::atlas::MouthPatch,
+    pub shape: crate::talk::Mouth,
+    /// Where the patch centre lands (cell px).
+    pub point: (f32, f32),
+    /// Rotation about `point` (degrees, + = clockwise).
+    pub angle_deg: f32,
+}
+
+/// Mouth patch for `shape` on `frame` of `clip` (patches/points looked up
+/// in `clip`, then in `fallback`, e.g. the clean clip of a jiggle sibling).
+pub fn mouth_draw<'a>(
+    clip: &'a Clip,
+    fallback: Option<&'a Clip>,
+    frame: usize,
+    shape: crate::talk::Mouth,
+) -> Option<MouthDraw<'a>> {
+    let key = shape.name();
+    let patch = clip
+        .mouth_patches
+        .get(key)
+        .or_else(|| fallback.and_then(|f| f.mouth_patches.get(key)))?;
+    let point = clip
+        .frame_points
+        .get("mouth_point")
+        .and_then(|v| v.get(frame))
+        .or_else(|| clip.points.get("mouth_point"))
+        .map(|&(x, y)| (x as f32, y as f32))?;
+    let angle_deg = clip.mouth_angle_deg.get(frame).copied().unwrap_or(0.0);
+    Some(MouthDraw {
+        patch,
+        shape,
+        point,
+        angle_deg,
+    })
 }
 
 /// The composed animator.
@@ -316,6 +362,9 @@ pub struct Animator {
     /// Externally chosen base frame (lip-flap on `talk_loop`); cleared
     /// whenever the base clip changes.
     pinned_base_frame: Option<usize>,
+    /// Mouth shape to paste on the base clip (true lip-sync); cleared
+    /// whenever the base clip changes.
+    mouth: Option<crate::talk::Mouth>,
 }
 
 /// `playback_speed` sanitised to 0.1..=4 (non-finite = 1).
@@ -410,6 +459,7 @@ impl Animator {
             idle_pick: 0,
             variant_rng: cfg.seed | 1,
             pinned_base_frame: None,
+            mouth: None,
             spring_mask: SpringMask::NONE,
             manifest,
             cfg,
@@ -528,8 +578,25 @@ impl Animator {
         self.variant_rng = x;
         let step = 1 + (x % (n as u64 - 1)) as usize;
         self.idle_pick = (self.idle_pick + step) % n;
-        let clip = &self.manifest.clips[&self.idle_variants[self.idle_pick]];
-        self.base_player = ClipPlayer::for_clip(clip);
+        self.base_player = self.base_player_for_drawn();
+    }
+
+    /// A fresh base player timed for the clip actually drawn for the base
+    /// (idle variant / baked-jiggle sibling: their frame counts and
+    /// durations can differ from the clean clip's).
+    fn base_player_for_drawn(&self) -> ClipPlayer {
+        let name = self.drawn(self.drawn_base(&self.base));
+        ClipPlayer::for_clip(&self.manifest.clips[name])
+    }
+
+    /// Clip drawn in place of `name` (its baked-jiggle sibling when
+    /// [`AnimatorConfig::prefer_jiggle_variants`] is on, else `name`).
+    pub fn drawn_clip<'a>(&'a self, name: &'a str) -> &'a str {
+        if self.manifest.clips.contains_key(name) {
+            self.drawn(name)
+        } else {
+            name
+        }
     }
 
     /// Spring transform for a frame of `clip`: secondary channels (chest,
@@ -571,7 +638,7 @@ impl Animator {
     /// The clip actually drawn for `name`: its baked-jiggle sibling when
     /// [`AnimatorConfig::prefer_jiggle_variants`] is on and one exists.
     fn drawn<'a>(&'a self, name: &'a str) -> &'a str {
-        if self.cfg.prefer_jiggle_variants {
+        if self.cfg.prefer_jiggle_variants && !self.cfg.no_jiggle_clips.iter().any(|c| c == name) {
             if let Some(v) = self.manifest.clips[name]
                 .jiggle_variant
                 .as_deref()
@@ -586,7 +653,11 @@ impl Animator {
     /// Draw baked-jiggle siblings in place of clean clips (see
     /// [`AnimatorConfig::prefer_jiggle_variants`]).
     pub fn set_prefer_jiggle_variants(&mut self, on: bool) {
-        self.cfg.prefer_jiggle_variants = on;
+        if self.cfg.prefer_jiggle_variants != on {
+            self.cfg.prefer_jiggle_variants = on;
+            self.base_player = self.base_player_for_drawn();
+            self.pinned_base_frame = None;
+        }
         self.sync_spring_mask();
     }
 
@@ -616,15 +687,16 @@ impl Animator {
 
     /// Switches the base clip (restarts it), e.g. `idle`, `sleep`, `sit_swing`.
     pub fn set_base(&mut self, name: &str, flip: bool) -> Result<(), AnimError> {
-        let clip = self.clip(name)?;
+        self.clip(name)?;
         if self.base != name || self.base_flip != flip {
-            self.base_player = ClipPlayer::for_clip(clip);
+            self.base = name.to_string();
+            self.base_player = self.base_player_for_drawn();
             if name == self.idle_base && !self.idle_variants.is_empty() {
                 self.next_idle_variant();
             }
-            self.base = name.to_string();
             self.base_flip = flip;
             self.pinned_base_frame = None;
+            self.mouth = None;
         }
         self.sync_spring_mask();
         Ok(())
@@ -636,6 +708,17 @@ impl Animator {
     /// clip clears the pin.
     pub fn pin_base_frame(&mut self, frame: Option<usize>) {
         self.pinned_base_frame = frame;
+    }
+
+    /// Pastes the `shape` mouth patch on the base clip's frames (`None` =
+    /// the frames' own mouths). Only clips with `mouth_patches` and a
+    /// `mouth_point` show it.
+    pub fn set_mouth(&mut self, shape: Option<crate::talk::Mouth>) {
+        self.mouth = shape;
+    }
+
+    pub fn mouth(&self) -> Option<crate::talk::Mouth> {
+        self.mouth
     }
 
     /// Frame the base player is on (ignores the pin).
@@ -965,6 +1048,7 @@ impl Animator {
                     OverlayKind::Transition { .. } => Layer::Transition,
                 },
                 transform,
+                mouth: None,
             };
         }
         if let Some(bl) = &self.blink {
@@ -988,6 +1072,7 @@ impl Animator {
                 flip: false,
                 layer: Layer::Blink,
                 transform,
+                mouth: None,
             };
         }
         let name = self.drawn(self.drawn_base(&self.base));
@@ -997,6 +1082,14 @@ impl Animator {
             .unwrap_or_else(|| self.base_player.frame())
             .min(clip.frames.len() - 1);
         let transform = self.transform_for(clip);
+        let mouth = self.mouth.and_then(|m| {
+            let clean = clip
+                .jiggle_of
+                .as_deref()
+                .and_then(|c| self.manifest.clips.get(c))
+                .or_else(|| self.manifest.clips.get(&self.base));
+            mouth_draw(clip, clean, frame, m)
+        });
         FrameRef {
             clip_name: name,
             clip,
@@ -1005,6 +1098,7 @@ impl Animator {
             flip: self.base_flip,
             layer: Layer::Base,
             transform,
+            mouth,
         }
     }
 }
@@ -1545,5 +1639,91 @@ mod tests {
         run(&mut a, 1.0);
         assert_eq!(a.current().clip_name, "idle");
         assert!(a.spring_mask().is_empty());
+    }
+
+    #[test]
+    fn no_jiggle_clips_stay_clean_and_jiggle_base_plays_its_own_frames() {
+        let mut s = String::new();
+        for (name, n, extra) in [
+            ("idle", 2, ""),
+            ("talk_loop", 4, "jiggle_variant = \"talk_loop_jiggle\"\n"),
+            (
+                "talk_loop_jiggle",
+                6,
+                "jiggle_baked = true\njiggle_of = \"talk_loop\"\ndisable_springs = [\"chest\", \"pigtails\", \"hip\"]\n",
+            ),
+        ] {
+            s += &format!("[clips.{name}]\npage = \"{name}.png\"\nfps = 10.0\nmode = \"loop\"\n{extra}frames = [");
+            for i in 0..n {
+                s += &format!("{{ x = {}, y = 0, w = 40, h = 40, anchor = [20, 38] }},", i * 40);
+            }
+            s += "]\n";
+        }
+        let m = Manifest::from_toml_str(&s).unwrap();
+        let cfg = AnimatorConfig {
+            prefer_jiggle_variants: true,
+            ..quiet()
+        };
+        let mut a = Animator::new(m.clone(), cfg.clone()).unwrap();
+        a.set_base("talk_loop", false).unwrap();
+        assert_eq!(a.current().clip_name, "talk_loop_jiggle");
+        assert!(a.spring_mask().contains(Channel::Chest));
+        // The jiggle sibling has 6 frames: all of them play.
+        let mut seen = std::collections::BTreeSet::new();
+        for _ in 0..120 {
+            a.tick(1.0 / 60.0);
+            seen.insert(a.current().frame);
+        }
+        assert_eq!(seen.len(), 6, "{seen:?}");
+        // `[chat] talk_jiggle = false`: talk clips stay engine-clean.
+        let mut b = Animator::new(
+            m,
+            AnimatorConfig {
+                no_jiggle_clips: vec!["talk_loop".into()],
+                ..cfg
+            },
+        )
+        .unwrap();
+        b.set_base("talk_loop", false).unwrap();
+        assert_eq!(b.current().clip_name, "talk_loop");
+        assert!(b.spring_mask().is_empty());
+        assert_eq!(b.drawn_clip("talk_loop"), "talk_loop");
+    }
+
+    #[test]
+    fn mouth_patch_follows_frame_point_and_tilt() {
+        let toml = r#"
+            [clips.idle]
+            page = "idle.png"
+            fps = 10.0
+            frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
+            [clips.talk_loop]
+            page = "t.png"
+            fps = 10.0
+            mouth_angle_deg = [0.0, 4.5]
+            frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
+            [clips.talk_loop.points]
+            mouth_point = [20, 10]
+            [clips.talk_loop.frame_points]
+            mouth_point = [[20, 10], [22, 11]]
+            [clips.talk_loop.mouth_patches.open]
+            page = "m/open.png"
+            centre = [3.0, 2.0]
+        "#;
+        let mut a = Animator::new(Manifest::from_toml_str(toml).unwrap(), quiet()).unwrap();
+        a.set_base("talk_loop", false).unwrap();
+        a.set_mouth(Some(crate::talk::Mouth::Open));
+        a.pin_base_frame(Some(1));
+        let m = a.current().mouth.expect("patch drawn");
+        assert_eq!(m.patch.page, "m/open.png");
+        assert_eq!((m.point, m.angle_deg), ((22.0, 11.0), 4.5));
+        // No patch for this shape: nothing pasted.
+        a.set_mouth(Some(crate::talk::Mouth::Smile));
+        assert!(a.current().mouth.is_none());
+        // Changing the base clears the mouth.
+        a.set_mouth(Some(crate::talk::Mouth::Open));
+        a.set_base("idle", false).unwrap();
+        assert_eq!(a.mouth(), None);
+        assert!(a.current().mouth.is_none());
     }
 }

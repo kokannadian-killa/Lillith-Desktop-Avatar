@@ -82,6 +82,9 @@ pub struct OverlayOptions {
     pub chat: Option<ChatHook>,
     /// A plain left click opens the chat (`[chat] open_on_click`).
     pub chat_on_click: bool,
+    /// Draw her replies in a speech bubble over her head on the overlay
+    /// (`[chat] overlay_speech`); the window grows upward to fit it.
+    pub overlay_speech: bool,
 }
 
 /// Shared overlay logic, independent of the windowing system.
@@ -111,7 +114,10 @@ pub struct Controller {
 
 impl Controller {
     pub fn new(opts: &OverlayOptions) -> Result<Self, OverlayError> {
-        let stage = Stage::load(&opts.manifest, opts.scale, opts.animator.clone())?;
+        let mut stage = Stage::load(&opts.manifest, opts.scale, opts.animator.clone())?;
+        if opts.overlay_speech {
+            stage = stage.with_speech_area()?;
+        }
         Ok(Self::with_stage(stage, opts))
     }
 
@@ -182,6 +188,8 @@ impl Controller {
         let actions = self.brain.tick(dt, busy);
         self.apply(actions);
         self.talk.tick(dt, self.stage.animator_mut());
+        let view = self.talk.speech.as_ref().map(|s| s.view());
+        self.stage.set_speech(view);
         Ok(self.stage.tick(dt)?)
     }
 
@@ -196,11 +204,13 @@ impl Controller {
             Some((_, sh)) => self.placement.to_xy(h, sh),
             None => (self.placement.left, 0),
         };
+        // Anchor the chat window to her body, not the speech area above it.
+        let pad = self.stage.speech_pad();
         hook.open(ChatAnchor {
             x,
-            y,
+            y: y + pad as i32,
             w,
-            h,
+            h: h - pad,
             screen: self.screen,
         });
     }
@@ -464,6 +474,7 @@ mod tests {
             events: None,
             chat: None,
             chat_on_click: false,
+            overlay_speech: false,
         };
         let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         let mut c = Controller::with_stage(stage, &opts);
@@ -545,6 +556,7 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             events: None,
             chat: None,
             chat_on_click: false,
+            overlay_speech: false,
         };
         let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         let mut c = Controller::with_stage(stage, &opts);
@@ -658,6 +670,7 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             events: None,
             chat: Some(ChatHook::new(move |a| sink.lock().unwrap().push(a))),
             chat_on_click: true,
+            overlay_speech: false,
         };
         let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         let mut c = Controller::with_stage(stage, &opts);
@@ -723,6 +736,185 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// Talk fixture: idle + talk_loop with mouth patches (`m/<shape>.png`,
+    /// solid colours) unless `patches` is false (then the files are absent).
+    fn talk_controller(tag: &str, patches: bool, speech: bool) -> (std::path::PathBuf, Controller) {
+        let (dir, _) = fixture(tag);
+        std::fs::create_dir_all(dir.join("m")).unwrap();
+        let colours = [
+            ("closed", [0u8, 200, 0, 255]),
+            ("mid", [0, 0, 200, 255]),
+            ("open", [0, 0, 255, 255]),
+            ("smile", [200, 200, 0, 255]),
+        ];
+        let mut table = String::new();
+        for (shape, rgba) in colours {
+            let rel = format!("m/{shape}.png");
+            if patches {
+                let px: Vec<u8> = rgba.iter().copied().cycle().take(6 * 4 * 4).collect();
+                tiny_skia::Pixmap::from_vec(px, tiny_skia::IntSize::from_wh(6, 4).unwrap())
+                    .unwrap()
+                    .save_png(dir.join(&rel))
+                    .unwrap();
+            } else {
+                let _ = std::fs::remove_file(dir.join(&rel));
+            }
+            table += &format!(
+                "[clips.talk_loop.mouth_patches.{shape}]\npage = \"{rel}\"\ncentre = [3.0, 2.0]\n"
+            );
+        }
+        let toml = format!(
+            r#"
+            [clips.idle]
+            page = "idle.png"
+            fps = 8.0
+            frames = [ {{ x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }} ]
+            [clips.talk_loop]
+            page = "idle.png"
+            fps = 8.0
+            mouth_angle_deg = [0.0, 3.0]
+            mouth_shape_ms = [200, 260]
+            mouth_sequence = ["closed", "open"]
+            frames = [ {{ x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }}, {{ x = 40, y = 0, w = 40, h = 40, anchor = [20, 38] }} ]
+            [clips.talk_loop.points]
+            mouth_point = [20, 12]
+            [clips.talk_loop.frame_points]
+            mouth_point = [[20, 12], [21, 12]]
+            {table}
+            "#
+        );
+        let m = lillith_anim::atlas::Manifest::from_toml_str(&toml).unwrap();
+        let opts = OverlayOptions {
+            manifest: dir.join("manifest.toml"),
+            scale: 2.0,
+            opacity: 1.0,
+            render_hz: 30.0,
+            animator: AnimatorConfig {
+                idle_enabled: false,
+                breath_scale: 0.0,
+                breath_chest: 0.0,
+                ..AnimatorConfig::default()
+            },
+            position: OverlayPos::default(),
+            config_path: None,
+            forced: false,
+            exit_after: None,
+            behavior: BehaviorConfig::default(),
+            mode: MoveMode::Stay,
+            muted: false,
+            events: None,
+            chat: None,
+            chat_on_click: false,
+            overlay_speech: speech,
+        };
+        let mut stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
+        if speech {
+            stage = stage.with_speech_area().unwrap();
+        }
+        let mut c = Controller::with_stage(stage, &opts);
+        c.set_screen((1920, 1080));
+        c.stage.render().unwrap();
+        (dir, c)
+    }
+
+    fn count_px(c: &Controller, rgb: [u8; 3], rows: std::ops::Range<u32>) -> usize {
+        let cv = c.stage.canvas();
+        let w = cv.width();
+        cv.data()
+            .chunks_exact(4)
+            .enumerate()
+            .filter(|(i, p)| {
+                rows.contains(&(*i as u32 / w))
+                    && p[3] > 200
+                    && p[..3].iter().zip(rgb).all(|(a, b)| a.abs_diff(b) < 30)
+            })
+            .count()
+    }
+
+    #[test]
+    fn reply_shows_speech_bubble_and_pastes_mouth_patches() {
+        let (dir, mut c) = talk_controller("lips", true, true);
+        let pad = c.stage.speech_pad();
+        assert!(pad > 30, "speech area {pad}");
+        assert_eq!(c.stage.size(), (80, 80 + pad));
+        // Her body is still hit-tested (shifted down by the pad); the empty
+        // speech area is click-through.
+        assert!(c.stage.hit(40.0, pad as f64 + 40.0));
+        assert!(!c.stage.hit(40.0, pad as f64 / 2.0));
+
+        c.event(&Event::new(crate::chat::CHAT_START));
+        assert_eq!(c.stage.animator().base(), "talk_loop");
+        assert!(c.talk.uses_patches());
+        c.event(&Event::with_detail(
+            crate::chat::CHAT_TOKEN,
+            "Hello there cutie, I missed you so much today! 🥰",
+        ));
+        let mut shapes = std::collections::BTreeSet::new();
+        let mut mouth_px = 0;
+        for _ in 0..90 {
+            c.tick(1.0 / 30.0).unwrap();
+            if let Some(m) = c.stage.animator().current().mouth {
+                shapes.insert(m.shape.name());
+                // Patch pasted around the mouth point (cell y 12 -> canvas
+                // pad + 24 at scale 2).
+                mouth_px += count_px(&c, [0, 0, 255], pad + 16..pad + 34)
+                    + count_px(&c, [0, 0, 200], pad + 16..pad + 34)
+                    + count_px(&c, [0, 200, 0], pad + 16..pad + 34);
+            }
+        }
+        assert!(shapes.len() >= 2, "mouth changes shape: {shapes:?}");
+        assert!(mouth_px > 0, "patch pixels drawn");
+        // The body keeps playing (no frame pin) in patch mode.
+        assert_eq!(c.stage.animator().pinned_base_frame(), None);
+        // Bubble: text revealed gradually, drawn in the speech area, and
+        // never part of the click mask.
+        let shown = c.talk.speech.as_ref().unwrap().revealed_text().to_string();
+        assert!(!shown.is_empty() && shown.len() < 50, "revealed {shown:?}");
+        assert!(!c.stage.speech_lines().is_empty());
+        assert!(count_px(&c, [236, 72, 153], 0..pad) > 20, "bubble outline");
+        assert!(
+            !c.stage.hit(40.0, pad as f64 / 2.0),
+            "bubble is click-through"
+        );
+
+        c.event(&Event::with_detail(
+            crate::chat::CHAT_END,
+            "Hello there cutie, I missed you so much today! 🥰",
+        ));
+        // Fully revealed, held, then faded and gone; idle again.
+        for _ in 0..(30 * 4) {
+            c.tick(1.0 / 30.0).unwrap();
+        }
+        assert!(c.talk.speech.is_some(), "still visible right after");
+        for _ in 0..(30 * 8) {
+            c.tick(1.0 / 30.0).unwrap();
+        }
+        assert!(c.talk.speech.is_none());
+        assert!(!c.talk.active());
+        assert_eq!(c.stage.animator().base(), "idle");
+        assert!(c.stage.animator().current().mouth.is_none());
+        assert_eq!(count_px(&c, [236, 72, 153], 0..pad), 0, "bubble gone");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn missing_mouth_patches_fall_back_to_frame_picking() {
+        let (dir, mut c) = talk_controller("nolips", false, false);
+        assert_eq!(c.stage.speech_pad(), 0);
+        assert_eq!(c.stage.size(), (80, 80));
+        c.event(&Event::new(crate::chat::CHAT_START));
+        assert!(!c.talk.uses_patches());
+        c.event(&Event::with_detail(crate::chat::CHAT_TOKEN, "Oh hi, you!"));
+        let mut frames = std::collections::BTreeSet::new();
+        for _ in 0..45 {
+            c.tick(1.0 / 30.0).unwrap();
+            assert!(c.stage.animator().current().mouth.is_none());
+            frames.insert(c.stage.animator().current().frame);
+        }
+        assert_eq!(frames.len(), 2, "baked mouths picked: {frames:?}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn wander_moves_the_window() {
         let (dir, mut c) = m3_controller("m3w", MoveMode::Wander);
@@ -763,6 +955,7 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             events: None,
             chat: None,
             chat_on_click: false,
+            overlay_speech: false,
         };
         // Either the backend is not compiled in, or the manifest is missing:
         // both are clean errors, never a panic or a hang.

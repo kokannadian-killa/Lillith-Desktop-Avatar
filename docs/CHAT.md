@@ -85,6 +85,8 @@ model_path = "/home/me/models/qwen2.5-0.5b-instruct-q4_k_m.gguf"
 | `timeout_s` | `120` | Whole-request timeout (connecting times out after 3 s) |
 | `save_history` | `true` | Keep the chat in `~/.local/share/lillith/chat_history.json` (last 200 messages) |
 | `api_key` | `""` | Sent as `Authorization: Bearer …` (llama-server `--api-key`; also passed when spawning) |
+| `overlay_speech` | `true` | Draw her reply in a small speech bubble over her head on the overlay. The overlay window grows upward by about 64 px at scale 0.75 (it scales with `--scale`); her feet stay put and the bubble area is click-through |
+| `talk_jiggle` | `true` | In baked-jiggle mode (`baked_jiggle = true` / `--baked-jiggle`), draw `talk_loop_jiggle` / `talk_loop_flirty_jiggle` while she talks. Their `disable_springs` (chest/pigtails/hip) apply. `false` keeps the clean talk clips with engine springs |
 
 `[chat.server]` (optional, self-spawned server):
 
@@ -154,9 +156,28 @@ LILLITH_LLAMA_BIN=/path/llama-server LILLITH_LLAMA_GGUF=/path/model.gguf \
   the wrong mouth, the nearest frame (within ±3) with the right one is drawn instead.
   Replies alternate between `talk_loop` and `talk_loop_flirty`. At the end she holds a
   smile for about 1.5 s and goes back to idle. Without a talk clip she just stays idle.
-- The reply text is also kept as her current speech bubble (`Controller::talk.speech`).
-  Drawing it on the overlay canvas waits on the overlay text renderer (feature `text`).
-  Until then, the chat bubble window shows the text.
+- **True lip-sync (mouth patches):** when the talk clip has `mouth_patches` (imported
+  from `lip_flap.shapes`: `talk_loop/mouth/mouth_<shape>.png` + `centre_in_patch`), the
+  body plays on untouched and the shape's patch is pasted every frame. It goes at that frame's
+  `frame_points.mouth_point`, rotated by `mouth_angle_deg[frame]`, and scaled/mirrored
+  with the sprite. Shapes then change once per syllable, each lasting the art's
+  `recommended_rate.mouth_shape_change_ms` (mean of 200–260 ms = 230 ms at
+  `talk_speed = 0.62`, scaled by 0.62/`talk_speed`). Jiggle siblings use their own
+  points/tilt and fall back to the clean clip's patches. If the patch images don't
+  load, the overlay logs a warning and uses the baked-frame picking above.
+- **Overlay speech bubble** (`crates/lillith-overlay/src/speech.rs`): the reply is
+  revealed at about 12 characters/s × `talk_speed`/0.62, faster when the stream is more than 4 s
+  ahead. The lip-flap is fed from the *revealed* text, so mouth and words stay together.
+  The bubble shows at most 3 word-wrapped lines (the newest, auto-scrolling), stays left of
+  the chat window, holds 3.5 s after the last word, then fades out over 0.6 s. It is
+  drawn after the click mask is computed, so clicks there pass through to the desktop.
+  When a reply starts, any small reaction she was playing stops.
+- **Emoji:** text is drawn with `ab_glyph` and a per-character fallback chain:
+  Ubuntu Light → bundled Noto Emoji (monochrome, current Unicode, SIL OFL 1.1:
+  `crates/lillith-anim/fonts/`) → egui's emoji-icon font → system DejaVu Sans if
+  present. The chat window uses the same Noto Emoji ahead of egui's older copy.
+  Invisible emoji modifiers (U+FE0F, ZWJ, skin tones) are stripped before drawing.
+  Before this they showed as boxes, and egui's built-in emoji font lacks 🥰 🥺 🫶 🤭 and others.
 
 ### Known limits
 

@@ -17,3 +17,5 @@ thiserror.workspace = true
 image.workspace = true
 tiny-skia.workspace = true
 glam.workspace = true
+ab_glyph.workspace = true
+epaint_default_fonts.workspace = true

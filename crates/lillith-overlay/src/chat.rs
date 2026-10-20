@@ -6,9 +6,12 @@
 //! - [`ChatHook`]: how the overlay asks the app to open the bubble; it gets a
 //!   [`ChatAnchor`] (her window on screen) to place the bubble next to her.
 //! - [`Talk`]: the speaking state fed by `chat.*` events (reply streaming):
-//!   switches the base to `talk_loop` (alternating with `talk_loop_flirty`),
-//!   picks frames whose baked mouth matches the token-driven shape, keeps the
-//!   current speech-bubble text, and returns her to idle afterwards.
+//!   switches the base to `talk_loop` (alternating with `talk_loop_flirty`;
+//!   drawn as their `_jiggle` siblings in baked-jiggle mode), reveals the
+//!   reply at a speaking pace for the overlay speech bubble, drives the
+//!   mouth from the revealed text (mouth patches pasted at the per-frame
+//!   mouth point, or frames whose baked mouth matches when the clip has no
+//!   patches), and returns her to idle afterwards.
 //!
 //! Chat events arrive on the same [`crate::EventFeed`] as the system monitor:
 //!
@@ -21,9 +24,15 @@
 //! | `chat.error` | technical text | reply failed (fallback line shown) |
 //! | `chat.closed`| –              | bubble window closed             |
 
-use crate::bubble::Bubble;
+use crate::speech::SpeechView;
 use lillith_anim::animator::Animator;
-use lillith_anim::talk::{LipFlap, MouthMap, TALK_CLIP, TALK_CLIP_FLIRTY};
+use lillith_anim::talk::{
+    LipFlap, Mouth, MouthMap, DEFAULT_TALK_SPEED, TALK_CLIP, TALK_CLIP_FLIRTY,
+};
+
+/// Mouth-shape rate (ms per shape) when a clip has patches but no
+/// recommendation (the art's `slow4` value).
+pub const DEFAULT_MOUTH_SHAPE_MS: (u32, u32) = (200, 260);
 use std::sync::Arc;
 
 pub const CHAT_OPENED: &str = "chat.opened";
@@ -121,21 +130,106 @@ impl ClickGate {
     }
 }
 
+/// Characters per second her speech is revealed at [`DEFAULT_TALK_SPEED`]
+/// (scales with `talk_speed`).
+pub const REVEAL_CPS: f32 = 12.0;
+/// Most unrevealed text (s): a faster stream reveals faster so the bubble
+/// never trails the reply by more than this.
+pub const REVEAL_MAX_BACKLOG_S: f32 = 4.0;
+/// Speech stays fully visible this long after she finished (s)…
+pub const SPEECH_HOLD_S: f32 = 3.5;
+/// …then fades out over this long (s).
+pub const SPEECH_FADE_S: f32 = 0.6;
+
+/// Her reply as the speech bubble shows it: the text so far, revealed at
+/// a speaking pace, held, then faded.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Speech {
+    /// Everything received so far.
+    pub text: String,
+    /// Characters of `text` revealed.
+    revealed: usize,
+    reveal_acc: f32,
+    /// The stream ended.
+    done: bool,
+    /// Seconds since done and fully revealed.
+    hold: f32,
+}
+
+impl Speech {
+    /// The revealed part of the text.
+    pub fn revealed_text(&self) -> &str {
+        match self.text.char_indices().nth(self.revealed) {
+            Some((i, _)) => &self.text[..i],
+            None => &self.text,
+        }
+    }
+
+    pub fn fully_revealed(&self) -> bool {
+        self.revealed >= self.text.chars().count()
+    }
+
+    /// Opacity: 1 until [`SPEECH_HOLD_S`] after the end, then fading.
+    pub fn alpha(&self) -> f32 {
+        if !(self.done && self.fully_revealed()) {
+            return 1.0;
+        }
+        (1.0 - (self.hold - SPEECH_HOLD_S).max(0.0) / SPEECH_FADE_S).clamp(0.0, 1.0)
+    }
+
+    /// Gone (faded out).
+    pub fn finished(&self) -> bool {
+        self.done && self.fully_revealed() && self.hold >= SPEECH_HOLD_S + SPEECH_FADE_S
+    }
+
+    pub fn view(&self) -> SpeechView {
+        SpeechView {
+            text: self.revealed_text().to_string(),
+            alpha: self.alpha(),
+        }
+    }
+
+    /// Reveals more text at `cps` (faster when far behind); returns the
+    /// newly revealed piece.
+    fn advance(&mut self, dt: f32, cps: f32) -> String {
+        let total = self.text.chars().count();
+        let backlog = total.saturating_sub(self.revealed);
+        if backlog == 0 {
+            self.reveal_acc = 0.0;
+            if self.done {
+                self.hold += dt;
+            }
+            return String::new();
+        }
+        let rate = cps.max(backlog as f32 / REVEAL_MAX_BACKLOG_S);
+        self.reveal_acc += rate * dt;
+        let n = (self.reveal_acc.floor() as usize).min(backlog);
+        self.reveal_acc -= n as f32;
+        let piece: String = self.text.chars().skip(self.revealed).take(n).collect();
+        self.revealed += n;
+        piece
+    }
+}
+
 /// Speaking state.
 #[derive(Debug, Clone, Default)]
 pub struct Talk {
     flap: LipFlap,
+    /// Fallback lip-flap (no mouth patches): frames by baked mouth.
     frames: Option<MouthMap>,
+    /// Mouth patches are pasted over the playing body (true lip-sync).
+    patches: bool,
     /// Speaking clip of the current reply (`talk_loop` / `talk_loop_flirty`).
     clip: Option<String>,
     /// Replies so far (alternates plain and flirty talk clips).
     replies: u32,
-    /// The reply as it streams (and for a while after): what her speech
-    /// bubble shows. Rendering it on the overlay canvas needs the `text`
-    /// feature; the chat bubble window shows the same text today.
-    pub speech: Option<Bubble>,
+    /// The reply as it streams (and for a while after): what her overlay
+    /// speech bubble shows. Its revealed text drives the lip-flap.
+    pub speech: Option<Speech>,
     since_event: f32,
     streaming: bool,
+    /// Stream over; the lip-flap finishes once all text is revealed.
+    finish_pending: bool,
     /// The talk clip was set as base by us (so we restore idle after).
     took_base: bool,
 }
@@ -154,6 +248,16 @@ impl Talk {
         self.flap.active()
     }
 
+    /// `true` if mouth patches drive her mouth (else baked-frame picking).
+    pub fn uses_patches(&self) -> bool {
+        self.patches
+    }
+
+    /// Characters per second the speech is revealed at.
+    fn reveal_cps(&self) -> f32 {
+        REVEAL_CPS * self.flap.speed() / DEFAULT_TALK_SPEED
+    }
+
     /// Applies a `chat.*` event. Returns `false` for other names.
     pub fn event(&mut self, name: &str, detail: Option<&str>, anim: &mut Animator) -> bool {
         if name != CHAT_TOKEN {
@@ -163,11 +267,9 @@ impl Talk {
             CHAT_START => {
                 self.flap.start();
                 self.streaming = true;
+                self.finish_pending = false;
                 self.since_event = 0.0;
-                self.speech = Some(Bubble {
-                    text: String::new(),
-                    remaining_s: f32::INFINITY,
-                });
+                self.speech = Some(Speech::default());
                 self.replies = self.replies.wrapping_add(1);
                 let flirty_turn = self.replies % 2 == 0;
                 let pick = [
@@ -181,17 +283,25 @@ impl Talk {
                 ]
                 .into_iter()
                 .find(|c| anim.has_clip(c));
+                anim.set_mouth(None);
+                // Whatever little reaction was playing (hover, idle fidget)
+                // stops: she turns to talk.
+                if pick.is_some() {
+                    anim.clear_overlays();
+                }
                 match pick {
                     Some(c) => {
                         tracing::debug!(clip = c, "talking");
                         let _ = anim.set_base(c, false);
                         self.took_base = true;
-                        self.frames = anim.manifest().clips.get(c).and_then(MouthMap::for_clip);
+                        self.setup_mouth(c, anim);
                         self.clip = Some(c.to_string());
                     }
                     None => {
                         self.took_base = false;
                         self.frames = None;
+                        self.patches = false;
+                        self.flap.set_shape_ms(None);
                         self.clip = None;
                     }
                 }
@@ -201,16 +311,14 @@ impl Talk {
                     // Token without start (e.g. the bubble restarted): start now.
                     self.event(CHAT_START, None, anim);
                 }
-                let t = detail.unwrap_or("");
-                self.flap.on_token(t);
                 self.since_event = 0.0;
-                if let Some(b) = &mut self.speech {
-                    b.text.push_str(t);
+                if let Some(s) = &mut self.speech {
+                    s.text.push_str(detail.unwrap_or(""));
                 }
             }
             CHAT_END | CHAT_ERROR => self.end(detail.filter(|_| name == CHAT_END)),
             CHAT_CLOSED => {
-                // Bubble gone mid-stream: wrap up quickly.
+                // Bubble gone mid-stream: wrap up.
                 if self.streaming {
                     self.end(None);
                 }
@@ -221,25 +329,53 @@ impl Talk {
         true
     }
 
+    /// Patch lip-sync if the drawn talk clip (or its clean sibling) has
+    /// mouth patches, else frame picking on the drawn clip.
+    fn setup_mouth(&mut self, base: &str, anim: &Animator) {
+        let clips = &anim.manifest().clips;
+        let drawn = anim.drawn_clip(base);
+        let (Some(d), clean) = (clips.get(drawn), clips.get(base)) else {
+            return;
+        };
+        self.patches = lillith_anim::animator::mouth_draw(d, clean, 0, Mouth::Open).is_some();
+        if self.patches {
+            let ms = d
+                .mouth_shape_ms
+                .or(clean.and_then(|c| c.mouth_shape_ms))
+                .unwrap_or(DEFAULT_MOUTH_SHAPE_MS);
+            self.flap.set_shape_ms(Some(ms));
+            self.frames = None;
+        } else {
+            self.flap.set_shape_ms(None);
+            self.frames = MouthMap::for_clip(d).or_else(|| clean.and_then(MouthMap::for_clip));
+        }
+        tracing::debug!(
+            clip = drawn,
+            patches = self.patches,
+            shape_s = ?self.flap.shape_s(),
+            "lip-sync"
+        );
+    }
+
     fn end(&mut self, full: Option<&str>) {
         self.streaming = false;
-        self.flap.finish();
-        if let Some(b) = &mut self.speech {
+        self.finish_pending = true;
+        if let Some(s) = &mut self.speech {
             if let Some(full) = full.filter(|f| !f.is_empty()) {
-                b.text = full.to_string();
+                if full.starts_with(s.revealed_text()) {
+                    s.text = full.to_string();
+                }
             }
-            b.remaining_s = Bubble::new(b.text.clone()).remaining_s;
+            s.done = true;
+        } else {
+            self.flap.finish();
+            self.finish_pending = false;
         }
     }
 
-    /// Advances lip-flap and the bubble timer; drives the animator.
+    /// Advances speech reveal, lip-flap and the bubble timer; drives the
+    /// animator.
     pub fn tick(&mut self, dt: f32, anim: &mut Animator) {
-        if let Some(b) = &mut self.speech {
-            b.remaining_s -= dt;
-            if b.remaining_s <= 0.0 {
-                self.speech = None;
-            }
-        }
         if self.streaming {
             self.since_event += dt;
             if self.since_event > TALK_WATCHDOG_S {
@@ -247,19 +383,38 @@ impl Talk {
                 self.end(None);
             }
         }
+        let cps = self.reveal_cps();
+        if let Some(s) = &mut self.speech {
+            let piece = s.advance(dt, cps);
+            if !piece.is_empty() && self.flap.active() {
+                self.flap.on_token(&piece);
+            }
+            if self.finish_pending && s.fully_revealed() {
+                self.flap.finish();
+                self.finish_pending = false;
+            }
+            if s.finished() {
+                self.speech = None;
+            }
+        }
         let was = self.flap.active();
         let mouth = self.flap.tick(dt);
         let on_talk_base = self.clip.as_deref().is_some_and(|c| anim.base() == c);
         match mouth {
             Some(m) if on_talk_base => {
-                let natural = anim.base_frame();
-                let pin = self.frames.as_ref().and_then(|f| f.frame_for(m, natural));
-                anim.pin_base_frame(pin);
+                if self.patches {
+                    anim.set_mouth(Some(m));
+                } else {
+                    let natural = anim.base_frame();
+                    let pin = self.frames.as_ref().and_then(|f| f.frame_for(m, natural));
+                    anim.pin_base_frame(pin);
+                }
             }
             Some(_) => {}
             None if was => {
                 if on_talk_base {
                     anim.pin_base_frame(None);
+                    anim.set_mouth(None);
                     if self.took_base {
                         anim.stand();
                     }

@@ -27,6 +27,12 @@
 //! # frame_points = { chest_point = [[242, 133], ...], hip_point = [...] }
 //! # optional speaking-clip mouth shape per frame (lip-flap):
 //! # mouth_sequence = ["closed", "mid", "open", "smile", ...]
+//! # optional mouth patches for true lip-sync (speaking clips):
+//! # mouth_angle_deg = [0.0, 1.1, ...]   # one per frame
+//! # mouth_shape_ms = [200, 260]
+//! # [clips.talk_loop.mouth_patches.open]
+//! # page = "talk_loop/mouth/mouth_open.png"
+//! # centre = [9.0, 5.96]
 //! # optional blend-helper metadata (transition clips between two clips):
 //! # blend = { from = "idle", to = "wave", from_frame = 9, to_frame = 0,
 //! #           blend_t = [0.2, 0.4, 0.6, 0.8], easing = "smoothstep" }
@@ -166,7 +172,29 @@ pub struct Clip {
     /// ([`crate::talk`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mouth_sequence: Vec<String>,
+    /// Speaking clips: mouth patch images per shape (`closed`, `mid`,
+    /// `open`, `smile`), pasted over the face at the per-frame
+    /// `mouth_point` for true lip-sync (from `lip_flap.shapes`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mouth_patches: BTreeMap<String, MouthPatch>,
+    /// Head tilt per frame (degrees, + = clockwise) to rotate the mouth
+    /// patch by; one per frame.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mouth_angle_deg: Vec<f32>,
+    /// Recommended time between mouth-shape changes `[min, max]` in ms
+    /// (`lip_flap.recommended_rate.mouth_shape_change_ms`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mouth_shape_ms: Option<(u32, u32)>,
     pub frames: Vec<FrameRect>,
+}
+
+/// One mouth patch image.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MouthPatch {
+    /// Image path, relative to the manifest's directory (or absolute).
+    pub page: String,
+    /// Patch pixel that lands on `mouth_point`.
+    pub centre: (f32, f32),
 }
 
 impl Default for Clip {
@@ -194,6 +222,9 @@ impl Default for Clip {
             frame_points: BTreeMap::new(),
             blend: None,
             mouth_sequence: Vec::new(),
+            mouth_patches: BTreeMap::new(),
+            mouth_angle_deg: Vec::new(),
+            mouth_shape_ms: None,
             frames: Vec::new(),
         }
     }
@@ -303,6 +334,13 @@ impl Clip {
                 )));
             }
         }
+        if !self.mouth_angle_deg.is_empty() && self.mouth_angle_deg.len() != self.frames.len() {
+            return Err(bad(format!(
+                "mouth_angle_deg has {} entries but clip has {} frames",
+                self.mouth_angle_deg.len(),
+                self.frames.len()
+            )));
+        }
         if !self.mouth_sequence.is_empty() && self.mouth_sequence.len() != self.frames.len() {
             return Err(bad(format!(
                 "mouth_sequence has {} entries but clip has {} frames",
@@ -376,7 +414,9 @@ impl Manifest {
                 }
             }
             // Jiggle pairs must point at existing clips with the same frame
-            // count (the animator swaps one for the other mid-play).
+            // count (the animator swaps one for the other mid-play), except
+            // two looping clips: as a base the player is timed for the clip
+            // actually drawn (e.g. talk_loop 32 f / talk_loop_jiggle 36 f).
             for (field, other) in [
                 ("jiggle_of", &clip.jiggle_of),
                 ("jiggle_variant", &clip.jiggle_variant),
@@ -389,7 +429,8 @@ impl Manifest {
                 let Some(o) = m.clips.get(other) else {
                     return Err(bad(format!("{field} `{other}` not in manifest")));
                 };
-                if o.frames.len() != clip.frames.len() {
+                let both_loop = o.mode == LoopMode::Loop && clip.mode == LoopMode::Loop;
+                if o.frames.len() != clip.frames.len() && !both_loop {
                     return Err(bad(format!(
                         "{field} `{other}` has {} frames, this clip {}",
                         o.frames.len(),
@@ -627,6 +668,16 @@ mod tests {
                 disable_springs: vec!["chest".into(), "pigtails".into(), "hip".into()],
                 frame_points: [("chest_point".to_string(), vec![(240, 130)])].into(),
                 mouth_sequence: vec!["open".into()],
+                mouth_patches: [(
+                    "open".to_string(),
+                    MouthPatch {
+                        page: "m/open.png".into(),
+                        centre: (9.0, 5.96),
+                    },
+                )]
+                .into(),
+                mouth_angle_deg: vec![1.5],
+                mouth_shape_ms: Some((200, 260)),
                 blend: Some(Blend {
                     from: "a".into(),
                     to: "a".into(),
@@ -735,10 +786,14 @@ mod tests {
         for clip in [
             "[clips.e]\npage = \"e.png\"\ndisable_springs = [\"elbow\"]\nframes = [ { x = 0, y = 0, w = 1, h = 1 } ]",
             "[clips.e]\npage = \"e.png\"\njiggle_of = \"nope\"\nframes = [ { x = 0, y = 0, w = 1, h = 1 } ]",
-            "[clips.e]\npage = \"e.png\"\njiggle_variant = \"idle\"\nframes = [ { x = 0, y = 0, w = 1, h = 1 }, { x = 1, y = 0, w = 1, h = 1 } ]",
+            "[clips.e]\npage = \"e.png\"\nmode = \"once\"\njiggle_variant = \"idle\"\nframes = [ { x = 0, y = 0, w = 1, h = 1 }, { x = 1, y = 0, w = 1, h = 1 } ]",
         ] {
             let err = Manifest::from_toml_str(&format!("{base}\n{clip}")).unwrap_err();
             assert!(matches!(err, AtlasError::InvalidClip { .. }), "{err}");
         }
+        // Two looping clips may differ in length (talk_loop 32 f, its
+        // jiggle sibling 36 f).
+        let loops = "[clips.e]\npage = \"e.png\"\njiggle_variant = \"idle\"\nframes = [ { x = 0, y = 0, w = 1, h = 1 }, { x = 1, y = 0, w = 1, h = 1 } ]";
+        assert!(Manifest::from_toml_str(&format!("{base}\n{loops}")).is_ok());
     }
 }

@@ -23,6 +23,7 @@ pub mod player;
 pub mod preview;
 pub mod render;
 pub mod talk;
+pub mod text;
 
 /// CPU render target shared with the overlay (premultiplied RGBA).
 pub type Canvas = tiny_skia::Pixmap;

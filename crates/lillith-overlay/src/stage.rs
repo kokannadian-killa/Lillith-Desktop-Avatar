@@ -6,9 +6,12 @@
 //! they only re-upload pixels / input region when needed (idle CPU).
 
 use crate::input_region::{mask_rects, rects_hit, Rect};
+use crate::speech::{draw_speech, SpeechLayout, SpeechView};
 use lillith_anim::animator::{Animator, AnimatorConfig, Layer};
 use lillith_anim::atlas::Manifest;
-use lillith_anim::render::{draw_cell, PageCache};
+use lillith_anim::render::{draw_cell, draw_mouth, frame_transform, PageCache};
+use lillith_anim::talk::Mouth;
+use lillith_anim::text::Fonts;
 use lillith_anim::Canvas;
 use std::path::Path;
 
@@ -44,6 +47,18 @@ struct Key {
     frame: usize,
     flip: bool,
     q: [i32; 6],
+    mouth: Option<Mouth>,
+    /// Hash of the speech bubble's text + quantised opacity (0 = none).
+    speech: u64,
+}
+
+/// Overlay speech bubble state (see [`Stage::with_speech_area`]).
+struct SpeechArea {
+    fonts: Fonts,
+    layout: SpeechLayout,
+    view: Option<SpeechView>,
+    /// Wrapped lines of `view`, cached by its text.
+    lines: (String, Vec<String>),
 }
 
 pub struct Stage {
@@ -61,6 +76,7 @@ pub struct Stage {
     key: Option<Key>,
     mask: Vec<Rect>,
     renders: u64,
+    speech: Option<SpeechArea>,
 }
 
 impl std::fmt::Debug for Stage {
@@ -100,6 +116,9 @@ impl Stage {
                 ch = ch.max(f.h);
             }
         }
+        let mut manifest = manifest;
+        let mut pages = pages;
+        drop_unloadable_mouth_patches(&mut manifest, &mut pages);
         let anim = Animator::new(manifest, cfg)?;
         // Feet anchor of the idle base: every clip shares the canvas/baseline.
         let a = anim.current().rect.anchor;
@@ -118,7 +137,60 @@ impl Stage {
             key: None,
             mask: Vec::new(),
             renders: 0,
+            speech: None,
         })
+    }
+
+    /// Grows the canvas upward to make room for her overlay speech bubble
+    /// (`[chat] overlay_speech`). The feet anchor moves down by the same
+    /// amount, so with the window anchored at its bottom edge she stays put.
+    pub fn with_speech_area(mut self) -> Result<Self, StageError> {
+        if self.speech.is_some() {
+            return Ok(self);
+        }
+        let fonts = Fonts::new();
+        let layout = SpeechLayout::new(&fonts, self.canvas.width(), self.scale);
+        let (w, h) = (self.canvas.width(), self.canvas.height() + layout.pad);
+        self.canvas = Canvas::new(w, h).ok_or(StageError::Size(w, h))?;
+        self.origin.1 += layout.pad as f32;
+        self.key = None;
+        self.mask_key = None;
+        self.speech = Some(SpeechArea {
+            fonts,
+            layout,
+            view: None,
+            lines: (String::new(), Vec::new()),
+        });
+        Ok(self)
+    }
+
+    /// Px above the sprite cell reserved for the speech bubble (0 if none).
+    pub fn speech_pad(&self) -> u32 {
+        self.speech.as_ref().map_or(0, |s| s.layout.pad)
+    }
+
+    /// Sets what the overlay speech bubble shows (`None` hides it). No-op
+    /// without [`Stage::with_speech_area`].
+    pub fn set_speech(&mut self, view: Option<SpeechView>) {
+        if let Some(s) = &mut self.speech {
+            s.view = view.filter(|v| v.alpha > 0.01 && !v.text.trim().is_empty());
+        }
+    }
+
+    /// Lines the speech bubble shows right now (for tests/logs).
+    pub fn speech_lines(&mut self) -> Vec<String> {
+        match &mut self.speech {
+            Some(s) => match &s.view {
+                Some(v) => {
+                    if s.lines.0 != v.text {
+                        s.lines = (v.text.clone(), s.layout.lines(&s.fonts, &v.text));
+                    }
+                    s.lines.1.clone()
+                }
+                None => Vec::new(),
+            },
+            None => Vec::new(),
+        }
     }
 
     pub fn size(&self) -> (u32, u32) {
@@ -176,10 +248,23 @@ impl Stage {
         let f = self.anim.current();
         let t = f.transform;
         // Quantisation steps: fine for pixels, coarse for the mask.
+        let speech_hash = self
+            .speech
+            .as_ref()
+            .and_then(|s| s.view.as_ref())
+            .map_or(0, |v| {
+                use std::hash::{Hash, Hasher};
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                v.text.hash(&mut h);
+                ((v.alpha * 50.0).round() as i32).hash(&mut h);
+                h.finish() | 1
+            });
         let quant = |px: f32, ang: f32, sc: f32| Key {
             clip: f.clip_name.to_string(),
             frame: f.frame,
             flip: f.flip,
+            mouth: f.mouth.map(|m| m.shape),
+            speech: 0,
             q: [
                 (t.x / px).round() as i32,
                 (t.y / px).round() as i32,
@@ -189,7 +274,10 @@ impl Stage {
                 (t.pigtail_offset / (2.0 * px)).round() as i32,
             ],
         };
-        let key = quant(0.25, 0.001, 0.002);
+        let key = Key {
+            speech: speech_hash,
+            ..quant(0.25, 0.001, 0.002)
+        };
         if self.key.as_ref() == Some(&key) {
             return Ok(Changed::default());
         }
@@ -210,6 +298,37 @@ impl Stage {
             &t,
             self.scale,
         );
+        if let Some(m) = &f.mouth {
+            match self.pages.image(&m.patch.page) {
+                Ok(patch) => draw_mouth(
+                    &mut self.canvas,
+                    patch,
+                    m,
+                    f.rect.anchor,
+                    self.origin,
+                    f.flip,
+                    &t,
+                    self.scale,
+                ),
+                Err(e) => tracing::debug!(error = %e, "mouth patch"),
+            }
+        }
+        // Where the bubble tail points: her head (mouth point, else the
+        // cell's top centre), in canvas px.
+        let head = {
+            let tf = frame_transform(f.rect.anchor, self.origin, f.flip, &t, self.scale);
+            let p = f
+                .clip
+                .frame_points
+                .get("mouth_point")
+                .and_then(|v| v.get(f.frame))
+                .or_else(|| f.clip.points.get("mouth_point"))
+                .map(|&(x, y)| (x as f32, y as f32))
+                .unwrap_or((f.rect.anchor.0 as f32, 80.0));
+            let mut pt = tiny_skia::Point::from_xy(p.0, p.1);
+            tf.map_points(std::slice::from_mut(&mut pt));
+            pt.x
+        };
         self.key = Some(key);
         self.renders += 1;
         let mkey = quant(1.0 / self.scale.max(0.1), 0.005, 0.005);
@@ -226,11 +345,49 @@ impl Stage {
             self.mask = mask;
             self.mask_key = Some(mkey);
         }
+        // The bubble goes on after the mask scan: it never catches clicks.
+        if let Some(s) = &mut self.speech {
+            if let Some(v) = &s.view {
+                if s.lines.0 != v.text {
+                    s.lines = (v.text.clone(), s.layout.lines(&s.fonts, &v.text));
+                }
+                let tip = s.layout.pad as f32 + 5.0 * self.scale / 0.75;
+                draw_speech(
+                    &mut self.canvas,
+                    &s.fonts,
+                    &s.layout,
+                    &s.lines.1,
+                    head,
+                    tip,
+                    v.alpha,
+                );
+            }
+        }
         self.render_time += started.elapsed();
         Ok(Changed {
             pixels: true,
             mask: mask_changed,
         })
+    }
+}
+
+/// Clears `mouth_patches` of clips whose patch images don't load, so the
+/// talk code falls back to picking frames by their baked mouths.
+fn drop_unloadable_mouth_patches(manifest: &mut Manifest, pages: &mut PageCache) {
+    for (name, clip) in manifest.clips.iter_mut() {
+        if clip.mouth_patches.is_empty() {
+            continue;
+        }
+        let bad: Vec<String> = clip
+            .mouth_patches
+            .values()
+            .filter(|p| pages.image(&p.page).is_err())
+            .map(|p| p.page.clone())
+            .collect();
+        if !bad.is_empty() {
+            tracing::warn!(clip = %name, missing = ?bad, "mouth patches missing; using baked mouths");
+            clip.mouth_patches.clear();
+        }
     }
 }
 

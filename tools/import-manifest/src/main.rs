@@ -56,7 +56,7 @@
 
 use anyhow::{bail, ensure, Context, Result};
 use clap::Parser;
-use lillith_anim::atlas::{load_page, Blend, Clip, FrameRect, LoopMode, Manifest};
+use lillith_anim::atlas::{load_page, Blend, Clip, FrameRect, LoopMode, Manifest, MouthPatch};
 use lillith_core::spring::{Channel, SpringMask};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -276,6 +276,45 @@ fn convert(
                 .with_context(|| format!("{}: lip_flap.baked_sequence", anim.name))?
                 .unwrap_or_default(),
         };
+    // Mouth patches (`lip_flap.shapes.mouth_<shape>.{patch, centre_in_patch}`),
+    // per-frame head tilt and the recommended shape-change rate.
+    let lip_flap: Option<Value> = typed_field(&anim.name, &anim.extra, side, "lip_flap")?;
+    let mut mouth_patches = BTreeMap::new();
+    if let Some(shapes) = lip_flap
+        .as_ref()
+        .and_then(|lf| lf.get("shapes"))
+        .and_then(|s| s.as_object())
+    {
+        for (key, v) in shapes {
+            let shape = key.trim_start_matches("mouth_").to_string();
+            let page = v.get("patch").and_then(|p| p.as_str());
+            let centre = v
+                .get("centre_in_patch")
+                .and_then(|c| serde_json::from_value::<(f32, f32)>(c.clone()).ok());
+            if let (Some(page), Some(centre)) = (page, centre) {
+                mouth_patches.insert(
+                    shape,
+                    MouthPatch {
+                        page: page.to_string(),
+                        centre,
+                    },
+                );
+            }
+        }
+    }
+    let mouth_angle_deg: Vec<f32> =
+        typed_field(&anim.name, &anim.extra, side, "mouth_angle_deg")?.unwrap_or_default();
+    ensure!(
+        mouth_angle_deg.is_empty() || mouth_angle_deg.len() == anim.frame_count as usize,
+        "{}: mouth_angle_deg has {} entries for {} frames",
+        anim.name,
+        mouth_angle_deg.len(),
+        anim.frame_count
+    );
+    let mouth_shape_ms: Option<(u32, u32)> = lip_flap
+        .as_ref()
+        .and_then(|lf| lf.pointer("/recommended_rate/mouth_shape_change_ms"))
+        .and_then(|v| serde_json::from_value(v.clone()).ok());
     ensure!(
         mouth_sequence.is_empty() || mouth_sequence.len() == anim.frame_count as usize,
         "{}: mouth_sequence has {} entries for {} frames",
@@ -349,6 +388,9 @@ fn convert(
         frame_points,
         blend,
         mouth_sequence,
+        mouth_patches,
+        mouth_angle_deg,
+        mouth_shape_ms,
         frames,
     })
 }
@@ -743,6 +785,42 @@ mod tests {
         )
         .unwrap();
         assert_eq!(back.clips["drag_held"], clip);
+    }
+
+    #[test]
+    fn carries_mouth_patches_tilt_and_shape_rate() {
+        let json: JsonManifest = serde_json::from_str(
+            r#"{ "animations": [ { "name": "talk_loop", "sheet": "t.png", "frame_count": 2,
+                 "fps": 5, "anchor": [200, 392], "baseline_y": 392, "dir": "talk_loop/",
+                 "mouth_point": [193, 85],
+                 "mouth_shapes": { "mouth_open": "talk_loop/mouth/mouth_open.png" } } ] }"#,
+        )
+        .unwrap();
+        let side: Value = serde_json::from_str(
+            r#"{ "mouth_angle_deg": [0.0, 1.5],
+                 "lip_flap": {
+                   "shapes": {
+                     "mouth_open": { "patch": "talk_loop/mouth/mouth_open.png",
+                                     "patch_size": [18, 13], "centre_in_patch": [9.0, 5.96] },
+                     "mouth_closed": { "patch": "talk_loop/mouth/mouth_closed.png",
+                                       "centre_in_patch": [9.0, 6.0] } },
+                   "baked_sequence": ["mouth_closed", "mouth_open"],
+                   "recommended_rate": { "mouth_shape_change_ms": [200, 260] } } }"#,
+        )
+        .unwrap();
+        let clip = convert(&json.animations[0], side.as_object(), "t.png".into(), &[]).unwrap();
+        assert_eq!(clip.mouth_patches.len(), 2);
+        assert_eq!(
+            clip.mouth_patches["open"],
+            MouthPatch {
+                page: "talk_loop/mouth/mouth_open.png".into(),
+                centre: (9.0, 5.96)
+            }
+        );
+        assert_eq!(clip.mouth_angle_deg, vec![0.0, 1.5]);
+        assert_eq!(clip.mouth_shape_ms, Some((200, 260)));
+        assert_eq!(clip.mouth_sequence, vec!["mouth_closed", "mouth_open"]);
+        assert_eq!(clip.point("mouth_point"), Some((193, 85)));
     }
 
     #[test]

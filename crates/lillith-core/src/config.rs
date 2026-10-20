@@ -226,6 +226,13 @@ pub struct ChatConfig {
     pub save_history: bool,
     /// Optional `Authorization: Bearer` key (llama-server `--api-key`).
     pub api_key: String,
+    /// Show her replies in a small speech bubble over her head on the
+    /// overlay (the overlay window grows upward to make room).
+    pub overlay_speech: bool,
+    /// Draw the baked-jiggle talk clips (`talk_loop*_jiggle`) while she
+    /// speaks when baked-jiggle mode is on (`baked_jiggle` /
+    /// `--baked-jiggle`); `false` keeps the engine-clean talk clips.
+    pub talk_jiggle: bool,
     /// Optional self-spawned server.
     pub server: LlamaServerConfig,
 }
@@ -244,6 +251,8 @@ impl Default for ChatConfig {
             timeout_s: 120.0,
             save_history: true,
             api_key: String::new(),
+            overlay_speech: true,
+            talk_jiggle: true,
             server: LlamaServerConfig::default(),
         }
     }
@@ -432,6 +441,14 @@ mod tests {
             .unwrap()
             .anim;
         assert_eq!((a.talk_speed, a.playback_speed), (1.0, 0.7));
+        let d = ChatConfig::default();
+        assert!(d.overlay_speech && d.talk_jiggle);
+        let c = Config::from_toml_str("[chat]\noverlay_speech = false\ntalk_jiggle = false\n")
+            .unwrap()
+            .chat;
+        assert!(!c.overlay_speech && !c.talk_jiggle);
+        // Serialises (tables after plain keys).
+        assert!(toml::to_string(&Config::default()).is_ok());
     }
 
     #[test]
