@@ -17,3 +17,5 @@ tracing.workspace = true
 lillith-mind.workspace = true
 tokio.workspace = true
 serde_json.workspace = true
+image.workspace = true
+tiny-skia.workspace = true

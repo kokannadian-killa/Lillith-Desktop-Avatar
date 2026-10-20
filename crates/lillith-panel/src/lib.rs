@@ -17,7 +17,10 @@ use lillith_core::rules::RuleSet;
 use std::path::PathBuf;
 
 pub mod chat_bubble;
+pub mod menu;
 pub mod poses;
+pub mod settings;
+pub mod theme;
 
 /// Which tab is visible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
