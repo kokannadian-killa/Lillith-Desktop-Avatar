@@ -42,6 +42,46 @@ impl Default for Springs {
     }
 }
 
+impl Springs {
+    /// The art's "flirty" spring preset (`spring_proposal.json`
+    /// `mood_presets.flirty`, TASTEFUL_CHANGE): chest and pigtail damping a
+    /// little lower (one more soft rebound), pigtail sway +0.05; stiffness,
+    /// the other gains and clamps unchanged.
+    pub fn flirty() -> Self {
+        let mut s = Self::default();
+        s.chest.damping = 8.5;
+        s.pig.damping = 5.8;
+        s.pigtail_sway_gain = 0.95;
+        s
+    }
+}
+
+/// How her secondary motion (chest, pigtails, hip) is produced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum JiggleMode {
+    /// Baked-jiggle `<clip>_jiggle` art (engine chest/pigtail/hip springs
+    /// off while one is drawn).
+    Baked,
+    /// Engine-clean clips with the engine springs.
+    #[default]
+    Springs,
+    /// Engine-clean clips, chest/pigtail springs quiet (gains 0).
+    Off,
+}
+
+impl JiggleMode {
+    pub const ALL: [JiggleMode; 3] = [JiggleMode::Baked, JiggleMode::Springs, JiggleMode::Off];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            JiggleMode::Baked => "Baked jiggle",
+            JiggleMode::Springs => "Engine springs",
+            JiggleMode::Off => "Off",
+        }
+    }
+}
+
 /// Movement mode (GH#1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -269,6 +309,11 @@ pub struct AnimConfig {
     /// default 0.62 changes mouth shapes ~38% less often and holds the
     /// end-of-reply smile ~1.5 s.
     pub talk_speed: f32,
+    /// Smooth mode for her sprite clips: cross-fade into the next frame
+    /// toward the end of each frame instead of hard steps.
+    pub smooth_frames: bool,
+    /// Fraction (0..1) of each frame spent cross-fading (smooth mode).
+    pub crossfade: f32,
 }
 
 impl Default for AnimConfig {
@@ -276,6 +321,28 @@ impl Default for AnimConfig {
         Self {
             playback_speed: 0.7,
             talk_speed: 0.62,
+            smooth_frames: true,
+            crossfade: 0.5,
+        }
+    }
+}
+
+/// `[avatar]`: custom (single-image) avatars, animated procedurally.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AvatarConfig {
+    /// Motion pace of a custom avatar (1 = default; lower = slower).
+    pub pace: f32,
+    /// Redraw rate (Hz) while a custom avatar is shown: it moves every
+    /// frame, so a higher rate looks smoother (at some CPU cost).
+    pub render_hz: f32,
+}
+
+impl Default for AvatarConfig {
+    fn default() -> Self {
+        Self {
+            pace: 0.8,
+            render_hz: 60.0,
         }
     }
 }
@@ -294,7 +361,19 @@ pub struct Config {
     pub pose_cycle_s: f32,
     /// Draw baked-jiggle `<clip>_jiggle` variants instead of the engine-clean
     /// clips (engine chest/pigtail/hip springs off while one is drawn).
+    /// Superseded by `jiggle_mode` when that is set.
     pub baked_jiggle: bool,
+    /// `baked` / `springs` / `off` (unset = from `baked_jiggle`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jiggle_mode: Option<JiggleMode>,
+    /// Keep the overlay above other windows.
+    pub always_on_top: bool,
+    /// Clicks pass through her body to the desktop; only her head stays
+    /// clickable (a grab handle for the menu and dragging).
+    pub click_through: bool,
+    /// Start Lillith with the desktop session (XDG autostart entry).
+    pub autostart: bool,
+    pub avatar: AvatarConfig,
     pub muted: bool,
     pub voice_enabled: bool,
     pub llm_enabled: bool,
@@ -318,13 +397,19 @@ impl Default for Config {
         Self {
             springs: Springs::default(),
             mode: MoveMode::default(),
-            scale: 1.0,
+            // A 300 px tall window from the 400 px cells.
+            scale: 0.75,
             opacity: 1.0,
             physics_hz: 120.0,
             render_hz: 30.0,
             sprite_fps: 12.0,
             pose_cycle_s: 16.0,
             baked_jiggle: false,
+            jiggle_mode: None,
+            always_on_top: true,
+            click_through: false,
+            autostart: false,
+            avatar: AvatarConfig::default(),
             muted: false,
             voice_enabled: true,
             llm_enabled: true,
@@ -341,6 +426,31 @@ impl Default for Config {
 }
 
 impl Config {
+    /// Effective jiggle mode (`jiggle_mode`, else from `baked_jiggle`).
+    pub fn jiggle(&self) -> JiggleMode {
+        self.jiggle_mode.unwrap_or(if self.baked_jiggle {
+            JiggleMode::Baked
+        } else {
+            JiggleMode::Springs
+        })
+    }
+
+    /// Writes the whole config to `path` (atomically), keeping unknown
+    /// top-level keys/tables already in the file.
+    pub fn save(&self, path: &Path) -> Result<(), ConfigError> {
+        let me = toml::Value::try_from(self)?;
+        update_config(path, |table| {
+            if let toml::Value::Table(t) = me {
+                for (k, v) in t {
+                    table.insert(k, v);
+                }
+            }
+            if self.jiggle_mode.is_none() {
+                table.remove("jiggle_mode");
+            }
+        })
+    }
+
     /// Parses a config file; missing keys fall back to defaults.
     pub fn from_toml_str(s: &str) -> Result<Self, toml::de::Error> {
         toml::from_str(s)
@@ -379,12 +489,28 @@ pub enum ConfigError {
 /// Writes `pos` into the `[overlay]` table of `path`, creating the file and
 /// its directory if needed. Other keys are kept (comments are not).
 pub fn save_overlay(path: &Path, pos: &OverlayPos) -> Result<(), ConfigError> {
+    let v = toml::Value::try_from(pos)?;
+    update_config(path, |t| {
+        t.insert("overlay".into(), v);
+    })
+}
+
+/// Writes the overlay `scale` (Resize menu) into `path`.
+pub fn save_scale(path: &Path, scale: f32) -> Result<(), ConfigError> {
+    update_config(path, |t| {
+        t.insert("scale".into(), toml::Value::Float(scale as f64));
+    })
+}
+
+/// Read-modify-write of the config file as a TOML table (atomic rename;
+/// creates the file and directory; comments are not kept).
+pub fn update_config(path: &Path, f: impl FnOnce(&mut toml::Table)) -> Result<(), ConfigError> {
     let mut table: toml::Table = match std::fs::read_to_string(path) {
         Ok(s) => s.parse()?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => toml::Table::new(),
         Err(e) => return Err(e.into()),
     };
-    table.insert("overlay".into(), toml::Value::try_from(pos)?);
+    f(&mut table);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -392,6 +518,40 @@ pub fn save_overlay(path: &Path, pos: &OverlayPos) -> Result<(), ConfigError> {
     std::fs::write(&tmp, toml::to_string_pretty(&table)?)?;
     std::fs::rename(&tmp, path)?;
     Ok(())
+}
+
+/// `$XDG_CONFIG_HOME/autostart` (else `~/.config/autostart`).
+pub fn autostart_dir() -> Option<PathBuf> {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        .map(|d| d.join("autostart"))
+}
+
+/// Writes or removes the XDG autostart entry (`lillith.desktop` in `dir`)
+/// that starts `exe` with the desktop session.
+pub fn set_autostart(
+    dir: &std::path::Path,
+    exe: &std::path::Path,
+    on: bool,
+) -> std::io::Result<()> {
+    let file = dir.join("lillith.desktop");
+    if on {
+        std::fs::create_dir_all(dir)?;
+        std::fs::write(
+            &file,
+            format!(
+                "[Desktop Entry]\nType=Application\nName=Lillith\nComment=Desktop companion\nExec={}\nX-GNOME-Autostart-enabled=true\nTerminal=false\n",
+                exe.display()
+            ),
+        )
+    } else {
+        match std::fs::remove_file(&file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -480,5 +640,42 @@ mod tests {
         assert_eq!(c.overlay, pos2);
         assert_eq!(c.scale, 0.8);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn autostart_entry() {
+        let d = std::env::temp_dir().join(format!("lillith-autostart-{}", std::process::id()));
+        set_autostart(&d, Path::new("/usr/bin/lillith"), true).unwrap();
+        let s = std::fs::read_to_string(d.join("lillith.desktop")).unwrap();
+        assert!(s.contains("Exec=/usr/bin/lillith"));
+        set_autostart(&d, Path::new("/usr/bin/lillith"), false).unwrap();
+        assert!(!d.join("lillith.desktop").exists());
+        set_autostart(&d, Path::new("/usr/bin/lillith"), false).unwrap();
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn settings_fields_round_trip() {
+        let mut c = Config::default();
+        assert!(c.anim.smooth_frames && c.always_on_top && !c.click_through);
+        assert_eq!(c.jiggle(), JiggleMode::Springs);
+        c.baked_jiggle = true;
+        assert_eq!(c.jiggle(), JiggleMode::Baked);
+        c.jiggle_mode = Some(JiggleMode::Off);
+        c.springs = Springs::flirty();
+        c.avatar.pace = 0.6;
+        let d = std::env::temp_dir().join(format!("lillith-cfg-save-{}", std::process::id()));
+        let p = d.join("config.toml");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(&p, "custom_key = 3\n").unwrap();
+        c.save(&p).unwrap();
+        let back = Config::load(&p).unwrap();
+        assert_eq!(back.jiggle(), JiggleMode::Off);
+        assert_eq!(back.springs, Springs::flirty());
+        assert!((back.avatar.pace - 0.6).abs() < 1e-6);
+        assert!(std::fs::read_to_string(&p).unwrap().contains("custom_key"));
+        save_scale(&p, 1.3).unwrap();
+        assert!((Config::load(&p).unwrap().scale - 1.3).abs() < 1e-6);
+        let _ = std::fs::remove_dir_all(d);
     }
 }
