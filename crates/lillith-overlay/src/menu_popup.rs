@@ -695,6 +695,7 @@ mod tests {
             muted: false,
             monitor_paused: false,
             scale: 0.55,
+            extras: Default::default(),
         }
     }
 
