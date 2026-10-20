@@ -260,6 +260,9 @@ enum OverlayKind {
 #[derive(Debug, Clone)]
 struct Overlay {
     clip: String,
+    /// Clip drawn for it (its baked-jiggle sibling, or `clip`), fixed at
+    /// start: the player is timed for this clip's own frames.
+    drawn: String,
     player: ClipPlayer,
     flip: bool,
     kind: OverlayKind,
@@ -292,6 +295,15 @@ pub struct FrameRef<'a> {
     pub transform: Transform,
     /// Mouth patch to paste over the face (true lip-sync while talking).
     pub mouth: Option<MouthDraw<'a>>,
+}
+
+impl FrameRef<'_> {
+    /// Frame of the clean clip this frame shows (differs from `frame` on
+    /// baked-jiggle clips with settle sub-frames, see
+    /// [`Clip::clean_frame_index`]).
+    pub fn clean_frame(&self) -> usize {
+        self.clip.clean_frame(self.frame)
+    }
 }
 
 /// A mouth patch placed on the current frame, in cell coordinates.
@@ -803,11 +815,12 @@ impl Animator {
     }
 
     fn start_overlay(&mut self, clip: String, flip: bool, kind: OverlayKind) {
-        let player = once_player(&self.manifest.clips[&clip]);
+        let drawn = self.drawn(&clip).to_string();
+        let player = once_player(&self.manifest.clips[&drawn]);
         let sign = if flip { -1.0 } else { 1.0 };
         // Mask first, so a baked-jiggle clip's own start kick is dropped on
         // the channels it disables.
-        let mask = self.manifest.clips[self.drawn(&clip)].spring_mask();
+        let mask = self.manifest.clips[&drawn].spring_mask();
         if mask != self.spring_mask {
             self.spring_mask = mask;
             self.physics_mut().set_suppressed(mask);
@@ -822,6 +835,7 @@ impl Animator {
         self.blink = None;
         self.overlay = Some(Overlay {
             clip,
+            drawn,
             player,
             flip,
             kind,
@@ -1033,7 +1047,7 @@ impl Animator {
     /// The frame to draw now, with the spring transform.
     pub fn current(&self) -> FrameRef<'_> {
         if let Some(o) = &self.overlay {
-            let name = self.drawn(&o.clip);
+            let name = o.drawn.as_str();
             let clip = &self.manifest.clips[name];
             let transform = self.transform_for(clip);
             let frame = o.player.frame().min(clip.frames.len() - 1);
@@ -1725,5 +1739,61 @@ mod tests {
         a.set_base("idle", false).unwrap();
         assert_eq!(a.mouth(), None);
         assert!(a.current().mouth.is_none());
+    }
+
+    #[test]
+    fn once_jiggle_with_settle_subframes_plays_its_own_frames_and_timing() {
+        // knife_tap: 3 frames x 200 ms; its jiggle sibling splits the last
+        // hold into 3 sub-frames (5 frames, same 600 ms in total).
+        let toml = r#"
+            [clips.idle]
+            page = "i.png"
+            fps = 10.0
+            frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
+            [clips.knife_tap]
+            page = "k.png"
+            mode = "once"
+            fps = 5.0
+            jiggle_variant = "knife_tap_jiggle"
+            frame_durations_ms = [200, 200, 200]
+            frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 80, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
+            [clips.knife_tap_jiggle]
+            page = "kj.png"
+            mode = "once"
+            fps = 5.0
+            jiggle_baked = true
+            jiggle_of = "knife_tap"
+            disable_springs = ["chest"]
+            clean_frame_index = [0, 1, 2, 2, 2]
+            frame_durations_ms = [200, 200, 66, 67, 67]
+            frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 80, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 120, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 160, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
+        "#;
+        let m = Manifest::from_toml_str(toml).unwrap();
+        let mut a = Animator::new(
+            m,
+            AnimatorConfig {
+                prefer_jiggle_variants: true,
+                playback_speed: 1.0,
+                ..quiet()
+            },
+        )
+        .unwrap();
+        a.react("knife_tap", 1).unwrap();
+        let mut seen = Vec::new();
+        let mut t = 0.0f32;
+        while a.overlay_clip().is_some() && t < 2.0 {
+            let f = a.current();
+            assert_eq!(f.clip_name, "knife_tap_jiggle");
+            if seen.last().map(|s: &(usize, usize)| s.0) != Some(f.frame) {
+                seen.push((f.frame, f.clean_frame()));
+            }
+            a.tick(1.0 / 120.0);
+            t += 1.0 / 120.0;
+        }
+        // Every jiggle frame shown, each mapped to its clean frame.
+        assert_eq!(seen, vec![(0, 0), (1, 1), (2, 2), (3, 2), (4, 2)]);
+        // Same length as the clean clip (600 ms), not cut at 3 frames.
+        assert!((t - 0.6).abs() < 0.03, "reaction lasted {t}s");
+        assert_eq!(a.current().clip_name, "idle");
     }
 }

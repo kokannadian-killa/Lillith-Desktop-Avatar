@@ -158,6 +158,12 @@ pub struct Clip {
     /// engine adds no motion on top of baked jiggle.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub disable_springs: Vec<String>,
+    /// Baked-jiggle clips whose frame count differs from their clean clip
+    /// (long holds split into settle sub-frames): the clean frame shown in
+    /// each of this clip's frames. Its own `frame_durations_ms` add up to the
+    /// clean clip's duration. Empty = frame `j` is clean frame `j`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clean_frame_index: Vec<u32>,
     /// Optional per-frame attachment points (cell coords), one entry per
     /// frame, e.g. `chest_point` for the jiggle springs. Clip-level medians
     /// stay in [`Clip::points`].
@@ -219,6 +225,7 @@ impl Default for Clip {
             jiggle_of: None,
             jiggle_variant: None,
             disable_springs: Vec::new(),
+            clean_frame_index: Vec::new(),
             frame_points: BTreeMap::new(),
             blend: None,
             mouth_sequence: Vec::new(),
@@ -250,6 +257,15 @@ impl Clip {
         match &self.frame_durations_ms {
             Some(ms) => ms.iter().map(|&d| d as f32 / 1000.0).collect(),
             None => vec![1.0 / self.fps; self.frames.len().max(1)],
+        }
+    }
+
+    /// The clean-clip frame shown in frame `j` ([`Clip::clean_frame_index`],
+    /// identity for clips without one).
+    pub fn clean_frame(&self, j: usize) -> usize {
+        match self.clean_frame_index.get(j) {
+            Some(&c) => c as usize,
+            None => j,
         }
     }
 
@@ -413,10 +429,37 @@ impl Manifest {
                     )));
                 }
             }
-            // Jiggle pairs must point at existing clips with the same frame
-            // count (the animator swaps one for the other mid-play), except
-            // two looping clips: as a base the player is timed for the clip
-            // actually drawn (e.g. talk_loop 32 f / talk_loop_jiggle 36 f).
+            // Jiggle pairs must point at existing clips. Their frame counts
+            // may differ (the animator times the player for the clip
+            // actually drawn) when the jiggle side maps its frames to clean
+            // frames (`clean_frame_index`), or when both clips loop.
+            if !clip.clean_frame_index.is_empty() {
+                let bad = |reason: String| AtlasError::InvalidClip {
+                    clip: name.clone(),
+                    reason,
+                };
+                if clip.clean_frame_index.len() != clip.frames.len() {
+                    return Err(bad(format!(
+                        "clean_frame_index has {} entries but clip has {} frames",
+                        clip.clean_frame_index.len(),
+                        clip.frames.len()
+                    )));
+                }
+                let Some(clean) = clip.jiggle_of.as_ref().and_then(|c| m.clips.get(c)) else {
+                    return Err(bad("clean_frame_index without a valid jiggle_of".into()));
+                };
+                if let Some(&i) = clip
+                    .clean_frame_index
+                    .iter()
+                    .find(|&&i| i as usize >= clean.frames.len())
+                {
+                    return Err(bad(format!(
+                        "clean_frame_index {i} out of range for `{}` ({} frames)",
+                        clip.jiggle_of.as_deref().unwrap_or_default(),
+                        clean.frames.len()
+                    )));
+                }
+            }
             for (field, other) in [
                 ("jiggle_of", &clip.jiggle_of),
                 ("jiggle_variant", &clip.jiggle_variant),
@@ -430,7 +473,10 @@ impl Manifest {
                     return Err(bad(format!("{field} `{other}` not in manifest")));
                 };
                 let both_loop = o.mode == LoopMode::Loop && clip.mode == LoopMode::Loop;
-                if o.frames.len() != clip.frames.len() && !both_loop {
+                // The jiggle side of the pair carries the map.
+                let jiggle = if field == "jiggle_of" { clip } else { o };
+                let mapped = !jiggle.clean_frame_index.is_empty();
+                if o.frames.len() != clip.frames.len() && !both_loop && !mapped {
                     return Err(bad(format!(
                         "{field} `{other}` has {} frames, this clip {}",
                         o.frames.len(),
@@ -666,6 +712,7 @@ mod tests {
                 jiggle_of: Some("a".into()),
                 jiggle_variant: Some("a".into()),
                 disable_springs: vec!["chest".into(), "pigtails".into(), "hip".into()],
+                clean_frame_index: Vec::new(),
                 frame_points: [("chest_point".to_string(), vec![(240, 130)])].into(),
                 mouth_sequence: vec!["open".into()],
                 mouth_patches: [(
@@ -791,6 +838,17 @@ mod tests {
             let err = Manifest::from_toml_str(&format!("{base}\n{clip}")).unwrap_err();
             assert!(matches!(err, AtlasError::InvalidClip { .. }), "{err}");
         }
+        // A once jiggle clip of another length needs a valid
+        // clean_frame_index on its jiggle side.
+        let jig = |cfi: &str| {
+            format!(
+                "{base}\n[clips.e]\npage = \"e.png\"\nmode = \"once\"\njiggle_baked = true\njiggle_of = \"idle\"\n{cfi}frames = [ {{ x = 0, y = 0, w = 1, h = 1 }}, {{ x = 1, y = 0, w = 1, h = 1 }} ]"
+            )
+        };
+        assert!(Manifest::from_toml_str(&jig("")).is_err());
+        assert!(Manifest::from_toml_str(&jig("clean_frame_index = [0, 0]\n")).is_ok());
+        assert!(Manifest::from_toml_str(&jig("clean_frame_index = [0, 1]\n")).is_err());
+        assert!(Manifest::from_toml_str(&jig("clean_frame_index = [0]\n")).is_err());
         // Two looping clips may differ in length (talk_loop 32 f, its
         // jiggle sibling 36 f).
         let loops = "[clips.e]\npage = \"e.png\"\njiggle_variant = \"idle\"\nframes = [ { x = 0, y = 0, w = 1, h = 1 }, { x = 1, y = 0, w = 1, h = 1 } ]";
