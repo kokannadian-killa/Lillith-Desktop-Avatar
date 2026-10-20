@@ -131,7 +131,8 @@ pub fn run(opts: &OverlayOptions) -> Result<(), OverlayError> {
     handle
         .insert_source(Timer::from_duration(frame), move |_, _, app: &mut App| {
             app.on_timer();
-            TimeoutAction::ToDuration(frame)
+            // The rate can change (custom avatars redraw more often).
+            TimeoutAction::ToDuration(period(app.ctl.render_hz()))
         })
         .map_err(|e| OverlayError::Wayland(format!("timer: {e}")))?;
 
@@ -203,6 +204,22 @@ impl App {
         if self.ctl.quit_requested() {
             self.signal.stop();
             return;
+        }
+        if self.ctl.take_resize() {
+            let (w, h) = self.ctl.stage.size();
+            // Anchored bottom|left: the feet stay where they are.
+            self.layer.set_size(w, h);
+            self.pixels_dirty = true;
+            self.mask_dirty = true;
+            self.pending.get_or_insert(self.ctl.placement);
+        }
+        if let Some(on_top) = self.ctl.take_level() {
+            self.layer.set_layer(if on_top {
+                Layer::Overlay
+            } else {
+                Layer::Bottom
+            });
+            self.layer.commit();
         }
         if let Some(p) = self.ctl.take_move() {
             if !self.ctl.drag.active() {

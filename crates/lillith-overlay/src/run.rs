@@ -7,8 +7,11 @@ use crate::backend::Backend;
 use crate::chat::{ChatAnchor, ChatHook, ClickGate, Talk};
 use crate::drag::{Drag, Placement, Release};
 use crate::stage::{Changed, Stage, StageError};
+use crate::ui::{Command, UiHook, UiRequest, PEEK_SCALE};
 use lillith_anim::animator::{AnimatorConfig, Dir};
+use lillith_anim::avatar::AvatarStore;
 use lillith_core::config::{save_overlay, MoveMode, OverlayPos};
+use lillith_core::config::{Config, JiggleMode};
 use lillith_core::interaction::Button;
 use lillith_core::rules::RuleSet;
 use lillith_core::state::{Action, BehaviorConfig, Brain, Input, Key};
@@ -85,6 +88,24 @@ pub struct OverlayOptions {
     /// Draw her replies in a speech bubble over her head on the overlay
     /// (`[chat] overlay_speech`); the window grows upward to fit it.
     pub overlay_speech: bool,
+    /// Opens the right-click menu / Settings windows (`None` = right click
+    /// only plays her reaction).
+    pub ui: Option<UiHook>,
+    /// Keep the window above others (`always_on_top`).
+    pub always_on_top: bool,
+    /// Only her head catches clicks (`click_through`).
+    pub click_through: bool,
+    /// Custom avatars (`<config dir>/avatars`); the selection is shown.
+    pub avatars: Option<AvatarStore>,
+    /// `[avatar]` pace and redraw rate.
+    pub avatar: lillith_core::config::AvatarConfig,
+}
+
+/// Minimized: tiny "peek" icon at the screen edge, restored by a click.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Peek {
+    pub scale: f32,
+    pub placement: Placement,
 }
 
 /// Shared overlay logic, independent of the windowing system.
@@ -110,6 +131,26 @@ pub struct Controller {
     /// Seconds since start (click timing).
     clock: f32,
     double_click_s: f32,
+    ui: Option<UiHook>,
+    /// The window size changed (resize / peek / speech area): the backend
+    /// resizes its window and buffer, keeping the feet in place.
+    resized: bool,
+    /// Always-on-top changed: `Some(new value)` for the backend.
+    level: Option<bool>,
+    pub always_on_top: bool,
+    pub peek: Option<Peek>,
+    /// "Show off" clips still to play.
+    showoff: std::collections::VecDeque<String>,
+    avatars: Option<AvatarStore>,
+    avatar_cfg: lillith_core::config::AvatarConfig,
+    render_hz: f32,
+    hovered: bool,
+    /// Drag velocity (px/s, low-passed) for the custom avatar's lean.
+    drag_vx: Option<f32>,
+    last_drag_x: Option<(f32, i32)>,
+    seed: u64,
+    /// Where the last right click was (window px), for the menu.
+    menu_at: Option<(f64, f64)>,
 }
 
 impl Controller {
@@ -118,7 +159,9 @@ impl Controller {
         if opts.overlay_speech {
             stage = stage.with_speech_area()?;
         }
-        Ok(Self::with_stage(stage, opts))
+        let mut c = Self::with_stage(stage, opts);
+        c.load_selected_avatar();
+        Ok(c)
     }
 
     pub fn with_stage(stage: Stage, opts: &OverlayOptions) -> Self {
@@ -151,6 +194,284 @@ impl Controller {
             talk: Talk::with_speed(opts.animator.talk_speed),
             clock: 0.0,
             double_click_s: opts.behavior.gestures.double_click_s,
+            ui: opts.ui.clone(),
+            resized: false,
+            level: None,
+            always_on_top: opts.always_on_top,
+            peek: None,
+            showoff: Default::default(),
+            avatars: opts.avatars.clone(),
+            avatar_cfg: opts.avatar.clone(),
+            render_hz: opts.render_hz,
+            hovered: false,
+            drag_vx: None,
+            last_drag_x: None,
+            seed: opts.animator.seed,
+            menu_at: None,
+        }
+        .with_click_through(opts.click_through)
+    }
+
+    fn with_click_through(mut self, on: bool) -> Self {
+        self.stage.set_click_through(on);
+        self
+    }
+
+    /// Redraw rate the backend should run at (higher while a custom
+    /// avatar animates continuously).
+    pub fn render_hz(&self) -> f32 {
+        if self.stage.avatar_id().is_some() {
+            self.render_hz.max(self.avatar_cfg.render_hz)
+        } else {
+            self.render_hz
+        }
+    }
+
+    /// `true` once after the window size changed (backend resizes).
+    pub fn take_resize(&mut self) -> bool {
+        std::mem::take(&mut self.resized)
+    }
+
+    /// A changed always-on-top setting for the backend to apply.
+    pub fn take_level(&mut self) -> Option<bool> {
+        self.level.take()
+    }
+
+    /// Loads the avatar selected in `<config dir>/avatar.json`.
+    pub fn load_selected_avatar(&mut self) {
+        let sel = self.avatars.as_ref().and_then(|s| s.selection().selected);
+        self.set_avatar(sel.as_deref());
+    }
+
+    /// Shows custom avatar `id` (`None` = Lillith), live.
+    pub fn set_avatar(&mut self, id: Option<&str>) {
+        let av = match (id, &self.avatars) {
+            (Some(id), Some(store)) => match store.load(id) {
+                Ok(av) => Some(av),
+                Err(e) => {
+                    tracing::warn!("avatar {id}: {e}; showing Lillith");
+                    None
+                }
+            },
+            _ => None,
+        };
+        tracing::info!(avatar = ?av.as_ref().map(|a| &a.meta.id), "avatar");
+        self.stage.set_avatar(av);
+        self.stage.set_avatar_pace(self.avatar_cfg.pace);
+    }
+
+    /// Resizes her live (`save` also writes `scale` to config.toml).
+    pub fn set_scale(&mut self, scale: f32, save: bool) {
+        let scale = scale.clamp(crate::ui::SCALE_RANGE.0.min(PEEK_SCALE), 4.0);
+        if (self.stage.scale() - scale).abs() > 1e-3 {
+            if let Err(e) = self.stage.set_scale(scale) {
+                tracing::warn!("resize: {e}");
+                return;
+            }
+            self.resized = true;
+            if let Some((sw, _)) = self.screen {
+                self.set_screen((sw, self.screen.map_or(0, |s| s.1)));
+            }
+        }
+        if save {
+            if let Some(path) = &self.config_path {
+                if let Err(e) = lillith_core::config::save_scale(path, scale) {
+                    tracing::warn!("could not save scale: {e}");
+                }
+            }
+        }
+    }
+
+    /// Minimize: shrink into a small peek icon at the right screen edge.
+    pub fn minimize(&mut self) {
+        if self.peek.is_some() {
+            return;
+        }
+        self.peek = Some(Peek {
+            scale: self.stage.scale(),
+            placement: self.placement,
+        });
+        let anim = self.stage.animator_mut();
+        anim.clear_overlays();
+        anim.stand();
+        self.showoff.clear();
+        self.set_scale(PEEK_SCALE, false);
+        let w = self.stage.size().0 as i32;
+        let left = match self.screen {
+            Some((sw, _)) => sw as i32 - w * 3 / 4,
+            None => self.placement.left,
+        };
+        self.pending_move = Some(Placement { left, bottom: 0 });
+        tracing::info!("minimized to the peek icon (click it to restore)");
+    }
+
+    /// Restores her from the peek icon.
+    pub fn restore(&mut self) {
+        let Some(p) = self.peek.take() else { return };
+        self.set_scale(p.scale, false);
+        self.pending_move = Some(p.placement);
+        self.brain.set_position(p.placement.left as f32);
+        tracing::info!("restored from the peek icon");
+    }
+
+    /// Opens the right-click menu next to her (pointer at window `local`).
+    pub fn open_menu(&mut self, local: Option<(f64, f64)>) {
+        let Some(hook) = &self.ui else {
+            tracing::info!("right-click menu unavailable (no UI hook)");
+            return;
+        };
+        let (w, h) = self.stage.size();
+        let (x, y) = match self.screen {
+            Some((_, sh)) => self.placement.to_xy(h, sh),
+            None => (self.placement.left, 0),
+        };
+        let at = local
+            .filter(|_| self.screen.is_some())
+            .map(|(lx, ly)| (x + lx as i32, y + ly as i32));
+        let pad = self.stage.speech_pad();
+        hook.send(UiRequest::Menu {
+            anchor: ChatAnchor {
+                x,
+                y: y + pad as i32,
+                w,
+                h: h - pad,
+                screen: self.screen,
+            },
+            at,
+            scale: self.peek.map_or(self.stage.scale(), |p| p.scale),
+            avatar: self.stage.avatar_id().map(str::to_string),
+        });
+    }
+
+    /// Runs a menu/settings command.
+    pub fn command(&mut self, cmd: Command) {
+        tracing::info!(?cmd, "ui command");
+        match cmd {
+            Command::Pose(clip) => {
+                self.restore();
+                self.showoff.clear();
+                let anim = self.stage.animator_mut();
+                if anim.has_clip(&clip) {
+                    anim.clear_overlays();
+                    if let Err(e) = anim.react(&clip, 95) {
+                        tracing::warn!("pose {clip}: {e}");
+                    }
+                    self.stage.avatar_react(1.2);
+                } else {
+                    tracing::warn!("pose {clip}: no such clip");
+                }
+            }
+            Command::ShowOff => {
+                self.restore();
+                let seq = lillith_anim::catalog::show_off(
+                    self.stage.animator().manifest(),
+                    self.seed ^ (self.clock * 1000.0) as u64,
+                );
+                tracing::info!(?seq, "show off");
+                self.stage.animator_mut().clear_overlays();
+                self.showoff = seq.into();
+            }
+            Command::Chat => {
+                self.restore();
+                self.open_chat();
+            }
+            Command::Minimize => self.minimize(),
+            Command::Scale { scale, save } => {
+                self.peek = None;
+                self.set_scale(scale, save);
+            }
+            Command::Settings { section } => {
+                if let Some(h) = &self.ui {
+                    h.send(UiRequest::Settings { section });
+                }
+            }
+            Command::Avatar(id) => {
+                if let Some(store) = &self.avatars {
+                    if let Err(e) = store.select(id.as_deref()) {
+                        tracing::warn!("could not save the avatar choice: {e}");
+                    }
+                }
+                self.set_avatar(id.as_deref());
+            }
+            Command::ConfigChanged => self.reload_config(),
+            Command::Quit => {
+                tracing::info!("quit (menu)");
+                self.quit = true;
+            }
+        }
+    }
+
+    /// Current lip-flap pace.
+    pub fn talk_speed(&self) -> f32 {
+        self.talk.speed()
+    }
+
+    /// Re-reads config.toml and applies what can change live.
+    pub fn reload_config(&mut self) {
+        let Some(path) = &self.config_path else {
+            return;
+        };
+        let cfg = match Config::load(path) {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::warn!("settings: {}: {e}", path.display());
+                return;
+            }
+        };
+        self.apply_config(&cfg);
+    }
+
+    /// Applies a config live (Settings).
+    pub fn apply_config(&mut self, cfg: &Config) {
+        let anim = self.stage.animator_mut();
+        anim.set_playback_speed(cfg.anim.playback_speed);
+        anim.set_smooth_frames(cfg.anim.smooth_frames, cfg.anim.crossfade);
+        let mode = cfg.jiggle();
+        anim.set_prefer_jiggle_variants(mode == JiggleMode::Baked);
+        let mut springs = cfg.springs.clone();
+        if mode == JiggleMode::Off {
+            springs.jiggle_gain = 0.0;
+            springs.chest_bounce_gain = 0.0;
+            springs.pigtail_sway_gain = 0.0;
+        }
+        anim.set_springs(&springs);
+        self.talk.set_speed(cfg.anim.talk_speed);
+        let speech = cfg.chat.enabled && cfg.chat.overlay_speech;
+        let before = self.stage.size();
+        if let Err(e) = self.stage.set_speech_enabled(speech) {
+            tracing::warn!("speech area: {e}");
+        }
+        if self.stage.size() != before {
+            self.resized = true;
+        }
+        self.stage.set_click_through(cfg.click_through);
+        if cfg.always_on_top != self.always_on_top {
+            self.always_on_top = cfg.always_on_top;
+            self.level = Some(cfg.always_on_top);
+        }
+        self.avatar_cfg = cfg.avatar.clone();
+        if self.peek.is_none() && cfg.scale > 0.0 {
+            self.set_scale(cfg.scale, false);
+        }
+        // Avatar choice / strength / anchors may have changed too.
+        self.load_selected_avatar();
+        tracing::info!("settings applied");
+    }
+
+    /// Next "Show off" clip once the previous one finished.
+    fn pump_showoff(&mut self) {
+        if self.showoff.is_empty() || self.talk.active() {
+            return;
+        }
+        let anim = self.stage.animator_mut();
+        if anim.overlay_clip().is_some() || anim.queued() > 0 {
+            return;
+        }
+        if let Some(clip) = self.showoff.pop_front() {
+            if anim.has_clip(&clip) {
+                let _ = anim.react(&clip, 95);
+                self.stage.avatar_react(1.0);
+            }
         }
     }
 
@@ -188,8 +509,19 @@ impl Controller {
         let actions = self.brain.tick(dt, busy);
         self.apply(actions);
         self.talk.tick(dt, self.stage.animator_mut());
+        self.pump_showoff();
         let view = self.talk.speech.as_ref().map(|s| s.view());
         self.stage.set_speech(view);
+        if self.stage.avatar_id().is_some() {
+            let talk = self.talk.active().then_some(match self.talk.mouth_now {
+                Some(lillith_anim::talk::Mouth::Open) => 1.0,
+                Some(lillith_anim::talk::Mouth::Mid) => 0.55,
+                Some(lillith_anim::talk::Mouth::Smile) => 0.2,
+                _ => 0.0,
+            });
+            self.stage
+                .set_avatar_inputs(talk, self.hovered, self.drag_vx);
+        }
         Ok(self.stage.tick(dt)?)
     }
 
@@ -237,6 +569,7 @@ impl Controller {
                     }
                 }
                 Action::Stand => anim.stand(),
+                Action::Walk { .. } | Action::MoveTo { .. } if self.peek.is_some() => {}
                 Action::Walk { right } => {
                     tracing::debug!(right, "wander walk");
                     let dir = if right { Dir::Right } else { Dir::Left };
@@ -253,7 +586,7 @@ impl Controller {
                 Action::Say(line) => tracing::info!("💬 {line}"),
                 Action::Sfx(cue) => tracing::debug!(cue, "sfx (audio lands with lillith-voice)"),
                 Action::MoodChanged(m) => tracing::info!(mood = ?m, "mood"),
-                Action::ContextMenu => tracing::info!("right-click: pose menu (stub until M6)"),
+                Action::ContextMenu => self.open_menu(self.menu_at),
                 Action::OpenChat => self.open_chat(),
                 Action::Muted(m) => tracing::info!(muted = m, "sound"),
                 Action::ModeChanged(m) => tracing::info!(mode = ?m, "movement mode"),
@@ -272,6 +605,9 @@ impl Controller {
         if !self.stage.hit(hit_at.0, hit_at.1) {
             return false;
         }
+        if let Some(h) = &self.ui {
+            h.send(UiRequest::CloseMenu);
+        }
         self.drag.press(at, self.placement, local);
         true
     }
@@ -282,8 +618,15 @@ impl Controller {
             return false;
         }
         tracing::debug!(?button, "press");
+        self.menu_at = Some(hit_at);
         let a = self.brain.input(Input::Click(button));
+        let menu = a.iter().any(|a| matches!(a, Action::ContextMenu));
         self.apply(a);
+        // The brain's rule table may not map right click to the menu: a
+        // right click on her always opens it when the UI is wired.
+        if button == Button::Right && !menu && self.ui.is_some() {
+            self.open_menu(Some(hit_at));
+        }
         true
     }
 
@@ -292,6 +635,7 @@ impl Controller {
         if inside && self.drag.active() {
             return;
         }
+        self.hovered = inside;
         let a = self.brain.input(Input::Hover(inside));
         self.apply(a);
     }
@@ -304,6 +648,13 @@ impl Controller {
 
     /// A bus event (system monitor feed, tests, the injector).
     pub fn event(&mut self, ev: &Event) {
+        if crate::ui::is_ui_event(&ev.name) {
+            match Command::from_event(&ev.name, ev.detail.as_deref()) {
+                Some(c) => self.command(c),
+                None => tracing::debug!(event = %ev.name, "ui event ignored"),
+            }
+            return;
+        }
         if ev.name.starts_with("chat.") {
             self.talk
                 .event(&ev.name, ev.detail.as_deref(), self.stage.animator_mut());
@@ -335,6 +686,15 @@ impl Controller {
     pub fn motion(&mut self, at: (f64, f64)) -> Option<Placement> {
         let was = self.drag.dragging();
         let p = self.drag.motion(at, self.placement)?;
+        // Drag velocity for the custom avatar's lean (low-passed there).
+        let now = self.clock;
+        if let Some((t0, x0)) = self.last_drag_x {
+            let dt = (now - t0).max(1.0 / 240.0);
+            let v = ((p.left - x0) as f32 / dt).clamp(-3000.0, 3000.0);
+            let prev = self.drag_vx.unwrap_or(0.0);
+            self.drag_vx = Some(prev + (v - prev) * 0.35);
+        }
+        self.last_drag_x = Some((now, p.left));
         if !was {
             self.click_gate.cancel();
             let a = self.brain.input(Input::DragStart);
@@ -347,6 +707,14 @@ impl Controller {
     /// Button released; persists the position after a drag.
     pub fn release(&mut self) -> Release {
         let r = self.drag.release(self.placement);
+        self.drag_vx = None;
+        self.last_drag_x = None;
+        if self.peek.is_some() && !matches!(r, Release::None) {
+            if matches!(r, Release::Click) {
+                self.restore();
+            }
+            return r;
+        }
         match r {
             Release::Dropped(p) => {
                 let a = self.brain.input(Input::DragEnd { left: p.left });
@@ -355,6 +723,7 @@ impl Controller {
             }
             Release::Click => {
                 tracing::debug!("left click");
+                self.stage.avatar_react(0.9);
                 let a = self.brain.input(Input::Click(Button::Left));
                 self.apply(a);
                 if self.chat.is_some() && self.chat_on_click {
@@ -475,6 +844,11 @@ mod tests {
             chat: None,
             chat_on_click: false,
             overlay_speech: false,
+            ui: None,
+            always_on_top: true,
+            click_through: false,
+            avatars: None,
+            avatar: Default::default(),
         };
         let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         let mut c = Controller::with_stage(stage, &opts);
@@ -557,6 +931,11 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             chat: None,
             chat_on_click: false,
             overlay_speech: false,
+            ui: None,
+            always_on_top: true,
+            click_through: false,
+            avatars: None,
+            avatar: Default::default(),
         };
         let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         let mut c = Controller::with_stage(stage, &opts);
@@ -671,6 +1050,11 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             chat: Some(ChatHook::new(move |a| sink.lock().unwrap().push(a))),
             chat_on_click: true,
             overlay_speech: false,
+            ui: None,
+            always_on_top: true,
+            click_through: false,
+            avatars: None,
+            avatar: Default::default(),
         };
         let stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         let mut c = Controller::with_stage(stage, &opts);
@@ -806,6 +1190,11 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             chat: None,
             chat_on_click: false,
             overlay_speech: speech,
+            ui: None,
+            always_on_top: true,
+            click_through: false,
+            avatars: None,
+            avatar: Default::default(),
         };
         let mut stage = Stage::new(m, PageCache::new(&dir), 2.0, opts.animator.clone()).unwrap();
         if speech {
@@ -956,11 +1345,173 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             chat: None,
             chat_on_click: false,
             overlay_speech: false,
+            ui: None,
+            always_on_top: true,
+            click_through: false,
+            avatars: None,
+            avatar: Default::default(),
         };
         // Either the backend is not compiled in, or the manifest is missing:
         // both are clean errors, never a panic or a hang.
         assert!(run(Backend::X11, opts).is_err());
         assert_eq!(period(30.0), Duration::from_secs_f32(1.0 / 30.0));
         assert_eq!(period(0.0), Duration::from_secs(1));
+    }
+
+    #[test]
+    fn menu_commands_pose_resize_peek() {
+        let (dir, mut c) = m3_controller("menu", MoveMode::Stay);
+        c.set_screen((1920, 1080));
+        // Poses ▸ wave: plays once on top of idle.
+        c.event(&Event::with_detail("menu.pose", "wave"));
+        assert_eq!(c.stage.animator().overlay_clip(), Some("wave"));
+        // Unknown pose: ignored, no panic.
+        c.event(&Event::with_detail("menu.pose", "nope"));
+        // Resize (live): the stage grows, the backend is told once.
+        let before = c.stage.size();
+        c.event(&Event::with_detail("menu.scale", "3.0"));
+        assert!(c.take_resize());
+        assert!(!c.take_resize());
+        assert_eq!(c.stage.size(), (before.0 * 3 / 2, before.1 * 3 / 2));
+        // Minimize to the peek icon at the right edge, then restore.
+        let placed = c.placement;
+        c.event(&Event::new("menu.minimize"));
+        assert!(c.peek.is_some());
+        assert!((c.stage.scale() - PEEK_SCALE).abs() < 1e-6);
+        assert!(c.take_resize());
+        let m = c.take_move().expect("moves to the edge");
+        assert!(m.left > 1800 && m.bottom == 0, "{m:?}");
+        // While peeking she does not wander.
+        c.apply(vec![Action::MoveTo { left: 5 }]);
+        assert!(c.take_move().is_none());
+        c.restore();
+        assert!(c.peek.is_none());
+        assert!((c.stage.scale() - 3.0).abs() < 1e-6);
+        assert_eq!(c.take_move(), Some(placed));
+        // Close quits.
+        c.event(&Event::new("menu.quit"));
+        assert!(c.quit_requested());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn right_click_opens_the_menu_hook() {
+        let (dir, mut c) = m3_controller("menuhook", MoveMode::Stay);
+        c.set_screen((1920, 1080));
+        let got = Arc::new(Mutex::new(Vec::<UiRequest>::new()));
+        let g = got.clone();
+        c.ui = Some(UiHook::new(move |r| g.lock().unwrap().push(r)));
+        assert!(c.button(Button::Right, (40.0, 40.0)));
+        // Off her: nothing.
+        assert!(!c.button(Button::Right, (1.0, 1.0)));
+        let reqs = got.lock().unwrap().clone();
+        assert_eq!(reqs.len(), 1, "{reqs:?}");
+        match &reqs[0] {
+            UiRequest::Menu { at, scale, .. } => {
+                assert!(at.is_some());
+                assert!((scale - 2.0).abs() < 1e-6);
+            }
+            r => panic!("{r:?}"),
+        }
+        c.event(&Event::new("menu.settings"));
+        assert_eq!(
+            got.lock().unwrap().last(),
+            Some(&UiRequest::Settings { section: None })
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn click_through_keeps_only_the_head() {
+        let (dir, mut c) = m3_controller("ct", MoveMode::Stay);
+        let full = c.stage.mask().to_vec();
+        let full_h = full.iter().map(|r| r.y + r.h).max().unwrap();
+        c.stage.set_click_through(true);
+        c.stage.render().unwrap();
+        let head = c.stage.mask().to_vec();
+        assert!(!head.is_empty(), "her head stays clickable");
+        let head_h = head.iter().map(|r| r.y + r.h).max().unwrap();
+        assert!(head_h < full_h / 2, "{head_h} vs {full_h}");
+        assert!(!c.stage.hit(40.0, 70.0), "body passes clicks through");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn settings_reload_applies_live() {
+        let (dir, mut c) = m3_controller("reload", MoveMode::Stay);
+        let path = dir.join("config.toml");
+        let mut cfg = Config::default();
+        cfg.anim.playback_speed = 0.5;
+        cfg.anim.talk_speed = 0.4;
+        cfg.jiggle_mode = Some(JiggleMode::Off);
+        cfg.click_through = true;
+        cfg.always_on_top = false;
+        cfg.scale = 1.5;
+        cfg.save(&path).unwrap();
+        c.config_path = Some(path);
+        c.event(&Event::new("settings.changed"));
+        assert!(c.stage.click_through());
+        assert_eq!(c.take_level(), Some(false));
+        assert!((c.stage.scale() - 1.5).abs() < 1e-6);
+        assert!(c.take_resize());
+        assert!((c.talk_speed() - 0.4).abs() < 1e-6);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn custom_avatar_animates_smoothly_every_frame() {
+        let (dir, mut c) = m3_controller("avatar", MoveMode::Stay);
+        // Store one avatar made from a flat-background "character".
+        let mut img = image::RgbaImage::from_pixel(120, 200, image::Rgba([30, 140, 130, 255]));
+        for y in 10..195 {
+            for x in 35..85 {
+                let head = y < 60 && ((x as i32 - 60).pow(2) + (y as i32 - 35).pow(2)) < 400;
+                if head || y >= 60 {
+                    img.put_pixel(x, y, image::Rgba([240, 120, 170, 255]));
+                }
+            }
+        }
+        let src = dir.join("buddy.png");
+        img.save(&src).unwrap();
+        let (fit, meta) = lillith_anim::avatar::import_image(&src, Default::default()).unwrap();
+        let store = AvatarStore::new(&dir);
+        let id = store.save(&fit, &meta).unwrap();
+        c.avatars = Some(store);
+        c.event(&Event::with_detail("menu.avatar", &id));
+        assert_eq!(c.stage.avatar_id(), Some(id.as_str()));
+        assert!(c.render_hz() >= 60.0, "smoother redraw for avatars");
+        // Every tick re-renders (continuous motion), and consecutive
+        // frames differ only a little (no jumps).
+        c.tick(1.0 / 60.0).unwrap();
+        let mut prev = c.stage.canvas().data().to_vec();
+        let mut max_changed = 0usize;
+        let mut renders = 0;
+        for _ in 0..90 {
+            let ch = c.tick(1.0 / 60.0).unwrap();
+            renders += ch.pixels as usize;
+            let cur = c.stage.canvas().data();
+            let changed = cur
+                .chunks_exact(4)
+                .zip(prev.chunks_exact(4))
+                .filter(|(a, b)| a[3].abs_diff(b[3]) > 64)
+                .count();
+            max_changed = max_changed.max(changed);
+            prev = cur.to_vec();
+        }
+        assert!(renders >= 80, "renders {renders}");
+        let ink = prev.chunks_exact(4).filter(|p| p[3] > 128).count();
+        assert!(ink > 500, "avatar drawn ({ink})");
+        assert!(
+            max_changed * 20 < ink,
+            "smooth: {max_changed} of {ink} px flipped"
+        );
+        // Persisted and back to Lillith.
+        assert_eq!(
+            c.avatars.as_ref().unwrap().selection().selected.as_deref(),
+            Some(id.as_str())
+        );
+        c.event(&Event::with_detail("menu.avatar", "lillith"));
+        assert_eq!(c.stage.avatar_id(), None);
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

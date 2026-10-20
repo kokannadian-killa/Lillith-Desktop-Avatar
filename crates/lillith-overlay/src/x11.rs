@@ -224,7 +224,11 @@ impl App {
             .with_transparent(true)
             .with_decorations(false)
             .with_resizable(false)
-            .with_window_level(WindowLevel::AlwaysOnTop)
+            .with_window_level(if self.ctl.always_on_top {
+                WindowLevel::AlwaysOnTop
+            } else {
+                WindowLevel::Normal
+            })
             .with_x11_window_type(vec![WindowType::Utility])
             .with_inner_size(PhysicalSize::new(w, h))
             .with_position(PhysicalPosition::new(monitor.0 + x, monitor.1 + y));
@@ -302,6 +306,27 @@ impl App {
         live.window
             .set_outer_position(PhysicalPosition::new(mx + x, my + y));
         self.ctl.placement = p;
+    }
+
+    /// The stage changed size (resize, peek, speech area): resize the
+    /// window and buffer; the feet stay put (placement is bottom-based).
+    fn resize(&mut self) {
+        let Some(live) = self.live.as_mut() else {
+            return;
+        };
+        let (w, h) = self.ctl.stage.size();
+        let _ = live.window.request_inner_size(PhysicalSize::new(w, h));
+        if let Err(e) = live
+            .surface
+            .resize(NonZeroU32::new(w).unwrap(), NonZeroU32::new(h).unwrap())
+        {
+            tracing::warn!("softbuffer resize: {e}");
+        }
+        self.pixels_dirty = true;
+        self.mask_dirty = true;
+        let p = self.ctl.take_move().unwrap_or(self.ctl.placement);
+        self.move_to(p);
+        tracing::info!(size = ?(w, h), "overlay resized");
     }
 
     fn fail(&mut self, el: &ActiveEventLoop, e: OverlayError) {
@@ -447,6 +472,19 @@ impl ApplicationHandler for App {
                 }
                 Err(e) => return self.fail(el, e),
             }
+            if self.ctl.take_resize() {
+                self.resize();
+            }
+            if let Some(on_top) = self.ctl.take_level() {
+                if let Some(l) = &self.live {
+                    l.window.set_window_level(if on_top {
+                        WindowLevel::AlwaysOnTop
+                    } else {
+                        WindowLevel::Normal
+                    });
+                }
+            }
+            self.frame = period(self.ctl.render_hz());
             if let Some(p) = self.ctl.take_move() {
                 if !self.ctl.drag.active() {
                     self.move_to(p);

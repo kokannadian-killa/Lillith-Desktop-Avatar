@@ -232,6 +232,8 @@ pub struct Talk {
     finish_pending: bool,
     /// The talk clip was set as base by us (so we restore idle after).
     took_base: bool,
+    /// Mouth shape this frame (drives a custom avatar's talk bob).
+    pub mouth_now: Option<Mouth>,
 }
 
 impl Talk {
@@ -246,6 +248,15 @@ impl Talk {
     /// `true` while she is speaking (stream + end smile).
     pub fn active(&self) -> bool {
         self.flap.active()
+    }
+
+    pub fn speed(&self) -> f32 {
+        self.flap.speed()
+    }
+
+    /// Lip-flap pace (`[anim] talk_speed`, live from Settings).
+    pub fn set_speed(&mut self, speed: f32) {
+        self.flap.set_speed(speed);
     }
 
     /// `true` if mouth patches drive her mouth (else baked-frame picking).
@@ -399,6 +410,7 @@ impl Talk {
         }
         let was = self.flap.active();
         let mouth = self.flap.tick(dt);
+        self.mouth_now = mouth;
         let on_talk_base = self.clip.as_deref().is_some_and(|c| anim.base() == c);
         match mouth {
             Some(m) if on_talk_base => {
