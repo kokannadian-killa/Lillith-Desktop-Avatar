@@ -20,13 +20,14 @@
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use lillith_core::config::{Config, MoveMode, OverlayPos};
+use lillith_core::config::{Config, JiggleMode, MoveMode, OverlayPos};
 use lillith_core::{rules::RuleSet, Event};
 use lillith_overlay::{Backend, OverlayOptions};
 use std::path::PathBuf;
 
 mod chat;
 mod preview;
+mod ui;
 
 #[derive(Debug, Parser)]
 #[command(name = "lillith", version, about = "Lillith desktop companion")]
@@ -137,6 +138,34 @@ enum Cmd {
     },
     /// The click-to-chat bubble window (started by the overlay; prints
     /// chat events as JSON lines on stdout).
+    /// The right-click menu window (started by the overlay; prints menu
+    /// events as JSON lines on stdout).
+    #[command(hide = true)]
+    Menu {
+        #[arg(long, allow_hyphen_values = true)]
+        x: Option<i32>,
+        #[arg(long, allow_hyphen_values = true)]
+        y: Option<i32>,
+        /// Current overlay scale (Resize page).
+        #[arg(long, default_value_t = 0.75)]
+        scale: f32,
+        /// Shown custom avatar id.
+        #[arg(long)]
+        avatar: Option<String>,
+        /// Open on a page: poses | resize | avatar.
+        #[arg(long)]
+        page: Option<String>,
+    },
+    /// The Settings window: edits config.toml live (animation, jiggle,
+    /// chat, window, avatar). Opened from her right-click menu.
+    Settings {
+        /// Open a section: animation | jiggle | chat | window | avatar.
+        #[arg(long)]
+        section: Option<String>,
+        /// Import this image into the avatar anchor editor right away.
+        #[arg(long)]
+        import: Option<PathBuf>,
+    },
     #[command(hide = true)]
     ChatBubble {
         #[arg(long, allow_hyphen_values = true)]
@@ -247,6 +276,46 @@ async fn main() -> Result<()> {
             }
             chat::cli_chat(cfg, message.clone(), spawn_server, no_history).await?;
         }
+        Some(Cmd::Menu {
+            x,
+            y,
+            scale,
+            ref avatar,
+            ref page,
+        }) => {
+            let (_, config_path) = load_config(&cli);
+            let poses = preview::resolve(cli.manifest.clone())
+                .ok()
+                .and_then(|p| lillith_anim::atlas::Manifest::load(&p).ok())
+                .map(|m| lillith_anim::catalog::grouped(&m))
+                .unwrap_or_default();
+            lillith_panel::menu::run_menu(lillith_panel::menu::MenuOptions {
+                pos: x.zip(y),
+                poses,
+                scale,
+                avatar: avatar.clone(),
+                avatars: lillith_anim::avatar::AvatarStore::for_config(config_path.as_deref()),
+                page: page.clone(),
+                emit: chat::stdout_emit(),
+            })
+            .map_err(|e| anyhow::anyhow!("menu: {e}"))?;
+        }
+        Some(Cmd::Settings {
+            ref section,
+            ref import,
+        }) => {
+            let (_, config_path) = load_config(&cli);
+            let config_path = config_path
+                .ok_or_else(|| anyhow::anyhow!("no config path (set --config or $HOME)"))?;
+            lillith_panel::settings::run_settings(lillith_panel::settings::SettingsOptions {
+                avatars: lillith_anim::avatar::AvatarStore::for_config(Some(&config_path)),
+                config_path,
+                section: section.clone(),
+                import: import.clone(),
+                emit: chat::stdout_emit(),
+            })
+            .map_err(|e| anyhow::anyhow!("settings: {e}"))?;
+        }
         Some(Cmd::ChatBubble { x, y, offline }) => {
             let cfg = load_config(&cli).0.chat;
             let pos = x.zip(y);
@@ -256,10 +325,6 @@ async fn main() -> Result<()> {
     }
     Ok(())
 }
-
-/// Default overlay scale when config.toml leaves `scale` at 1.0: a 300 px
-/// tall window from the 400 px cells.
-const DEFAULT_OVERLAY_SCALE: f32 = 0.75;
 
 /// Loads `--config` / `~/.config/lillith/config.toml` (defaults on error).
 fn load_config(cli: &Cli) -> (Config, Option<PathBuf>) {
@@ -302,13 +367,8 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos() as u64)
         .unwrap_or(1);
-    let scale = cli
-        .scale
-        .unwrap_or(if (cfg.scale - 1.0).abs() < f32::EPSILON {
-            DEFAULT_OVERLAY_SCALE
-        } else {
-            cfg.scale
-        });
+    // `scale` (config default 0.75: a 300 px tall window from 400 px cells).
+    let scale = cli.scale.unwrap_or(cfg.scale);
     let mut behavior = cfg.behavior.clone();
     behavior.pose_cycle_s = cfg.pose_cycle_s;
     if let Some(s) = cli.sleepy_after {
@@ -327,7 +387,16 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
         opacity: cli.opacity.unwrap_or(cfg.opacity),
         render_hz: cli.fps.unwrap_or(cfg.render_hz),
         animator: lillith_anim::animator::AnimatorConfig {
-            springs: cfg.springs.clone(),
+            springs: if cfg.jiggle() == JiggleMode::Off {
+                lillith_core::config::Springs {
+                    jiggle_gain: 0.0,
+                    chest_bounce_gain: 0.0,
+                    pigtail_sway_gain: 0.0,
+                    ..cfg.springs.clone()
+                }
+            } else {
+                cfg.springs.clone()
+            },
             physics_hz: cfg.physics_hz,
             seed,
             // Tuned jiggle physics from assets/physics.toml (PhysicsDriver).
@@ -335,7 +404,9 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
             // [anim]: she isn't in a rush.
             playback_speed: cfg.anim.playback_speed,
             talk_speed: cfg.anim.talk_speed,
-            prefer_jiggle_variants: cli.baked_jiggle || cfg.baked_jiggle,
+            prefer_jiggle_variants: cli.baked_jiggle || cfg.jiggle() == JiggleMode::Baked,
+            smooth_frames: cfg.anim.smooth_frames,
+            crossfade: cfg.anim.crossfade,
             // [chat] talk_jiggle = false: clean talk clips even in
             // baked-jiggle mode.
             no_jiggle_clips: if cfg.chat.talk_jiggle {
@@ -367,6 +438,11 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
         chat: None,
         chat_on_click: cfg.chat.open_on_click,
         overlay_speech: cfg.chat.enabled && cfg.chat.overlay_speech,
+        ui: None,
+        always_on_top: cfg.always_on_top,
+        click_through: cfg.click_through,
+        avatars: lillith_anim::avatar::AvatarStore::for_config(config_path.as_deref()),
+        avatar: cfg.avatar.clone(),
     };
     tracing::info!(
         ?backend,
@@ -400,10 +476,12 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
             "chat bubble: click her (or Y/Enter) to talk"
         );
     }
+    let ui = ui::UiLauncher::new(tx.clone(), cli.config.clone(), manifest.clone());
     let opts = OverlayOptions {
-        events: (monitor.is_some() || chat_on)
-            .then(|| std::sync::Arc::new(std::sync::Mutex::new(rx))),
+        // The menu/settings windows feed it too, so there is always a feed.
+        events: Some(std::sync::Arc::new(std::sync::Mutex::new(rx))),
         chat: launcher.as_ref().map(chat::Launcher::hook),
+        ui: Some(ui.hook()),
         ..opts
     };
     drop(tx);
@@ -412,6 +490,7 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
     if let Some(l) = &launcher {
         l.close();
     }
+    ui.close();
     server.stop();
     drop(monitor);
     r.map_err(|e| anyhow::anyhow!("overlay: {e}"))

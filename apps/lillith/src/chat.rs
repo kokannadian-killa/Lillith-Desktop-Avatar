@@ -37,7 +37,7 @@ pub fn encode(name: &str, detail: Option<&str>) -> String {
 pub fn decode(line: &str) -> Option<Event> {
     let v: serde_json::Value = serde_json::from_str(line.trim()).ok()?;
     let name = v.get("event")?.as_str()?;
-    if !name.starts_with("chat.") {
+    if !name.starts_with("chat.") && !lillith_overlay::ui::is_ui_event(name) {
         return None;
     }
     Some(match v.get("detail").and_then(|d| d.as_str()) {
@@ -253,14 +253,19 @@ fn history_path(cfg: &ChatConfig) -> Option<PathBuf> {
 }
 
 /// `lillith chat-bubble`: the bubble window; events go to stdout.
-pub fn bubble_main(cfg: ChatConfig, pos: Option<(i32, i32)>, offline: bool) -> Result<()> {
+/// Emit that writes protocol lines to stdout (child windows → overlay).
+pub fn stdout_emit() -> Emit {
     let stdout = Arc::new(Mutex::new(std::io::stdout()));
-    let emit: Emit = Arc::new(move |name, detail| {
+    Arc::new(move |name, detail| {
         if let Ok(mut o) = stdout.lock() {
             let _ = writeln!(o, "{}", encode(name, detail));
             let _ = o.flush();
         }
-    });
+    })
+}
+
+pub fn bubble_main(cfg: ChatConfig, pos: Option<(i32, i32)>, offline: bool) -> Result<()> {
+    let emit = stdout_emit();
     let opts = BubbleOptions {
         pos,
         history: history_path(&cfg),
@@ -364,7 +369,11 @@ mod tests {
         assert!(decode("random log line").is_none());
         assert!(
             decode("{\"event\":\"cpu.high\"}").is_none(),
-            "only chat.* passes"
+            "only chat.* and menu/settings/avatar events pass"
+        );
+        assert_eq!(
+            decode(&encode("menu.pose", Some("wave"))).unwrap().name,
+            "menu.pose"
         );
     }
 }
