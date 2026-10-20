@@ -123,6 +123,36 @@ pub fn frame_transform(
         .pre_translate(-anchor.0 as f32, -anchor.1 as f32)
 }
 
+/// [`draw_cell`] at `opacity` with `blend` (cross-fades: the outgoing
+/// frame at `1 - w` source-over, the incoming one at `w` with
+/// [`tiny_skia::BlendMode::Plus`] gives an exact linear mix).
+#[allow(clippy::too_many_arguments)]
+pub fn draw_cell_mix(
+    canvas: &mut Canvas,
+    cell: &Canvas,
+    anchor: (i32, i32),
+    origin: (f32, f32),
+    flip: bool,
+    t: &Transform,
+    scale: f32,
+    opacity: f32,
+    blend: tiny_skia::BlendMode,
+) {
+    let tf = frame_transform(anchor, origin, flip, t, scale);
+    canvas.draw_pixmap(
+        0,
+        0,
+        cell.as_ref(),
+        &PixmapPaint {
+            quality: tiny_skia::FilterQuality::Bilinear,
+            opacity: opacity.clamp(0.0, 1.0),
+            blend_mode: blend,
+        },
+        tf,
+        None,
+    );
+}
+
 /// Draws `cell` into `canvas` per [`frame_transform`].
 pub fn draw_cell(
     canvas: &mut Canvas,

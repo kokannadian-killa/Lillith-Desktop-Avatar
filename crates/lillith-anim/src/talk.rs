@@ -288,6 +288,13 @@ impl LipFlap {
         self.speed
     }
 
+    /// Changes the pace (Settings, live); takes effect from the next reply.
+    pub fn set_speed(&mut self, speed: f32) {
+        if speed.is_finite() {
+            self.speed = speed.clamp(0.1, 4.0);
+        }
+    }
+
     /// Seconds a shape of base length `base_s` lasts at this speed.
     fn dur(&self, base_s: f32) -> f32 {
         base_s / self.speed

@@ -104,6 +104,11 @@ pub struct AnimatorConfig {
     /// [`AnimatorConfig::prefer_jiggle_variants`] is on (e.g. the talk
     /// clips when `[chat] talk_jiggle = false`).
     pub no_jiggle_clips: Vec<String>,
+    /// Smooth mode: cross-fade into the next frame over the last
+    /// `crossfade` part of each frame (0 = hard frame steps).
+    pub smooth_frames: bool,
+    /// Fraction (0..1) of each frame spent cross-fading into the next.
+    pub crossfade: f32,
 }
 
 /// Clip tag: the frames already contain bouncy secondary motion.
@@ -132,6 +137,8 @@ impl Default for AnimatorConfig {
             talk_speed: crate::talk::DEFAULT_TALK_SPEED,
             prefer_jiggle_variants: false,
             no_jiggle_clips: Vec::new(),
+            smooth_frames: false,
+            crossfade: 0.5,
         }
     }
 }
@@ -295,6 +302,9 @@ pub struct FrameRef<'a> {
     pub transform: Transform,
     /// Mouth patch to paste over the face (true lip-sync while talking).
     pub mouth: Option<MouthDraw<'a>>,
+    /// Smooth mode: the next frame of the same clip and its cross-fade
+    /// weight (0..1) toward the end of the current frame.
+    pub blend: Option<(usize, f32)>,
 }
 
 impl FrameRef<'_> {
@@ -599,6 +609,52 @@ impl Animator {
     fn base_player_for_drawn(&self) -> ClipPlayer {
         let name = self.drawn(self.drawn_base(&self.base));
         ClipPlayer::for_clip(&self.manifest.clips[name])
+    }
+
+    /// Cross-fade target for a player in smooth mode.
+    fn blend_for(&self, p: &ClipPlayer, frames: usize) -> Option<(usize, f32)> {
+        if !self.cfg.smooth_frames || frames < 2 {
+            return None;
+        }
+        let cf = self.cfg.crossfade.clamp(0.0, 1.0);
+        if cf <= 0.0 {
+            return None;
+        }
+        let (f, next, frac) = p.phase();
+        let next = next.filter(|&n| n < frames && n != f)?;
+        let x = ((frac - (1.0 - cf)) / cf).clamp(0.0, 1.0);
+        let w = x * x * (3.0 - 2.0 * x);
+        (w > 0.0).then_some((next, w))
+    }
+
+    /// Smooth mode on/off and its cross-fade fraction (live, Settings).
+    pub fn set_smooth_frames(&mut self, on: bool, crossfade: f32) {
+        self.cfg.smooth_frames = on;
+        self.cfg.crossfade = crossfade.clamp(0.0, 1.0);
+    }
+
+    /// Clip playback speed (live, Settings).
+    pub fn set_playback_speed(&mut self, speed: f32) {
+        self.cfg.playback_speed = speed;
+    }
+
+    /// Spring tuning + gains (live, Settings): applied to the driver's
+    /// config (mood multipliers stay on top) or the plain springs.
+    pub fn set_springs(&mut self, s: &lillith_core::config::Springs) {
+        self.cfg.springs = s.clone();
+        match &mut self.driver {
+            Some(d) => d.set_user_springs(s),
+            None => {
+                let p = &mut self.physics;
+                p.set_params(Channel::Chest, s.chest);
+                p.set_params(Channel::Pigtail, s.pig);
+                p.set_params(Channel::RootX, s.root);
+                p.set_params(Channel::RootY, s.root);
+                p.set_params(Channel::Angle, s.angle);
+                p.set_params(Channel::Scale, s.scale);
+                p.set_gains(s.jiggle_gain, s.chest_bounce_gain, s.pigtail_sway_gain);
+            }
+        }
     }
 
     /// Clip drawn in place of `name` (its baked-jiggle sibling when
@@ -1063,6 +1119,7 @@ impl Animator {
                 },
                 transform,
                 mouth: None,
+                blend: self.blend_for(&o.player, clip.frames.len()),
             };
         }
         if let Some(bl) = &self.blink {
@@ -1087,6 +1144,7 @@ impl Animator {
                 layer: Layer::Blink,
                 transform,
                 mouth: None,
+                blend: None,
             };
         }
         let name = self.drawn(self.drawn_base(&self.base));
@@ -1104,6 +1162,29 @@ impl Animator {
                 .or_else(|| self.manifest.clips.get(&self.base));
             mouth_draw(clip, clean, frame, m)
         });
+        let blend = if self.pinned_base_frame.is_some() {
+            None
+        } else {
+            self.blend_for(&self.base_player, clip.frames.len())
+        };
+        // A mouth patch follows the cross-fade (point and tilt in between).
+        let mouth = match (mouth, blend) {
+            (Some(mut m), Some((next, w))) if w > 0.0 => {
+                if let Some(n) = self.mouth.and_then(|s| {
+                    let clean = clip
+                        .jiggle_of
+                        .as_deref()
+                        .and_then(|c| self.manifest.clips.get(c));
+                    mouth_draw(clip, clean, next, s)
+                }) {
+                    m.point.0 += (n.point.0 - m.point.0) * w;
+                    m.point.1 += (n.point.1 - m.point.1) * w;
+                    m.angle_deg += (n.angle_deg - m.angle_deg) * w;
+                }
+                Some(m)
+            }
+            (m, _) => m,
+        };
         FrameRef {
             clip_name: name,
             clip,
@@ -1113,6 +1194,7 @@ impl Animator {
             layer: Layer::Base,
             transform,
             mouth,
+            blend,
         }
     }
 }

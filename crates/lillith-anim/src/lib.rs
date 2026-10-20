@@ -17,6 +17,8 @@
 
 pub mod animator;
 pub mod atlas;
+pub mod avatar;
+pub mod catalog;
 pub mod gestures;
 pub mod particles;
 pub mod player;
