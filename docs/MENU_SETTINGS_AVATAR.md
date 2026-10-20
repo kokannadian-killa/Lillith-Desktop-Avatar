@@ -111,6 +111,12 @@ Lillith's own sprite clips have an optional **smooth mode** (on by
 default). Over the last `crossfade` fraction of each frame, it cross-fades
 into the next frame. The mouth patch position is interpolated as well.
 
+Walking uses the rebuilt gait-rig clips. Their `move_speed_px_s` comes
+through the importer as a `move_speed_px_s:<n>` tag, and her wander speed
+is set to *speed × scale × playback speed*. Her planted boots therefore
+stay locked to the ground and don't slide. The speed is recomputed live
+when you resize her or change the playback speed.
+
 ### Config keys
 
 ```toml
