@@ -582,6 +582,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn scale_one_means_the_055_default() {
+        let mut c = Config::default();
+        assert_eq!(c.scale, 1.0);
+        assert_eq!(c.overlay_scale(), DEFAULT_OVERLAY_SCALE);
+        assert_eq!(DEFAULT_OVERLAY_SCALE, 0.55);
+        for (s, want) in [(0.75, 0.75), (1.25, 1.25), (0.45, 0.45)] {
+            c.scale = s;
+            assert_eq!(c.overlay_scale(), want);
+        }
+        for bad in [0.0, -1.0, f32::NAN] {
+            c.scale = bad;
+            assert_eq!(c.overlay_scale(), DEFAULT_OVERLAY_SCALE);
+        }
+    }
+
+    #[test]
     fn save_scale_keeps_other_keys() {
         let dir = std::env::temp_dir().join(format!("lillith-cfg-scale-{}", std::process::id()));
         let p = dir.join("config.toml");
