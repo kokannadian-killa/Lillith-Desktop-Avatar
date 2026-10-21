@@ -3,38 +3,46 @@
 ## Right-click menu
 
 Right-click Lillith (or press the context-menu key while she has focus) to
-open a small pink/plum menu next to her. Esc, a click outside it, or a left
-click on her closes it. A second right click toggles it closed. Opening the
-menu never starts a drag, and a left click still goes to her as usual.
+open her pink/plum popup menu next to her. It is drawn by the overlay itself
+(`lillith-overlay::menu_popup`; an `xdg_popup` on Wayland, an override-redirect
+window on X11) from the model in `lillith-core::menu`. Esc, a click outside
+it, or a left click on her closes it. Opening the menu never starts a drag.
 
 | Item | What it does |
 |---|---|
-| **Poses ▸** | Every pose clip, grouped by category (Flirty / Allure, Idle habits, Gestures, Dance & fun, Events / reactions, Talk). **Show off** plays 4–6 random allure clips in a row. |
-| **Chat** | Opens the chat bubble (see [CHAT.md](CHAT.md)). |
-| **Avatar ▸** | Lillith, your recent custom avatars, or **Custom image…** (opens Settings ▸ Avatar). |
-| **Resize ▸** | Small 0.5 / Medium 0.75 / Large 1.0 / XL 1.3, plus a slider (0.35–1.6). The new size applies live, with her feet kept in place, and is saved to `scale`. |
-| **Minimize** | Shrinks her to a small peek icon in the same corner. Click the icon to bring her back. |
-| **Settings…** | Opens the Settings window. |
+| **Poses ▸** | **Show off ✨** (4–6 random allure clips in a row) and one entry per category (Flirty / Allure, Idle habits, Gestures, Dance & fun, Events / reactions, Talk). A category opens a page of up to 14 clips with **‹ Back** and **More…** for the next page. Only shown when the set has pose clips. |
+| **Chat** | Opens the chat bubble (see [CHAT.md](CHAT.md)). Greyed out when chat is not wired. |
+| **Avatar ▸** | Lillith, up to 6 recent custom avatars, or **Custom image…** (opens Settings ▸ Avatar to import one). |
+| **Resize ▸** | Small 0.45 / Normal 0.55 / Large 0.75 / XL 0.95 / XXL 1.25, plus **Bigger +** / **Smaller −** (0.05 steps, 0.3–1.6). Applies live with her feet kept in place and is saved to `scale`. |
+| **Minimize to peek** | Shrinks her to a small peek icon at the screen edge. Click the icon to bring her back at her old size and place. |
+| Mode ▸, Mood ▸, Mute voice, Pause system monitor | As before. |
+| **Settings…** | Opens the Settings window (`lillith settings`). |
+| Reset position, About Lillith | As before. |
 | **Close** | Quits Lillith and stops a `llama-server` that she started. |
 
-The menu and Settings run as their own processes (`lillith menu`, which is
-hidden, and `lillith settings`), just like the chat bubble. They talk to the
-overlay through JSON lines on stdout:
+Each item is a `MenuAction` in `lillith-core::menu`; `on_menu_action` turns a
+pick into brain actions plus `MenuEffect`s (`PlayPose`, `ShowOff`,
+`OpenChat`, `SetAvatar`, `ImportAvatar`, `Minimize`, `SetScale`,
+`OpenPage`, `OpenSettings`, …) that the overlay's `Controller::menu_pick`
+applies. The old egui menu window (`lillith menu`, `menu.*` events) is
+retired.
+
+### Scale
+
+`scale = 1.0` in config.toml (the default) means **the 0.55 default**
+(~220 px, Ko's choice). Any other positive value is used as is, so the
+presets above avoid exactly 1.0 and Bigger/Smaller skip over it.
+`--scale` on the command line is always literal.
+
+The Settings window still runs as its own process, like the chat bubble.
+It talks to the overlay through JSON lines on stdout:
 
 ```json
-{"event":"menu.pose","detail":"blow_kiss"}
+{"event":"settings.changed","detail":"/home/ko/.config/lillith/config.toml"}
 ```
 
 | Event | Detail |
 |---|---|
-| `menu.pose` | Clip name |
-| `menu.showoff` | – |
-| `menu.chat`, `menu.minimize`, `menu.quit` | – |
-| `menu.scale` / `menu.scale_save` | Scale. `scale` is a live preview; `scale_save` also writes the config. |
-| `menu.settings` | Optional section (`animation`, `jiggle`, `chat`, `window`, `avatar`) |
-| `menu.avatar` | Avatar id, or empty for Lillith |
-| `menu.avatar_import` | – |
-| `menu.closed` | – |
 | `settings.changed` | Config path. The overlay reloads it and applies it live. |
 | `avatar.selected` | Avatar id, or empty for Lillith |
 
@@ -111,11 +119,22 @@ Lillith's own sprite clips have an optional **smooth mode** (on by
 default). Over the last `crossfade` fraction of each frame, it cross-fades
 into the next frame. The mouth patch position is interpolated as well.
 
-Walking uses the rebuilt gait-rig clips. Their `move_speed_px_s` comes
-through the importer as a `move_speed_px_s:<n>` tag, and her wander speed
-is set to *speed × scale × playback speed*. Her planted boots therefore
-stay locked to the ground and don't slide. The speed is recomputed live
-when you resize her or change the playback speed.
+Walking: walk clips with `root_motion` (the v2 set) are feet-locked: the
+window moves by exactly what the drawn frames step, so the planted boot
+stays put. Only for walk clips *without* root motion, a `move_speed_px_s`
+(importer tag `move_speed_px_s:<n>`) sets the glide speed to *speed × scale
+× playback speed*; with neither, the configured `wander_speed_px_s` is used.
+
+### v2 clips (`baked_motion`)
+
+The canonical v2 set (`assets/generated`) tags every clip `baked_motion`:
+the video frames already contain the chest, pigtail and hip jiggle. While
+such a clip is drawn the engine's chest, pigtail and hip (`root_x`) springs
+are switched off through the same `SpringMask` path as `disable_springs`
+(`AnimatorConfig::baked_motion_springs_off`, default on), so nothing jiggles
+twice; breathing scale is damped by `baked_motion_gain`. The set has no
+`talk_loop` or mouth patches: when she talks the base clip is left alone and
+the speech bubble (and voice) carry the line.
 
 ### Config keys
 
