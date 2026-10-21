@@ -89,6 +89,14 @@ pub struct AnimatorConfig {
     /// into the pixels; full engine springs on top would double the motion.
     /// 1.0 = no change, 0.0 = off. Root offset/angle (drag, footfalls) stay.
     pub baked_motion_gain: f32,
+    /// Switch the engine's chest, pigtail and hip (`root_x`) springs fully
+    /// off while a clip tagged [`BAKED_MOTION_TAG`] is drawn, exactly as if
+    /// the clip listed them in `disable_springs` (same [`SpringMask`] path:
+    /// parked at rest, kicks dropped). The v2 video clips bake that jiggle
+    /// into the pixels, so engine springs on top would double it. Breathing
+    /// scale is still damped by `baked_motion_gain`; drag sway (`angle`) and
+    /// footfall bob (`root_y`) stay.
+    pub baked_motion_springs_off: bool,
     /// Global clip playback speed: frame timing (fps / `frame_durations_ms`)
     /// of every clip is stretched by `1 / playback_speed` (0.7 = 30%
     /// slower). Physics, breathing and idle timers keep real time.
@@ -140,6 +148,7 @@ impl Default for AnimatorConfig {
             idle_enabled: true,
             physics_driver: false,
             baked_motion_gain: 0.2,
+            baked_motion_springs_off: true,
             playback_speed: 1.0,
             talk_speed: crate::talk::DEFAULT_TALK_SPEED,
             prefer_jiggle_variants: false,
@@ -485,7 +494,7 @@ impl Animator {
         let driver = cfg
             .physics_driver
             .then(|| PhysicsDriver::bundled(&cfg.springs, cfg.physics_hz, cfg.seed));
-        Ok(Self {
+        let mut a = Self {
             base: idle_base.clone(),
             idle_base,
             base_flip: false,
@@ -512,7 +521,10 @@ impl Animator {
             entry: None,
             manifest,
             cfg,
-        })
+        };
+        // The starting clip's spring mask (e.g. a baked_motion idle).
+        a.sync_spring_mask();
+        Ok(a)
     }
 
     pub fn manifest(&self) -> &Manifest {
@@ -705,6 +717,19 @@ impl Animator {
         }
     }
 
+    /// Engine spring channels switched off while `clip` is drawn: its
+    /// `disable_springs`, plus chest / pigtails / hip for [`BAKED_MOTION_TAG`]
+    /// clips when [`AnimatorConfig::baked_motion_springs_off`] is on.
+    pub fn clip_mask(&self, clip: &Clip) -> SpringMask {
+        let mut m = clip.spring_mask();
+        if self.cfg.baked_motion_springs_off && clip.has_tag(BAKED_MOTION_TAG) {
+            for c in [Channel::Chest, Channel::Pigtail, Channel::RootX] {
+                m.insert(c);
+            }
+        }
+        m
+    }
+
     /// Spring transform for a frame of `clip`: secondary channels (chest,
     /// pigtail, breathing scale) are scaled by `baked_motion_gain` when the
     /// clip is tagged [`BAKED_MOTION_TAG`].
@@ -712,7 +737,7 @@ impl Animator {
         let mut t = self.physics().transform();
         // Baked-jiggle clips: their disabled springs read as rest, even
         // before the next tick parks them (see `sync_spring_mask`).
-        let m = clip.spring_mask();
+        let m = self.clip_mask(clip);
         let rest = Transform::IDENTITY;
         if m.contains(Channel::RootX) {
             t.x = rest.x;
@@ -780,7 +805,7 @@ impl Animator {
     /// gait the same way.
     fn sync_spring_mask(&mut self) {
         let clip = self.current().clip;
-        let (mask, gait) = (clip.spring_mask(), clip.bakes_gait());
+        let (mask, gait) = (self.clip_mask(clip), clip.bakes_gait());
         self.apply_clip_mask(mask, gait);
     }
 
@@ -1038,7 +1063,7 @@ impl Animator {
         // Mask first, so a baked-jiggle clip's own start kick is dropped on
         // the channels it disables.
         let d = &self.manifest.clips[&drawn];
-        let (mask, gait) = (d.spring_mask(), d.bakes_gait());
+        let (mask, gait) = (self.clip_mask(d), d.bakes_gait());
         self.apply_clip_mask(mask, gait);
         match &mut self.driver {
             Some(d) => {
@@ -1846,6 +1871,33 @@ mod tests {
     }
 
     #[test]
+    fn baked_motion_clips_switch_off_engine_jiggle() {
+        // variant_manifest(): idle (+ variants) tagged baked_motion, wave not.
+        let mut a = Animator::new(variant_manifest(), quiet()).unwrap();
+        let m = a.spring_mask();
+        assert!(m.contains(Channel::Chest) && m.contains(Channel::Pigtail));
+        assert!(m.contains(Channel::RootX));
+        a.physics_mut().impulse(Channel::Chest, 80.0);
+        a.physics_mut().impulse(Channel::Pigtail, 80.0);
+        a.physics_mut().impulse(Channel::RootX, 80.0);
+        for _ in 0..30 {
+            a.tick(1.0 / 60.0);
+            let t = a.current().transform;
+            assert_eq!((t.chest_offset, t.pigtail_offset, t.x), (0.0, 0.0, 0.0));
+        }
+        // An engine-clean clip gets its springs back.
+        a.set_base("wave", false).unwrap();
+        assert!(a.spring_mask().is_empty());
+        // Opt out: only the gain applies (scaffold's damped behaviour).
+        let cfg = AnimatorConfig {
+            baked_motion_springs_off: false,
+            ..quiet()
+        };
+        let a = Animator::new(variant_manifest(), cfg).unwrap();
+        assert!(a.spring_mask().is_empty());
+    }
+
+    #[test]
     fn baked_motion_clips_damp_secondary_springs() {
         let cfg = AnimatorConfig {
             baked_motion_gain: 0.0,
@@ -2023,7 +2075,12 @@ mod tests {
         a.walk(Dir::Right, false).unwrap();
         assert_eq!(a.current().clip_name, "walk_right");
         assert!(a.driver().unwrap().gait_suppressed());
-        assert!(a.spring_mask().is_empty(), "jiggle springs untouched");
+        // baked_motion: the engine jiggle is off too (no double jiggle);
+        // drag sway / footfall bob channels stay.
+        let m = a.spring_mask();
+        assert!(m.contains(Channel::Chest) && m.contains(Channel::Pigtail));
+        assert!(m.contains(Channel::RootX));
+        assert!(!m.contains(Channel::Angle) && !m.contains(Channel::RootY));
         run(&mut a, 2.0);
         let g = a.physics_overlay().unwrap().gait;
         assert_eq!((g.gait_amp, g.hip_bob_px, g.left_arm_deg), (0.0, 0.0, 0.0));

@@ -47,6 +47,18 @@ fn every_generated_clip_plays_and_renders() {
     }
 
     let mut a = Animator::new(m.clone(), AnimatorConfig::default()).unwrap();
+    // v2 baked_motion clips: engine chest / pigtail / hip jiggle off (the
+    // video already has it), via the same SpringMask as disable_springs.
+    for (name, clip) in m.clips.iter().filter(|(_, c)| c.has_tag("baked_motion")) {
+        let mask = a.clip_mask(clip);
+        for ch in [
+            lillith_core::spring::Channel::Chest,
+            lillith_core::spring::Channel::Pigtail,
+            lillith_core::spring::Channel::RootX,
+        ] {
+            assert!(mask.contains(ch), "{name}: {ch:?} not masked");
+        }
+    }
     assert_eq!(a.base(), "idle");
     assert!(
         !a.blink_frames().is_empty(),
