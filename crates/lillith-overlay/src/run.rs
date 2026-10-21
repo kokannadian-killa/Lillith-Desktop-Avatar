@@ -208,9 +208,12 @@ impl Controller {
         Ok(c)
     }
 
-    /// Match the wander speed to the walk clip's foot-locked ground speed
-    /// (`move_speed_px_s` × on-screen scale × playback speed) so her
+    /// Match the wander glide speed to the walk clip's foot-locked ground
+    /// speed (`move_speed_px_s` × on-screen scale × playback speed) so her
     /// planted boots don't slide. No-op for manifests without the field.
+    /// Walk clips with `root_motion` (scaffold's feet-locked walk, the v2
+    /// set) ignore this speed: the brain moves her by the drawn frames'
+    /// root motion instead, so the two never fight.
     pub fn sync_walk_speed(&mut self) {
         let anim = self.stage.animator();
         let Some(v) = ["walk_right", "walk_left", "walk"]
@@ -1756,6 +1759,37 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
             frames.insert(c.stage.animator().current().frame);
         }
         assert_eq!(frames.len(), 2, "baked mouths picked: {frames:?}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn talk_without_talk_clip_or_mouth_patches_degrades_gracefully() {
+        // Like the v2 set: no talk_loop, no mouth patches/points.
+        let (dir, mut c) = m3_controller("notalk", MoveMode::Stay);
+        assert!(!c.stage.animator().has_clip("talk_loop"));
+        let base = c.stage.animator().base().to_string();
+        c.event(&Event::new(crate::chat::CHAT_START));
+        assert!(!c.talk.uses_patches());
+        c.event(&Event::with_detail(crate::chat::CHAT_TOKEN, "Hey you~ "));
+        c.event(&Event::with_detail(crate::chat::CHAT_TOKEN, "miss me?"));
+        for _ in 0..30 {
+            c.tick(1.0 / 30.0).unwrap();
+            let a = c.stage.animator();
+            assert_eq!(a.base(), base, "base clip untouched");
+            assert_eq!(a.pinned_base_frame(), None, "no frame pinning on idle");
+            assert!(a.current().mouth.is_none(), "no mouth patch drawn");
+        }
+        assert!(c.talk.active(), "still talks (speech bubble, voice)");
+        assert_eq!(c.talk.speech.as_ref().unwrap().text, "Hey you~ miss me?");
+        c.event(&Event::with_detail(
+            crate::chat::CHAT_END,
+            "Hey you~ miss me?",
+        ));
+        for _ in 0..300 {
+            c.tick(1.0 / 30.0).unwrap();
+        }
+        assert!(!c.talk.active());
+        assert_eq!(c.stage.animator().base(), base);
         let _ = std::fs::remove_dir_all(dir);
     }
 
