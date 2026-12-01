@@ -1614,6 +1614,7 @@ mod tests {
     }
 
     /// Never touches anything (stands in for a kill that fails, e.g. EPERM).
+    #[cfg(target_os = "linux")]
     fn no_kill(_: u32, _: bool) {}
 
     #[cfg(target_os = "linux")]

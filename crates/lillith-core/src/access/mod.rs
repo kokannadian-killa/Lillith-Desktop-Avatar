@@ -29,6 +29,7 @@ pub mod programs;
 pub mod risk;
 pub mod skill_import;
 pub mod stop_session;
+pub mod system;
 pub mod winjob;
 pub mod winprograms;
 pub mod winshell;

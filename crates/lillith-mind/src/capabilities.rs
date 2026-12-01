@@ -28,11 +28,23 @@ pub fn enabled_tools(tools: &MindTools, has_knowledge: bool) -> Vec<&'static str
         v.extend(["move", "copy", "rename", "mkdir", "sort", "undo"]);
     }
     v.extend(["delete", "trashed", "restore"]);
+    if a.files {
+        v.push("undo_delete");
+    }
     if a.programs {
         v.extend(["open", "programs", "installed"]);
+        v.extend([
+            "processes",
+            "clipboard",
+            "copy_to_clipboard",
+            "notify",
+            "focus_window",
+            "minimize_window",
+        ]);
     }
     if a.commands {
         v.push("run");
+        v.extend(["kill", "install", "uninstall"]);
         v.extend([
             "run_cmd",
             "run_powershell",
@@ -98,6 +110,11 @@ I can never delete on my own. In the plan it lists every single file and folder 
 - trashed [filter] — what's in the Trash and where it came from (looking, runs now)\n\
 - restore <original path or name> — put it back where it was (a plan step; never overwrites)\n",
     );
+    if a.files {
+        s.push_str(
+            "- undo_delete — put back everything my last delete sent to the Trash (a plan of restores)\n",
+        );
+    }
     s.push_str(
         "\n### How much I have to ask\n\
 - free: looking (list, read, search, locate, programs, installed, skills, trashed) runs right away\n\
@@ -112,7 +129,12 @@ Every launch is a plan step Ko approves.\n\
 - open <app> -> <file> — open a file in that app (more files on the next lines)\n\
 - open <file or folder> — open it in its default app (programs and scripts are refused: use run)\n\
 - programs [filter] — list installed apps\n\
-- installed <name> — check if something is installed\n",
+- installed <name> — check if something is installed\n\
+- processes [filter] — what's running (pid, memory, name; looking, runs now)\n\
+- clipboard — read the clipboard's text (looking, runs now)\n\
+- copy_to_clipboard <text> (or the text on the next lines) — a plan step; the card shows the text\n\
+- notify <title> (text on the next lines) — a desktop notification (a plan step)\n\
+- focus_window <title or app> / minimize_window <title or app> — a plan step (KWin on Wayland, X11, Windows)\n",
         );
     }
     if a.commands {
@@ -124,6 +146,8 @@ Every launch is a plan step Ko approves.\n\
 - run_cmd_admin / run_powershell_admin <command> — elevated through the admin helper; the card shows ELEVATED (admin) and Ko's Yes is the only approval (voice never confirms)\n\
 - list_programs [filter] — Start Menu + App Paths + Uninstall (Windows)\n\
 - launch_program <app> — same as open\n\
+- kill <pid or exact process name> — ask it to quit (a plan step; the card shows pid and name)\n\
+- install <packages> / install aur: <packages> / uninstall <packages> — pacman (pkexec), paru for AUR, winget on Windows; the card lists exactly what would be installed or removed (the package manager's dry run) and it refuses to run if that list changes\n\
 Every command, even a harmless one, waits for Ko's approval in the plan. Anything that changes something, uses sudo/pkexec, kills processes, writes with > or changes system config is marked risky there. Deleting files is never a command: I use delete. Commands stop after {}s. Ko saying the safeword (\"red\" / \"OOC: stop\") stops my talking and cancels open cards; it does not kill running commands or the admin helper (Ctrl-C / shutdown does).\n",
             a.command_timeout_s
         ));

@@ -1566,6 +1566,9 @@ impl SoulContract {
                         crate::access::plan::PlanRequest::Launch { argv, .. } => {
                             format!("[launch] {}", argv.join(" "))
                         }
+                        crate::access::plan::PlanRequest::System(st) => {
+                            format!("[{}] {}", st.op(), st.command_line())
+                        }
                         _ => String::new(),
                     };
                     let (dec, res) = match results.iter().find(|(n, _)| *n == it.n) {

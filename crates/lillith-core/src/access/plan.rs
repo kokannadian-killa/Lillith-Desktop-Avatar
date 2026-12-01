@@ -54,6 +54,9 @@ pub enum PlanRequest {
     /// Put a trashed item (`<trash>/files/<name>`) back at `to` (its
     /// original place; never overwrites: a taken name gets " (2)").
     Restore { trashed: PathBuf, to: PathBuf },
+    /// A system step: processes, packages, clipboard, notification, window
+    /// ([`super::system`]). Always a clicked plan step.
+    System(super::system::SystemStep),
     /// Start a program (detached). `app` = desktop-entry id when it is one.
     Launch {
         argv: Vec<String>,
@@ -95,6 +98,7 @@ impl PlanRequest {
             PlanRequest::SkillCopy { .. } => "import skill",
             PlanRequest::Undo { .. } => "undo organize",
             PlanRequest::Restore { .. } => "restore",
+            PlanRequest::System(st) => st.op(),
             PlanRequest::Launch { .. } => "launch",
             PlanRequest::Command { shell: true, .. } => "shell",
             PlanRequest::Command { .. } => "run",
@@ -128,6 +132,7 @@ impl PlanRequest {
             PlanRequest::Launch { .. }
                 | PlanRequest::Command { .. }
                 | PlanRequest::WinCommand { .. }
+                | PlanRequest::System(_)
         )
     }
 
@@ -515,6 +520,17 @@ impl ChangePlan {
                     f(&mut it, "journal", batch.display().to_string());
                     it.detail = steps;
                 }
+                PlanRequest::System(st) => {
+                    st.validate()?;
+                    st.hash(&mut h);
+                    let (line, fields, detail) = st.card();
+                    it.group = "system".into();
+                    it.line = line;
+                    for (k, v) in fields {
+                        f(&mut it, k, v);
+                    }
+                    it.detail = detail;
+                }
                 PlanRequest::Launch { argv, app } => {
                     let prog = argv.first().cloned().unwrap_or_default();
                     let full = super::programs::which(&prog);
@@ -882,6 +898,7 @@ impl ChangePlan {
                 PlanRequest::Undo { batch } => organize::undo_batch_in(batch, trash)
                     .map(|r| r.text())
                     .map_err(|e| e.to_string()),
+                PlanRequest::System(st) => st.run(command_output_max),
                 PlanRequest::Launch { argv, .. } => super::programs::spawn_detached(argv)
                     .map(|pid| format!("started {} (pid {pid})", argv.join(" ")))
                     .map_err(|e| e.to_string()),

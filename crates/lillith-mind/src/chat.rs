@@ -2402,6 +2402,7 @@ mod tests {
             .is_none());
     }
 
+    #[cfg(unix)]
     fn free_port() -> u16 {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         l.local_addr().unwrap().port()

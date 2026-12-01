@@ -61,6 +61,8 @@ pub const FREE_TOOLS: &[&str] = &[
     "list_skills",
     "read_skill",
     "trashed",
+    "processes",
+    "clipboard",
 ];
 
 /// The tier of a tool by the name she writes (`list`, `move`, `delete`, …).
@@ -86,6 +88,7 @@ pub fn plan_tier(req: &PlanRequest) -> RiskTier {
         | PlanRequest::SkillCopy { .. }
         | PlanRequest::Undo { .. }
         | PlanRequest::Restore { .. }
+        | PlanRequest::System(_)
         | PlanRequest::Launch { .. }
         | PlanRequest::Command { .. }
         | PlanRequest::WinCommand { .. } => RiskTier::Confirm,
