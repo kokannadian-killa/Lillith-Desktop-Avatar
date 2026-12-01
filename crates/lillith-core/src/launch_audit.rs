@@ -114,11 +114,8 @@ pub fn append_line(log: &Path, line: &str) -> std::io::Result<()> {
     if let Some(dir) = log.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(log)?;
-    f.write_all(line.as_bytes())
+    let mut f = crate::access::private_append(log, false)?;
+    f.write_all(crate::access::system::redact_recent(line).as_bytes())
 }
 
 /// Writes one line to `log` now. A failure is logged, never fatal.

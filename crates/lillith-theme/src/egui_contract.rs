@@ -629,6 +629,8 @@ fn plate(
     let yes_w = inner_w - gap - no_w;
     let no_r = Rect::from_min_size(Pos2::new(lx, y), Vec2::new(no_w, btn_h));
     let yes_r = Rect::from_min_size(Pos2::new(lx + no_w + gap, y), Vec2::new(yes_w, btn_h));
+    // Where Yes is (read by end-to-end click tests; layout only).
+    ctx.data_mut(|d| d.insert_temp(id.with("yes-rect"), yes_r));
     let no = ui.interact(no_r, id.with("no"), Sense::click());
     // Yes is mouse-only: it senses clicks but is never focusable, so Tab
     // can't reach it, and only a real primary-pointer click counts (egui's

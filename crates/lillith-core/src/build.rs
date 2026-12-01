@@ -248,7 +248,7 @@ pub fn scaffold(dir: &Path, lang: Language, template: &str) -> std::io::Result<S
 
 /// Receives each output line (stdout or stderr) as soon as the command
 /// prints it. See [`build_streaming`] / [`run_streaming`].
-pub type LineSink<'a> = &'a mut dyn FnMut(&str);
+pub type LineSink<'a> = crate::access::commands::LineSink<'a>;
 
 /// Builds (compiles / syntax-checks) the project in `dir`, offline.
 pub fn build(dir: &Path, lang: Language) -> std::io::Result<String> {
@@ -451,14 +451,25 @@ fn dir_has_entries(dir: &Path) -> std::io::Result<bool> {
     }
 }
 
+/// Longest a Build-tab build or run may take before it is stopped.
+pub const BUILD_RUN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2 * 60 * 60);
+
+/// Most bytes of build / run output kept.
+pub const BUILD_OUTPUT_MAX: usize = 256 * 1024;
+
 /// Runs `program args...` in `cwd` with extra `envs`, capturing combined
 /// stdout+stderr and appending an `[exit N]` line. A non-zero exit is returned
 /// as `Ok` (the output carries the code); only a failure to launch is an
 /// `Err`. No network is ever used by the commands this module builds.
 ///
-/// With a `sink`, stdout and stderr are read line by line on two reader
-/// threads and each line is handed to `sink` as it arrives (interleaved in
-/// arrival order, which is also the order of the returned text).
+/// It goes through [`crate::access::commands::run_child`] (gap S-3): a stop
+/// (Ctrl-C / Stop all / the kill switch) kills the whole tree and the result
+/// ends in `[stopped by Ctrl-C/shutdown]`, a disarmed session refuses to
+/// start it, and it is stopped after [`BUILD_RUN_TIMEOUT`].
+///
+/// With a `sink`, each stdout / stderr line is handed to `sink` as it
+/// arrives (interleaved in arrival order, which is also the order of the
+/// returned text).
 fn run_cmd(
     program: &str,
     args: &[&str],
@@ -466,93 +477,16 @@ fn run_cmd(
     envs: &[(&str, &str)],
     sink: Option<LineSink<'_>>,
 ) -> std::io::Result<String> {
+    use crate::access::commands::{run_child, run_child_streaming};
     let mut cmd = crate::proc::command(program);
     cmd.args(args).current_dir(cwd);
     for (k, v) in envs {
         cmd.env(k, v);
     }
-    let (mut text, status) = match sink {
-        None => {
-            let out = cmd.output()?;
-            let mut text = String::new();
-            text.push_str(&String::from_utf8_lossy(&out.stdout));
-            if !out.stderr.is_empty() {
-                if !text.is_empty() && !text.ends_with('\n') {
-                    text.push('\n');
-                }
-                text.push_str(&String::from_utf8_lossy(&out.stderr));
-            }
-            (text, out.status)
-        }
-        Some(sink) => stream_cmd(&mut cmd, sink)?,
-    };
-    let code = status
-        .code()
-        .map(|c| c.to_string())
-        .unwrap_or_else(|| "signal".into());
-    if !text.is_empty() && !text.ends_with('\n') {
-        text.push('\n');
+    match sink {
+        None => run_child(cmd, BUILD_RUN_TIMEOUT, BUILD_OUTPUT_MAX),
+        Some(sink) => run_child_streaming(cmd, BUILD_RUN_TIMEOUT, BUILD_OUTPUT_MAX, sink),
     }
-    text.push_str(&format!("[exit {code}]"));
-    Ok(text)
-}
-
-/// Spawns `cmd` with piped stdout/stderr and forwards each line to `sink`
-/// as soon as it is read. Returns the collected text and the exit status.
-fn stream_cmd(
-    cmd: &mut std::process::Command,
-    sink: LineSink<'_>,
-) -> std::io::Result<(String, std::process::ExitStatus)> {
-    use std::io::BufRead;
-    use std::process::Stdio;
-    let mut child = cmd
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
-    let (tx, rx) = std::sync::mpsc::channel::<String>();
-    let mut readers = Vec::new();
-    let out: Option<Box<dyn std::io::Read + Send>> = child
-        .stdout
-        .take()
-        .map(|o| Box::new(o) as Box<dyn std::io::Read + Send>);
-    let err: Option<Box<dyn std::io::Read + Send>> = child
-        .stderr
-        .take()
-        .map(|e| Box::new(e) as Box<dyn std::io::Read + Send>);
-    for pipe in [out, err].into_iter().flatten() {
-        let tx = tx.clone();
-        readers.push(std::thread::spawn(move || {
-            let mut r = std::io::BufReader::new(pipe);
-            let mut buf = Vec::new();
-            loop {
-                buf.clear();
-                match r.read_until(b'\n', &mut buf) {
-                    Ok(0) | Err(_) => break,
-                    Ok(_) => {
-                        let line = String::from_utf8_lossy(&buf);
-                        let line = line.trim_end_matches(['\n', '\r']).to_string();
-                        if tx.send(line).is_err() {
-                            break;
-                        }
-                    }
-                }
-            }
-        }));
-    }
-    drop(tx);
-    let mut text = String::new();
-    // Ends once both pipes are closed (the child exited or closed them).
-    for line in rx {
-        sink(&line);
-        text.push_str(&line);
-        text.push('\n');
-    }
-    for r in readers {
-        let _ = r.join();
-    }
-    let status = child.wait()?;
-    Ok((text, status))
 }
 
 fn io_err(msg: String) -> std::io::Error {

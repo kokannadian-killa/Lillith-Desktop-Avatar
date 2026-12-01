@@ -30,6 +30,14 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_Memory",
     "Win32_System_Threading",
     "Win32_System_JobObjects",
+    # CreateToolhelp32Snapshot / Thread32First: resume a CREATE_SUSPENDED
+    # child after it is in its kill-job (stop-path gap S-1).
+    "Win32_System_Diagnostics_ToolHelp",
+    # Clipboard read/write, window focus/minimise and the Recycle Bin
+    # (access::system, access::deletion).
+    "Win32_System_DataExchange",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell",
     "Win32_System_IO",
     "Win32_System_Pipes",
     "Win32_System_Registry",

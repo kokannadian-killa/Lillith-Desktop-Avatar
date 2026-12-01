@@ -791,14 +791,14 @@ fn proc_stat(pid: u32) -> Option<(char, u32, u32)> {
 
 /// Linux start time (clock ticks after boot) of `pid`, field 22.
 #[cfg(target_os = "linux")]
-fn start_time(pid: u32) -> Option<u64> {
+pub(crate) fn start_time(pid: u32) -> Option<u64> {
     let s = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let rest = &s[s.rfind(')')? + 2..];
     rest.split_whitespace().nth(19)?.parse().ok()
 }
 
 #[cfg(not(target_os = "linux"))]
-fn start_time(_pid: u32) -> Option<u64> {
+pub(crate) fn start_time(_pid: u32) -> Option<u64> {
     None
 }
 
@@ -810,7 +810,7 @@ fn proc_usable() -> bool {
 
 /// Whether the registered process `pid` (with start time `start`, 0 =
 /// unknown) is still that same, live process. `None`: can't tell.
-fn registered_alive(pid: u32, start: u64) -> Option<bool> {
+pub(crate) fn registered_alive(pid: u32, start: u64) -> Option<bool> {
     #[cfg(target_os = "linux")]
     {
         if !proc_usable() {
@@ -1087,7 +1087,7 @@ fn confirm_with(dir: &Path, generation: u64, deadline: Duration, kill: KillFn) -
 /// Sends SIGKILL to a pid (`group == false`) or a process group.
 type KillFn = fn(target: u32, group: bool);
 
-fn sigkill(target: u32, group: bool) {
+pub(crate) fn sigkill(target: u32, group: bool) {
     #[cfg(unix)]
     {
         if target <= 1 {
@@ -1614,6 +1614,7 @@ mod tests {
     }
 
     /// Never touches anything (stands in for a kill that fails, e.g. EPERM).
+    #[cfg(target_os = "linux")]
     fn no_kill(_: u32, _: bool) {}
 
     #[cfg(target_os = "linux")]

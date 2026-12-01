@@ -57,6 +57,33 @@ pub enum ToolRequest {
     Trashed { filter: String },
     /// Put a trashed item back where it came from (needs a Yes).
     Restore { what: String },
+    /// Put back everything the last delete-to-Trash removed (a plan of
+    /// restores).
+    UndoDelete,
+    /// Running processes (looking only).
+    Processes { filter: String },
+    /// Ask a process to quit, by pid or exact name (a clicked plan step;
+    /// the card shows pid and name).
+    Kill { target: String },
+    /// Install / remove packages (pacman from the official repositories,
+    /// winget on Windows). `aur` is parsed only to refuse it: AUR / paru is
+    /// not supported.
+    Packages {
+        remove: bool,
+        aur: bool,
+        pkgs: Vec<String>,
+    },
+    /// The clipboard's text (looking only).
+    ClipboardRead,
+    /// Put text on the clipboard (a clicked plan step).
+    ClipboardWrite { text: String },
+    /// A desktop notification (a clicked plan step).
+    Notify { title: String, body: String },
+    /// Focus / minimise a window by title or app name (a clicked plan step).
+    Window {
+        action: lillith_core::access::system::WindowAction,
+        target: String,
+    },
     /// Open an installed app (optionally with files) or a program by name.
     Open { app: String, files: Vec<String> },
     /// Is a program installed?
@@ -100,6 +127,19 @@ impl ToolRequest {
             ToolRequest::Delete { .. } => "delete",
             ToolRequest::Trashed { .. } => "trashed",
             ToolRequest::Restore { .. } => "restore",
+            ToolRequest::UndoDelete => "undo_delete",
+            ToolRequest::Processes { .. } => "processes",
+            ToolRequest::Kill { .. } => "kill",
+            ToolRequest::Packages { remove: false, .. } => "install",
+            ToolRequest::Packages { remove: true, .. } => "uninstall",
+            ToolRequest::ClipboardRead => "clipboard",
+            ToolRequest::ClipboardWrite { .. } => "copy_to_clipboard",
+            ToolRequest::Notify { .. } => "notify",
+            ToolRequest::Window {
+                action: lillith_core::access::system::WindowAction::Focus,
+                ..
+            } => "focus_window",
+            ToolRequest::Window { .. } => "minimize_window",
             ToolRequest::Open { .. } => "open",
             ToolRequest::Installed { .. } => "installed",
             ToolRequest::Programs { .. } => "programs",
@@ -485,6 +525,88 @@ impl MindTools {
                     rows.join("\n")
                 }))
             }
+            ToolRequest::UndoDelete => {
+                self.need(self.access.files, "files")?;
+                let log = self
+                    .audit_log
+                    .as_ref()
+                    .and_then(|a| a.parent())
+                    .map(|d| d.join("deletions.log"))
+                    .ok_or_else(|| ToolError::NotFound("no deletion log (audit is off)".into()))?;
+                let mut steps = Vec::new();
+                for f in access::deletion::last_trash_batch(&log) {
+                    if !access::deletion::is_trashed_item(&f) {
+                        continue;
+                    }
+                    let info = access::deletion::info_file_of(&f);
+                    let Some((orig, _)) = access::deletion::read_trashinfo(&info) else {
+                        continue;
+                    };
+                    let to = self.vet(&orig.to_string_lossy())?;
+                    steps.push(PlanRequest::Restore { trashed: f, to });
+                }
+                if steps.is_empty() {
+                    return Err(ToolError::NotFound(
+                        "nothing to undo: the last delete is not in the Trash any more (already restored or emptied, permanent, or in the Windows Recycle Bin)".into(),
+                    ));
+                }
+                Ok(Planned::Change(steps))
+            }
+            ToolRequest::Processes { filter } => {
+                self.need(self.access.programs, "programs")?;
+                Ok(Planned::Info(access::system::processes_report(&filter)))
+            }
+            ToolRequest::Kill { target } => {
+                self.need(self.access.commands, "commands")?;
+                let t = target.trim();
+                let steps = match t.parse::<u32>() {
+                    Ok(pid) => vec![access::system::plan_kill(pid).map_err(ToolError::Refused)?],
+                    Err(_) => access::system::plan_kill_by_name(t).map_err(ToolError::NotFound)?,
+                };
+                Ok(Planned::Change(
+                    steps.into_iter().map(PlanRequest::System).collect(),
+                ))
+            }
+            ToolRequest::Packages { remove, aur, pkgs } => {
+                self.need(self.access.commands, "commands")?;
+                use access::system::PkgManager;
+                if aur {
+                    return Err(ToolError::Refused(
+                        "AUR packages aren't supported (no PKGBUILD review on a card); I can only install from the official repositories with pacman".into(),
+                    ));
+                }
+                let m = PkgManager::native();
+                let step =
+                    access::system::plan_packages(m, remove, &pkgs).map_err(ToolError::Refused)?;
+                Ok(Planned::Change(vec![PlanRequest::System(step)]))
+            }
+            ToolRequest::ClipboardRead => {
+                self.need(self.access.programs, "programs")?;
+                // Free, unless a password manager marked it secret: then a
+                // clicked step whose card doesn't show the text. The text is
+                // wrapped private so it is never saved (chat history,
+                // memory, logs).
+                match access::system::clipboard_look().map_err(ToolError::Refused)? {
+                    access::system::ClipboardLook::Text(t) => Ok(Planned::Info(t)),
+                    access::system::ClipboardLook::Secret => {
+                        Ok(Planned::Change(vec![PlanRequest::System(
+                            access::system::SystemStep::ClipboardReadSecret,
+                        )]))
+                    }
+                }
+            }
+            ToolRequest::ClipboardWrite { text } => {
+                self.need(self.access.programs, "programs")?;
+                self.system_step(access::system::SystemStep::ClipboardWrite { text })
+            }
+            ToolRequest::Notify { title, body } => {
+                self.need(self.access.programs, "programs")?;
+                self.system_step(access::system::SystemStep::Notify { title, body })
+            }
+            ToolRequest::Window { action, target } => {
+                self.need(self.access.programs, "programs")?;
+                self.system_step(access::system::SystemStep::Window { action, target })
+            }
             ToolRequest::Restore { what } => {
                 let items: Vec<_> = access::deletion::trashed_items(&self.trash_dir)
                     .into_iter()
@@ -645,6 +767,11 @@ impl MindTools {
                 Ok(Planned::Change(reqs))
             }
         }
+    }
+
+    fn system_step(&self, st: access::system::SystemStep) -> Result<Planned, ToolError> {
+        st.validate().map_err(ToolError::Refused)?;
+        Ok(Planned::Change(vec![PlanRequest::System(st)]))
     }
 
     fn need(&self, on: bool, what: &'static str) -> Result<(), ToolError> {
@@ -1147,6 +1274,50 @@ fn parse_tool_body(inline: &str, body: &str) -> Option<ToolRequest> {
             (!app.is_empty()).then_some(ToolRequest::Open { app, files })
         }
         "trashed" | "trash_list" | "list_trash" => Some(ToolRequest::Trashed { filter: arg }),
+        "undo_delete" | "undo_last_delete" | "undo-delete" => Some(ToolRequest::UndoDelete),
+        "processes" | "list_processes" | "tasks" => Some(ToolRequest::Processes { filter: arg }),
+        "kill" | "kill_process" | "stop_process" | "quit_app" => {
+            (!arg.is_empty()).then_some(ToolRequest::Kill { target: arg })
+        }
+        "install" | "install_package" | "install_aur" | "uninstall" | "remove_package"
+        | "uninstall_package" => {
+            let remove = op.starts_with("uninstall") || op == "remove_package";
+            let (aur, rest) = match arg.strip_prefix("aur:") {
+                Some(r) => (true, r.trim().to_string()),
+                None => (op == "install_aur", arg.clone()),
+            };
+            let pkgs: Vec<String> = rest
+                .split_whitespace()
+                .chain(content.split_whitespace())
+                .map(str::to_string)
+                .collect();
+            (!pkgs.is_empty()).then_some(ToolRequest::Packages { remove, aur, pkgs })
+        }
+        "clipboard" | "read_clipboard" | "paste" => Some(ToolRequest::ClipboardRead),
+        "copy_to_clipboard" | "clip" | "write_clipboard" => {
+            let text = if arg.is_empty() {
+                content.trim_end_matches('\n').to_string()
+            } else {
+                arg
+            };
+            (!text.is_empty()).then_some(ToolRequest::ClipboardWrite { text })
+        }
+        "notify" | "notification" => (!arg.is_empty()).then(|| ToolRequest::Notify {
+            title: arg,
+            body: content.trim().to_string(),
+        }),
+        "focus_window" | "focus" | "minimize_window" | "minimise_window" | "minimize"
+        | "minimise" => {
+            let action = if op.starts_with("focus") {
+                lillith_core::access::system::WindowAction::Focus
+            } else {
+                lillith_core::access::system::WindowAction::Minimize
+            };
+            (!arg.is_empty()).then_some(ToolRequest::Window {
+                action,
+                target: arg,
+            })
+        }
         "restore" | "untrash" | "undelete" => {
             (!arg.is_empty()).then_some(ToolRequest::Restore { what: arg })
         }
@@ -1298,6 +1469,41 @@ fn parse_tool_json(s: &str) -> Option<ToolRequest> {
         }),
         "trashed" => Some(ToolRequest::Trashed {
             filter: get("filter").unwrap_or_default(),
+        }),
+        "undo_delete" | "undo_last_delete" => Some(ToolRequest::UndoDelete),
+        "processes" | "list_processes" => Some(ToolRequest::Processes {
+            filter: get("filter").unwrap_or_default(),
+        }),
+        "kill" | "kill_process" | "stop_process" => Some(ToolRequest::Kill {
+            target: get("pid")
+                .or_else(|| v.get("pid").and_then(|x| x.as_u64()).map(|n| n.to_string()))
+                .or_else(|| get("name"))?,
+        }),
+        "install" | "install_package" | "uninstall" | "remove_package" => {
+            let pkgs = [list("packages"), list("package"), list("pkgs")].concat();
+            (!pkgs.is_empty()).then(|| ToolRequest::Packages {
+                remove: op == "uninstall" || op == "remove_package",
+                aur: v.get("aur").and_then(|x| x.as_bool()).unwrap_or(false),
+                pkgs,
+            })
+        }
+        "clipboard" | "read_clipboard" => Some(ToolRequest::ClipboardRead),
+        "copy_to_clipboard" | "write_clipboard" => {
+            Some(ToolRequest::ClipboardWrite { text: get("text")? })
+        }
+        "notify" => Some(ToolRequest::Notify {
+            title: get("title")?,
+            body: get("body").or_else(|| get("text")).unwrap_or_default(),
+        }),
+        "focus_window" | "minimize_window" | "minimise_window" => Some(ToolRequest::Window {
+            action: if op == "focus_window" {
+                lillith_core::access::system::WindowAction::Focus
+            } else {
+                lillith_core::access::system::WindowAction::Minimize
+            },
+            target: get("window")
+                .or_else(|| get("title"))
+                .or_else(|| get("name"))?,
         }),
         "restore" | "undelete" => Some(ToolRequest::Restore {
             what: get("what").or(path).or_else(|| get("name"))?,
@@ -1995,6 +2201,192 @@ mod tests {
                 filter: "chrome".into()
             }
         );
+    }
+
+    #[test]
+    fn undo_delete_restores_exactly_the_last_trash_batch() {
+        let d = tmp("undo-delete");
+        let trash = d.join("data/Trash");
+        std::fs::create_dir_all(d.join("data")).unwrap();
+        for f in ["old.txt", "a.txt", "b.txt"] {
+            std::fs::write(d.join(f), f).unwrap();
+        }
+        let (old, _) = access::deletion::trash_put_in(&d.join("old.txt"), &trash).unwrap();
+        let (a, _) = access::deletion::trash_put_in(&d.join("a.txt"), &trash).unwrap();
+        let (b, _) = access::deletion::trash_put_in(&d.join("b.txt"), &trash).unwrap();
+        let line = |ts: &str, orig: &str, t: &Path| {
+            format!(
+                "{ts}\ttrash\t{} → Trash ({})\n",
+                d.join(orig).display(),
+                t.display()
+            )
+        };
+        std::fs::write(
+            d.join("data/deletions.log"),
+            [
+                line("2026-12-01T09:00:00Z", "old.txt", &old),
+                line("2026-12-01T12:00:00Z", "a.txt", &a),
+                line("2026-12-01T12:00:01Z", "b.txt", &b),
+            ]
+            .concat(),
+        )
+        .unwrap();
+        let t = access_tools(&d).with_trash_dir(trash.clone());
+        assert_eq!(
+            parse_tool_request("```tool\nundo_delete\n```"),
+            Some(ToolRequest::UndoDelete)
+        );
+        match t.plan(ToolRequest::UndoDelete).unwrap() {
+            Planned::Change(v) => assert_eq!(
+                v,
+                vec![
+                    PlanRequest::Restore {
+                        trashed: a.clone(),
+                        to: d.join("a.txt"),
+                    },
+                    PlanRequest::Restore {
+                        trashed: b.clone(),
+                        to: d.join("b.txt"),
+                    },
+                ]
+            ),
+            p => panic!("{p:?}"),
+        }
+        // Once they're back (or the Trash was emptied) there's nothing to undo.
+        std::fs::remove_dir_all(trash.join("files")).unwrap();
+        assert!(matches!(
+            t.plan(ToolRequest::UndoDelete),
+            Err(ToolError::NotFound(_))
+        ));
+    }
+
+    #[test]
+    fn system_tools_parse_and_plan_as_clicked_steps() {
+        use lillith_core::access::system::{SystemStep, WindowAction};
+        let p = |s: &str| parse_tool_request(&format!("```tool\n{s}\n```"));
+        assert_eq!(
+            p("processes fire"),
+            Some(ToolRequest::Processes {
+                filter: "fire".into()
+            })
+        );
+        assert_eq!(
+            p("kill 1234"),
+            Some(ToolRequest::Kill {
+                target: "1234".into()
+            })
+        );
+        // Parsed only so it can be refused (AUR is not supported).
+        assert_eq!(
+            p("install aur: paru-bin yay"),
+            Some(ToolRequest::Packages {
+                remove: false,
+                aur: true,
+                pkgs: vec!["paru-bin".into(), "yay".into()]
+            })
+        );
+        assert_eq!(
+            p("uninstall htop"),
+            Some(ToolRequest::Packages {
+                remove: true,
+                aur: false,
+                pkgs: vec!["htop".into()]
+            })
+        );
+        assert_eq!(p("clipboard"), Some(ToolRequest::ClipboardRead));
+        assert_eq!(
+            p("copy_to_clipboard\nline one\nline two"),
+            Some(ToolRequest::ClipboardWrite {
+                text: "line one\nline two".into()
+            })
+        );
+        assert_eq!(
+            p("notify Build done\nall green"),
+            Some(ToolRequest::Notify {
+                title: "Build done".into(),
+                body: "all green".into()
+            })
+        );
+        assert_eq!(
+            p("minimize_window Firefox"),
+            Some(ToolRequest::Window {
+                action: WindowAction::Minimize,
+                target: "Firefox".into()
+            })
+        );
+        assert_eq!(
+            p("{\"op\":\"kill\",\"pid\":42}"),
+            Some(ToolRequest::Kill {
+                target: "42".into()
+            })
+        );
+        let d = tmp("system-tools");
+        let t = access_tools(&d);
+        // Looking is free; doing is a plan step.
+        assert!(matches!(
+            t.plan(ToolRequest::Processes {
+                filter: String::new()
+            }),
+            Ok(Planned::Info(_))
+        ));
+        assert_eq!(
+            t.plan(ToolRequest::Notify {
+                title: "hi".into(),
+                body: String::new()
+            })
+            .unwrap(),
+            Planned::Change(vec![PlanRequest::System(SystemStep::Notify {
+                title: "hi".into(),
+                body: String::new()
+            })])
+        );
+        // Lillith herself and pid 1 are refused before any card.
+        assert!(matches!(
+            t.plan(ToolRequest::Kill {
+                target: std::process::id().to_string()
+            }),
+            Err(ToolError::Refused(_))
+        ));
+        assert!(matches!(
+            t.plan(ToolRequest::Kill { target: "1".into() }),
+            Err(ToolError::Refused(_))
+        ));
+        assert!(matches!(
+            t.plan(ToolRequest::Packages {
+                remove: true,
+                aur: false,
+                pkgs: vec!["htop;rm".into()]
+            }),
+            Err(ToolError::Refused(_))
+        ));
+        // AUR is refused outright (no paru anywhere).
+        match t.plan(ToolRequest::Packages {
+            remove: false,
+            aur: true,
+            pkgs: vec!["yay".into()],
+        }) {
+            Err(ToolError::Refused(e)) => assert!(e.contains("AUR"), "{e}"),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(
+            lillith_core::access::risk::tool_tier("processes"),
+            lillith_core::access::risk::RiskTier::Free
+        );
+        for op in [
+            "kill",
+            "install",
+            "uninstall",
+            "copy_to_clipboard",
+            "notify",
+            "focus_window",
+            "undo_delete",
+        ] {
+            assert_eq!(
+                lillith_core::access::risk::tool_tier(op),
+                lillith_core::access::risk::RiskTier::Confirm,
+                "{op}"
+            );
+        }
     }
 
     #[test]

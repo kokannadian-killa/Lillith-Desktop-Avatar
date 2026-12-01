@@ -18,7 +18,7 @@ use crate::task::Task;
 use egui::RichText;
 use lillith_core::build::{self, Action, Language};
 use lillith_core::config::BuildConfig;
-use lillith_core::soul_contract::{PendingAction, SoulContract};
+use lillith_core::soul_contract::{ClickConfirm, PendingAction, SoulContract};
 #[cfg(test)]
 use lillith_theme::egui_contract::summary_line;
 use lillith_theme::egui_contract::{soul_contract_popup, ContractChoice, ContractView, Initiator};
@@ -148,15 +148,22 @@ impl BuildTab {
         let Some(p) = self.pending.take() else {
             return;
         };
-        self.log_line(&format!("▶ {}", p.summary));
+        self.log_line(&format!(
+            "▶ {}",
+            lillith_core::soul_contract::card_safe(&p.summary)
+        ));
         let action = p.action;
+        // Only reached from the card's Yes button (a pointer click): the
+        // click is bound to exactly this action (QA M5).
+        let click =
+            ClickConfirm::pointer_clicked("settings build card", action.click_fingerprint());
         let audit = self.audit.clone();
         let (tx, rx) = channel::<String>();
         let repaint = ctx.clone();
         self.stream = Some(rx);
         self.streamed = false;
         self.running = Some(Task::spawn(ctx, "build-action", move || {
-            run_confirmed(action, audit, &mut |line: &str| {
+            run_confirmed(action, audit, click, &mut |line: &str| {
                 let _ = tx.send(line.to_string());
                 repaint.request_repaint();
             })
@@ -166,10 +173,12 @@ impl BuildTab {
     /// Calls `f` with the Soul Contract view for the pending action, if any.
     fn with_view<R>(&self, f: impl FnOnce(&ContractView<'_>) -> R) -> Option<R> {
         let p = self.pending.as_ref()?;
+        // Every shown field escaped (`with_detail` runs `card_safe`).
         let prompt = p.action.prompt().with_detail(p.preview.clone());
+        let summary = lillith_core::soul_contract::card_safe(&p.summary);
         let view = ContractView {
             title: prompt.title,
-            summary: &p.summary,
+            summary: &summary,
             target: prompt.target.as_deref(),
             detail: prompt.detail.as_deref(),
             busy: self.busy(),
@@ -270,11 +279,12 @@ fn open_dir_command(dir: &std::path::Path, audit: Option<PathBuf>) -> std::proce
 fn run_confirmed(
     action: PendingAction,
     audit: Option<PathBuf>,
+    click: ClickConfirm,
     sink: &mut dyn FnMut(&str),
 ) -> Result<String, String> {
     let mut sc = SoulContract::new(audit);
     let id = sc.request(action);
-    sc.confirm_streaming(id, sink)
+    sc.confirm_streaming_clicked(id, click, sink)
         .map(|c| c.output.unwrap_or_default())
         .map_err(|e| e.to_string())
 }

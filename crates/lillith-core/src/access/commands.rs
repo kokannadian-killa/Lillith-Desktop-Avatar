@@ -125,7 +125,7 @@ const REMOVERS: &[&str] = &[
 ];
 
 /// Wrappers whose next word is the real program.
-const WRAPPERS: &[&str] = &[
+pub(crate) const WRAPPERS: &[&str] = &[
     "sudo",
     "doas",
     "pkexec",
@@ -147,7 +147,7 @@ const WRAPPERS: &[&str] = &[
 
 /// Splits on `|`, `||`, `&&`, `;`, `&` and newlines (outside quotes). Returns
 /// `None` if quoting is unbalanced.
-fn segments(cmd: &str) -> Option<Vec<String>> {
+pub(crate) fn segments(cmd: &str) -> Option<Vec<String>> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let (mut sq, mut dq) = (false, false);
@@ -198,7 +198,7 @@ pub fn split_words(cmd: &str) -> Vec<String> {
 }
 
 /// Shell words of one segment (quotes removed).
-fn words(seg: &str) -> Vec<String> {
+pub(crate) fn words(seg: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let (mut sq, mut dq, mut have) = (false, false, false);
@@ -237,7 +237,7 @@ fn words(seg: &str) -> Vec<String> {
     out
 }
 
-fn prog_name(w: &str) -> String {
+pub(crate) fn prog_name(w: &str) -> String {
     Path::new(w)
         .file_name()
         .map(|f| f.to_string_lossy().to_string())
@@ -495,6 +495,13 @@ pub fn run_captured(
 /// Ctrl-C / SIGTERM / app shutdown) killed it. `soul_contract.rs` audits on
 /// it; the safeword itself never kills commands.
 pub const STOPPED_LINE: &str = "[stopped by Ctrl-C/shutdown]";
+/// Put before the stop / timeout line when the process didn't exit within
+/// [`STOP_REAP_DEADLINE`] after the kill (e.g. it runs elevated through
+/// pkexec / an installer and our signal can't reach it).
+pub const INCOMPLETE_LINE: &str = "[INCOMPLETE (unconfirmed): the process did not exit after the stop; it may still be running and may finish]";
+/// How long a stop waits for the killed process to exit before reporting
+/// [`INCOMPLETE_LINE`] (it never blocks until the process ends; QA H2).
+pub const STOP_REAP_DEADLINE: Duration = Duration::from_secs(3);
 
 /// Whether a command result says a stop (Ctrl-C / shutdown) killed it (audited as
 /// `RESULT-STOPPED`, not `RESULT-OK`).
@@ -515,16 +522,100 @@ pub fn run_child(
     // Tests that pull the safeword hold the write side, so other tests'
     // commands are never caught by it.
     #[cfg(test)]
-    let _gate = super::kill_switch::TEST_GATE
-        .read()
-        .unwrap_or_else(|e| e.into_inner());
+    let _gate = test_gate();
     run_child_ungated(c, timeout, cap)
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Test-only: this thread's runs skip the read side of the test gate, so
+    /// a test that holds the write side (to pull a stop) can still run a
+    /// command through the public entry points on a worker thread.
+    pub(crate) static SKIP_TEST_GATE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+pub(crate) fn test_gate() -> Option<std::sync::RwLockReadGuard<'static, ()>> {
+    if SKIP_TEST_GATE.with(|c| c.get()) {
+        return None;
+    }
+    Some(
+        super::kill_switch::TEST_GATE
+            .read()
+            .unwrap_or_else(|e| e.into_inner()),
+    )
+}
+
+/// A callback that gets each output line (stdout and stderr, in arrival
+/// order, without the newline) while a command runs.
+pub type LineSink<'a> = &'a mut dyn FnMut(&str);
+
+/// [`run_child`] that also hands every output line to `sink` as it arrives
+/// (the Build tab's live log). Same stop / timeout / kill-job handling and
+/// result line; the returned text is the lines in arrival order, capped at
+/// `cap` bytes.
+pub fn run_child_streaming(
+    c: std::process::Command,
+    timeout: Duration,
+    cap: usize,
+    sink: LineSink<'_>,
+) -> std::io::Result<String> {
+    #[cfg(test)]
+    let _gate = test_gate();
+    run_child_impl(c, timeout, cap, Some(sink))
+}
+
 fn run_child_ungated(
+    c: std::process::Command,
+    timeout: Duration,
+    cap: usize,
+) -> std::io::Result<String> {
+    run_child_impl(c, timeout, cap, None)
+}
+
+/// Reads `r` line by line, sending each line on `lines` and keeping a
+/// `cap`-byte prefix (with newlines) as the capture.
+fn drain_lines<R: Read>(r: R, cap: usize, lines: std::sync::mpsc::Sender<String>) -> CappedBuf {
+    use std::io::BufRead;
+    let mut b = CappedBuf::new(cap);
+    let mut r = std::io::BufReader::new(r);
+    let mut buf = Vec::new();
+    loop {
+        buf.clear();
+        match r.read_until(b'\n', &mut buf) {
+            Ok(0) => break,
+            Ok(_) => {
+                b.push(&buf);
+                let line = String::from_utf8_lossy(&buf);
+                let _ = lines.send(line.trim_end_matches(['\n', '\r']).to_string());
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+    }
+    b
+}
+
+/// Hands every line received so far to `sink` (no-op without one).
+fn pump_lines(
+    lines: &std::sync::mpsc::Receiver<String>,
+    sink: &mut Option<LineSink<'_>>,
+    streamed: &mut CappedBuf,
+) {
+    if let Some(f) = sink.as_mut() {
+        while let Ok(l) = lines.try_recv() {
+            f(&l);
+            streamed.push(l.as_bytes());
+            streamed.push(b"\n");
+        }
+    }
+}
+
+fn run_child_impl(
     mut c: std::process::Command,
     timeout: Duration,
     cap: usize,
+    mut sink: Option<LineSink<'_>>,
 ) -> std::io::Result<String> {
     let epoch = super::kill_switch::epoch();
     // A global stop disarms dispatch (every process, until re-armed).
@@ -563,41 +654,49 @@ fn run_child_ungated(
             });
         }
     }
-    crate::proc::hide(&mut c);
-    let mut child = c.spawn()?;
+    // Windows: the child starts suspended, goes into a Job with
+    // KILL_ON_JOB_CLOSE and only then runs, so nothing it starts can escape
+    // the job (S-1); if the job can't be set up the child is killed before
+    // it ran and the run fails (S-2, counted for the stop line). A stop /
+    // timeout then tears down the whole tree (cmd → nested processes) at
+    // once. Elsewhere this is a plain (hidden) spawn.
+    let (mut child, job) = super::winjob::spawn_in_job(&mut c, 0)?;
     // Lets a (cross-process) stop check this tree is really gone.
     let mut tracked = super::stop_session::track_group(child.id(), epoch);
     // Descendants seen so far (a stop kills them even if they left the group).
     let mut seen: Vec<(u32, u64)> = Vec::new();
-    // Windows: put the child in a Job with KILL_ON_JOB_CLOSE so a stop /
-    // timeout tears down the whole tree (cmd → nested processes) at once.
-    #[cfg(windows)]
-    let job = match super::winjob::Job::new_kill_on_close() {
-        Ok(j) => {
-            let _ = j.assign_pid(child.id());
-            Some(j)
-        }
-        Err(e) => {
-            tracing::warn!("could not create kill-job for command child: {e}");
-            None
-        }
-    };
     let so = child.stdout.take();
     let se = child.stderr.take();
     // Both pipes are drained continuously (so the child never blocks on a
     // full pipe), but only a `cap`-byte prefix of each is ever kept. They
     // report over channels so a stop never waits forever on a pipe some
-    // escaped or background process still holds open.
+    // escaped or background process still holds open. With a sink, each
+    // line also goes over `lines` and is handed to the sink by this thread.
     let (tx_out, t_out) = std::sync::mpsc::channel();
     let (tx_err, t_err) = std::sync::mpsc::channel();
+    let (line_tx, lines) = std::sync::mpsc::channel::<String>();
+    let streaming = sink.is_some();
+    let line_tx2 = line_tx.clone();
     std::thread::spawn(move || {
-        let _ = tx_out.send(so.map(|s| drain_capped(s, cap)).unwrap_or_default());
+        let b = match so {
+            Some(s) if streaming => drain_lines(s, cap, line_tx),
+            Some(s) => drain_capped(s, cap),
+            None => CappedBuf::default(),
+        };
+        let _ = tx_out.send(b);
     });
     std::thread::spawn(move || {
-        let _ = tx_err.send(se.map(|s| drain_capped(s, cap)).unwrap_or_default());
+        let b = match se {
+            Some(s) if streaming => drain_lines(s, cap, line_tx2),
+            Some(s) => drain_capped(s, cap),
+            None => CappedBuf::default(),
+        };
+        let _ = tx_err.send(b);
     });
+    let mut streamed = CappedBuf::new(cap);
     let start = Instant::now();
     let mut stop: Option<&'static str> = None;
+    let mut unconfirmed = false;
     let mut polls: u32 = 0;
     let status = loop {
         if let Some(st) = child.try_wait()? {
@@ -629,11 +728,15 @@ fn run_child_ungated(
             if let Some(ref j) = job {
                 j.terminate();
             }
+            freeze_group(child.id());
             super::stop_session::kill_descendants(child.id(), &mut seen);
             tracked.note_pids(&seen);
-            kill_tree(&mut child);
+            if !kill_tree(&mut child) {
+                unconfirmed = true;
+            }
             break None;
         }
+        pump_lines(&lines, &mut sink, &mut streamed);
         std::thread::sleep(Duration::from_millis(20));
     };
     let mut drain = Drain {
@@ -642,11 +745,29 @@ fn run_child_ungated(
         seen: &mut seen,
         tracked: &mut tracked,
         stop: &mut stop,
+        unconfirmed: &mut unconfirmed,
     };
     let out = drain.recv(&t_out);
     let err = drain.recv(&t_err);
-    let mut text = combine_capped(out, err, cap);
+    let mut text = if streaming {
+        // Both readers are done (or given up on): hand over what is left.
+        pump_lines(&lines, &mut sink, &mut streamed);
+        combine_capped(streamed, CappedBuf::default(), cap)
+    } else {
+        combine_capped(out, err, cap)
+    };
+    drop(job);
+    if unconfirmed {
+        // Reap it later on a thread; never block the caller on it.
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
     if !text.is_empty() && !text.ends_with('\n') {
+        text.push('\n');
+    }
+    if unconfirmed {
+        text.push_str(INCOMPLETE_LINE);
         text.push('\n');
     }
     match (stop, status) {
@@ -675,6 +796,7 @@ struct Drain<'a> {
     seen: &'a mut Vec<(u32, u64)>,
     tracked: &'a mut super::stop_session::GroupGuard,
     stop: &'a mut Option<&'static str>,
+    unconfirmed: &'a mut bool,
 }
 
 impl Drain<'_> {
@@ -698,9 +820,12 @@ impl Drain<'_> {
                 Err(RecvTimeoutError::Timeout) => {
                     if super::kill_switch::stopped_since(self.epoch) {
                         *self.stop = Some("safeword");
+                        freeze_group(self.child.id());
                         super::stop_session::kill_descendants(self.child.id(), self.seen);
                         self.tracked.note_pids(self.seen);
-                        kill_tree(self.child);
+                        if !kill_tree(self.child) {
+                            *self.unconfirmed = true;
+                        }
                     }
                 }
             }
@@ -814,8 +939,31 @@ fn combine_capped(out: CappedBuf, err: CappedBuf, cap: usize) -> String {
     text
 }
 
-/// Kills `child` and everything it started, then reaps it.
-fn kill_tree(child: &mut std::process::Child) {
+/// Freezes (SIGSTOP) the command's process group before its descendants
+/// are killed one by one, so a shell in the group can't go on to its next
+/// command (`sleep 5; rm x`) in the gap between killing its child and
+/// killing the group. A stopped process still dies on SIGKILL.
+fn freeze_group(pgid: u32) {
+    #[cfg(unix)]
+    {
+        if pgid > 1 {
+            // SAFETY: killpg(2) on the group this runner created
+            // (process_group(0) made the child its leader).
+            unsafe {
+                libc::killpg(pgid as libc::pid_t, libc::SIGSTOP);
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = pgid;
+    }
+}
+
+/// Kills `child` and everything it started, then reaps it, waiting at most
+/// [`STOP_REAP_DEADLINE`]. Returns whether it exited (false: it is still
+/// running, e.g. elevated, and the caller reports the run INCOMPLETE).
+fn kill_tree(child: &mut std::process::Child) -> bool {
     #[cfg(unix)]
     {
         // Kill the whole process group we started. `-s KILL -- -<pgid>` is
@@ -843,7 +991,20 @@ fn kill_tree(child: &mut std::process::Child) {
             .status();
     }
     let _ = child.kill();
-    let _ = child.wait();
+    reap_within(child, STOP_REAP_DEADLINE)
+}
+
+/// Polls `child` until it exits or `deadline` passes.
+fn reap_within(child: &mut std::process::Child, deadline: Duration) -> bool {
+    let t0 = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => return true,
+            Ok(None) if t0.elapsed() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            Ok(None) => return false,
+            Err(_) => return true,
+        }
+    }
 }
 
 /// Appends `<utc>\t<decision>\t<command>\t<result>` to the command log.
@@ -992,6 +1153,40 @@ mod tests {
         assert!(started.elapsed() < Duration::from_secs(5));
     }
 
+    #[test]
+    fn streaming_hands_over_each_line_and_a_stop_kills_it() {
+        let _gate = super::super::kill_switch::TEST_GATE
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        let (tx, rx) = std::sync::mpsc::channel::<String>();
+        let t = std::thread::spawn(move || {
+            SKIP_TEST_GATE.with(|c| c.set(true));
+            let mut c = crate::proc::command("sh");
+            c.arg("-c")
+                .arg("echo one; echo two >&2; sleep 20; echo never");
+            let mut sink = |l: &str| {
+                let _ = tx.send(l.to_string());
+            };
+            run_child_streaming(c, Duration::from_secs(30), 4096, &mut sink)
+        });
+        let first = rx.recv_timeout(Duration::from_secs(10)).unwrap();
+        let second = rx.recv_timeout(Duration::from_secs(10)).unwrap();
+        let mut got = [first, second];
+        got.sort();
+        assert_eq!(
+            got,
+            ["one".to_string(), "two".to_string()],
+            "lines arrive live"
+        );
+        let started = Instant::now();
+        super::super::kill_switch::stop_process();
+        let out = t.join().unwrap().unwrap();
+        assert!(was_stopped(&out), "{out}");
+        assert!(out.contains("one") && out.contains("two"), "{out}");
+        assert!(!out.contains("never"), "{out}");
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
     /// The child exits but a background grandchild keeps stdout open: the
     /// runner waits for the pipe as before, yet a stop now ends that wait,
     /// kills the holder and reports stopped (it used to block forever).
@@ -1038,6 +1233,20 @@ mod tests {
             .is_some_and(|(_, r)| !r.trim_start().starts_with('Z'));
         assert!(!alive, "the background holder was killed: {st}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_stop_never_waits_long_for_a_process_that_will_not_exit() {
+        // Stands in for an elevated child our SIGKILL can't reach: a child
+        // we simply don't kill. The reaper gives up at the deadline.
+        let mut c = crate::proc::command("sleep").arg("30").spawn().unwrap();
+        let t0 = Instant::now();
+        assert!(!reap_within(&mut c, Duration::from_millis(300)));
+        assert!(t0.elapsed() < Duration::from_secs(2));
+        let _ = c.kill();
+        assert!(reap_within(&mut c, Duration::from_secs(5)));
+        assert!(STOP_REAP_DEADLINE <= Duration::from_secs(5));
     }
 
     #[test]

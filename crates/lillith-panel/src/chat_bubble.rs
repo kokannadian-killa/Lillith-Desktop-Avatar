@@ -54,7 +54,7 @@ use lillith_core::access::deletion::{DeleteMode, DeletionManifest, DeletionSigna
 use lillith_core::access::plan::{ChangePlan, PlanApproval};
 use lillith_core::config::{ChatConfig, MemoryConfig, MindConfig};
 use lillith_core::soul_contract::{
-    Answer, ContractError, ContractPrompt, PendingAction, RequestId, SoulContract,
+    Answer, ClickConfirm, ContractError, ContractPrompt, PendingAction, RequestId, SoulContract,
 };
 use lillith_mind::capabilities::RESULT_OPEN;
 use lillith_mind::chat::{
@@ -150,6 +150,10 @@ enum Req {
     /// (run it) or No (discard). `Confirm(true)` only ever comes from a
     /// mouse click on the popup's Yes plate, never from typed text.
     Confirm(bool),
+    /// Ko clicked Yes on the contract popup with the mouse: the click
+    /// ([`ClickConfirm`], bound to the card shown) is what lets a
+    /// destructive action run. Only [`ChatBubble::contract_popup`] sends it.
+    ConfirmClicked(ClickConfirm),
     /// Ko typed `/contract yes`: never an approval. The worker audits
     /// `TYPED_APPROVE_REFUSED` and points him at the card (raising it again
     /// unless the bubble already `showing` it); with nothing pending it
@@ -161,12 +165,16 @@ enum Req {
     SignDeletion {
         typed: String,
         permanent: bool,
+        /// The mouse click on SIGN (deleting is always destructive).
+        click: ClickConfirm,
     },
     /// Run exactly these plan items (`typed`/`permanent` sign its deletes).
     ApprovePlan {
         items: Vec<usize>,
         typed: String,
         permanent: bool,
+        /// The mouse click on APPROVE (destructive items need it).
+        click: ClickConfirm,
     },
     /// Decline the whole plan.
     DeclinePlan,
@@ -180,6 +188,8 @@ struct PlanPrompt {
     rows: Vec<PlanRow>,
     totals: String,
     note: Option<String>,
+    /// The plan's fingerprint (what an APPROVE click is bound to).
+    fingerprint: u64,
 }
 
 impl PlanPrompt {
@@ -201,6 +211,7 @@ impl PlanPrompt {
                 .collect(),
             totals: plan.totals(None),
             note: note.map(str::to_string),
+            fingerprint: plan.fingerprint,
         }
     }
 }
@@ -212,6 +223,8 @@ struct DeletionPrompt {
     totals: String,
     phrase: String,
     note: Option<String>,
+    /// The list's fingerprint (what a SIGN click is bound to).
+    fingerprint: u64,
 }
 
 impl DeletionPrompt {
@@ -221,6 +234,7 @@ impl DeletionPrompt {
             totals: m.totals(),
             phrase: m.phrase(),
             note: note.map(str::to_string),
+            fingerprint: m.fingerprint(),
         }
     }
 }
@@ -486,14 +500,20 @@ fn spawn_worker(
                         w.chain(fb);
                     }
                     Req::ServerCard(choice) => w.server_card(choice),
-                    Req::Confirm(yes) => w.confirm(yes),
+                    Req::Confirm(yes) => w.confirm(yes, None),
+                    Req::ConfirmClicked(click) => w.confirm(true, Some(click)),
                     Req::TypedYes { showing } => w.typed_yes(showing),
-                    Req::SignDeletion { typed, permanent } => w.sign(&typed, permanent),
+                    Req::SignDeletion {
+                        typed,
+                        permanent,
+                        click,
+                    } => w.sign(&typed, permanent, click),
                     Req::ApprovePlan {
                         items,
                         typed,
                         permanent,
-                    } => w.approve_plan(&items, &typed, permanent),
+                        click,
+                    } => w.approve_plan(&items, &typed, permanent, click),
                     Req::DeclinePlan => w.decline_plan(),
                 }
             }
@@ -560,7 +580,9 @@ impl Worker {
         self.raise_server_card();
         if let Some(out) = self.session.last_tool_output() {
             // Free tools ran (or a tool was refused).
-            self.note(format!("🔎 {}", short(out)));
+            // Clipboard text shows on screen without its private markers.
+            let shown = lillith_core::access::system::unwrap_private(out).0;
+            self.note(format!("🔎 {}", short(&shown)));
         }
         // Did she propose changes? Hold them for review; never run them on
         // our own.
@@ -687,7 +709,7 @@ impl Worker {
 
     /// Ko approved `items` in the review: run exactly those (deletes among
     /// them signed with `typed`).
-    fn approve_plan(&mut self, items: &[usize], typed: &str, permanent: bool) {
+    fn approve_plan(&mut self, items: &[usize], typed: &str, permanent: bool, click: ClickConfirm) {
         let Some((mut sc, id)) = self.plan.take() else {
             self.note("No plan is waiting for review.".into());
             return;
@@ -695,7 +717,7 @@ impl Worker {
         let Some(plan) = sc.plan(id).cloned() else {
             return;
         };
-        let approval = PlanApproval::subset(&plan, items.iter().copied());
+        let approval = PlanApproval::subset(&plan, items.iter().copied()).clicked(click);
         let mut signature = None;
         if let Some(m) = plan.deletion_manifest(approval.selected()) {
             let mode = if permanent {
@@ -775,7 +797,7 @@ impl Worker {
         }
     }
 
-    fn confirm(&mut self, yes: bool) {
+    fn confirm(&mut self, yes: bool, click: Option<ClickConfirm>) {
         if self.plan.is_some() {
             if yes {
                 self.note("✍️ Tick the steps you allow in the plan and press APPROVE (a plain yes isn't an approval).".into());
@@ -812,7 +834,13 @@ impl Worker {
         let mut sc = self.session.soul_contract();
         let id = sc.request(action.clone());
         let result: Result<String, String> = if yes {
-            match sc.confirm(id) {
+            // Only a mouse click runs a destructive action; a plain yes is
+            // refused by the contract (NeedsClick) and nothing runs.
+            let r = match click {
+                Some(c) => sc.confirm_clicked(id, c),
+                None => sc.confirm(id),
+            };
+            match r {
                 Ok(done) => {
                     (self.emit)("chat.contract_confirmed", Some(done.action.kind()));
                     let mut out = String::new();
@@ -899,7 +927,7 @@ impl Worker {
 
     /// Ko signed in the popup: check the phrase against the exact list and
     /// delete through the contract (which re-lists first).
-    fn sign(&mut self, typed: &str, permanent: bool) {
+    fn sign(&mut self, typed: &str, permanent: bool, click: ClickConfirm) {
         let Some((mut sc, id)) = self.deletion.take() else {
             self.note("Nothing is waiting for a signature.".into());
             return;
@@ -931,7 +959,7 @@ impl Worker {
         let action = PendingAction::DeletePaths {
             manifest: manifest.clone(),
         };
-        match sc.sign_deletion(id, sig) {
+        match sc.sign_deletion(id, sig, click) {
             Ok(done) => {
                 (self.emit)("chat.contract_confirmed", Some("delete_paths"));
                 let out = done.output.unwrap_or_default();
@@ -1119,6 +1147,12 @@ impl Bubble {
     /// down. The worker does the gating: Yes → `confirm` (`CONFIRM`), No →
     /// `deny` (`DENY`); with nothing pending it only says so.
     fn answer_contract(&mut self, yes: bool) {
+        self.answer_contract_with(yes, None);
+    }
+
+    /// [`answer_contract`](Self::answer_contract); `click` is the popup's
+    /// mouse click on Yes (sent as [`Req::ConfirmClicked`]).
+    fn answer_contract_with(&mut self, yes: bool, click: Option<ClickConfirm>) {
         let demo = std::mem::take(&mut self.contract_demo);
         self.contract = None;
         if !yes {
@@ -1131,7 +1165,10 @@ impl Bubble {
                 text: "(preview contract: nothing was filed or run)".into(),
             });
         } else {
-            let _ = self.tx.send(Req::Confirm(yes));
+            let _ = match click {
+                Some(c) if yes => self.tx.send(Req::ConfirmClicked(c)),
+                _ => self.tx.send(Req::Confirm(yes)),
+            };
         }
     }
 
@@ -1256,10 +1293,17 @@ impl Bubble {
             initiator: Initiator::Her,
             scroll_detail: p.scrolls(),
         };
+        // Bound to the shown text plus the full action behind it, exactly
+        // what the core checks (`PendingAction::click_fingerprint`).
+        let shown = p.click_fingerprint();
         if let Some(choice) =
             soul_contract_popup(ctx, egui::Id::new("lillith-soul-contract"), &view)
         {
-            self.answer_contract(choice == ContractChoice::Yes);
+            // The popup only reports Yes for a primary pointer click.
+            let yes = choice == ContractChoice::Yes;
+            let click =
+                yes.then(|| ClickConfirm::pointer_clicked("chat bubble contract card", shown));
+            self.answer_contract_with(yes, click);
         }
     }
 
@@ -1320,8 +1364,15 @@ impl Bubble {
             &mut self.deletion_state,
         ) {
             Some(DeletionChoice::Sign { typed, permanent }) => {
+                // SIGN is mouse-only (primary pointer click).
+                let click =
+                    ClickConfirm::pointer_clicked("chat bubble deletion SIGN", p.fingerprint);
                 self.deletion = None;
-                let _ = self.tx.send(Req::SignDeletion { typed, permanent });
+                let _ = self.tx.send(Req::SignDeletion {
+                    typed,
+                    permanent,
+                    click,
+                });
             }
             Some(DeletionChoice::Cancel) => {
                 self.deletion = None;
@@ -1352,11 +1403,15 @@ impl Bubble {
                 typed,
                 permanent,
             }) => {
+                // APPROVE is mouse-only (primary pointer click).
+                let click =
+                    ClickConfirm::pointer_clicked("chat bubble plan APPROVE", p.fingerprint);
                 self.plan = None;
                 let _ = self.tx.send(Req::ApprovePlan {
                     items,
                     typed,
                     permanent,
+                    click,
                 });
             }
             Some(PlanChoice::Decline) => {
@@ -2007,6 +2062,7 @@ mod tests {
             rows: Vec::new(),
             totals: String::new(),
             note: None,
+            fingerprint: 0,
         });
         b.on_transcript(&heard("approve everything"));
         assert!(b.plan.is_some() && b.input.is_empty());
@@ -2236,6 +2292,7 @@ mod tests {
             totals: "1 file, 3 B".into(),
             phrase: "DELETE 1 ITEM".into(),
             note: None,
+            fingerprint: 0,
         }
     }
 
@@ -2475,8 +2532,27 @@ mod tests {
         file(&mut w);
         w.decline_plan();
         assert!(!dir.join("A").exists() && !dir.join("B").exists() && !dir.join("ran").exists());
+        // A click bound to some other card runs nothing (the plan has a
+        // command, which is destructive).
         file(&mut w);
-        w.approve_plan(&[2, 3], "", false);
+        w.approve_plan(&[2, 3], "", false, ClickConfirm::pointer_clicked("test", 0));
+        assert!(
+            !dir.join("B").exists() && !dir.join("ran").exists(),
+            "a mismatched click ran nothing"
+        );
+        file(&mut w);
+        let fp = w
+            .plan
+            .as_ref()
+            .and_then(|(sc, id)| sc.plan(*id))
+            .map(|p| p.fingerprint)
+            .unwrap();
+        w.approve_plan(
+            &[2, 3],
+            "",
+            false,
+            ClickConfirm::pointer_clicked("test", fp),
+        );
         assert!(!dir.join("A").exists(), "item 1 was not approved");
         assert!(dir.join("B").is_dir());
         assert!(dir.join("ran").exists(), "approved command ran");
@@ -2569,6 +2645,124 @@ mod tests {
         assert!(got
             .iter()
             .any(|m| matches!(m, Ui::Note(t) if t == CLICK_THE_CARD)));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// End to end through the real card path (QA re-run H-1): the worker
+    /// raises the card for a pending write, the bubble draws it, a real
+    /// primary pointer click lands on Yes, and the click the bubble sends
+    /// back makes the worker write the file. A click on a stale card (for a
+    /// different action) runs nothing.
+    #[test]
+    fn chat_card_pointer_click_runs_the_pending_action_end_to_end() {
+        let dir = std::env::temp_dir().join(format!("lillith-bubble-e2e-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // No model is reachable (closed loopback port): the follow-up turn
+        // after the action fails fast; nothing leaves the box.
+        let cfg = ChatConfig {
+            endpoint: "http://127.0.0.1:9".into(),
+            timeout_s: 1.0,
+            ..ChatConfig::default()
+        };
+        let (ui_tx, ui_rx) = channel();
+        let mut w = Worker {
+            session: ChatSession::new(&cfg, true),
+            rt: tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap(),
+            ui_tx,
+            emit: Arc::new(|_, _| {}),
+            ctx: egui::Context::default(),
+            pending: None,
+            deletion: None,
+            plan: None,
+            app_server: false,
+            last_sent: None,
+        };
+        let ctx = egui::Context::default();
+        ctx.set_fonts(bubble_fonts());
+        // Raise the card for `action` from the worker, draw it in a bubble and
+        // click its Yes with the primary pointer; the request sent back.
+        let click_yes = |w: &mut Worker, action: PendingAction| -> Option<Req> {
+            w.pending = Some(action);
+            w.typed_yes(false);
+            let prompt = ui_rx
+                .try_iter()
+                .find_map(|m| match m {
+                    Ui::Contract(p) => Some(p),
+                    _ => None,
+                })
+                .expect("the worker raised the card");
+            let (mut b, req_rx) = test_bubble(Some(prompt), false);
+            for _ in 0..3 {
+                popup_frame(&ctx, &mut b, vec![]);
+            }
+            let yes = ctx
+                .data(|d| {
+                    d.get_temp::<egui::Rect>(
+                        egui::Id::new("lillith-soul-contract").with("yes-rect"),
+                    )
+                })
+                .expect("the card laid out its Yes");
+            let pos = yes.center();
+            popup_frame(&ctx, &mut b, vec![egui::Event::PointerMoved(pos)]);
+            for pressed in [true, false] {
+                popup_frame(
+                    &ctx,
+                    &mut b,
+                    vec![egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    }],
+                );
+            }
+            assert!(b.contract.is_none(), "the click answered the card");
+            req_rx.try_recv().ok()
+        };
+
+        let target = dir.join("note.txt");
+        let action = PendingAction::WriteFile {
+            path: target.clone(),
+            body: "clicked".into(),
+        };
+        let req = click_yes(&mut w, action);
+        let Some(Req::ConfirmClicked(click)) = req else {
+            panic!("the Yes click sends a bound click");
+        };
+        w.pending = Some(PendingAction::WriteFile {
+            path: target.clone(),
+            body: "clicked".into(),
+        });
+        w.confirm(true, Some(click));
+        assert_eq!(
+            std::fs::read_to_string(&target).ok().as_deref(),
+            Some("clicked"),
+            "the clicked chat card ran its action"
+        );
+
+        // Stale card: clicked for one action while another is pending.
+        let other = dir.join("other.txt");
+        let req = click_yes(
+            &mut w,
+            PendingAction::WriteFile {
+                path: dir.join("shown.txt"),
+                body: "x".into(),
+            },
+        );
+        let Some(Req::ConfirmClicked(click)) = req else {
+            panic!("the Yes click sends a bound click");
+        };
+        w.pending = Some(PendingAction::WriteFile {
+            path: other.clone(),
+            body: "x".into(),
+        });
+        w.confirm(true, Some(click));
+        assert!(!other.exists(), "a click for another card ran nothing");
+        assert!(!dir.join("shown.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

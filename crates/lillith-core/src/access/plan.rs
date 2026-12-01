@@ -54,6 +54,9 @@ pub enum PlanRequest {
     /// Put a trashed item (`<trash>/files/<name>`) back at `to` (its
     /// original place; never overwrites: a taken name gets " (2)").
     Restore { trashed: PathBuf, to: PathBuf },
+    /// A system step: processes, packages, clipboard, notification, window
+    /// ([`super::system`]). Always a clicked plan step.
+    System(super::system::SystemStep),
     /// Start a program (detached). `app` = desktop-entry id when it is one.
     Launch {
         argv: Vec<String>,
@@ -95,6 +98,7 @@ impl PlanRequest {
             PlanRequest::SkillCopy { .. } => "import skill",
             PlanRequest::Undo { .. } => "undo organize",
             PlanRequest::Restore { .. } => "restore",
+            PlanRequest::System(st) => st.op(),
             PlanRequest::Launch { .. } => "launch",
             PlanRequest::Command { shell: true, .. } => "shell",
             PlanRequest::Command { .. } => "run",
@@ -128,6 +132,7 @@ impl PlanRequest {
             PlanRequest::Launch { .. }
                 | PlanRequest::Command { .. }
                 | PlanRequest::WinCommand { .. }
+                | PlanRequest::System(_)
         )
     }
 
@@ -515,6 +520,17 @@ impl ChangePlan {
                     f(&mut it, "journal", batch.display().to_string());
                     it.detail = steps;
                 }
+                PlanRequest::System(st) => {
+                    st.validate()?;
+                    st.hash(&mut h);
+                    let (line, fields, detail) = st.card();
+                    it.group = "system".into();
+                    it.line = line;
+                    for (k, v) in fields {
+                        f(&mut it, k, v);
+                    }
+                    it.detail = detail;
+                }
                 PlanRequest::Launch { argv, app } => {
                     let prog = argv.first().cloned().unwrap_or_default();
                     let full = super::programs::which(&prog);
@@ -657,6 +673,17 @@ impl ChangePlan {
             }
             let tier = super::risk::plan_tier(req);
             f(&mut it, "approval", tier.card_text().into());
+            // Nothing hidden on the card: controls, CR and bidi / zero-width
+            // characters are shown escaped (QA M7).
+            let safe = crate::soul_contract::card_safe;
+            it.line = safe(&it.line);
+            it.group = safe(&it.group);
+            for (_, v) in it.fields.iter_mut() {
+                *v = safe(v);
+            }
+            for l in it.detail.iter_mut() {
+                *l = safe(l);
+            }
             items.push(it);
         }
         Ok(Self {
@@ -693,6 +720,19 @@ impl ChangePlan {
     /// All item numbers.
     pub fn all(&self) -> BTreeSet<usize> {
         self.items.iter().map(|i| i.n).collect()
+    }
+
+    /// The selected items that need Ko's mouse click on Yes: every plan
+    /// step ([`super::risk::plan_tier`] is never `Free` for a plan step;
+    /// filtered anyway so a future free step can't slip through unseen).
+    pub fn click_items(&self, selected: &BTreeSet<usize>) -> Vec<&PlanItem> {
+        self.items
+            .iter()
+            .filter(|i| {
+                selected.contains(&i.n)
+                    && super::risk::plan_tier(&i.req) != super::risk::RiskTier::Free
+            })
+            .collect()
     }
 
     /// Item numbers that are deletes.
@@ -746,6 +786,44 @@ impl ChangePlan {
     }
 
     /// The whole plan as numbered text (console, logs, the model's note).
+    /// [`Self::listing`] as written to `plans.log`: clipboard text is
+    /// replaced by its length, a process's command line is left out (QA M4).
+    pub fn log_listing(&self) -> String {
+        use super::system::SystemStep;
+        let mut s = String::new();
+        let mut group = None;
+        for it in &self.items {
+            if group.as_deref() != Some(it.group.as_str()) {
+                s.push_str(&format!("[{}]\n", it.group));
+                group = Some(it.group.clone());
+            }
+            s.push_str(&format!("{:>3}. {}\n", it.n, it.line));
+            let (private, no_cmdline) = match &it.req {
+                PlanRequest::System(SystemStep::ClipboardWrite { text }) => {
+                    (Some(super::system::private_placeholder(text)), false)
+                }
+                PlanRequest::System(SystemStep::Kill { .. }) => (None, true),
+                _ => (None, false),
+            };
+            for (k, v) in &it.fields {
+                if no_cmdline && k == "command line" {
+                    continue;
+                }
+                s.push_str(&format!("       {k}: {v}\n"));
+            }
+            match private {
+                Some(p) => s.push_str(&format!("         {p}\n")),
+                None => {
+                    for d in &it.detail {
+                        s.push_str(&format!("         {d}\n"));
+                    }
+                }
+            }
+        }
+        s.push_str(&format!("— {}", self.totals(None)));
+        super::system::redact_private(&s)
+    }
+
     pub fn listing(&self) -> String {
         let mut s = String::new();
         let mut group = None;
@@ -779,7 +857,24 @@ impl ChangePlan {
     ) -> Vec<(usize, Result<String, String>)> {
         let mut out = Vec::new();
         let mut journal: Vec<JournalEntry> = Vec::new();
+        // A stop (Ctrl-C / Stop all / kill switch) during the plan refuses
+        // every item not started yet (QA H2).
+        // Tests that pull a stop hold the write side of the test gate; hold
+        // the read side for the whole plan (and let the commands inside
+        // skip re-taking it), like a single command run does.
+        #[cfg(test)]
+        let _gate = super::commands::test_gate();
+        #[cfg(test)]
+        let _skip = SkipGate::new();
+        let epoch = super::kill_switch::epoch();
         for it in self.items.iter().filter(|i| selected.contains(&i.n)) {
+            if super::kill_switch::stopped_since(epoch) || super::stop_session::disarmed() {
+                out.push((
+                    it.n,
+                    Err("not run: a stop (Ctrl-C / Stop all / kill switch) came in during this plan".into()),
+                ));
+                continue;
+            }
             let r: Result<String, String> = match &it.req {
                 PlanRequest::Mkdir { path } => {
                     organize::run_op(&OrganizeOp::Mkdir { path: path.clone() })
@@ -828,7 +923,7 @@ impl ChangePlan {
                     });
                     if let Some(d) = &self.data_dir {
                         let ts = crate::soul_contract::format_utc(std::time::SystemTime::now());
-                        let _ = super::append_line(
+                        let _ = super::append_path_line(
                             &d.join("skills-import.log"),
                             &format!("{ts}\t+\t{}\t{}", from.display(), to.display()),
                         );
@@ -847,13 +942,13 @@ impl ChangePlan {
                         if let Some(d) = &self.data_dir {
                             let ts = crate::soul_contract::format_utc(std::time::SystemTime::now());
                             for l in &done {
-                                let _ = super::append_line(
+                                let _ = super::append_path_line(
                                     &d.join("deletions.log"),
                                     &format!("{ts}\t{}\t{l}", mode.as_str()),
                                 );
                             }
                             if let Some(e) = &err {
-                                let _ = super::append_line(
+                                let _ = super::append_path_line(
                                     &d.join("deletions.log"),
                                     &format!("{ts}\tERROR\t{e}"),
                                 );
@@ -869,6 +964,7 @@ impl ChangePlan {
                 PlanRequest::Undo { batch } => organize::undo_batch_in(batch, trash)
                     .map(|r| r.text())
                     .map_err(|e| e.to_string()),
+                PlanRequest::System(st) => st.run(command_output_max),
                 PlanRequest::Launch { argv, .. } => super::programs::spawn_detached(argv)
                     .map(|pid| format!("started {} (pid {pid})", argv.join(" ")))
                     .map_err(|e| e.to_string()),
@@ -925,6 +1021,26 @@ impl ChangePlan {
             }
         }
         out
+    }
+}
+
+/// Test-only: marks this thread as already holding the test gate, and
+/// restores the previous mark on drop.
+#[cfg(test)]
+struct SkipGate(bool);
+
+#[cfg(test)]
+impl SkipGate {
+    fn new() -> Self {
+        Self(super::commands::SKIP_TEST_GATE.with(|c| c.replace(true)))
+    }
+}
+
+#[cfg(test)]
+impl Drop for SkipGate {
+    fn drop(&mut self) {
+        let prev = self.0;
+        super::commands::SKIP_TEST_GATE.with(|c| c.set(prev));
     }
 }
 
@@ -1090,6 +1206,7 @@ fn risky_text(r: &Option<String>) -> String {
 pub struct PlanApproval {
     fingerprint: u64,
     selected: BTreeSet<usize>,
+    click: Option<crate::soul_contract::ClickConfirm>,
 }
 
 impl PlanApproval {
@@ -1098,6 +1215,7 @@ impl PlanApproval {
         Self {
             fingerprint: plan.fingerprint,
             selected: plan.all(),
+            click: None,
         }
     }
 
@@ -1107,7 +1225,19 @@ impl PlanApproval {
         Self {
             fingerprint: plan.fingerprint,
             selected: items.into_iter().filter(|n| all.contains(n)).collect(),
+            click: None,
         }
+    }
+
+    /// Adds Ko's mouse click on Yes ([`crate::soul_contract::ClickConfirm`],
+    /// bound to this plan's fingerprint). Every plan step needs it.
+    pub fn clicked(mut self, click: crate::soul_contract::ClickConfirm) -> Self {
+        self.click = Some(click);
+        self
+    }
+
+    pub(crate) fn click(&self) -> Option<&crate::soul_contract::ClickConfirm> {
+        self.click.as_ref()
     }
 
     pub fn selected(&self) -> &BTreeSet<usize> {

@@ -23,11 +23,13 @@ pub mod deletion;
 pub mod find;
 pub mod kill_switch;
 pub mod organize;
+pub mod owned;
 pub mod plan;
 pub mod programs;
 pub mod risk;
 pub mod skill_import;
 pub mod stop_session;
+pub mod system;
 pub mod winjob;
 pub mod winprograms;
 pub mod winshell;
@@ -323,21 +325,57 @@ pub fn human_size(bytes: u64) -> String {
     }
 }
 
-/// Appends one line to `path`, creating its folder.
+/// Appends one line to a text log (`commands.log`, …), creating its
+/// folder. Clipboard text never reaches it: a private span keeps only its
+/// length, and so does a copy the model echoed back in its command (QA
+/// M3/M4, re-run M3 note).
 pub(crate) fn append_line(path: &Path, line: &str) -> std::io::Result<()> {
+    write_line(path, &system::redact_recent(line))
+}
+
+/// Appends one line to a path log (`deletions.log`, `skills-import.log`)
+/// that undo reads back: only real private spans (per-process markers no
+/// file name can carry) are redacted, never other text, so the paths stay
+/// exact.
+pub(crate) fn append_path_line(path: &Path, line: &str) -> std::io::Result<()> {
+    write_line(path, &system::redact_private(line))
+}
+
+fn write_line(path: &Path, line: &str) -> std::io::Result<()> {
     use std::io::Write;
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d)?;
     }
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
+    let mut f = private_append(path, false)?;
     f.write_all(line.as_bytes())?;
     if !line.ends_with('\n') {
         f.write_all(b"\n")?;
     }
     Ok(())
+}
+
+/// Opens a log for appending, created `0600` (owner only), and tightens an
+/// existing file that is readable by others (logs hold paths, commands and
+/// plan listings; QA M4). `read` also opens it for reading.
+pub fn private_append(path: &Path, read: bool) -> std::io::Result<std::fs::File> {
+    let mut o = std::fs::OpenOptions::new();
+    o.create(true).append(true).read(read);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let f = o.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(m) = f.metadata() {
+            if m.permissions().mode() & 0o077 != 0 {
+                let _ = f.set_permissions(std::fs::Permissions::from_mode(0o600));
+            }
+        }
+    }
+    Ok(f)
 }
 
 /// Seconds since the Unix epoch, now.

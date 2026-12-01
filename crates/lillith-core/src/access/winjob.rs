@@ -9,6 +9,140 @@
 
 #![allow(dead_code)]
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// `CREATE_SUSPENDED`: the child's first thread does not run until resumed.
+pub const CREATE_SUSPENDED: u32 = 0x0000_0004;
+
+/// How many command children this process could not put into a kill-job
+/// (job creation or assignment failed). Each such child was killed before
+/// it ran (it was still suspended), but a stop result must not claim more
+/// than it knows, so this count is shown on the stop line (gap S-2).
+static ASSIGN_FAILURES: AtomicUsize = AtomicUsize::new(0);
+
+/// Records one failed job creation / assignment (see [`assign_failures`]).
+pub fn note_assign_failure() {
+    ASSIGN_FAILURES.fetch_add(1, Ordering::SeqCst);
+}
+
+/// Command children this process could not put into a kill-job.
+pub fn assign_failures() -> usize {
+    ASSIGN_FAILURES.load(Ordering::SeqCst)
+}
+
+/// Spawns `c` so that no process of its tree ever runs outside a
+/// `KILL_ON_JOB_CLOSE` job (gap S-1): the child is created with
+/// `CREATE_SUSPENDED` (plus `CREATE_NO_WINDOW` and `extra_flags`), put into
+/// a fresh job, and only then resumed. If the job can't be created or the
+/// child can't be assigned or resumed, the still-suspended child is killed
+/// (it never ran a single instruction of its own), the failure is counted
+/// ([`assign_failures`]) and an error is returned: nothing runs untracked.
+///
+/// Off Windows this only spawns `c` and returns no job.
+pub fn spawn_in_job(
+    c: &mut std::process::Command,
+    extra_flags: u32,
+) -> std::io::Result<(std::process::Child, Option<Job>)> {
+    #[cfg(windows)]
+    {
+        crate::proc::hide_with(c, CREATE_SUSPENDED | extra_flags);
+        let mut child = c.spawn()?;
+        let fail = |child: &mut std::process::Child, what: &str, e: std::io::Error| {
+            note_assign_failure();
+            let _ = child.kill();
+            let _ = child.wait();
+            tracing::warn!("{what}: {e}; the suspended child was killed before it ran");
+            std::io::Error::new(
+                e.kind(),
+                format!("{what} ({e}); nothing ran, because Lillith could not make sure a stop would reach it"),
+            )
+        };
+        let job = match Job::new_kill_on_close() {
+            Ok(j) => j,
+            Err(e) => return Err(fail(&mut child, "could not create a kill-job", e)),
+        };
+        if let Err(e) = job.assign_pid(child.id()) {
+            return Err(fail(
+                &mut child,
+                "could not put the command into its kill-job",
+                e,
+            ));
+        }
+        if let Err(e) = resume_process(child.id()) {
+            job.terminate();
+            return Err(fail(&mut child, "could not resume the command", e));
+        }
+        Ok((child, Some(job)))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = extra_flags;
+        crate::proc::hide(c);
+        Ok((c.spawn()?, None))
+    }
+}
+
+/// Resumes every thread of the (suspended) process `pid`. Returns how many
+/// threads were resumed; an error when none was found.
+pub fn resume_process(pid: u32) -> std::io::Result<usize> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, Thread32First, Thread32Next, TH32CS_SNAPTHREAD, THREADENTRY32,
+        };
+        use windows_sys::Win32::System::Threading::{
+            OpenThread, ResumeThread, THREAD_SUSPEND_RESUME,
+        };
+        // SAFETY: plain Win32 calls on a snapshot handle we own and close;
+        // THREADENTRY32 is a C struct with dwSize set before first use.
+        unsafe {
+            let snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+            if snap == INVALID_HANDLE_VALUE {
+                return Err(std::io::Error::last_os_error());
+            }
+            let mut te: THREADENTRY32 = std::mem::zeroed();
+            te.dwSize = std::mem::size_of::<THREADENTRY32>() as u32;
+            let mut resumed = 0usize;
+            let mut err = None;
+            let mut ok = Thread32First(snap, &mut te) != 0;
+            while ok {
+                if te.th32OwnerProcessID == pid {
+                    let th = OpenThread(THREAD_SUSPEND_RESUME, 0, te.th32ThreadID);
+                    if th.is_null() {
+                        err = Some(std::io::Error::last_os_error());
+                    } else {
+                        if ResumeThread(th) == u32::MAX {
+                            err = Some(std::io::Error::last_os_error());
+                        } else {
+                            resumed += 1;
+                        }
+                        CloseHandle(th);
+                    }
+                }
+                ok = Thread32Next(snap, &mut te) != 0;
+            }
+            CloseHandle(snap);
+            match (resumed, err) {
+                (0, Some(e)) => Err(e),
+                (0, None) => Err(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("no threads found for process {pid}"),
+                )),
+                (n, _) => Ok(n),
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = pid;
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "suspended spawn is Windows-only",
+        ))
+    }
+}
+
 /// A job that kills its members when dropped or [`Job::terminate`]d.
 pub struct Job {
     #[cfg(windows)]
@@ -105,6 +239,34 @@ impl Job {
             unsafe {
                 let _ = TerminateJobObject(self.handle, 1);
             }
+        }
+    }
+
+    /// How many processes are still in the job (`None`: can't tell / not
+    /// Windows).
+    pub fn active_processes(&self) -> Option<u32> {
+        #[cfg(windows)]
+        {
+            use windows_sys::Win32::System::JobObjects::{
+                JobObjectBasicAccountingInformation, QueryInformationJobObject,
+                JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
+            };
+            // SAFETY: the out buffer is a properly sized, zeroed C struct.
+            unsafe {
+                let mut info: JOBOBJECT_BASIC_ACCOUNTING_INFORMATION = std::mem::zeroed();
+                let ok = QueryInformationJobObject(
+                    self.handle,
+                    JobObjectBasicAccountingInformation,
+                    &mut info as *mut _ as *mut _,
+                    std::mem::size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
+                    std::ptr::null_mut(),
+                );
+                (ok != 0).then_some(info.ActiveProcesses)
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            None
         }
     }
 

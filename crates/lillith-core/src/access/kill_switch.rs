@@ -76,6 +76,19 @@ impl StopReport {
     /// "Stopped. Every tracked command tree is gone." only after a proven
     /// [`StopOutcome::Quiescent`]; otherwise the outcome says what is known.
     pub fn chat_line(&self) -> String {
+        let line = self.chat_line_inner();
+        // Gap S-2: a command Windows refused to put in a kill-on-close job
+        // was killed while still suspended and reported as an error; it never
+        // ran, but say so instead of letting a "Confirmed" hide it.
+        match super::winjob::assign_failures() {
+            0 => line,
+            n => format!(
+                "{line} Note: {n} command(s) could not be put under stop control (Windows job assignment failed); they were refused before running, so they are unconfirmed, not stopped."
+            ),
+        }
+    }
+
+    fn chat_line_inner(&self) -> String {
         match &self.outcome {
             Some(o @ StopOutcome::Quiescent { .. }) => {
                 format!(

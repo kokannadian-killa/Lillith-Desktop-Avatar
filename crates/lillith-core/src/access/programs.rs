@@ -334,7 +334,20 @@ pub fn launch_argv(app: &DesktopApp, files: &[PathBuf]) -> Vec<String> {
 
 /// Starts `argv` detached (own process group, no stdin/stdout), returning its
 /// pid. Lillith does not wait for it.
+///
+/// **Documented stop exemption (gap S-3):** an app Ko approved opening (a
+/// browser, an editor, …) is his program, not Lillith's work, so a stop
+/// (Ctrl-C / Stop all / the kill switch) does not close it and it is not
+/// tracked in the stop session; closing Lillith doesn't close it either.
+/// What a stop does cover: while the session is disarmed (after a global
+/// stop, until re-armed) nothing is launched at all.
 pub fn spawn_detached(argv: &[String]) -> std::io::Result<u32> {
+    if super::stop_session::disarmed() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            super::stop_session::DISARMED_MSG,
+        ));
+    }
     let (cmd, args) = argv
         .split_first()
         .ok_or_else(|| std::io::Error::other("nothing to launch"))?;
