@@ -1566,6 +1566,20 @@ pub fn default_history_path() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What the plan card's APPROVE click hands over in the UI (tests only).
+    fn test_click(
+        sc: &lillith_core::soul_contract::SoulContract,
+        id: lillith_core::soul_contract::RequestId,
+    ) -> lillith_core::soul_contract::ClickConfirm {
+        let fp = sc
+            .pending()
+            .iter()
+            .find(|(i, _)| *i == id)
+            .map(|(_, a)| a.click_fingerprint())
+            .unwrap();
+        lillith_core::soul_contract::ClickConfirm::pointer_clicked("test", fp)
+    }
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     /// A one-shot fake llama-server: answers each connection with `reply`
@@ -2843,7 +2857,8 @@ mod tests {
         let mut sc = lillith_core::soul_contract::SoulContract::new(Some(audit_path.clone()));
         let ap = lillith_core::access::plan::PlanApproval::all(&plan);
         let id = sc.request(PendingAction::Plan { plan });
-        sc.approve_plan(id, ap, None).unwrap();
+        let c = test_click(&sc, id);
+        sc.approve_plan(id, ap.clicked(c), None).unwrap();
         assert_eq!(
             std::fs::read_to_string(&brew).unwrap(),
             "# Brew\nUse a 1:16 ratio."
@@ -2916,9 +2931,10 @@ mod tests {
         let id = sc.request(s.take_pending().unwrap());
         assert!(sc.confirm(id).is_err());
         assert!(!out_file.exists());
+        let c = test_click(&sc, id);
         sc.approve_plan(
             id,
-            lillith_core::access::plan::PlanApproval::all(&plan),
+            lillith_core::access::plan::PlanApproval::all(&plan).clicked(c),
             None,
         )
         .unwrap();
@@ -3121,7 +3137,8 @@ mod tests {
         let mut sc = lillith_core::soul_contract::SoulContract::new(None);
         let ap = lillith_core::access::plan::PlanApproval::subset(&plan, [3]);
         let id = sc.request(s.take_pending().unwrap());
-        sc.approve_plan(id, ap, None).unwrap();
+        let c = test_click(&sc, id);
+        sc.approve_plan(id, ap.clicked(c), None).unwrap();
         assert!(proj.join("made-by-command").exists());
         assert!(!proj.join("Docs").exists() && proj.join("a.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
@@ -3169,7 +3186,8 @@ mod tests {
                 .map(|i| i.n),
         );
         let id = sc.request(s.take_pending().unwrap());
-        sc.approve_plan(id, ap, None).unwrap();
+        let c = test_click(&sc, id);
+        sc.approve_plan(id, ap.clicked(c), None).unwrap();
         assert!(dir.join("skills/new.md").exists());
         assert!(!dir.join("skills/same (from desktop).md").exists());
         assert_eq!(

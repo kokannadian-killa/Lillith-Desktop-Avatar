@@ -1324,10 +1324,15 @@ impl Practice {
         audit("CONFIRM", &[]).map_err(|e| BuildError::Audit(e.to_string()))?;
         mkdir_private(&dir).map_err(|e| BuildError::Io(e.to_string()))?;
         let mut contract = lillith_core::soul_contract::SoulContract::new(self.audit_log.clone());
+        let shown = action.click_fingerprint();
         let id = contract.request(action);
+        // Only reached on `SandboxAnswer::Click(Yes)` (a mouse click on the
+        // skill card's Yes; typed / spoken answers were refused above).
+        let click =
+            lillith_core::soul_contract::ClickConfirm::pointer_clicked("learn skill card", shown);
         // Never overwrite: the write itself refuses an existing file (no
         // exists()-then-write race; review N3-4).
-        match contract.confirm_new_file(id) {
+        match contract.confirm_new_file_clicked(id, click) {
             Ok(_) => {
                 self.worker_audit(session, "skill", &format!("written card={card}"), &job.id);
                 Ok(path)

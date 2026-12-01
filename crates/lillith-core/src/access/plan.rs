@@ -695,6 +695,19 @@ impl ChangePlan {
         self.items.iter().map(|i| i.n).collect()
     }
 
+    /// The selected items that need Ko's mouse click on Yes: every plan
+    /// step ([`super::risk::plan_tier`] is never `Free` for a plan step;
+    /// filtered anyway so a future free step can't slip through unseen).
+    pub fn click_items(&self, selected: &BTreeSet<usize>) -> Vec<&PlanItem> {
+        self.items
+            .iter()
+            .filter(|i| {
+                selected.contains(&i.n)
+                    && super::risk::plan_tier(&i.req) != super::risk::RiskTier::Free
+            })
+            .collect()
+    }
+
     /// Item numbers that are deletes.
     pub fn delete_items(&self) -> BTreeSet<usize> {
         self.items
@@ -1090,6 +1103,7 @@ fn risky_text(r: &Option<String>) -> String {
 pub struct PlanApproval {
     fingerprint: u64,
     selected: BTreeSet<usize>,
+    click: Option<crate::soul_contract::ClickConfirm>,
 }
 
 impl PlanApproval {
@@ -1098,6 +1112,7 @@ impl PlanApproval {
         Self {
             fingerprint: plan.fingerprint,
             selected: plan.all(),
+            click: None,
         }
     }
 
@@ -1107,7 +1122,19 @@ impl PlanApproval {
         Self {
             fingerprint: plan.fingerprint,
             selected: items.into_iter().filter(|n| all.contains(n)).collect(),
+            click: None,
         }
+    }
+
+    /// Adds Ko's mouse click on Yes ([`crate::soul_contract::ClickConfirm`],
+    /// bound to this plan's fingerprint). Every plan step needs it.
+    pub fn clicked(mut self, click: crate::soul_contract::ClickConfirm) -> Self {
+        self.click = Some(click);
+        self
+    }
+
+    pub(crate) fn click(&self) -> Option<&crate::soul_contract::ClickConfirm> {
+        self.click.as_ref()
     }
 
     pub fn selected(&self) -> &BTreeSet<usize> {

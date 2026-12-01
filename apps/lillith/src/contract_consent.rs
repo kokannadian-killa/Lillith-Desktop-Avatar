@@ -20,7 +20,7 @@
 //! clicked Yes. The safeword closes an open card (`CANCELLED`).
 
 use lillith_core::card_process::CardText;
-use lillith_core::soul_contract::{Answer, PendingAction, SoulContract};
+use lillith_core::soul_contract::{Answer, ClickConfirm, PendingAction, SoulContract};
 use lillith_mind::chat::CardChoice;
 use std::time::Duration;
 
@@ -41,6 +41,15 @@ impl Decision {
     /// Only a clicked Yes on the card.
     pub fn approved(self) -> bool {
         self == Decision::Card(CardChoice::Clicked(Answer::Yes))
+    }
+
+    /// The mouse click on the card's Yes as a [`ClickConfirm`] bound to
+    /// `shown` (what the card showed); `None` unless [`approved`](Self::approved).
+    /// The card window (`lillith contract-card`) reports `Clicked(Yes)`
+    /// only for a primary pointer click on its non-focusable Yes.
+    pub fn click(self, source: &'static str, shown: u64) -> Option<ClickConfirm> {
+        self.approved()
+            .then(|| ClickConfirm::pointer_clicked(source, shown))
     }
 
     /// Why nothing ran (`None` when approved).
@@ -89,6 +98,7 @@ pub fn offer(
     card: impl FnOnce(&CardText) -> Option<CardChoice>,
 ) -> (Decision, Result<String, String>) {
     sc.record("PROPOSED", &action);
+    let shown = action.click_fingerprint();
     let choice = match ask_card(display, &card_text(&action), card) {
         Decision::Card(c) => Some(c),
         Decision::NoUi { .. } => None,
@@ -110,7 +120,8 @@ pub fn offer(
     match choice {
         CardChoice::Clicked(Answer::Yes) => {
             let id = sc.request(action);
-            match sc.confirm(id) {
+            let click = ClickConfirm::pointer_clicked("lillith chat card window", shown);
+            match sc.confirm_clicked(id, click) {
                 Ok(done) => {
                     let mut out = String::new();
                     if let Some(p) = &done.path {
@@ -282,7 +293,11 @@ mod tests {
             assert_eq!(d.approved(), choice == yes);
             assert_eq!(res.is_ok(), choice == yes, "{res:?}");
             assert_eq!(t.0.join("out.txt").exists(), choice == yes, "{tag}");
-            assert_eq!(t.decisions(), ["PROPOSED", tag], "{tag}");
+            if choice == yes {
+                assert_eq!(t.decisions(), ["PROPOSED", "CLICKED", tag], "{tag}");
+            } else {
+                assert_eq!(t.decisions(), ["PROPOSED", tag], "{tag}");
+            }
         }
     }
 
@@ -322,7 +337,7 @@ mod tests {
             Some(CardChoice::Clicked(Answer::Yes))
         });
         assert!(d.approved());
-        assert_eq!(t.decisions(), ["PROPOSED", "CONFIRM"]);
+        assert_eq!(t.decisions(), ["PROPOSED", "CLICKED", "CONFIRM"]);
     }
 
     #[test]
