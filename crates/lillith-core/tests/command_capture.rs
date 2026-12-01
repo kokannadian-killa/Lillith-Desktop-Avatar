@@ -152,3 +152,48 @@ fn hush_spares_and_stop_all_kills_a_chatty_command() {
     assert!(out.contains("more bytes]"), "{out}");
     assert!(started.elapsed() < Duration::from_secs(5));
 }
+
+/// QA H2: a stop during a plan refuses every item not started yet.
+#[cfg(unix)]
+#[test]
+fn a_stop_during_a_plan_refuses_the_remaining_items() {
+    let _g = gate();
+    use lillith_core::access::kill_switch;
+    use lillith_core::access::plan::{ChangePlan, PlanRequest};
+    let d = std::env::temp_dir().join(format!("lillith-planstop-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    let later = d.join("made-after-the-stop");
+    let plan = ChangePlan::build(
+        vec![
+            PlanRequest::Command {
+                command: "sleep 20".into(),
+                cwd: None,
+                timeout_s: 60,
+                shell: false,
+            },
+            PlanRequest::Mkdir {
+                path: later.clone(),
+            },
+        ],
+        None,
+        None,
+    )
+    .unwrap();
+    let all: std::collections::BTreeSet<usize> = plan.items.iter().map(|i| i.n).collect();
+    let trash = d.join("Trash");
+    let t = std::thread::spawn(move || plan.execute(&all, None, &trash, 4096));
+    std::thread::sleep(Duration::from_millis(400));
+    let started = Instant::now();
+    kill_switch::stop_process();
+    let out = t.join().unwrap();
+    let _ = kill_switch::rearm();
+    assert!(started.elapsed() < Duration::from_secs(8));
+    assert_eq!(out.len(), 2, "{out:?}");
+    match &out[1].1 {
+        Err(e) => assert!(e.contains("not run: a stop"), "{e}"),
+        ok => panic!("item 2 ran after the stop: {ok:?}"),
+    }
+    assert!(!later.exists());
+    let _ = std::fs::remove_dir_all(&d);
+}

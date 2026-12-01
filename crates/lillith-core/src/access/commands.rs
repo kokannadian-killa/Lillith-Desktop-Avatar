@@ -495,6 +495,13 @@ pub fn run_captured(
 /// Ctrl-C / SIGTERM / app shutdown) killed it. `soul_contract.rs` audits on
 /// it; the safeword itself never kills commands.
 pub const STOPPED_LINE: &str = "[stopped by Ctrl-C/shutdown]";
+/// Put before the stop / timeout line when the process didn't exit within
+/// [`STOP_REAP_DEADLINE`] after the kill (e.g. it runs elevated through
+/// pkexec / an installer and our signal can't reach it).
+pub const INCOMPLETE_LINE: &str = "[INCOMPLETE (unconfirmed): the process did not exit after the stop; it may still be running and may finish]";
+/// How long a stop waits for the killed process to exit before reporting
+/// [`INCOMPLETE_LINE`] (it never blocks until the process ends; QA H2).
+pub const STOP_REAP_DEADLINE: Duration = Duration::from_secs(3);
 
 /// Whether a command result says a stop (Ctrl-C / shutdown) killed it (audited as
 /// `RESULT-STOPPED`, not `RESULT-OK`).
@@ -689,6 +696,7 @@ fn run_child_impl(
     let mut streamed = CappedBuf::new(cap);
     let start = Instant::now();
     let mut stop: Option<&'static str> = None;
+    let mut unconfirmed = false;
     let mut polls: u32 = 0;
     let status = loop {
         if let Some(st) = child.try_wait()? {
@@ -723,7 +731,9 @@ fn run_child_impl(
             freeze_group(child.id());
             super::stop_session::kill_descendants(child.id(), &mut seen);
             tracked.note_pids(&seen);
-            kill_tree(&mut child);
+            if !kill_tree(&mut child) {
+                unconfirmed = true;
+            }
             break None;
         }
         pump_lines(&lines, &mut sink, &mut streamed);
@@ -735,6 +745,7 @@ fn run_child_impl(
         seen: &mut seen,
         tracked: &mut tracked,
         stop: &mut stop,
+        unconfirmed: &mut unconfirmed,
     };
     let out = drain.recv(&t_out);
     let err = drain.recv(&t_err);
@@ -746,7 +757,17 @@ fn run_child_impl(
         combine_capped(out, err, cap)
     };
     drop(job);
+    if unconfirmed {
+        // Reap it later on a thread; never block the caller on it.
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
     if !text.is_empty() && !text.ends_with('\n') {
+        text.push('\n');
+    }
+    if unconfirmed {
+        text.push_str(INCOMPLETE_LINE);
         text.push('\n');
     }
     match (stop, status) {
@@ -775,6 +796,7 @@ struct Drain<'a> {
     seen: &'a mut Vec<(u32, u64)>,
     tracked: &'a mut super::stop_session::GroupGuard,
     stop: &'a mut Option<&'static str>,
+    unconfirmed: &'a mut bool,
 }
 
 impl Drain<'_> {
@@ -801,7 +823,9 @@ impl Drain<'_> {
                         freeze_group(self.child.id());
                         super::stop_session::kill_descendants(self.child.id(), self.seen);
                         self.tracked.note_pids(self.seen);
-                        kill_tree(self.child);
+                        if !kill_tree(self.child) {
+                            *self.unconfirmed = true;
+                        }
                     }
                 }
             }
@@ -936,8 +960,10 @@ fn freeze_group(pgid: u32) {
     }
 }
 
-/// Kills `child` and everything it started, then reaps it.
-fn kill_tree(child: &mut std::process::Child) {
+/// Kills `child` and everything it started, then reaps it, waiting at most
+/// [`STOP_REAP_DEADLINE`]. Returns whether it exited (false: it is still
+/// running, e.g. elevated, and the caller reports the run INCOMPLETE).
+fn kill_tree(child: &mut std::process::Child) -> bool {
     #[cfg(unix)]
     {
         // Kill the whole process group we started. `-s KILL -- -<pgid>` is
@@ -965,7 +991,20 @@ fn kill_tree(child: &mut std::process::Child) {
             .status();
     }
     let _ = child.kill();
-    let _ = child.wait();
+    reap_within(child, STOP_REAP_DEADLINE)
+}
+
+/// Polls `child` until it exits or `deadline` passes.
+fn reap_within(child: &mut std::process::Child, deadline: Duration) -> bool {
+    let t0 = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => return true,
+            Ok(None) if t0.elapsed() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            Ok(None) => return false,
+            Err(_) => return true,
+        }
+    }
 }
 
 /// Appends `<utc>\t<decision>\t<command>\t<result>` to the command log.
@@ -1194,6 +1233,20 @@ mod tests {
             .is_some_and(|(_, r)| !r.trim_start().starts_with('Z'));
         assert!(!alive, "the background holder was killed: {st}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_stop_never_waits_long_for_a_process_that_will_not_exit() {
+        // Stands in for an elevated child our SIGKILL can't reach: a child
+        // we simply don't kill. The reaper gives up at the deadline.
+        let mut c = crate::proc::command("sleep").arg("30").spawn().unwrap();
+        let t0 = Instant::now();
+        assert!(!reap_within(&mut c, Duration::from_millis(300)));
+        assert!(t0.elapsed() < Duration::from_secs(2));
+        let _ = c.kill();
+        assert!(reap_within(&mut c, Duration::from_secs(5)));
+        assert!(STOP_REAP_DEADLINE <= Duration::from_secs(5));
     }
 
     #[test]

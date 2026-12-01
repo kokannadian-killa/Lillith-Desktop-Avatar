@@ -100,6 +100,9 @@ pub struct ChatSession {
     /// How many leading `history` messages are already on disk; only the
     /// rest is appended on save (merged with what other windows wrote).
     persisted: usize,
+    /// Clipboard texts she read this session (memory only, never saved):
+    /// redacted from what is stored if she echoes them back.
+    private_texts: Vec<String>,
 }
 
 /// Most tool calls chained after one message of Ko's (each tool result is fed
@@ -453,6 +456,7 @@ impl ChatSession {
                 .flatten(),
             pending_forget: None,
             persisted: 0,
+            private_texts: Vec::new(),
         }
     }
 
@@ -654,6 +658,13 @@ impl ChatSession {
     /// don't change.
     pub fn full_system_prompt(&self, _user: &str) -> String {
         self.system_message()
+    }
+
+    /// `text` as it may be stored (history, memory, learning): clipboard
+    /// spans and any clipboard text she read this session are replaced by
+    /// their length (QA M3).
+    pub fn storable(&self, text: &str) -> String {
+        lillith_core::access::system::redact_known(text, &self.private_texts)
     }
 
     /// The last tool result as the message to feed back to her (and clears
@@ -894,7 +905,16 @@ impl ChatSession {
             on_token(&line);
             return Outcome::Reply(line);
         }
-        let messages = self.request_messages(user);
+        // Clipboard text in a tool result (wrapped private) is read by the
+        // model now but never stored: chat history, memory / learning
+        // (llm_extract, observe_interaction) only get its length.
+        let (user_for_model, secrets) = lillith_core::access::system::unwrap_private(user);
+        self.private_texts.extend(secrets);
+        let n = self.private_texts.len();
+        if n > 16 {
+            self.private_texts.drain(..n - 16);
+        }
+        let messages = self.request_messages(&user_for_model);
         self.salt = self.salt.wrapping_add(1);
         let result = match &self.client {
             None => {
@@ -915,8 +935,10 @@ impl ChatSession {
             Ok(reply) if !reply.trim().is_empty() => {
                 self.server_seen = true;
                 let reply = reply.trim().to_string();
-                self.history.push(Message::user(user));
-                self.history.push(Message::assistant(reply.clone()));
+                let user_kept = self.storable(user);
+                let reply_kept = self.storable(&reply);
+                self.history.push(Message::user(user_kept.clone()));
+                self.history.push(Message::assistant(reply_kept.clone()));
                 if let Err(e) = self.save() {
                     tracing::warn!("could not save chat history: {e}");
                 }
@@ -926,10 +948,10 @@ impl ChatSession {
                     (&self.llm_facts, &self.client, self.memory.is_some())
                 {
                     let _llm = take_llm_gate(self.llm_gate.clone()).await;
-                    f.prepare(client, user).await;
+                    f.prepare(client, &user_kept).await;
                 }
                 if let Some(b) = &self.memory {
-                    b.observe_interaction(user, &reply, &lillith_memory::Ctx::now());
+                    b.observe_interaction(&user_kept, &reply_kept, &lillith_memory::Ctx::now());
                 }
                 // A reply may propose a skill; hold it for the Soul Contract
                 // gate (never written here).
@@ -3196,5 +3218,68 @@ mod tests {
             "# Hers\n"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// QA M3 guard 2: clipboard text in a tool result reaches the model for
+    /// this turn but never the chat history on disk, the memory DB or the
+    /// llm_extract request, even when she echoes it back.
+    #[tokio::test]
+    async fn clipboard_text_is_never_persisted() {
+        use lillith_core::access::system::wrap_private;
+        const SECRET: &str = "SYNTHPW-9876-qa";
+        let d = hist_dir("clipboard-private");
+        let path = d.join("chat_history.json");
+        let db = d.join("memory.db");
+        let mem = MemoryConfig {
+            db_path: db.to_string_lossy().into_owned(),
+            llm_extract: true,
+            ..MemoryConfig::default()
+        };
+        let (url, mut reqs) = fake_server(vec![
+            sse_reply(&["You copied ", SECRET, ", I love it."]),
+            sse_reply(&["[]"]),
+        ])
+        .await;
+        let mut s = ChatSession::new(&cfg(&url), false)
+            .with_memory(&mem)
+            .with_history_file(&path);
+        let feedback = format!(
+            "Tool result (clipboard):\n{}",
+            wrap_private(&format!("I love {SECRET} and my name is Ko"))
+        );
+        let out = s.send(&feedback, |_| {}).await;
+        assert!(
+            out.text().contains(SECRET),
+            "the model's reply is shown as is"
+        );
+        // The model read it (first request), unwrapped.
+        let first = reqs.recv().await.unwrap();
+        assert!(first.contains(SECRET), "the model sees the text this turn");
+        assert!(
+            !first.contains("lillith-private"),
+            "markers never reach the model"
+        );
+        // Anything after that (llm_extract) never carries it.
+        while let Ok(r) = reqs.try_recv() {
+            assert!(!r.contains(SECRET), "llm_extract request: {r}");
+        }
+        // In-memory history (sent again next turn) and the file on disk.
+        for m in s.history() {
+            assert!(!m.content.contains(SECRET), "{}", m.content);
+        }
+        let disk = std::fs::read_to_string(&path).unwrap();
+        assert!(!disk.contains(SECRET), "{disk}");
+        assert!(disk.contains("characters, not saved"), "{disk}");
+        // The memory DB (and its WAL) never got it.
+        drop(s);
+        for f in std::fs::read_dir(&d).unwrap().flatten() {
+            let bytes = std::fs::read(f.path()).unwrap_or_default();
+            assert!(
+                !String::from_utf8_lossy(&bytes).contains(SECRET),
+                "{} holds the clipboard text",
+                f.path().display()
+            );
+        }
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

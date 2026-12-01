@@ -25,6 +25,8 @@ const ALLOWED: &[(&str, usize)] = &[
     ("crates/lillith-learn/src/workers/build.rs", 1),
     // Settings Bots tab: `approve` runs only for the card's clicked Yes.
     ("crates/lillith-settings-gui/src/tabs/bots.rs", 1),
+    // Settings Build tab: `confirm` runs only for the card's clicked Yes.
+    ("crates/lillith-settings-gui/src/tabs/build.rs", 1),
 ];
 
 fn workspace_root() -> PathBuf {

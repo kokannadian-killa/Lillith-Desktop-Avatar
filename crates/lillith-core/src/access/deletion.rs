@@ -316,7 +316,10 @@ pub fn execute_in(
         DeleteMode::Trash if recycle_bin_for(trash) => {
             for r in &manifest.roots {
                 match recycle(r) {
-                    Ok(()) => done.push(format!("{} → Recycle Bin", r.display())),
+                    Ok(()) => done.push(format!(
+                        "{} → Recycle Bin",
+                        log_escape(&r.display().to_string())
+                    )),
                     Err(e) => return (done, Some(e)),
                 }
             }
@@ -324,9 +327,11 @@ pub fn execute_in(
         DeleteMode::Trash => {
             for r in &manifest.roots {
                 match trash_put_in(r, trash) {
-                    Ok((where_, _)) => {
-                        done.push(format!("{} → Trash ({})", r.display(), where_.display()))
-                    }
+                    Ok((where_, _)) => done.push(format!(
+                        "{} → Trash ({})",
+                        log_escape(&r.display().to_string()),
+                        log_escape(&where_.display().to_string())
+                    )),
                     Err(e) => return (done, Some(e)),
                 }
             }
@@ -354,7 +359,10 @@ pub fn execute_in(
                         )),
                     );
                 }
-                done.push(format!("{} (permanently deleted)", e.path.display()));
+                done.push(format!(
+                    "{} (permanently deleted)",
+                    log_escape(&e.path.display().to_string())
+                ));
             }
         }
     }
@@ -421,6 +429,80 @@ pub fn recycle(path: &Path) -> std::io::Result<()> {
     )))
 }
 
+/// A path as one `deletions.log` column: control characters (newline, CR,
+/// tab, …) and `→` (the column separator) are written as `\u{XX}`, so a
+/// file name can't split or forge log lines (QA L10); backslashes stay as
+/// they are (Windows paths).
+/// [`log_unescape`] reverses it.
+pub fn log_escape(s: &str) -> String {
+    let mut o = String::with_capacity(s.len());
+    for c in s.chars() {
+        if c.is_control() || c == '→' {
+            o.push_str(&format!("\\u{{{:x}}}", c as u32));
+        } else {
+            o.push(c);
+        }
+    }
+    o
+}
+
+/// Reverses [`log_escape`] (only `\u{hex}` of a control character or `→`).
+pub fn log_unescape(s: &str) -> String {
+    let mut o = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find("\\u{") {
+        o.push_str(&rest[..i]);
+        let after = &rest[i + 3..];
+        let decoded = after.find('}').and_then(|j| {
+            let c = u32::from_str_radix(&after[..j], 16)
+                .ok()
+                .and_then(char::from_u32)
+                .filter(|c| c.is_control() || *c == '→')?;
+            Some((c, j))
+        });
+        match decoded {
+            Some((c, j)) => {
+                o.push(c);
+                rest = &after[j + 1..];
+            }
+            None => {
+                o.push_str("\\u{");
+                rest = after;
+            }
+        }
+    }
+    o.push_str(rest);
+    o
+}
+
+/// The `.trashinfo` DeletionDate: local time `YYYY-MM-DDThh:mm:ss` as the
+/// freedesktop Trash spec says (QA L9). Off unix (no libc localtime) UTC.
+pub fn trash_date(t: std::time::SystemTime) -> String {
+    #[cfg(unix)]
+    {
+        let secs = t
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0) as libc::time_t;
+        // SAFETY: localtime_r writes only into `tm`.
+        let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+        if !unsafe { libc::localtime_r(&secs, &mut tm) }.is_null() {
+            return format!(
+                "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}",
+                tm.tm_year + 1900,
+                tm.tm_mon + 1,
+                tm.tm_mday,
+                tm.tm_hour,
+                tm.tm_min,
+                tm.tm_sec
+            );
+        }
+    }
+    crate::soul_contract::format_utc(t)
+        .trim_end_matches('Z')
+        .to_string()
+}
+
 /// Seconds since the epoch of a `YYYY-MM-DDTHH:MM:SSZ` stamp.
 fn stamp_secs(ts: &str) -> Option<i64> {
     let b = ts.as_bytes();
@@ -469,8 +551,10 @@ pub fn last_trash_batch(deletions_log: &Path) -> Vec<PathBuf> {
             _ => {}
         }
         if let Some(i) = rest.rfind(" → Trash (") {
-            let p = rest[i + " → Trash (".len()..].trim_end_matches(')');
-            out.push(PathBuf::from(p));
+            let tail = &rest[i + " → Trash (".len()..];
+            // Exactly one closing paren (a name may end with its own).
+            let p = tail.strip_suffix(')').unwrap_or(tail);
+            out.push(PathBuf::from(log_unescape(p)));
         }
     }
     out.reverse();
@@ -576,8 +660,7 @@ fn put_into_with(
             continue;
         }
         use std::io::Write;
-        let date = crate::soul_contract::format_utc(std::time::SystemTime::now());
-        let date = date.trim_end_matches('Z');
+        let date = trash_date(std::time::SystemTime::now());
         write!(
             f,
             "[Trash Info]\nPath={}\nDeletionDate={date}\n",
@@ -603,7 +686,7 @@ pub struct TrashedItem {
     pub file: PathBuf,
     /// Its original absolute path (from the `.trashinfo`).
     pub original: PathBuf,
-    /// `DeletionDate` as written (UTC, `YYYY-MM-DDTHH:MM:SS`).
+    /// `DeletionDate` as written (local time, `YYYY-MM-DDTHH:MM:SS`).
     pub date: String,
 }
 
@@ -972,6 +1055,36 @@ mod tests {
         .unwrap();
         assert!(last_trash_batch(&log).is_empty());
         assert_eq!(stamp_secs("1970-01-01T00:00:10Z"), Some(10));
+        // A name ending in its own paren keeps it.
+        std::fs::write(
+            &log,
+            "2026-12-01T12:00:01Z\ttrash\t/h/f (1) → Trash (/T/files/f (1))\n",
+        )
+        .unwrap();
+        assert_eq!(last_trash_batch(&log), [PathBuf::from("/T/files/f (1)")]);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn log_columns_escape_controls_and_the_separator() {
+        for raw in [
+            "a\nb\tc\rd",
+            "x → Trash (y)",
+            r"C:\Users\ko\new",
+            "plain",
+            "\\u{zz}",
+        ] {
+            let e = log_escape(raw);
+            assert!(!e.contains(['\n', '\r', '\t', '→']), "{e}");
+            assert_eq!(log_unescape(&e), raw);
+        }
+        assert_eq!(log_escape(r"C:\new"), r"C:\new", "backslashes untouched");
+    }
+
+    #[test]
+    fn trashinfo_dates_have_no_zone_suffix() {
+        let t = trash_date(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000));
+        assert_eq!(t.len(), 19, "{t}");
+        assert!(!t.ends_with('Z'));
     }
 }

@@ -377,6 +377,15 @@ impl PendingAction {
                 format!("deletes {} (to the Trash by default)", manifest.totals())
             }
             PendingAction::Organize { .. } => "moves / renames files".into(),
+            PendingAction::ScaffoldProject { dir, .. } => {
+                format!("creates a project in {}", dir.display())
+            }
+            PendingAction::BuildProject { dir, .. } => {
+                format!("builds (runs the compiler on) {}", dir.display())
+            }
+            PendingAction::RunProject { dir, .. } => {
+                format!("runs the project code in {}", dir.display())
+            }
             PendingAction::Plan { plan } => {
                 let d = plan.click_items(&plan.all());
                 if d.is_empty() {
@@ -397,7 +406,15 @@ impl PendingAction {
         match self {
             PendingAction::Plan { plan } => plan.fingerprint,
             PendingAction::DeletePaths { manifest } => manifest.fingerprint(),
-            _ => self.prompt().fingerprint(),
+            _ => {
+                // What the card shows *and* every executed field in full
+                // (the card may cap or sanitise long text; QA M1).
+                use std::hash::{Hash, Hasher};
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                self.prompt().fingerprint().hash(&mut h);
+                format!("{self:?}").hash(&mut h);
+                h.finish()
+            }
         }
     }
 
@@ -507,8 +524,9 @@ impl PendingAction {
     /// commands).
     pub fn prompt(&self) -> ContractPrompt {
         let detail = match self {
+            // The whole body: the card scrolls it (QA M1).
             PendingAction::WriteSkill { body, .. } | PendingAction::WriteFile { body, .. } => {
-                Some(cap_preview(body, PROMPT_DETAIL_MAX))
+                Some(body.clone())
             }
             PendingAction::RunShell { command } => {
                 Some(format!("$ {}", cap_preview(command, PROMPT_DETAIL_MAX)))
@@ -525,7 +543,7 @@ impl PendingAction {
                 };
                 Some(format!("$ {command}{why}"))
             }
-            PendingAction::Launch { argv, .. } => Some(format!("$ {}", argv.join(" "))),
+            PendingAction::Launch { argv, .. } => Some(format!("$ {}", quote_argv(argv))),
             PendingAction::StartModelServer { argv, .. } => Some(format!(
                 "{}{}\n\nOnly a click on Yes starts it; typing or saying yes doesn't.",
                 argv_lines(&mask_secret_args(argv)),
@@ -585,9 +603,11 @@ impl PendingAction {
         ContractPrompt {
             kind: self.kind(),
             title: self.title(),
-            summary: self.summary(),
-            target: self.target_path().map(|p| p.display().to_string()),
-            detail,
+            summary: card_safe(&self.summary()),
+            target: self
+                .target_path()
+                .map(|p| card_safe(&p.display().to_string())),
+            detail: detail.map(|d| card_safe(&d)),
         }
     }
 
@@ -868,6 +888,54 @@ const LIBRARY_NOTE: &str = "";
 /// Longest preview (bytes) a [`ContractPrompt`] carries for a body / command.
 pub const PROMPT_DETAIL_MAX: usize = 1200;
 
+/// Whether `c` is a character a card must never show raw: C0/C1 controls
+/// (CR included; newline and tab are fine) and invisible / direction
+/// formatting (bidi overrides and isolates, zero-width, BOM, …; QA M7).
+pub fn is_card_hidden(c: char) -> bool {
+    (c.is_control() && c != '\n' && c != '\t')
+        || matches!(c,
+            '\u{00AD}' | '\u{061C}' | '\u{115F}' | '\u{1160}' | '\u{180E}'
+            | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{2069}'
+            | '\u{3164}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}')
+}
+
+/// Card text with every [`is_card_hidden`] character shown visibly as
+/// `\u{XXXX}` (CR as `\r`), so what Ko reads is what runs.
+pub fn card_safe(s: &str) -> String {
+    if !s.chars().any(is_card_hidden) {
+        return s.to_string();
+    }
+    let mut o = String::with_capacity(s.len() + 8);
+    for c in s.chars() {
+        if c == '\r' {
+            o.push_str("\\r");
+        } else if is_card_hidden(c) {
+            o.push_str(&format!("\\u{{{:04X}}}", c as u32));
+        } else {
+            o.push(c);
+        }
+    }
+    o
+}
+
+/// `argv` as one shell-quoted line (an argument with spaces or shell
+/// characters is single-quoted), so different splits never look alike.
+pub fn quote_argv(argv: &[String]) -> String {
+    argv.iter()
+        .map(|a| {
+            if !a.is_empty()
+                && a.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "-_./=:,+@%^".contains(c))
+            {
+                a.clone()
+            } else {
+                format!("'{}'", a.replace('\'', r"'\''"))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// `text` cut to at most `max` bytes on a char boundary, with a note of how
 /// much was left out.
 fn cap_preview(text: &str, max: usize) -> String {
@@ -901,7 +969,8 @@ impl ContractPrompt {
     /// The preview is a full command line that must never be shortened:
     /// the popup scrolls it instead of clipping it.
     pub fn scrolls(&self) -> bool {
-        CARD_KINDS.contains(&self.kind)
+        // Full write bodies scroll too (QA M1: nothing written is hidden).
+        CARD_KINDS.contains(&self.kind) || matches!(self.kind, "write_file" | "write_skill")
     }
 
     /// A stable fingerprint of everything the card shows (what a
@@ -1135,7 +1204,7 @@ impl SoulContract {
         self.next_id += 1;
         if let PendingAction::Plan { plan } = &action {
             self.audit_plan("PROPOSED", plan, None);
-            self.plans_log(&format!("PROPOSED #{}", id.0), &plan.listing());
+            self.plans_log(&format!("PROPOSED #{}", id.0), &plan.log_listing());
         }
         self.pending.push((id, action));
         id
@@ -2076,11 +2145,9 @@ fn append(path: &Path, line: &str) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .read(true)
-        .append(true)
-        .open(path)?;
+    let mut f = crate::access::private_append(path, true)?;
+    // Clipboard text never reaches a log (QA M3/M4).
+    let line = &crate::access::system::redact_private(line);
     let mut buf = String::with_capacity(line.len() + 1);
     if f.seek(SeekFrom::End(0))? > 0 {
         let mut last = [0u8; 1];
@@ -2963,7 +3030,12 @@ mod tests {
         // Gated path: nothing until confirm.
         let id = sc.request(action);
         assert!(!project.exists());
-        let done = sc.confirm(id).unwrap();
+        // A typed yes is not enough (QA M5): the card's click is.
+        assert!(matches!(sc.confirm(id), Err(ContractError::NeedsClick(..))));
+        assert!(!project.exists());
+        let done = sc
+            .confirm_clicked(id, ClickConfirm::for_test(&sc, id))
+            .unwrap();
         assert_eq!(done.path.as_deref(), Some(project.as_path()));
         assert!(project.join("main.py").exists(), "scaffold wrote main.py");
         let audit = std::fs::read_to_string(&log).unwrap();
@@ -3112,16 +3184,25 @@ mod tests {
 
     #[test]
     fn prompt_detail_is_capped_on_a_char_boundary() {
-        let body = "é".repeat(PROMPT_DETAIL_MAX); // 2 bytes each
-        let p = PendingAction::WriteFile {
+        // A long shell command's preview is capped (the summary carries it
+        // in full); a write body is shown whole and scrolls (QA M1).
+        let cmd = "é".repeat(PROMPT_DETAIL_MAX); // 2 bytes each
+        let p = PendingAction::RunShell {
+            command: cmd.clone(),
+        }
+        .prompt();
+        let d = p.detail.unwrap();
+        assert!(d.len() < cmd.len());
+        assert!(d.contains("more bytes]"), "{}", &d[d.len() - 30..]);
+        assert_eq!(cap_preview("short", 10), "short");
+        let body = "é".repeat(PROMPT_DETAIL_MAX);
+        let w = PendingAction::WriteFile {
             path: PathBuf::from("/tmp/big.txt"),
             body: body.clone(),
         }
         .prompt();
-        let d = p.detail.unwrap();
-        assert!(d.len() < body.len());
-        assert!(d.contains("more bytes]"), "{}", &d[d.len() - 30..]);
-        assert_eq!(cap_preview("short", 10), "short");
+        assert_eq!(w.detail.as_deref(), Some(body.as_str()));
+        assert!(w.scrolls());
     }
 
     #[test]

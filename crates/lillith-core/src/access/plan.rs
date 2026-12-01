@@ -673,6 +673,17 @@ impl ChangePlan {
             }
             let tier = super::risk::plan_tier(req);
             f(&mut it, "approval", tier.card_text().into());
+            // Nothing hidden on the card: controls, CR and bidi / zero-width
+            // characters are shown escaped (QA M7).
+            let safe = crate::soul_contract::card_safe;
+            it.line = safe(&it.line);
+            it.group = safe(&it.group);
+            for (_, v) in it.fields.iter_mut() {
+                *v = safe(v);
+            }
+            for l in it.detail.iter_mut() {
+                *l = safe(l);
+            }
             items.push(it);
         }
         Ok(Self {
@@ -775,6 +786,44 @@ impl ChangePlan {
     }
 
     /// The whole plan as numbered text (console, logs, the model's note).
+    /// [`Self::listing`] as written to `plans.log`: clipboard text is
+    /// replaced by its length, a process's command line is left out (QA M4).
+    pub fn log_listing(&self) -> String {
+        use super::system::SystemStep;
+        let mut s = String::new();
+        let mut group = None;
+        for it in &self.items {
+            if group.as_deref() != Some(it.group.as_str()) {
+                s.push_str(&format!("[{}]\n", it.group));
+                group = Some(it.group.clone());
+            }
+            s.push_str(&format!("{:>3}. {}\n", it.n, it.line));
+            let (private, no_cmdline) = match &it.req {
+                PlanRequest::System(SystemStep::ClipboardWrite { text }) => {
+                    (Some(super::system::private_placeholder(text)), false)
+                }
+                PlanRequest::System(SystemStep::Kill { .. }) => (None, true),
+                _ => (None, false),
+            };
+            for (k, v) in &it.fields {
+                if no_cmdline && k == "command line" {
+                    continue;
+                }
+                s.push_str(&format!("       {k}: {v}\n"));
+            }
+            match private {
+                Some(p) => s.push_str(&format!("         {p}\n")),
+                None => {
+                    for d in &it.detail {
+                        s.push_str(&format!("         {d}\n"));
+                    }
+                }
+            }
+        }
+        s.push_str(&format!("— {}", self.totals(None)));
+        super::system::redact_private(&s)
+    }
+
     pub fn listing(&self) -> String {
         let mut s = String::new();
         let mut group = None;
@@ -808,7 +857,17 @@ impl ChangePlan {
     ) -> Vec<(usize, Result<String, String>)> {
         let mut out = Vec::new();
         let mut journal: Vec<JournalEntry> = Vec::new();
+        // A stop (Ctrl-C / Stop all / kill switch) during the plan refuses
+        // every item not started yet (QA H2).
+        let epoch = super::kill_switch::epoch();
         for it in self.items.iter().filter(|i| selected.contains(&i.n)) {
+            if super::kill_switch::stopped_since(epoch) || super::stop_session::disarmed() {
+                out.push((
+                    it.n,
+                    Err("not run: a stop (Ctrl-C / Stop all / kill switch) came in during this plan".into()),
+                ));
+                continue;
+            }
             let r: Result<String, String> = match &it.req {
                 PlanRequest::Mkdir { path } => {
                     organize::run_op(&OrganizeOp::Mkdir { path: path.clone() })

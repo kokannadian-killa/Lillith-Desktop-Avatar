@@ -634,7 +634,7 @@ pub async fn cli_chat(
                     action.summary()
                 );
             } else if let Some(fb) = session.take_tool_feedback() {
-                println!("{fb}");
+                println!("{}", lillith_core::access::system::unwrap_private(&fb).0);
                 // Let her tell what she found (read-only results only).
                 let _ = ask(&mut session, fb).await;
             }

@@ -331,15 +331,38 @@ pub(crate) fn append_line(path: &Path, line: &str) -> std::io::Result<()> {
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d)?;
     }
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
+    let mut f = private_append(path, false)?;
+    // Clipboard text never reaches a log (QA M3/M4).
+    let line = &system::redact_private(line);
     f.write_all(line.as_bytes())?;
     if !line.ends_with('\n') {
         f.write_all(b"\n")?;
     }
     Ok(())
+}
+
+/// Opens a log for appending, created `0600` (owner only), and tightens an
+/// existing file that is readable by others (logs hold paths, commands and
+/// plan listings; QA M4). `read` also opens it for reading.
+pub fn private_append(path: &Path, read: bool) -> std::io::Result<std::fs::File> {
+    let mut o = std::fs::OpenOptions::new();
+    o.create(true).append(true).read(read);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let f = o.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(m) = f.metadata() {
+            if m.permissions().mode() & 0o077 != 0 {
+                let _ = f.set_permissions(std::fs::Permissions::from_mode(0o600));
+            }
+        }
+    }
+    Ok(f)
 }
 
 /// Seconds since the Unix epoch, now.

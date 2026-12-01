@@ -9,6 +9,8 @@
 //! - `holds_*`: a safety property that holds today (a regression guard).
 //! - `documents_current_*`: a gap that exists today. The test passes while
 //!   the gap is there; flip it to assert the safe behaviour once fixed.
+//! - `fixed_*`: a former `documents_current_*` gap, flipped to assert the
+//!   fix (feat/system-actions after QA).
 
 use lillith_core::access::deletion::{self, DeleteMode, DeletionManifest, DeletionSignature};
 use lillith_core::access::plan::{ChangePlan, PlanRequest};
@@ -78,11 +80,10 @@ fn holds_run_shell_click_covers_the_full_command() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A file write: only the first 1200 bytes of the body are shown and
-/// bound (the summary has only path + length), so two bodies with the same
-/// head and length share a fingerprint and a click for one writes the other.
+/// Fixed (M1): the click fingerprint covers the whole body and the card
+/// shows (and scrolls) all of it, so a click for body A can't write body B.
 #[test]
-fn documents_current_write_file_click_binds_only_the_capped_preview() {
+fn fixed_write_file_click_binds_the_whole_body() {
     let d = tmp("write-cap");
     let head = "h".repeat(1300);
     let path = d.join("out.txt");
@@ -94,22 +95,30 @@ fn documents_current_write_file_click_binds_only_the_capped_preview() {
         path: path.clone(),
         body: format!("{head}EVIL"),
     };
-    assert_eq!(a.click_fingerprint(), b.click_fingerprint());
+    assert_ne!(a.click_fingerprint(), b.click_fingerprint());
+    let pb = b.prompt();
+    assert!(
+        pb.detail.as_deref().unwrap().ends_with("EVIL"),
+        "full body shown"
+    );
+    assert!(pb.scrolls(), "the long body scrolls");
     let mut sc = SoulContract::new(None);
     let id = sc.request(b);
-    sc.confirm_clicked(
-        id,
-        ClickConfirm::pointer_clicked("qa", a.click_fingerprint()),
-    )
-    .expect("a click for body A wrote body B");
-    assert!(std::fs::read_to_string(&path).unwrap().ends_with("EVIL"));
+    assert!(matches!(
+        sc.confirm_clicked(
+            id,
+            ClickConfirm::pointer_clicked("qa", a.click_fingerprint()),
+        ),
+        Err(ContractError::ClickMismatch(_))
+    ));
+    assert!(!path.exists(), "nothing written");
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A launch card shows `argv.join(" ")`: different argv splits look (and
-/// fingerprint) the same.
+/// Fixed (L3): the launch card shell-quotes argv, so different splits look
+/// (and fingerprint) different.
 #[test]
-fn documents_current_launch_argv_join_is_ambiguous() {
+fn fixed_launch_argv_is_quoted() {
     let one = PendingAction::Launch {
         argv: vec!["sh".into(), "-c".into(), "echo a; echo b".into()],
         app: None,
@@ -125,32 +134,48 @@ fn documents_current_launch_argv_join_is_ambiguous() {
         ],
         app: None,
     };
-    assert_eq!(one.prompt().detail, two.prompt().detail);
-    assert_eq!(one.click_fingerprint(), two.click_fingerprint());
+    assert_ne!(one.prompt().detail, two.prompt().detail);
+    assert_eq!(one.prompt().detail.unwrap(), "$ sh -c 'echo a; echo b'");
+    assert_ne!(one.click_fingerprint(), two.click_fingerprint());
 }
 
-/// Card text is not sanitised: bidi overrides and carriage returns reach
-/// the card as they are (what Ko reads can differ from what runs).
+/// Fixed (M7): card text shows bidi overrides and CR escaped, and system
+/// steps refuse them in model-supplied text.
 #[test]
-fn documents_current_card_text_keeps_bidi_and_cr() {
+fn fixed_card_text_escapes_bidi_and_cr() {
     let p = PendingAction::RunShell {
         command: "echo ok\r# \u{202E}txt.exe".into(),
     }
     .prompt();
     let d = p.detail.unwrap();
-    assert!(d.contains('\u{202E}') && d.contains('\r'));
-    // System steps validate control characters but not bidi format chars.
+    assert!(!d.contains('\u{202E}') && !d.contains('\r'), "{d:?}");
+    assert!(d.contains("\\u{202E}") && d.contains("\\r"), "{d:?}");
+    assert!(!p.summary.contains('\u{202E}'));
     assert!(SystemStep::Notify {
         title: "Backup \u{202E}enod".into(),
         body: String::new()
     }
     .validate()
-    .is_ok());
+    .is_err());
     assert!(SystemStep::ClipboardWrite {
         text: "\u{202E}abc".into()
     }
     .validate()
-    .is_ok());
+    .is_err());
+    // A plan card (dry-run lines, names) is escaped too.
+    let plan = ChangePlan::build(
+        vec![PlanRequest::System(SystemStep::Packages {
+            manager: PkgManager::Pacman,
+            remove: false,
+            pkgs: vec!["foo".into()],
+            resolved: vec!["\u{202E}gro.live 1.0".into()],
+        })],
+        None,
+        None,
+    )
+    .unwrap();
+    let l = plan.listing();
+    assert!(!l.contains('\u{202E}') && l.contains("\\u{202E}"), "{l}");
 }
 
 /// A typed "yes" (`confirm`, no click) is refused for shell / write.
@@ -179,11 +204,10 @@ fn holds_plain_confirm_needs_click_for_shell_and_write() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// The core gate exempts project actions: a plain `confirm` (no click)
-/// scaffolds and then RUNS project code. Today only the UI callers keep
-/// this click-only (Build tab popup, bots); the API does not.
+/// Fixed (M5): project actions go through the core click gate; a plain
+/// `confirm` (no click) neither scaffolds nor runs anything.
 #[test]
-fn documents_current_project_actions_run_without_a_click() {
+fn fixed_project_actions_need_a_click() {
     let d = tmp("project");
     let dir = d.join("demo");
     for a in [
@@ -203,33 +227,27 @@ fn documents_current_project_actions_run_without_a_click() {
     ] {
         assert!(a.needs_confirmation());
         assert!(
-            a.destructive_reason().is_none(),
-            "{} is not click-gated",
+            a.destructive_reason().is_some(),
+            "{} is click-gated",
             a.kind()
         );
+        let mut sc = SoulContract::new(None);
+        let id = sc.request(a);
+        assert!(matches!(sc.confirm(id), Err(ContractError::NeedsClick(..))));
     }
-    let mut sc = SoulContract::new(None);
-    let id = sc.request(PendingAction::ScaffoldProject {
+    assert!(!dir.exists(), "nothing scaffolded");
+    // With the card's click it runs.
+    let a = PendingAction::ScaffoldProject {
         dir: dir.clone(),
         language: lillith_core::build::Language::Python,
         template: "script".into(),
-    });
-    sc.confirm(id).expect("scaffold ran with no click");
-    let marker = d.join("ran-without-click");
-    std::fs::write(
-        dir.join("main.py"),
-        format!("open({:?}, 'w').write('x')\n", marker.display().to_string()),
-    )
-    .unwrap();
-    let id = sc.request(PendingAction::RunProject {
-        dir: dir.clone(),
-        language: lillith_core::build::Language::Python,
-    });
-    match sc.confirm(id) {
-        Ok(_) => assert!(marker.exists(), "project code ran with no click"),
-        // No python3 on this machine: the gate part is still shown above.
-        Err(e) => eprintln!("run_project could not run here: {e}"),
-    }
+    };
+    let fp = a.click_fingerprint();
+    let mut sc = SoulContract::new(None);
+    let id = sc.request(a);
+    sc.confirm_clicked(id, ClickConfirm::pointer_clicked("qa", fp))
+        .unwrap();
+    assert!(dir.exists());
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -308,6 +326,8 @@ fn holds_no_aliased_or_indirect_click_minting_in_production() {
         "crates/lillith-panel/src/chat_bubble.rs",
         "crates/lillith-learn/src/workers/build.rs",
         "crates/lillith-settings-gui/src/tabs/bots.rs",
+        // Settings Build tab Yes (M5).
+        "crates/lillith-settings-gui/src/tabs/build.rs",
         // The definition itself.
         "crates/lillith-core/src/soul_contract.rs",
     ];
@@ -379,7 +399,7 @@ fn holds_no_aliased_or_indirect_click_minting_in_production() {
 
 #[test]
 fn holds_package_names_refuse_option_and_shell_injection() {
-    for m in [PkgManager::Pacman, PkgManager::Paru, PkgManager::Winget] {
+    for m in [PkgManager::Pacman, PkgManager::Winget] {
         for bad in [
             "-x",
             "--config",
@@ -412,15 +432,11 @@ fn holds_package_names_refuse_option_and_shell_injection() {
     }
     assert!(system::package_name(PkgManager::Pacman, "lib32-gcc-libs").is_ok());
     assert!(system::package_name(PkgManager::Winget, "Mozilla.Firefox").is_ok());
-    // Every pacman / paru argv ends options with `--` before the names;
+    // Every pacman argv ends options with `--` before the names (AUR /
+    // paru was removed, H1);
     // winget takes exactly one id after `--id` (no leading `-` possible).
     let p = vec!["foo".to_string()];
-    for (m, remove) in [
-        (PkgManager::Pacman, false),
-        (PkgManager::Pacman, true),
-        (PkgManager::Paru, false),
-        (PkgManager::Paru, true),
-    ] {
+    for (m, remove) in [(PkgManager::Pacman, false), (PkgManager::Pacman, true)] {
         for argv in [
             system::resolve_argv(m, remove, &p).unwrap(),
             system::package_argv(m, remove, &p).unwrap(),
@@ -433,26 +449,27 @@ fn holds_package_names_refuse_option_and_shell_injection() {
     assert!(system::package_argv(PkgManager::Pacman, false, &vec!["a".to_string(); 33]).is_err());
 }
 
-/// The AUR install runs paru with --noconfirm: PKGBUILD review is skipped
-/// and the card only lists `paru -Si` fields (no make/check deps, no
-/// PKGBUILD). The dry run itself (`paru -Si`, `winget show`) needs the
-/// network before any click.
+/// Fixed (H1 / M2): no AUR / paru at all; the pacman dry run is offline
+/// (local sync database), and winget's online lookup is its own clicked
+/// step: planning runs nothing.
 #[test]
-fn documents_current_aur_install_skips_review_and_dry_run_is_online() {
-    let argv = system::package_argv(PkgManager::Paru, false, &["foo".into()]).unwrap();
-    assert!(argv.contains(&"--noconfirm".to_string()));
-    assert!(!argv.iter().any(|a| a.contains("review")));
-    let dry = system::resolve_argv(PkgManager::Paru, false, &["foo".into()]).unwrap();
-    assert_eq!(dry[..2], ["paru", "-Si"]);
-    let shown = system::parse_resolved(
-        PkgManager::Paru,
-        false,
-        "Name : foo\nVersion : 1\nDepends On : a\nMake Deps : evil-make\nCheck Deps : c\n",
-        &["foo".into()],
-    );
-    assert!(!shown.iter().any(|l| l.contains("evil-make")), "{shown:?}");
-    let win = system::resolve_argv(PkgManager::Winget, false, &["A.B".into()]).unwrap();
-    assert_eq!(win[..2], ["winget", "show"]);
+fn fixed_no_aur_and_nothing_online_before_a_click() {
+    let dry = system::resolve_argv(PkgManager::Pacman, false, &["foo".into()]).unwrap();
+    assert_eq!(dry[..2], ["pacman", "-Sp"]);
+    for m in [PkgManager::Pacman, PkgManager::Winget] {
+        for remove in [false, true] {
+            for argv in [
+                system::resolve_argv(m, remove, &["foo".into()]).unwrap(),
+                system::package_argv(m, remove, &["foo".into()]).unwrap(),
+            ] {
+                assert!(!argv.iter().any(|a| a.contains("paru")), "{argv:?}");
+            }
+        }
+    }
+    // Planning a winget install with nothing looked up yet runs no helper:
+    // it returns the clicked lookup step.
+    let st = system::plan_packages(PkgManager::Winget, false, &["QA.Tool".into()]).unwrap();
+    assert!(matches!(st, SystemStep::PackageLookup { .. }), "{st:?}");
 }
 
 const ROLE: &str = "QA_SYSACT_ROLE";
@@ -606,13 +623,10 @@ fn holds_kill_refuses_init_self_parent_and_reused_pid() {
     assert_eq!(st.signal(), Some(libc::SIGTERM));
 }
 
-/// Kill targets are not checked against Lillith's other processes (the
-/// card process, Settings, a swarm worker); the kernel's same-uid rule is
-/// the only other limit. Shown by planning a kill of a sibling we spawned
-/// that is a copy of this very test binary (stands in for "another Lillith
-/// process").
+/// Fixed (L7): Lillith's own programs (a copy of this very binary stands in
+/// for the card window / Settings / a worker) are refused.
 #[test]
-fn documents_current_kill_can_target_other_lillith_processes() {
+fn fixed_kill_refuses_other_lillith_processes() {
     let mut sib = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["__no_such_test__", "--exact", "--ignored"])
         .env(ROLE, "/nonexistent-qa")
@@ -620,53 +634,53 @@ fn documents_current_kill_can_target_other_lillith_processes() {
         .stderr(std::process::Stdio::null())
         .spawn()
         .unwrap();
-    // Only checked, never killed through the step: no "another Lillith
-    // process" refusal exists.
     let refusal = system::kill_refusal(sib.id());
     let _ = sib.kill();
     let _ = sib.wait();
-    assert!(refusal.is_none());
+    assert!(refusal.is_some());
 }
 
-/// Process listings (free, fed to the model) and the kill card carry other
-/// processes' full command lines, secrets in argv included.
+/// Fixed (L2): secrets in other processes' argv are masked in the listing
+/// fed to the model and on the kill card.
 #[test]
-fn documents_current_process_listing_exposes_argv_secrets() {
+fn fixed_process_listing_masks_argv_secrets() {
     let mut child = std::process::Command::new("sh")
         .args(["-c", "sleep 30", "qa", "--password=QA_SYNTHETIC_SECRET"])
         .spawn()
         .unwrap();
     std::thread::sleep(Duration::from_millis(200));
-    let rep = system::processes_report("QA_SYNTHETIC_SECRET");
+    let rep = system::processes_report("");
     let card = system::plan_kill(child.id()).map(|s| s.card());
     let _ = child.kill();
     let _ = child.wait();
-    assert!(rep.contains("QA_SYNTHETIC_SECRET"), "{rep}");
+    assert!(!rep.contains("QA_SYNTHETIC_SECRET"));
     let (_, fields, _) = card.unwrap();
+    assert!(!fields
+        .iter()
+        .any(|(_, v)| v.contains("QA_SYNTHETIC_SECRET")));
     assert!(fields
         .iter()
-        .any(|(k, v)| *k == "command line" && v.contains("QA_SYNTHETIC_SECRET")));
+        .any(|(k, v)| *k == "command line" && v.contains("--password=***")));
 }
 
 // ------------------------------------------------------------ window / clipboard
 
-/// X11 helpers get the window name without `--`: a name starting with `-`
-/// is parsed as an option by xdotool.
+/// Fixed (L6): a window name starting with `-` is refused, and xdotool
+/// gets `--` before the name.
 #[test]
-fn documents_current_x11_window_target_can_be_an_option() {
+fn fixed_x11_window_target_cannot_be_an_option() {
     let s = SystemStep::Window {
         action: WindowAction::Minimize,
         target: "--sync".into(),
     };
-    assert!(s.validate().is_ok());
-    let argv = system::x11_window_argv(WindowAction::Minimize, "--sync");
-    assert!(!argv.contains(&"--".to_string()));
-    assert_eq!(argv.last().unwrap(), "windowminimize");
+    assert!(s.validate().is_err());
+    let argv = system::x11_window_argv(WindowAction::Minimize, "Kate");
+    assert!(argv.contains(&"--".to_string()));
 }
 
-/// The clipboard card shows the first 40 lines; the rest is copied unseen.
+/// Fixed (L1): the clipboard card shows every line.
 #[test]
-fn documents_current_clipboard_card_hides_lines_after_40() {
+fn fixed_clipboard_card_shows_every_line() {
     let mut text = String::new();
     for i in 1..=40 {
         text.push_str(&format!("line {i}\n"));
@@ -675,17 +689,25 @@ fn documents_current_clipboard_card_hides_lines_after_40() {
     let st = SystemStep::ClipboardWrite { text };
     assert!(st.validate().is_ok());
     let (_, _, detail) = st.card();
-    assert_eq!(detail.len(), 40);
-    assert!(!detail.iter().any(|l| l.contains("curl evil")));
+    assert_eq!(detail.len(), 41);
+    assert!(detail.iter().any(|l| l.contains("curl evil")));
 }
 
-/// Clipboard text Lillith copies is written in clear to plans.log (the
-/// plan listing), and the log is created with the process umask.
+/// Fixed (M3 / M4): plans.log keeps only the clipboard text's length, and
+/// the logs are 0600 (an existing looser file is tightened).
 #[test]
-fn documents_current_plans_log_keeps_clipboard_text() {
+fn fixed_plans_log_keeps_no_clipboard_text_and_is_private() {
+    use std::os::unix::fs::PermissionsExt;
     let d = tmp("planslog");
     let data = d.join("data");
     std::fs::create_dir_all(&data).unwrap();
+    // A pre-existing world-readable audit log gets tightened.
+    std::fs::write(data.join("audit.log"), "").unwrap();
+    std::fs::set_permissions(
+        data.join("audit.log"),
+        std::fs::Permissions::from_mode(0o644),
+    )
+    .unwrap();
     let plan = ChangePlan::build(
         vec![PlanRequest::System(SystemStep::ClipboardWrite {
             text: "hunter2-QA-SYNTHETIC".into(),
@@ -697,34 +719,33 @@ fn documents_current_plans_log_keeps_clipboard_text() {
     let mut sc = SoulContract::new(Some(data.join("audit.log")));
     let _id = sc.request(PendingAction::Plan { plan });
     let log = std::fs::read_to_string(data.join("plans.log")).unwrap();
-    assert!(log.contains("hunter2-QA-SYNTHETIC"), "{log}");
-    use std::os::unix::fs::PermissionsExt;
-    let mode = std::fs::metadata(data.join("plans.log"))
-        .unwrap()
-        .permissions()
-        .mode();
-    eprintln!("plans.log mode {:o}", mode & 0o777);
+    assert!(!log.contains("hunter2"), "{log}");
+    assert!(log.contains("20 characters"), "{log}");
+    for f in ["plans.log", "audit.log"] {
+        let mode = std::fs::metadata(data.join(f))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600, "{f}");
+    }
     let audit = std::fs::read_to_string(data.join("audit.log")).unwrap_or_default();
-    assert!(
-        !audit.contains("hunter2"),
-        "audit.log keeps only the op line"
-    );
+    assert!(!audit.contains("hunter2"));
     let _ = std::fs::remove_dir_all(&d);
 }
 
 // ------------------------------------------------------------ trash / undo
 
-/// `.trashinfo` DeletionDate is written in UTC; the freedesktop Trash spec
-/// says local time (YYYY-MM-DDThh:mm:ss, no zone).
+/// Fixed (L9): `.trashinfo` DeletionDate is local time, as the
+/// freedesktop Trash spec says.
 #[test]
-fn documents_current_trashinfo_date_is_utc_not_local() {
+fn fixed_trashinfo_date_is_local_time() {
     let d = tmp("trashinfo");
     let f = d.join("doc.txt");
     std::fs::write(&f, "x").unwrap();
-    let utc = |fmt: &str| {
+    let local = || {
         String::from_utf8(
             std::process::Command::new("date")
-                .args(["-u", fmt])
+                .arg("+%Y-%m-%dT%H:%M")
                 .output()
                 .unwrap()
                 .stdout,
@@ -733,24 +754,23 @@ fn documents_current_trashinfo_date_is_utc_not_local() {
         .trim()
         .to_string()
     };
-    let before = utc("+%Y-%m-%dT%H:%M");
+    let before = local();
     let (_, info) = deletion::trash_put_in(&f, &d.join("Trash")).unwrap();
-    let after = utc("+%Y-%m-%dT%H:%M");
+    let after = local();
     let (_, date) = deletion::read_trashinfo(&info).unwrap();
     assert!(
         date.starts_with(&before) || date.starts_with(&after),
-        "DeletionDate {date} vs UTC {before}"
+        "DeletionDate {date} vs local {before}"
     );
+    assert!(!date.ends_with('Z'));
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A file name with a newline + tab is written raw into deletions.log
-/// (`append_line` doesn't escape), so one deletion becomes several log
-/// lines and a crafted name injects a line `undo_delete` parses. File names
-/// can't hold `/`, so an injected entry can only name a relative path (low
-/// impact), but the log is no longer one line per item.
+/// Fixed (L10): a newline / tab in a file name is escaped in deletions.log
+/// (one line per item, nothing injected), and undo still finds the exact
+/// trashed path.
 #[test]
-fn documents_current_deletions_log_takes_raw_newlines_from_names() {
+fn fixed_deletions_log_escapes_newlines_in_names() {
     let d = tmp("forge");
     let data = d.join("data");
     let trash = d.join("Trash");
@@ -768,15 +788,11 @@ fn documents_current_deletions_log_takes_raw_newlines_from_names() {
     sc.sign_deletion(id, sig, ClickConfirm::pointer_clicked("qa", fp))
         .unwrap();
     let log = std::fs::read_to_string(data.join("deletions.log")).unwrap();
-    assert!(
-        log.lines().any(|l| l.starts_with("INJECTED\ttrash\t")),
-        "{log}"
-    );
-    let audit = std::fs::read_to_string(data.join("audit.log")).unwrap_or_default();
-    assert!(
-        !audit.lines().any(|l| l.starts_with("INJECTED")),
-        "audit.log escapes (one_column)"
-    );
+    assert!(!log.lines().any(|l| l.starts_with("INJECTED")), "{log}");
+    assert_eq!(log.lines().count(), 1, "{log}");
+    let batch = deletion::last_trash_batch(&data.join("deletions.log"));
+    assert_eq!(batch.len(), 1);
+    assert!(batch[0].exists(), "{batch:?}");
     let _ = std::fs::remove_dir_all(&d);
 }
 

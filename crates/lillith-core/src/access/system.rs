@@ -11,13 +11,21 @@
 //! with a fixed argv (never `sh -c`), and every name the model supplies is
 //! checked against a strict character set first.
 //!
-//! Looking is free: [`list_processes`] and [`clipboard_read`] run straight
-//! away (audited by the caller). Building a package card runs the package
-//! manager's own read-only dry run ([`resolve_packages`]: `pacman -Sp` /
-//! `pacman -Rsp` / `winget show` / `winget list`) with a fixed argv so the
-//! card can show exactly what will be installed or removed; it is re-run
+//! Looking is free: [`list_processes`] (secrets in other programs' argv
+//! masked) and [`clipboard_read`] run straight away. A clipboard a password
+//! manager marked secret is never read for free: it becomes a clicked
+//! [`SystemStep::ClipboardReadSecret`] whose card doesn't show the text.
+//! Clipboard text Lillith reads is wrapped in [`PRIVATE_OPEN`] /
+//! [`PRIVATE_CLOSE`] so the chat history, memory and every audit log store
+//! only its length ([`redact_private`]).
+//!
+//! Building a pacman card runs pacman's own read-only, offline dry run
+//! ([`resolve_packages`]: `pacman -Sp` / `pacman -Rsp`, local sync database)
+//! with a fixed argv so the card shows the full transaction; it is re-run
 //! right before the approved step and the step refuses to run if the list
-//! changed.
+//! changed. winget's lookup goes online, so it is its own clicked step
+//! ([`SystemStep::PackageLookup`]) and nothing touches the network before a
+//! click. AUR / paru is not supported (no PKGBUILD review on a card).
 
 use std::hash::Hash;
 use std::time::Duration;
@@ -30,15 +38,27 @@ pub enum SystemStep {
     /// a reused pid is never hit.
     Kill { pid: u32, name: String, start: u64 },
     /// Install or remove packages. `resolved` is what the dry run said
-    /// (shown on the card); the step re-checks it before running.
+    /// (shown on the card); the step re-checks it before running. Once
+    /// pkexec / the installer runs elevated, a stop can't kill it.
     Packages {
         manager: PkgManager,
         remove: bool,
         pkgs: Vec<String>,
         resolved: Vec<String>,
     },
+    /// Look up a winget package online (the lookup itself needs a click;
+    /// it installs nothing). Its result is cached for [`LOOKUP_TTL`] so the
+    /// install card can show it.
+    PackageLookup {
+        manager: PkgManager,
+        remove: bool,
+        pkgs: Vec<String>,
+    },
     /// Put `text` on the clipboard.
     ClipboardWrite { text: String },
+    /// Read a clipboard a password manager marked secret (the card never
+    /// shows the text).
+    ClipboardReadSecret,
     /// Show a desktop notification.
     Notify { title: String, body: String },
     /// Focus or minimise the first window whose title or app id contains
@@ -52,10 +72,9 @@ pub enum SystemStep {
 /// Which package manager.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PkgManager {
-    /// Repo packages: `pkexec pacman`.
+    /// Repo packages: `pkexec pacman` (official repositories only; AUR is
+    /// not supported).
     Pacman,
-    /// AUR packages: `paru` (asks polkit through `pkexec` itself).
-    Paru,
     /// Windows: `winget` (by exact package id).
     Winget,
 }
@@ -64,7 +83,6 @@ impl PkgManager {
     pub fn as_str(self) -> &'static str {
         match self {
             PkgManager::Pacman => "pacman",
-            PkgManager::Paru => "paru",
             PkgManager::Winget => "winget",
         }
     }
@@ -104,6 +122,10 @@ pub const CLIPBOARD_READ_MAX: usize = 16 * 1024;
 const HELPER_TIMEOUT: Duration = Duration::from_secs(20);
 const RESOLVE_TIMEOUT: Duration = Duration::from_secs(120);
 const PACKAGE_TIMEOUT: Duration = Duration::from_secs(60 * 60);
+/// How long a clicked winget lookup stays usable for the install card.
+pub const LOOKUP_TTL: Duration = Duration::from_secs(15 * 60);
+/// What the package card says about stopping (QA H2).
+pub const PACKAGE_STOP_NOTE: &str = "can't be stopped once authorised: it runs elevated, so Ctrl-C / Stop all only stop Lillith waiting for it (the result is then reported as INCOMPLETE / unconfirmed)";
 
 // ---------------------------------------------------------------- names
 
@@ -129,7 +151,7 @@ fn plain(kind: &str, s: &str, extra: &[char], max: usize) -> Result<String, Stri
     Ok(s.to_string())
 }
 
-/// A pacman / AUR package name, or a winget package id.
+/// A pacman package name, or a winget package id.
 pub fn package_name(m: PkgManager, s: &str) -> Result<String, String> {
     match m {
         PkgManager::Winget => plain("winget package id", s, &['.', '_', '+', '-'], 128),
@@ -137,10 +159,13 @@ pub fn package_name(m: PkgManager, s: &str) -> Result<String, String> {
     }
 }
 
-/// Free text passed as one argv element: no control characters.
+/// Free text passed as one argv element: no control characters (newline
+/// and tab are fine) and no invisible / direction-changing characters.
 pub fn free_text(kind: &str, s: &str, max: usize) -> Result<String, String> {
-    if s.chars().any(|c| c.is_control() && c != '\n' && c != '\t') {
-        return Err(format!("{kind} has control characters"));
+    if s.chars().any(crate::soul_contract::is_card_hidden) {
+        return Err(format!(
+            "{kind} has control, invisible or text-direction characters"
+        ));
     }
     if s.len() > max {
         return Err(format!("{kind} is too long (max {max} bytes)"));
@@ -153,13 +178,111 @@ fn one_line(kind: &str, s: &str, max: usize) -> Result<String, String> {
     if s.is_empty() {
         return Err(format!("empty {kind}"));
     }
-    if s.chars().any(|c| c.is_control()) {
-        return Err(format!("{kind} has control characters"));
+    if s.chars()
+        .any(|c| c.is_control() || crate::soul_contract::is_card_hidden(c))
+    {
+        return Err(format!(
+            "{kind} has control, invisible or text-direction characters"
+        ));
     }
     if s.len() > max {
         return Err(format!("{kind} is too long (max {max})"));
     }
     Ok(s.to_string())
+}
+
+// ---------------------------------------------------------------- private text
+
+/// Opens a span of clipboard text in a tool result. The chat history,
+/// memory / learning and the audit logs keep only its length.
+pub const PRIVATE_OPEN: &str = "<<lillith-private:clipboard>>";
+/// Closes a [`PRIVATE_OPEN`] span.
+pub const PRIVATE_CLOSE: &str = "<</lillith-private:clipboard>>";
+
+/// `text` wrapped as private (any marker inside it is removed first, so the
+/// text can't end its own span early).
+pub fn wrap_private(text: &str) -> String {
+    let t = text.replace(PRIVATE_OPEN, "").replace(PRIVATE_CLOSE, "");
+    format!("{PRIVATE_OPEN}{t}{PRIVATE_CLOSE}")
+}
+
+/// What is stored instead of private text: its length only (no hash: a
+/// fast unkeyed hash of a short password is easy to brute-force).
+pub fn private_placeholder(text: &str) -> String {
+    format!(
+        "[clipboard text: {} characters, not saved]",
+        text.chars().count()
+    )
+}
+
+/// Splits `s` into the text with every private span unwrapped (what the
+/// model reads now) and the private texts. An unclosed span runs to the end.
+pub fn unwrap_private(s: &str) -> (String, Vec<String>) {
+    let mut out = String::with_capacity(s.len());
+    let mut texts = Vec::new();
+    let mut rest = s;
+    while let Some(i) = rest.find(PRIVATE_OPEN) {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + PRIVATE_OPEN.len()..];
+        let (t, next) = match after.find(PRIVATE_CLOSE) {
+            Some(j) => (&after[..j], &after[j + PRIVATE_CLOSE.len()..]),
+            None => (after, ""),
+        };
+        out.push_str(t);
+        texts.push(t.to_string());
+        rest = next;
+    }
+    out.push_str(rest);
+    (out, texts)
+}
+
+/// `s` with every private span replaced by [`private_placeholder`].
+pub fn redact_private(s: &str) -> String {
+    if !s.contains(PRIVATE_OPEN) {
+        return s.to_string();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find(PRIVATE_OPEN) {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + PRIVATE_OPEN.len()..];
+        let (t, next) = match after.find(PRIVATE_CLOSE) {
+            Some(j) => (&after[..j], &after[j + PRIVATE_CLOSE.len()..]),
+            None => (after, ""),
+        };
+        out.push_str(&private_placeholder(t));
+        rest = next;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `s` with every occurrence of a known private text (4+ characters), of
+/// each of its lines, and of each secret-looking word in it (8+ characters
+/// with a digit or symbol, or 16+ of anything) replaced by a placeholder:
+/// catches the model echoing it back, whole or in part. A paraphrase is not
+/// caught.
+pub fn redact_known(s: &str, texts: &[String]) -> String {
+    let mut out = redact_private(s);
+    let mut pieces: Vec<&str> = Vec::new();
+    for t in texts {
+        pieces.push(t.as_str());
+        pieces.extend(t.lines().map(str::trim));
+        pieces.extend(t.split_whitespace().filter(|w| {
+            let n = w.chars().count();
+            n >= 16 || (n >= 8 && w.chars().any(|c| !c.is_alphabetic()))
+        }));
+    }
+    pieces.retain(|p| p.chars().count() >= 4);
+    // Longest first, so a whole text is replaced before its words.
+    pieces.sort_by_key(|p| std::cmp::Reverse(p.len()));
+    pieces.dedup();
+    for p in pieces {
+        if out.contains(p) {
+            out = out.replace(p, &private_placeholder(p));
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------- running helpers
@@ -174,6 +297,11 @@ fn run_argv(argv: &[String], timeout: Duration, cap: usize) -> Result<(i32, Stri
         c.current_dir(h);
     }
     let out = super::commands::run_child(c, timeout, cap).map_err(|e| format!("{prog}: {e}"))?;
+    if out.contains(super::commands::INCOMPLETE_LINE) {
+        return Err(format!(
+            "{prog} was stopped, but the result is INCOMPLETE (unconfirmed): it did not exit after the stop and may still be running"
+        ));
+    }
     if super::commands::was_stopped(&out) {
         return Err(format!("{prog} was stopped (Ctrl-C / Stop all)"));
     }
@@ -217,9 +345,77 @@ pub struct ProcInfo {
     pub cmdline: String,
 }
 
-/// Every running process this user can see.
+/// Every running process this user can see (secrets in argv masked).
 pub fn list_processes() -> Vec<ProcInfo> {
     imp::list_processes()
+}
+
+/// Whether an argument / flag name looks like it carries a secret.
+fn secret_name(k: &str) -> bool {
+    let k = k.trim_start_matches('-').to_ascii_lowercase();
+    [
+        "pass", "pwd", "token", "secret", "key", "auth", "cred", "cookie", "session", "bearer",
+        "private",
+    ]
+    .iter()
+    .any(|w| k.contains(w))
+}
+
+/// A command line with secrets masked: `--password=x` / `--token x` /
+/// `PASS=x` values, `user:pass@` in URLs (QA L2). Lillith never needs them.
+pub fn mask_cmdline(args: &[String]) -> String {
+    let mut out: Vec<String> = Vec::with_capacity(args.len());
+    let mut mask_next = false;
+    for a in args {
+        if mask_next {
+            out.push("***".into());
+            mask_next = false;
+            continue;
+        }
+        if let Some((k, _)) = a.split_once('=') {
+            if secret_name(k) {
+                out.push(format!("{k}=***"));
+                continue;
+            }
+        }
+        if a.starts_with('-') && secret_name(a) {
+            mask_next = true;
+            out.push(a.clone());
+            continue;
+        }
+        // scheme://user:pass@host
+        if let Some(i) = a.find("://") {
+            let rest = &a[i + 3..];
+            if let Some(at) = rest.find('@') {
+                if rest[..at].contains(':') && !rest[..at].contains('/') {
+                    let user = rest[..at].split(':').next().unwrap_or("");
+                    out.push(format!("{}://{user}:***@{}", &a[..i], &rest[at + 1..]));
+                    continue;
+                }
+            }
+        }
+        out.push(a.clone());
+    }
+    out.join(" ")
+}
+
+/// Whether `pid` runs one of Lillith's own programs (this binary, or a
+/// `lillith*` program next to it: the card window, Settings, a worker).
+fn is_lillith_program(pid: u32) -> bool {
+    let Some(exe) = imp::exe_of(pid) else {
+        return false;
+    };
+    let Ok(me) = std::env::current_exe() else {
+        return false;
+    };
+    if exe == me {
+        return true;
+    }
+    let name = exe
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    exe.parent() == me.parent() && name.starts_with("lillith")
 }
 
 /// The listing she shows (free: looking only).
@@ -263,6 +459,14 @@ pub fn kill_refusal(pid: u32) -> Option<String> {
     }
     if Some(pid) == imp::parent_pid() {
         return Some("that is the program that started Lillith".into());
+    }
+    if let Some(r) = imp::system_refusal(pid) {
+        return Some(r);
+    }
+    if is_lillith_program(pid) {
+        return Some(
+            "that is one of Lillith's own programs (card window, Settings or a worker); use Stop / quit instead".into(),
+        );
     }
     None
 }
@@ -323,12 +527,13 @@ fn check_pkgs(m: PkgManager, pkgs: &[String]) -> Result<Vec<String>, String> {
 pub fn resolve_argv(m: PkgManager, remove: bool, pkgs: &[String]) -> Result<Vec<String>, String> {
     let pkgs = check_pkgs(m, pkgs)?;
     let mut v = match (m, remove) {
-        (PkgManager::Pacman | PkgManager::Paru, false) => {
+        // Offline: pacman reads its local sync database.
+        (PkgManager::Pacman, false) => {
             s(&["pacman", "-Sp", "--needed", "--print-format", "%n %v", "--"])
         }
-        (PkgManager::Pacman | PkgManager::Paru, true) => {
-            s(&["pacman", "-Rsp", "--print-format", "%n %v", "--"])
-        }
+        (PkgManager::Pacman, true) => s(&["pacman", "-Rsp", "--print-format", "%n %v", "--"]),
+        // Online (winget sources): only ever run as a clicked
+        // PackageLookup step or after the install click.
         (PkgManager::Winget, false) => s(&[
             "winget",
             "show",
@@ -346,10 +551,6 @@ pub fn resolve_argv(m: PkgManager, remove: bool, pkgs: &[String]) -> Result<Vec<
             "--id",
         ]),
     };
-    if m == PkgManager::Paru && !remove {
-        // AUR packages aren't in pacman's sync dbs; paru resolves them.
-        v = s(&["paru", "-Si", "--"]);
-    }
     v.extend(pkgs);
     Ok(v)
 }
@@ -361,18 +562,7 @@ pub fn package_argv(m: PkgManager, remove: bool, pkgs: &[String]) -> Result<Vec<
         (PkgManager::Pacman, false) => {
             s(&["pkexec", "pacman", "-S", "--needed", "--noconfirm", "--"])
         }
-        (PkgManager::Pacman | PkgManager::Paru, true) => {
-            s(&["pkexec", "pacman", "-Rs", "--noconfirm", "--"])
-        }
-        (PkgManager::Paru, false) => s(&[
-            "paru",
-            "-S",
-            "--needed",
-            "--noconfirm",
-            "--sudo",
-            "pkexec",
-            "--",
-        ]),
+        (PkgManager::Pacman, true) => s(&["pkexec", "pacman", "-Rs", "--noconfirm", "--"]),
         (PkgManager::Winget, false) => s(&[
             "winget",
             "install",
@@ -412,14 +602,6 @@ pub fn parse_resolved(m: PkgManager, remove: bool, out: &str, pkgs: &[String]) -
             }
             v
         }
-        PkgManager::Paru if !remove => out
-            .lines()
-            .filter_map(|l| {
-                let (k, v) = l.split_once(':')?;
-                matches!(k.trim(), "Name" | "Version" | "Repository" | "Depends On")
-                    .then(|| format!("{}: {}", k.trim(), v.trim()))
-            })
-            .collect(),
         _ => out
             .lines()
             .map(str::trim)
@@ -447,10 +629,56 @@ pub fn resolve_packages(
     Ok(parse_resolved(m, remove, &out, pkgs))
 }
 
-/// Plans an install / remove with the resolved list on the card.
+type Lookup = (
+    PkgManager,
+    bool,
+    Vec<String>,
+    std::time::Instant,
+    Vec<String>,
+);
+static LOOKUPS: std::sync::Mutex<Vec<Lookup>> = std::sync::Mutex::new(Vec::new());
+
+/// A clicked lookup's result, if fresh.
+fn cached_lookup(m: PkgManager, remove: bool, pkgs: &[String]) -> Option<Vec<String>> {
+    let mut g = LOOKUPS.lock().unwrap_or_else(|e| e.into_inner());
+    g.retain(|l| l.3.elapsed() < LOOKUP_TTL);
+    g.iter()
+        .find(|l| l.0 == m && l.1 == remove && l.2 == pkgs)
+        .map(|l| l.4.clone())
+}
+
+fn store_lookup(m: PkgManager, remove: bool, pkgs: &[String], resolved: &[String]) {
+    let mut g = LOOKUPS.lock().unwrap_or_else(|e| e.into_inner());
+    g.retain(|l| !(l.0 == m && l.1 == remove && l.2 == pkgs));
+    g.push((
+        m,
+        remove,
+        pkgs.to_vec(),
+        std::time::Instant::now(),
+        resolved.to_vec(),
+    ));
+}
+
+/// Plans an install / remove with the resolved list on the card. For
+/// winget (whose lookup goes online) this is a clicked
+/// [`SystemStep::PackageLookup`] first; asking again within
+/// [`LOOKUP_TTL`] then plans the install with that list on the card.
 pub fn plan_packages(m: PkgManager, remove: bool, pkgs: &[String]) -> Result<SystemStep, String> {
     let pkgs = check_pkgs(m, pkgs)?;
-    let resolved = resolve_packages(m, remove, &pkgs)?;
+    let resolved = if m == PkgManager::Winget {
+        match cached_lookup(m, remove, &pkgs) {
+            Some(r) => r,
+            None => {
+                return Ok(SystemStep::PackageLookup {
+                    manager: m,
+                    remove,
+                    pkgs,
+                })
+            }
+        }
+    } else {
+        resolve_packages(m, remove, &pkgs)?
+    };
     if resolved.is_empty() {
         return Err(if remove {
             "nothing to remove (not installed?)".into()
@@ -493,7 +721,77 @@ pub fn clip_backend() -> ClipBackend {
     }
 }
 
-/// The clipboard's text (free: looking only), cut to [`CLIPBOARD_READ_MAX`].
+/// The KDE / KeePassXC mime type a password manager sets on a copied secret.
+pub const PASSWORD_HINT_MIME: &str = "x-kde-passwordManagerHint";
+
+/// Whether a list of clipboard types / a hint value marks a secret.
+pub fn hint_marks_secret(types: &str, hint_value: Option<&str>) -> bool {
+    types.lines().any(|l| l.trim() == PASSWORD_HINT_MIME)
+        && hint_value.is_none_or(|v| v.trim() == "secret")
+}
+
+/// Whether a password manager marked the clipboard secret: KDE / KeePassXC
+/// `x-kde-passwordManagerHint` = `secret` (Wayland `wl-paste --list-types`,
+/// X11 `TARGETS`), Windows `ExcludeClipboardContentFromMonitorProcessing` or
+/// `CanIncludeInClipboardHistory` = 0. Local helpers only; when the check
+/// itself fails it says "secret" (fail closed).
+pub fn clipboard_is_secret() -> bool {
+    let (list, get): (Vec<String>, Vec<String>) = match clip_backend() {
+        ClipBackend::Wayland => (
+            s(&["wl-paste", "--list-types"]),
+            s(&["wl-paste", "--no-newline", "--type", PASSWORD_HINT_MIME]),
+        ),
+        ClipBackend::X11 => (
+            s(&["xclip", "-selection", "clipboard", "-t", "TARGETS", "-o"]),
+            s(&[
+                "xclip",
+                "-selection",
+                "clipboard",
+                "-t",
+                PASSWORD_HINT_MIME,
+                "-o",
+            ]),
+        ),
+        ClipBackend::Windows => return imp::clipboard_secret(),
+        ClipBackend::None => return false,
+    };
+    let types = match run_argv(&list, HELPER_TIMEOUT, 16 * 1024) {
+        Ok((0, t)) => t,
+        // An empty clipboard: wl-paste / xclip exit non-zero.
+        Ok((_, t)) if t.to_lowercase().contains("nothing is copied") || t.trim().is_empty() => {
+            return false
+        }
+        Ok(_) | Err(_) => return true,
+    };
+    if !types.lines().any(|l| l.trim() == PASSWORD_HINT_MIME) {
+        return false;
+    }
+    match run_ok(&get, HELPER_TIMEOUT, 4096) {
+        Ok(v) => hint_marks_secret(&types, Some(&v)),
+        Err(_) => true,
+    }
+}
+
+/// What a free clipboard look found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClipboardLook {
+    /// The text, wrapped with [`wrap_private`].
+    Text(String),
+    /// A password manager marked it secret: not read (needs a click).
+    Secret,
+}
+
+/// The free clipboard look: the text (wrapped private), or
+/// [`ClipboardLook::Secret`] without reading it.
+pub fn clipboard_look() -> Result<ClipboardLook, String> {
+    if clipboard_is_secret() {
+        return Ok(ClipboardLook::Secret);
+    }
+    clipboard_read().map(|t| ClipboardLook::Text(wrap_private(&t)))
+}
+
+/// The clipboard's text (raw), cut to [`CLIPBOARD_READ_MAX`]. Callers that
+/// hand it on use [`clipboard_look`] (secret check + private wrapping).
 pub fn clipboard_read() -> Result<String, String> {
     let mut t = match clip_backend() {
         ClipBackend::Wayland => run_ok(
@@ -643,9 +941,62 @@ fn dbus_kwin(path: &str, method: &str, args: &[String]) -> Result<String, String
     run_ok(&v, HELPER_TIMEOUT, 16 * 1024)
 }
 
+/// A fresh private (0700, ours, not a symlink) folder for the KWin script:
+/// under `$XDG_RUNTIME_DIR` when that is a private folder of ours, else the
+/// temp dir (QA M6). Created new every time; never reused.
+pub fn private_script_dir() -> Result<std::path::PathBuf, String> {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let leaf = format!("lillith-kwin-{}-{nanos}", std::process::id());
+    let base = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(std::path::PathBuf::from)
+        .filter(|d| owned_private_dir(d, false))
+        .unwrap_or_else(std::env::temp_dir);
+    let dir = base.join(leaf);
+    let mut b = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        b.mode(0o700);
+    }
+    b.create(&dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?;
+    if !owned_private_dir(&dir, true) {
+        let _ = std::fs::remove_dir(&dir);
+        return Err(format!("{} is not a private folder of ours", dir.display()));
+    }
+    Ok(dir)
+}
+
+/// `d` is a real folder (not a symlink) owned by us; with `strict` also
+/// mode 0700. (Non-unix: just a real folder.)
+fn owned_private_dir(d: &std::path::Path, strict: bool) -> bool {
+    let Ok(m) = std::fs::symlink_metadata(d) else {
+        return false;
+    };
+    if !m.is_dir() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        // SAFETY: geteuid has no preconditions.
+        let me = unsafe { libc::geteuid() };
+        if m.uid() != me || m.mode() & 0o077 != 0 {
+            return false;
+        }
+        if strict && m.permissions().mode() & 0o777 != 0o700 {
+            return false;
+        }
+    }
+    let _ = strict;
+    true
+}
+
 fn window_kwin(action: WindowAction, target: &str) -> Result<String, String> {
-    let dir = std::env::temp_dir().join(format!("lillith-kwin-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dir = private_script_dir()?;
     let name = format!(
         "lillith-window-{}-{}",
         std::process::id(),
@@ -655,7 +1006,19 @@ fn window_kwin(action: WindowAction, target: &str) -> Result<String, String> {
             .unwrap_or(0)
     );
     let file = dir.join(format!("{name}.js"));
-    std::fs::write(&file, kwin_script(action, target)).map_err(|e| e.to_string())?;
+    {
+        use std::io::Write;
+        let mut o = std::fs::OpenOptions::new();
+        o.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            o.mode(0o600);
+        }
+        let mut f = o.open(&file).map_err(|e| e.to_string())?;
+        f.write_all(kwin_script(action, target).as_bytes())
+            .map_err(|e| e.to_string())?;
+    }
     let r = (|| {
         let out = dbus_kwin(
             "/Scripting",
@@ -687,6 +1050,7 @@ fn window_kwin(action: WindowAction, target: &str) -> Result<String, String> {
         &[format!("string:{name}")],
     );
     let _ = std::fs::remove_file(&file);
+    let _ = std::fs::remove_dir(&dir);
     r.map(|()| {
         format!(
             "asked KWin to {} the first window matching \"{target}\"",
@@ -704,7 +1068,7 @@ pub fn x11_window_argv(action: WindowAction, target: &str) -> Vec<String> {
             v
         }
         WindowAction::Minimize => {
-            let mut v = s(&["xdotool", "search", "--limit", "1", "--name"]);
+            let mut v = s(&["xdotool", "search", "--limit", "1", "--name", "--"]);
             v.push(target.to_string());
             v.push("windowminimize".into());
             v
@@ -735,7 +1099,9 @@ impl SystemStep {
             SystemStep::Kill { .. } => "kill process",
             SystemStep::Packages { remove: false, .. } => "install packages",
             SystemStep::Packages { remove: true, .. } => "remove packages",
+            SystemStep::PackageLookup { .. } => "look up package",
             SystemStep::ClipboardWrite { .. } => "copy to clipboard",
+            SystemStep::ClipboardReadSecret => "read secret clipboard",
             SystemStep::Notify { .. } => "notify",
             SystemStep::Window { .. } => "window",
         }
@@ -750,7 +1116,11 @@ impl SystemStep {
                 }
                 one_line("process name", name, 256).map(|_| ())
             }
-            SystemStep::Packages { manager, pkgs, .. } => check_pkgs(*manager, pkgs).map(|_| ()),
+            SystemStep::Packages { manager, pkgs, .. }
+            | SystemStep::PackageLookup { manager, pkgs, .. } => {
+                check_pkgs(*manager, pkgs).map(|_| ())
+            }
+            SystemStep::ClipboardReadSecret => Ok(()),
             SystemStep::ClipboardWrite { text } => {
                 free_text("clipboard text", text, CLIPBOARD_MAX).map(|_| ())
             }
@@ -758,7 +1128,13 @@ impl SystemStep {
                 one_line("notification title", title, 200)?;
                 free_text("notification text", body, 2000).map(|_| ())
             }
-            SystemStep::Window { target, .. } => one_line("window name", target, 200).map(|_| ()),
+            SystemStep::Window { target, .. } => {
+                let t = one_line("window name", target, 200)?;
+                if t.starts_with('-') {
+                    return Err(format!("window name `{t}` may not start with `-`"));
+                }
+                Ok(())
+            }
         }
     }
 
@@ -794,6 +1170,19 @@ impl SystemStep {
             } => package_argv(*manager, *remove, pkgs)
                 .map(join)
                 .unwrap_or_else(|e| format!("(refused: {e})")),
+            SystemStep::PackageLookup {
+                manager,
+                remove,
+                pkgs,
+            } => resolve_argv(*manager, *remove, pkgs)
+                .map(join)
+                .unwrap_or_else(|e| format!("(refused: {e})")),
+            SystemStep::ClipboardReadSecret => match clip_backend() {
+                ClipBackend::Wayland => "wl-paste --no-newline --type text".into(),
+                ClipBackend::X11 => "xclip -selection clipboard -o".into(),
+                ClipBackend::Windows => "[GetClipboardData]".into(),
+                ClipBackend::None => "no clipboard".into(),
+            },
             SystemStep::ClipboardWrite { text } => format!(
                 "[{}] {} characters",
                 match clip_backend() {
@@ -832,6 +1221,8 @@ impl SystemStep {
                 fields.push(("pid", pid.to_string()));
                 fields.push(("name", name.clone()));
                 if let Some(p) = list_processes().into_iter().find(|p| p.pid == *pid) {
+                    // Secrets masked (list_processes); never written to the
+                    // logs (ChangePlan::log_listing).
                     fields.push(("command line", p.cmdline));
                 }
                 format!("stop process {name} (pid {pid})")
@@ -852,10 +1243,11 @@ impl SystemStep {
                     },
                     format!("{} line(s), listed below", resolved.len()),
                 ));
-                if *manager == PkgManager::Paru && !remove {
+                fields.push(("stopping", PACKAGE_STOP_NOTE.into()));
+                if *manager == PkgManager::Winget {
                     fields.push((
-                        "note",
-                        "AUR: built from source by paru; AUR build dependencies are resolved by paru when it runs".into(),
+                        "network",
+                        "winget contacts its sources (and Microsoft's telemetry unless it is switched off in winget's settings.json: \"telemetry\": {\"disable\": true})".into(),
                     ));
                 }
                 detail = resolved.clone();
@@ -870,9 +1262,38 @@ impl SystemStep {
                     manager.as_str()
                 )
             }
+            SystemStep::PackageLookup {
+                manager,
+                remove,
+                pkgs,
+            } => {
+                fields.push(("package manager", manager.as_str().into()));
+                fields.push(("asked for", pkgs.join(" ")));
+                fields.push((
+                    "network",
+                    "goes online: winget asks its package sources (and may send Microsoft telemetry unless switched off in winget's settings.json). Installs / removes nothing; ask again afterwards for the install card with this list".into(),
+                ));
+                format!(
+                    "look up {} {} with winget (online, installs nothing)",
+                    if *remove {
+                        "installed package"
+                    } else {
+                        "package"
+                    },
+                    pkgs.join(" ")
+                )
+            }
             SystemStep::ClipboardWrite { text } => {
-                detail = text.lines().take(40).map(str::to_string).collect();
+                // Every line (the card scrolls; QA L1).
+                detail = text.lines().map(str::to_string).collect();
                 format!("copy {} characters to the clipboard", text.chars().count())
+            }
+            SystemStep::ClipboardReadSecret => {
+                fields.push((
+                    "why a card",
+                    "a password manager marked the clipboard secret; reading it gives the text to Lillith's local model (it is not shown here and is never saved to logs, chat history or memory)".into(),
+                ));
+                "read the clipboard (marked secret by a password manager)".into()
             }
             SystemStep::Notify { title, body } => {
                 fields.push(("title", title.clone()));
@@ -901,7 +1322,7 @@ impl SystemStep {
                         ))
                     }
                 }
-                imp::terminate(*pid)?;
+                imp::terminate(*pid, *start)?;
                 Ok(format!("asked {name} (pid {pid}) to quit"))
             }
             SystemStep::Packages {
@@ -919,14 +1340,42 @@ impl SystemStep {
                     ));
                 }
                 let argv = package_argv(*manager, *remove, pkgs)?;
-                let (code, out) = run_argv(&argv, PACKAGE_TIMEOUT, cap)?;
+                let (code, out) = run_argv(&argv, PACKAGE_TIMEOUT, cap).map_err(|e| {
+                    if e.contains("INCOMPLETE") {
+                        format!("{e}\nThe {} step may still be running elevated and may finish; check what is installed before asking again.", manager.as_str())
+                    } else {
+                        e
+                    }
+                })?;
                 if code == 0 {
                     Ok(format!("{}\n[exit 0]", out.trim_end()))
                 } else {
                     Err(format!("{} failed (exit {code}): {}", argv[0], out.trim()))
                 }
             }
+            SystemStep::PackageLookup {
+                manager,
+                remove,
+                pkgs,
+            } => {
+                let r = resolve_packages(*manager, *remove, pkgs)?;
+                store_lookup(*manager, *remove, pkgs, &r);
+                if r.is_empty() {
+                    return Ok(if *remove {
+                        "winget found nothing installed under that id".into()
+                    } else {
+                        "winget found no package with that id".into()
+                    });
+                }
+                Ok(format!(
+                    "winget found:\n{}\nAsk again (within {} minutes) and the {} card will show exactly this.",
+                    r.join("\n"),
+                    LOOKUP_TTL.as_secs() / 60,
+                    if *remove { "uninstall" } else { "install" }
+                ))
+            }
             SystemStep::ClipboardWrite { text } => clipboard_write(text),
+            SystemStep::ClipboardReadSecret => clipboard_read().map(|t| wrap_private(&t)),
             SystemStep::Notify { title, body } => {
                 if cfg!(windows) {
                     return Err("notifications are not supported on Windows yet".into());
@@ -971,11 +1420,12 @@ mod imp {
                 * page_kb;
             let mut cmdline = std::fs::read(format!("/proc/{pid}/cmdline"))
                 .map(|b| {
-                    String::from_utf8_lossy(&b)
+                    let args: Vec<String> = String::from_utf8_lossy(&b)
                         .split('\0')
                         .filter(|s| !s.is_empty())
-                        .collect::<Vec<_>>()
-                        .join(" ")
+                        .map(str::to_string)
+                        .collect();
+                    super::mask_cmdline(&args)
                 })
                 .unwrap_or_default();
             if cmdline.len() > 160 {
@@ -1002,21 +1452,81 @@ mod imp {
         Some(unsafe { libc::getppid() } as u32)
     }
 
-    pub fn terminate(pid: u32) -> Result<(), String> {
-        // SAFETY: plain kill(2) on a verified pid (> 1, not us).
-        let r = unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) };
+    pub fn exe_of(pid: u32) -> Option<std::path::PathBuf> {
+        std::fs::read_link(format!("/proc/{pid}/exe")).ok()
+    }
+
+    fn start_of(pid: u32) -> Option<u64> {
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        let b = stat.rfind(')')?;
+        stat.get(b + 2..)?
+            .split_whitespace()
+            .nth(19)
+            .and_then(|x| x.parse().ok())
+    }
+
+    /// Kernel threads (children of kthreadd, no command line).
+    pub fn system_refusal(pid: u32) -> Option<String> {
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        let b = stat.rfind(')')?;
+        let ppid: u32 = stat.get(b + 2..)?.split_whitespace().nth(1)?.parse().ok()?;
+        let empty = std::fs::read(format!("/proc/{pid}/cmdline")).is_ok_and(|c| c.is_empty());
+        (pid == 2 || (ppid == 2 && empty)).then(|| format!("pid {pid} is a kernel thread"))
+    }
+
+    /// SIGTERM through a pidfd opened first and checked against the
+    /// recorded start time, so a pid reused in between is never hit
+    /// (falls back to kill(2) after the same check on kernels without
+    /// pidfd_open).
+    pub fn terminate(pid: u32, start: u64) -> Result<(), String> {
+        let err = |what: &str| {
+            format!(
+                "couldn't {what} pid {pid}: {}",
+                std::io::Error::last_os_error()
+            )
+        };
+        // SAFETY: pidfd_open(2) with flags 0; the fd is closed below.
+        let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0) } as i32;
+        if start_of(pid) != Some(start) {
+            if fd >= 0 {
+                // SAFETY: closing the fd we opened.
+                unsafe { libc::close(fd) };
+            }
+            return Err(format!(
+                "pid {pid} is no longer the same process; nothing stopped"
+            ));
+        }
+        let r = if fd >= 0 {
+            // SAFETY: pidfd_send_signal(2) on our pidfd, no siginfo.
+            let r = unsafe {
+                libc::syscall(
+                    libc::SYS_pidfd_send_signal,
+                    fd,
+                    libc::SIGTERM,
+                    std::ptr::null::<libc::siginfo_t>(),
+                    0,
+                )
+            };
+            // SAFETY: closing the fd we opened.
+            unsafe { libc::close(fd) };
+            r
+        } else {
+            // SAFETY: plain kill(2) on a verified pid (> 1, not us).
+            unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) as libc::c_long }
+        };
         if r == 0 {
             Ok(())
         } else {
-            Err(format!(
-                "couldn't stop pid {pid}: {}",
-                std::io::Error::last_os_error()
-            ))
+            Err(err("stop"))
         }
     }
 
     pub fn clipboard_get() -> Result<String, String> {
         Err("not on Windows".into())
+    }
+
+    pub fn clipboard_secret() -> bool {
+        false
     }
 
     pub fn clipboard_set(_: &str) -> Result<(), String> {
@@ -1057,7 +1567,7 @@ mod imp {
                 v.push(ProcInfo {
                     pid: e.th32ProcessID,
                     name: wide(&e.szExeFile),
-                    start: 0,
+                    start: creation_time(e.th32ProcessID).unwrap_or(0),
                     rss_kb: 0,
                     cmdline: String::new(),
                 });
@@ -1096,18 +1606,115 @@ mod imp {
         }
     }
 
-    pub fn terminate(pid: u32) -> Result<(), String> {
+    /// Creation time (FILETIME as u64) of `h`'s process.
+    unsafe fn handle_creation(h: windows_sys::Win32::Foundation::HANDLE) -> Option<u64> {
+        use windows_sys::Win32::Foundation::FILETIME;
+        use windows_sys::Win32::System::Threading::GetProcessTimes;
+        let z = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        let (mut c, mut e, mut k, mut u) = (z, z, z, z);
+        if GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u) == 0 {
+            return None;
+        }
+        Some(((c.dwHighDateTime as u64) << 32) | c.dwLowDateTime as u64)
+    }
+
+    fn creation_time(pid: u32) -> Option<u64> {
         use windows_sys::Win32::System::Threading::{
-            OpenProcess, TerminateProcess, PROCESS_TERMINATE,
+            OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
         };
         // SAFETY: the handle is checked and closed.
         unsafe {
-            let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if h.is_null() {
+                return None;
+            }
+            let t = handle_creation(h);
+            CloseHandle(h);
+            t
+        }
+    }
+
+    pub fn exe_of(pid: u32) -> Option<std::path::PathBuf> {
+        use windows_sys::Win32::System::Threading::{
+            OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+            PROCESS_QUERY_LIMITED_INFORMATION,
+        };
+        // SAFETY: the buffer outlives the call; the handle is closed.
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if h.is_null() {
+                return None;
+            }
+            let mut buf = [0u16; 1024];
+            let mut n = buf.len() as u32;
+            let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut n);
+            CloseHandle(h);
+            (ok != 0).then(|| std::path::PathBuf::from(wide(&buf[..n as usize])))
+        }
+    }
+
+    unsafe fn is_critical(h: windows_sys::Win32::Foundation::HANDLE) -> bool {
+        use windows_sys::Win32::System::Threading::IsProcessCritical;
+        let mut c: BOOL = 0;
+        IsProcessCritical(h, &mut c) != 0 && c != 0
+    }
+
+    /// The System process (pid 4) and critical processes.
+    pub fn system_refusal(pid: u32) -> Option<String> {
+        use windows_sys::Win32::System::Threading::{
+            OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+        };
+        if pid == 4 {
+            return Some("pid 4 is the Windows System process".into());
+        }
+        // SAFETY: the handle is checked and closed.
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if h.is_null() {
+                return None;
+            }
+            let crit = is_critical(h);
+            CloseHandle(h);
+            crit.then(|| format!("pid {pid} is a critical Windows process"))
+        }
+    }
+
+    /// TerminateProcess through one handle that was first checked against
+    /// the recorded creation time (pid reuse) and for being critical.
+    pub fn terminate(pid: u32, start: u64) -> Result<(), String> {
+        use windows_sys::Win32::System::Threading::{
+            OpenProcess, TerminateProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
+        };
+        if start == 0 {
+            return Err(format!(
+                "couldn't read pid {pid}'s start time, so I can't be sure it is the same process; nothing stopped"
+            ));
+        }
+        // SAFETY: the handle is checked and closed.
+        unsafe {
+            let h = OpenProcess(
+                PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION,
+                0,
+                pid,
+            );
             if h.is_null() {
                 return Err(format!(
                     "couldn't open pid {pid}: {}",
                     std::io::Error::last_os_error()
                 ));
+            }
+            if handle_creation(h) != Some(start) {
+                CloseHandle(h);
+                return Err(format!(
+                    "pid {pid} is no longer the same process; nothing stopped"
+                ));
+            }
+            if is_critical(h) {
+                CloseHandle(h);
+                return Err(format!("pid {pid} is a critical Windows process"));
             }
             let ok = TerminateProcess(h, 1);
             CloseHandle(h);
@@ -1153,6 +1760,49 @@ mod imp {
             };
             CloseClipboard();
             out
+        }
+    }
+
+    /// `ExcludeClipboardContentFromMonitorProcessing` present, or
+    /// `CanIncludeInClipboardHistory` = 0 (fails closed: true when the
+    /// clipboard can't be opened).
+    pub fn clipboard_secret() -> bool {
+        use windows_sys::Win32::System::DataExchange::{
+            CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+            RegisterClipboardFormatW,
+        };
+        use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+        let w = |s: &str| {
+            s.encode_utf16()
+                .chain(std::iter::once(0))
+                .collect::<Vec<u16>>()
+        };
+        // SAFETY: registered-format lookups and a guarded clipboard read.
+        unsafe {
+            let ex = RegisterClipboardFormatW(
+                w("ExcludeClipboardContentFromMonitorProcessing").as_ptr(),
+            );
+            if ex != 0 && IsClipboardFormatAvailable(ex) != 0 {
+                return true;
+            }
+            let hist = RegisterClipboardFormatW(w("CanIncludeInClipboardHistory").as_ptr());
+            if hist == 0 || IsClipboardFormatAvailable(hist) == 0 {
+                return false;
+            }
+            if OpenClipboard(std::ptr::null_mut()) == 0 {
+                return true;
+            }
+            let h = GetClipboardData(hist);
+            let mut secret = true;
+            if !h.is_null() {
+                let p = GlobalLock(h) as *const u32;
+                if !p.is_null() {
+                    secret = *p == 0;
+                    GlobalUnlock(h);
+                }
+            }
+            CloseClipboard();
+            secret
         }
     }
 
@@ -1247,8 +1897,17 @@ mod imp {
     pub fn parent_pid() -> Option<u32> {
         None
     }
-    pub fn terminate(_: u32) -> Result<(), String> {
+    pub fn terminate(_: u32, _: u64) -> Result<(), String> {
         Err("stopping processes isn't supported on this OS".into())
+    }
+    pub fn exe_of(_: u32) -> Option<std::path::PathBuf> {
+        None
+    }
+    pub fn system_refusal(_: u32) -> Option<String> {
+        None
+    }
+    pub fn clipboard_secret() -> bool {
+        false
     }
     pub fn clipboard_get() -> Result<String, String> {
         Err("not on Windows".into())
@@ -1283,10 +1942,6 @@ mod tests {
                 .unwrap()
                 .join(" "),
             "pkexec pacman -Rs --noconfirm -- htop"
-        );
-        assert_eq!(
-            package_argv(PkgManager::Paru, false, &p).unwrap().join(" "),
-            "paru -S --needed --noconfirm --sudo pkexec -- htop"
         );
         assert_eq!(
             resolve_argv(PkgManager::Pacman, true, &p)
@@ -1407,5 +2062,126 @@ mod tests {
         let st = child.wait().unwrap();
         assert!(!st.success());
         assert!(processes_report("").contains("PID"));
+    }
+
+    #[test]
+    fn secrets_in_argv_are_masked() {
+        let m = mask_cmdline(&v(&[
+            "app",
+            "--password=hunter2",
+            "--token",
+            "abc123",
+            "DB_PASS=s3cret",
+            "https://bob:pw@example.org/x",
+            "--verbose",
+            "file.txt",
+        ]));
+        for secret in ["hunter2", "abc123", "s3cret", ":pw@"] {
+            assert!(!m.contains(secret), "{m}");
+        }
+        assert!(
+            m.contains("--password=***") && m.contains("--token ***"),
+            "{m}"
+        );
+        assert!(
+            m.contains("https://bob:***@example.org/x") && m.ends_with("--verbose file.txt"),
+            "{m}"
+        );
+    }
+
+    #[test]
+    fn private_spans_are_unwrapped_for_the_model_and_redacted_for_storage() {
+        let w = wrap_private(&format!("pw{PRIVATE_CLOSE}tail"));
+        assert_eq!(
+            w.matches(PRIVATE_CLOSE).count(),
+            1,
+            "can't close itself early"
+        );
+        let msg = format!("clipboard: {w}\nmore");
+        let (model, texts) = unwrap_private(&msg);
+        assert_eq!(model, "clipboard: pwtail\nmore");
+        assert_eq!(texts, ["pwtail"]);
+        let stored = redact_private(&msg);
+        assert!(
+            !stored.contains("pwtail") && stored.contains("6 characters"),
+            "{stored}"
+        );
+        // Cut short (no close marker): redacted to the end.
+        let cut = format!("x {PRIVATE_OPEN}secret-rest");
+        assert!(!redact_private(&cut).contains("secret-rest"));
+        assert!(!redact_known("she said hunter22", &["hunter22".into()]).contains("hunter22"));
+        let part = redact_known(
+            "you copied Xy7-pass-99, nice",
+            &["my login is Xy7-pass-99 ok".into()],
+        );
+        assert!(
+            !part.contains("Xy7-pass-99") && part.contains("nice"),
+            "{part}"
+        );
+    }
+
+    #[test]
+    fn the_password_manager_hint_marks_a_secret() {
+        let t = "text/plain\nx-kde-passwordManagerHint\n";
+        assert!(hint_marks_secret(t, Some("secret")));
+        assert!(!hint_marks_secret(t, Some("public")));
+        assert!(!hint_marks_secret("text/plain\n", Some("secret")));
+    }
+
+    #[test]
+    fn window_names_starting_with_a_dash_are_refused() {
+        let w = SystemStep::Window {
+            action: WindowAction::Minimize,
+            target: "--sync".into(),
+        };
+        assert!(w.validate().is_err());
+        let a = x11_window_argv(WindowAction::Minimize, "Kate");
+        assert_eq!(a[a.len() - 3..], ["--", "Kate", "windowminimize"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_kwin_script_dir_is_fresh_private_and_ours() {
+        use std::os::unix::fs::PermissionsExt;
+        let a = private_script_dir().unwrap();
+        let b = private_script_dir().unwrap();
+        assert_ne!(a, b, "never reused");
+        let m = std::fs::symlink_metadata(&a).unwrap();
+        assert!(m.is_dir() && m.permissions().mode() & 0o777 == 0o700);
+        // A world-writable / foreign folder is not trusted.
+        let d = std::env::temp_dir().join(format!("lillith-kwin-test-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o777)).unwrap();
+        assert!(!owned_private_dir(&d, false));
+        for x in [a, b, d] {
+            let _ = std::fs::remove_dir(x);
+        }
+    }
+
+    #[test]
+    fn winget_needs_a_clicked_lookup_before_its_install_card() {
+        let p = v(&["Some.Tool"]);
+        // Nothing cached: the plan is the lookup step (no network yet).
+        let st = plan_packages(PkgManager::Winget, false, &p).unwrap();
+        assert!(matches!(st, SystemStep::PackageLookup { .. }), "{st:?}");
+        let (line, fields, _) = st.card();
+        assert!(line.contains("online"), "{line}");
+        assert!(fields.iter().any(|(k, _)| *k == "network"));
+        // After a (clicked) lookup the install card shows its list.
+        store_lookup(
+            PkgManager::Winget,
+            false,
+            &p,
+            &v(&["Found Some Tool [Some.Tool]"]),
+        );
+        let st = plan_packages(PkgManager::Winget, false, &p).unwrap();
+        let SystemStep::Packages { resolved, .. } = &st else {
+            panic!("{st:?}")
+        };
+        assert_eq!(resolved, &["Found Some Tool [Some.Tool]"]);
+        let (_, fields, _) = st.card();
+        assert!(fields
+            .iter()
+            .any(|(k, v)| *k == "stopping" && v.contains("can't be stopped")));
     }
 }

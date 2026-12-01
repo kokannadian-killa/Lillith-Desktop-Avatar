@@ -212,7 +212,7 @@ fn system_steps_run_only_after_a_matching_click_and_run_exactly_what_was_shown()
     let c = calls();
     assert!(c.contains("wmctrl [-a] [Kate]"), "{c}");
     assert!(
-        c.contains("xdotool [search] [--limit] [1] [--name] [Kate] [windowminimize]"),
+        c.contains("xdotool [search] [--limit] [1] [--name] [--] [Kate] [windowminimize]"),
         "{c}"
     );
 

@@ -580,7 +580,9 @@ impl Worker {
         self.raise_server_card();
         if let Some(out) = self.session.last_tool_output() {
             // Free tools ran (or a tool was refused).
-            self.note(format!("🔎 {}", short(out)));
+            // Clipboard text shows on screen without its private markers.
+            let shown = lillith_core::access::system::unwrap_private(out).0;
+            self.note(format!("🔎 {}", short(&shown)));
         }
         // Did she propose changes? Hold them for review; never run them on
         // our own.

@@ -65,7 +65,9 @@ pub enum ToolRequest {
     /// Ask a process to quit, by pid or exact name (a clicked plan step;
     /// the card shows pid and name).
     Kill { target: String },
-    /// Install / remove packages (pacman, paru for AUR, winget on Windows).
+    /// Install / remove packages (pacman from the official repositories,
+    /// winget on Windows). `aur` is parsed only to refuse it: AUR / paru is
+    /// not supported.
     Packages {
         remove: bool,
         aur: bool,
@@ -568,20 +570,30 @@ impl MindTools {
             ToolRequest::Packages { remove, aur, pkgs } => {
                 self.need(self.access.commands, "commands")?;
                 use access::system::PkgManager;
-                let m = match (aur, PkgManager::native()) {
-                    (_, PkgManager::Winget) => PkgManager::Winget,
-                    (true, _) if !remove => PkgManager::Paru,
-                    _ => PkgManager::Pacman,
-                };
+                if aur {
+                    return Err(ToolError::Refused(
+                        "AUR packages aren't supported (no PKGBUILD review on a card); I can only install from the official repositories with pacman".into(),
+                    ));
+                }
+                let m = PkgManager::native();
                 let step =
                     access::system::plan_packages(m, remove, &pkgs).map_err(ToolError::Refused)?;
                 Ok(Planned::Change(vec![PlanRequest::System(step)]))
             }
             ToolRequest::ClipboardRead => {
                 self.need(self.access.programs, "programs")?;
-                access::system::clipboard_read()
-                    .map(Planned::Info)
-                    .map_err(ToolError::Refused)
+                // Free, unless a password manager marked it secret: then a
+                // clicked step whose card doesn't show the text. The text is
+                // wrapped private so it is never saved (chat history,
+                // memory, logs).
+                match access::system::clipboard_look().map_err(ToolError::Refused)? {
+                    access::system::ClipboardLook::Text(t) => Ok(Planned::Info(t)),
+                    access::system::ClipboardLook::Secret => {
+                        Ok(Planned::Change(vec![PlanRequest::System(
+                            access::system::SystemStep::ClipboardReadSecret,
+                        )]))
+                    }
+                }
             }
             ToolRequest::ClipboardWrite { text } => {
                 self.need(self.access.programs, "programs")?;
@@ -2264,6 +2276,7 @@ mod tests {
                 target: "1234".into()
             })
         );
+        // Parsed only so it can be refused (AUR is not supported).
         assert_eq!(
             p("install aur: paru-bin yay"),
             Some(ToolRequest::Packages {
@@ -2346,6 +2359,15 @@ mod tests {
             }),
             Err(ToolError::Refused(_))
         ));
+        // AUR is refused outright (no paru anywhere).
+        match t.plan(ToolRequest::Packages {
+            remove: false,
+            aur: true,
+            pkgs: vec!["yay".into()],
+        }) {
+            Err(ToolError::Refused(e)) => assert!(e.contains("AUR"), "{e}"),
+            other => panic!("{other:?}"),
+        }
         assert_eq!(
             lillith_core::access::risk::tool_tier("processes"),
             lillith_core::access::risk::RiskTier::Free

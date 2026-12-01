@@ -131,7 +131,7 @@ Every launch is a plan step Ko approves.\n\
 - programs [filter] — list installed apps\n\
 - installed <name> — check if something is installed\n\
 - processes [filter] — what's running (pid, memory, name; looking, runs now)\n\
-- clipboard — read the clipboard's text (looking, runs now)\n\
+- clipboard — read the clipboard's text (looking, runs now; if a password manager marked it secret it becomes a card first). Clipboard text is never saved to chat history, memory or logs\n\
 - copy_to_clipboard <text> (or the text on the next lines) — a plan step; the card shows the text\n\
 - notify <title> (text on the next lines) — a desktop notification (a plan step)\n\
 - focus_window <title or app> / minimize_window <title or app> — a plan step (KWin on Wayland, X11, Windows)\n",
@@ -147,7 +147,7 @@ Every launch is a plan step Ko approves.\n\
 - list_programs [filter] — Start Menu + App Paths + Uninstall (Windows)\n\
 - launch_program <app> — same as open\n\
 - kill <pid or exact process name> — ask it to quit (a plan step; the card shows pid and name)\n\
-- install <packages> / install aur: <packages> / uninstall <packages> — pacman (pkexec), paru for AUR, winget on Windows; the card lists exactly what would be installed or removed (the package manager's dry run) and it refuses to run if that list changes\n\
+- install <packages> / uninstall <packages> — official repositories only, through pacman (pkexec); winget on Windows. AUR is not supported. The card lists exactly what would be installed or removed (pacman's offline dry run) and it refuses to run if that list changes; on Windows the winget lookup goes online, so it is its own card first. Once authorised an install can't be stopped (it runs elevated)\n\
 Every command, even a harmless one, waits for Ko's approval in the plan. Anything that changes something, uses sudo/pkexec, kills processes, writes with > or changes system config is marked risky there. Deleting files is never a command: I use delete. Commands stop after {}s. Ko saying the safeword (\"red\" / \"OOC: stop\") stops my talking and cancels open cards; it does not kill running commands or the admin helper (Ctrl-C / shutdown does).\n",
             a.command_timeout_s
         ));
