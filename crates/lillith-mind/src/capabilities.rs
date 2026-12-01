@@ -180,16 +180,14 @@ I can save a new skill for later with a block like\n```skill tidy-downloads.md\n
 }
 
 /// Wraps a tool's output (or a refusal / Ko's answer) as the message fed back
-/// to her. Long output is cut to `max` bytes.
+/// to her. Long output is cut to about `max` bytes (a private span is
+/// closed, never cut open; see `cut_keeping_spans`).
 pub fn result_message(op: &str, text: &str, max: usize) -> String {
     let mut body = text.trim().to_string();
-    if body.len() > max {
-        let mut end = max;
-        while !body.is_char_boundary(end) {
-            end -= 1;
-        }
-        let more = body.len() - end;
-        body.truncate(end);
+    // Never cut inside a private (clipboard) span or its markers: a cut
+    // span is closed, a cut marker dropped (QA re-run M-2).
+    if let Some((cut, more)) = lillith_core::access::system::cut_keeping_spans(&body, max) {
+        body = cut;
         body.push_str(&format!("\n…[{more} more bytes cut]"));
     }
     format!(

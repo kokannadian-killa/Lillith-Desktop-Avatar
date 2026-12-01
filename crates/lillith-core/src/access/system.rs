@@ -119,8 +119,10 @@ impl WindowAction {
 pub const MAX_PACKAGES: usize = 32;
 /// Longest clipboard text she may write.
 pub const CLIPBOARD_MAX: usize = 64 * 1024;
-/// Longest clipboard text she reads back.
-pub const CLIPBOARD_READ_MAX: usize = 16 * 1024;
+/// Longest clipboard text she reads back. Kept well under the chat's tool
+/// result cap (6000 bytes) so a wrapped read is never cut inside its
+/// markers (QA re-run M-2); a longer clipboard is cut with a note.
+pub const CLIPBOARD_READ_MAX: usize = 4 * 1024;
 const HELPER_TIMEOUT: Duration = Duration::from_secs(20);
 const RESOLVE_TIMEOUT: Duration = Duration::from_secs(120);
 const PACKAGE_TIMEOUT: Duration = Duration::from_secs(60 * 60);
@@ -233,45 +235,218 @@ pub fn private_close() -> &'static str {
     &private_markers().1
 }
 
+/// A clipboard text read in this process, for [`redact_recent`].
+struct RecentClip {
+    /// Read number in this process (`clip#N` in a log).
+    id: u64,
+    text: String,
+    /// A password manager marked it secret (read through a clicked card).
+    secret: bool,
+}
+
 /// The clipboard texts read most recently in this process (capped), so a
 /// log writer can also redact a copy the model echoed back inside its own
 /// command or note ([`redact_recent`]).
-fn recent_private() -> &'static std::sync::Mutex<std::collections::VecDeque<String>> {
-    static R: std::sync::OnceLock<std::sync::Mutex<std::collections::VecDeque<String>>> =
+fn recent_private() -> &'static std::sync::Mutex<(u64, std::collections::VecDeque<RecentClip>)> {
+    static R: std::sync::OnceLock<std::sync::Mutex<(u64, std::collections::VecDeque<RecentClip>)>> =
         std::sync::OnceLock::new();
     R.get_or_init(Default::default)
 }
 
 const RECENT_PRIVATE_MAX: usize = 16;
 
+fn remember_private(t: &str, secret: bool) {
+    if t.chars().count() < 4 {
+        return;
+    }
+    let mut g = recent_private().lock().unwrap_or_else(|e| e.into_inner());
+    let (next, r) = &mut *g;
+    let was_secret = r.iter().any(|x| x.text == t && x.secret);
+    r.retain(|x| x.text != t);
+    *next += 1;
+    r.push_back(RecentClip {
+        id: *next,
+        text: t.to_string(),
+        secret: secret || was_secret,
+    });
+    while r.len() > RECENT_PRIVATE_MAX {
+        r.pop_front();
+    }
+}
+
+fn wrap_with(text: &str, secret: bool) -> String {
+    let (open, close) = (private_open(), private_close());
+    let t = scrub_nonce(&text.replace(open, "").replace(close, ""));
+    remember_private(&t, secret);
+    format!("{open}{t}{close}")
+}
+
 /// `text` wrapped as private (any marker inside it is removed first, so the
 /// text can't end its own span early). Also remembered for [`redact_recent`].
 pub fn wrap_private(text: &str) -> String {
-    let (open, close) = (private_open(), private_close());
-    let t = text.replace(open, "").replace(close, "");
-    if t.chars().count() >= 4 {
-        let mut r = recent_private().lock().unwrap_or_else(|e| e.into_inner());
-        r.retain(|x| x != &t);
-        r.push_back(t.clone());
-        while r.len() > RECENT_PRIVATE_MAX {
-            r.pop_front();
-        }
-    }
-    format!("{open}{t}{close}")
+    wrap_with(text, false)
+}
+
+/// [`wrap_private`] for a clipboard a password manager marked secret: in the
+/// logs it is redacted even where it looks like a path.
+pub fn wrap_private_secret(text: &str) -> String {
+    wrap_with(text, true)
+}
+
+/// Whether `p` is one path-shaped line: absolute (`/…`), home (`~/…`) or a
+/// Windows drive path (`C:\…`), no whitespace or control characters, and
+/// not a `user:pass@` URL.
+fn path_shaped(p: &str) -> bool {
+    let abs = p.starts_with('/') && !p.starts_with("//")
+        || p.starts_with("~/")
+        || (p.len() > 3 && p.as_bytes()[0].is_ascii_alphabetic() && &p[1..3] == ":\\");
+    abs && p.len() >= 2
+        && !p.chars().any(|c| c.is_whitespace() || c.is_control())
+        && !p.contains('@')
 }
 
 /// [`redact_known`] with the clipboard texts read recently in this process:
 /// for audit.log, plans.log, commands.log and launch logs, so an echoed copy
 /// inside a model command is not stored. Never used for `deletions.log` /
 /// `skills-import.log`, whose paths undo needs as they are.
+///
+/// Each echoed copy becomes `[clip#N len=L, not saved]` (QA re-run L-5): the
+/// read number and length only, never the text or a hash of it, so the
+/// trail shows that clipboard text stood there and which read it came
+/// from. A piece that is one path-shaped line (`/…`, `~/…`, `C:\…`) is kept
+/// as it is, unless the read was marked secret: a path is the target of
+/// the action Ko approved and belongs in the audit trail (paths are in
+/// every log already); a credential is not path-shaped.
 pub fn redact_recent(s: &str) -> String {
-    let texts: Vec<String> = recent_private()
+    let clips: Vec<(u64, String, bool)> = recent_private()
         .lock()
         .unwrap_or_else(|e| e.into_inner())
+        .1
         .iter()
-        .cloned()
+        .map(|c| (c.id, c.text.clone(), c.secret))
         .collect();
-    redact_known(s, &texts)
+    let mut out = redact_private(s);
+    let mut pieces: Vec<(&str, u64)> = Vec::new();
+    for (id, t, secret) in &clips {
+        for p in echo_pieces(t) {
+            if *secret || !path_shaped(p) {
+                pieces.push((p, *id));
+            }
+        }
+    }
+    pieces.sort_by_key(|(p, _)| std::cmp::Reverse(p.len()));
+    pieces.dedup_by(|a, b| a.0 == b.0);
+    for (p, id) in pieces {
+        if out.contains(p) {
+            let hint = format!("[clip#{id} len={}, not saved]", p.chars().count());
+            out = out.replace(p, &hint);
+        }
+    }
+    out
+}
+
+/// The parts of a private text an echo is matched on: the whole text, each
+/// line, each secret-looking word (8+ characters with a digit or symbol, or
+/// 16+ of anything); 4+ characters each.
+fn echo_pieces(t: &str) -> Vec<&str> {
+    let mut pieces: Vec<&str> = vec![t];
+    pieces.extend(t.lines().map(str::trim));
+    pieces.extend(t.split_whitespace().filter(|w| {
+        let n = w.chars().count();
+        n >= 16 || (n >= 8 && w.chars().any(|c| !c.is_alphabetic()))
+    }));
+    pieces.retain(|p| p.chars().count() >= 4);
+    pieces
+}
+
+/// `s` with every piece of this process's private-marker nonce (8+ hex
+/// characters of it, a whole or partial marker) removed, so no cut or
+/// stray marker can hand the nonce to the model or to storage (QA re-run
+/// M-2).
+fn scrub_nonce(s: &str) -> String {
+    let open = private_open();
+    let nonce = open
+        .trim_start_matches("<<lillith-private:")
+        .trim_end_matches(">>");
+    if !s.contains(&nonce[..8]) {
+        return s.to_string();
+    }
+    let mut out = s.to_string();
+    // Longest first: whole or cut markers (with their `<<…:` shell and any
+    // `>>` left), then the bare nonce and its prefixes.
+    for k in (8..=nonce.len()).rev() {
+        let n = &nonce[..k];
+        for pre in ["<</lillith-private:", "<<lillith-private:", ""] {
+            for post in [">>", ">", ""] {
+                let m = format!("{pre}{n}{post}");
+                if out.contains(&m) {
+                    out = out.replace(&m, "");
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `s` with a trailing piece of `marker` (a marker cut short at the end)
+/// removed.
+fn strip_partial_tail<'a>(s: &'a str, marker: &str) -> &'a str {
+    for k in (3..marker.len()).rev() {
+        if s.ends_with(&marker[..k]) {
+            return &s[..s.len() - k];
+        }
+    }
+    s
+}
+
+/// `s` cut to at most about `max` bytes without breaking a private span:
+/// a cut inside an open marker drops it, a cut inside a span's text or its
+/// close marker keeps the text up to the cut and closes the span (the
+/// result may run a close marker's length past `max`). `None` when `s`
+/// fits. Returns the cut text and how many bytes of `s` were dropped.
+pub fn cut_keeping_spans(s: &str, max: usize) -> Option<(String, usize)> {
+    if s.len() <= max {
+        return None;
+    }
+    let (open, close) = (private_open(), private_close());
+    let mut end = max;
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    // Spans as (open start, text start, close start, close end).
+    let mut spans = Vec::new();
+    let mut at = 0;
+    while let Some(i) = s[at..].find(open) {
+        let os = at + i;
+        let ts = os + open.len();
+        let (cs, ce) = match s[ts..].find(close) {
+            Some(j) => (ts + j, ts + j + close.len()),
+            None => (s.len(), s.len()),
+        };
+        spans.push((os, ts, cs, ce));
+        at = ce;
+        if at >= s.len() {
+            break;
+        }
+    }
+    for (os, ts, cs, ce) in spans {
+        if end <= os || end >= ce {
+            continue;
+        }
+        let out = if end < ts {
+            s[..os].to_string()
+        } else {
+            let mut t = end.min(cs);
+            while !s.is_char_boundary(t) {
+                t -= 1;
+            }
+            format!("{}{close}", &s[..t])
+        };
+        return Some((out, s.len() - end));
+    }
+    // Not inside a span; never leave a partial open marker at the end.
+    let cut = strip_partial_tail(&s[..end], open);
+    Some((cut.to_string(), s.len() - end))
 }
 
 /// What is stored instead of private text: its length only (no hash: a
@@ -284,7 +459,9 @@ pub fn private_placeholder(text: &str) -> String {
 }
 
 /// Splits `s` into the text with every private span unwrapped (what the
-/// model reads now) and the private texts. An unclosed span runs to the end.
+/// model reads now) and the private texts. An unclosed span runs to the end;
+/// partial, stray or unmatched markers are dropped, so no piece of the
+/// nonce reaches the model.
 pub fn unwrap_private(s: &str) -> (String, Vec<String>) {
     let mut out = String::with_capacity(s.len());
     let mut texts = Vec::new();
@@ -295,20 +472,25 @@ pub fn unwrap_private(s: &str) -> (String, Vec<String>) {
         let after = &rest[i + open.len()..];
         let (t, next) = match after.find(close) {
             Some(j) => (&after[..j], &after[j + close.len()..]),
-            None => (after, ""),
+            // Unclosed: a cut close marker at the end is dropped (QA re-run M-2).
+            None => (strip_partial_tail(after, close), ""),
         };
-        out.push_str(t);
-        texts.push(t.to_string());
+        let t = scrub_nonce(t);
+        out.push_str(&t);
+        texts.push(t);
         rest = next;
     }
-    out.push_str(rest);
-    (out, texts)
+    out.push_str(strip_partial_tail(rest, open));
+    // Any stray or partial marker left (a close with no open, a cut one):
+    // the model never reads the nonce.
+    (scrub_nonce(&out), texts)
 }
 
 /// `s` with every private span replaced by [`private_placeholder`].
 pub fn redact_private(s: &str) -> String {
     if !s.contains(private_open()) {
-        return s.to_string();
+        // A stray or partial marker is dropped too (QA re-run M-2).
+        return scrub_nonce(s);
     }
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
@@ -324,7 +506,7 @@ pub fn redact_private(s: &str) -> String {
         rest = next;
     }
     out.push_str(rest);
-    out
+    scrub_nonce(&out)
 }
 
 /// `s` with every occurrence of a known private text (4+ characters), of
@@ -334,16 +516,7 @@ pub fn redact_private(s: &str) -> String {
 /// caught.
 pub fn redact_known(s: &str, texts: &[String]) -> String {
     let mut out = redact_private(s);
-    let mut pieces: Vec<&str> = Vec::new();
-    for t in texts {
-        pieces.push(t.as_str());
-        pieces.extend(t.lines().map(str::trim));
-        pieces.extend(t.split_whitespace().filter(|w| {
-            let n = w.chars().count();
-            n >= 16 || (n >= 8 && w.chars().any(|c| !c.is_alphabetic()))
-        }));
-    }
-    pieces.retain(|p| p.chars().count() >= 4);
+    let mut pieces: Vec<&str> = texts.iter().flat_map(|t| echo_pieces(t)).collect();
     // Longest first, so a whole text is replaced before its words.
     pieces.sort_by_key(|p| std::cmp::Reverse(p.len()));
     pieces.dedup();
@@ -434,9 +607,11 @@ fn secret_name(k: &str) -> bool {
 /// A command line with secrets masked: `--password=x` / `--token x` /
 /// `PASS=x` values, `user:pass@` in URLs (QA L2), `-u user:pw` /
 /// `--user=user:pw`, secret headers (`-H 'Authorization: Bearer …'`,
-/// `Cookie: …`), and `-p PW` / `-pPW` for programs where `-p` is the
-/// password (mysql / mariadb tools, sshpass; QA re-run L-3). Lillith never
-/// needs them.
+/// `Cookie: …`, also joined as `--header=…`), `-p PW` / `-pPW` for programs
+/// where `-p` is the password (mysql / mariadb tools, sshpass), `-a PW`
+/// (redis-cli) and `-U user%PW` (smbclient), found through any wrapper in
+/// front (`env`, `sudo`, `doas`, …; QA re-run L-3 / L-6). A name and shape
+/// heuristic; Lillith never needs them.
 pub fn mask_cmdline(args: &[String]) -> String {
     #[derive(Clone, Copy, PartialEq)]
     enum Next {
@@ -444,24 +619,55 @@ pub fn mask_cmdline(args: &[String]) -> String {
         All,
         UserPass,
     }
-    let prog = args
-        .first()
-        .map(|a| {
-            a.rsplit(['/', '\\'])
-                .next()
-                .unwrap_or(a)
-                .trim_end_matches(".exe")
-                .to_ascii_lowercase()
-        })
-        .unwrap_or_default();
-    let p_is_password =
-        prog == "sshpass" || prog.starts_with("mysql") || prog.starts_with("mariadb");
-    let user_pass = |v: &str| match v.split_once(':') {
-        Some((u, _)) => format!("{u}:***"),
+    /// Programs whose short flags carry a password.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Pw {
+        /// `-p PW` / `-pPW` (sshpass, mysql / mariadb tools).
+        P,
+        /// `-a PW` / `-aPW` (redis-cli).
+        A,
+        /// `-U user%PW` (smbclient).
+        SmbUser,
+    }
+    let base = |a: &str| {
+        a.rsplit(['/', '\\'])
+            .next()
+            .unwrap_or(a)
+            .trim_end_matches(".exe")
+            .to_ascii_lowercase()
+    };
+    let pw_of = |a: &str| -> Option<Pw> {
+        if a.starts_with('-') || a.contains('=') {
+            return None;
+        }
+        let b = base(a);
+        if b == "sshpass" || b.starts_with("mysql") || b.starts_with("mariadb") {
+            Some(Pw::P)
+        } else if b == "redis-cli" || b == "keydb-cli" {
+            Some(Pw::A)
+        } else if b == "smbclient" || b == "rpcclient" || b == "smbcacls" {
+            Some(Pw::SmbUser)
+        } else {
+            None
+        }
+    };
+    // `user:pw` (curl) or `user%pw` (smbclient).
+    let user_pass = |v: &str| match v.split_once(':').or_else(|| v.split_once('%')) {
+        Some((u, _)) => {
+            let sep = if v[u.len()..].starts_with(':') {
+                ':'
+            } else {
+                '%'
+            };
+            format!("{u}{sep}***")
+        }
         None => v.to_string(),
     };
     let mut out: Vec<String> = Vec::with_capacity(args.len());
     let mut next = Next::Plain;
+    // The password-taking program seen so far: looked for through any
+    // wrapper in front (`env`, `sudo`, `doas`, `nice`, …; QA re-run L-6).
+    let mut pw: Option<Pw> = None;
     for (i, a) in args.iter().enumerate() {
         match std::mem::replace(&mut next, Next::Plain) {
             Next::All => {
@@ -474,11 +680,26 @@ pub fn mask_cmdline(args: &[String]) -> String {
             }
             Next::Plain => {}
         }
+        if let Some(p) = pw_of(a) {
+            pw = Some(p);
+            out.push(a.clone());
+            continue;
+        }
         if i > 0 {
-            // A secret header, as its own argument (`-H 'Authorization: …'`).
+            // A secret header, as its own argument (`-H 'Authorization: …'`)
+            // or joined (`--header=Authorization: …`).
             if let Some(m) = mask_header(a) {
                 out.push(m);
                 continue;
+            }
+            if let Some(h) = a
+                .strip_prefix("--header=")
+                .or_else(|| a.strip_prefix("-H="))
+            {
+                if let Some(m) = mask_header(h) {
+                    out.push(format!("{}{m}", &a[..a.len() - h.len()]));
+                    continue;
+                }
             }
             if a == "-u" || a == "--user" || a == "--proxy-user" {
                 next = Next::UserPass;
@@ -500,21 +721,50 @@ pub fn mask_cmdline(args: &[String]) -> String {
                 out.push(format!("{k}{}", user_pass(v)));
                 continue;
             }
-            if p_is_password {
-                if a == "-p" || a == "--password" {
-                    next = Next::All;
-                    out.push(a.clone());
-                    continue;
+            match pw {
+                Some(Pw::P) => {
+                    if a == "-p" || a == "--password" {
+                        next = Next::All;
+                        out.push(a.clone());
+                        continue;
+                    }
+                    if a.starts_with("-p") && !a.starts_with("--") && a.len() > 2 {
+                        out.push("-p***".into());
+                        continue;
+                    }
                 }
-                if a.starts_with("-p") && !a.starts_with("--") && a.len() > 2 {
-                    out.push("-p***".into());
-                    continue;
+                Some(Pw::A) => {
+                    if a == "-a" {
+                        next = Next::All;
+                        out.push(a.clone());
+                        continue;
+                    }
+                    if a.starts_with("-a") && !a.starts_with("--") && a.len() > 2 {
+                        out.push("-a***".into());
+                        continue;
+                    }
                 }
+                Some(Pw::SmbUser) => {
+                    if a == "-U" {
+                        next = Next::UserPass;
+                        out.push(a.clone());
+                        continue;
+                    }
+                    if let Some(v) = a.strip_prefix("-U").filter(|v| !v.is_empty()) {
+                        out.push(format!("-U{}", user_pass(v)));
+                        continue;
+                    }
+                }
+                None => {}
             }
         }
-        if let Some((k, _)) = a.split_once('=') {
+        if let Some((k, v)) = a.split_once('=') {
             if secret_name(k) {
                 out.push(format!("{k}=***"));
+                continue;
+            }
+            if pw == Some(Pw::SmbUser) && v.contains('%') {
+                out.push(format!("{k}={}", user_pass(v)));
                 continue;
             }
         }
@@ -1542,7 +1792,7 @@ impl SystemStep {
                 ))
             }
             SystemStep::ClipboardWrite { text } => clipboard_write(text),
-            SystemStep::ClipboardReadSecret => clipboard_read().map(|t| wrap_private(&t)),
+            SystemStep::ClipboardReadSecret => clipboard_read().map(|t| wrap_private_secret(&t)),
             SystemStep::Notify { title, body } => {
                 if cfg!(windows) {
                     return Err("notifications are not supported on Windows yet".into());

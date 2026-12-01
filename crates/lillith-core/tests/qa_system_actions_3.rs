@@ -4,6 +4,7 @@
 //! - `holds_*`: a safety property that holds today (a regression guard).
 //! - `documents_current_*`: a gap that exists today. The test passes while
 //!   the gap is there; flip it to assert the safe behaviour once fixed.
+//! - `fixed_*`: a flipped `documents_current_*` test (the gap is closed).
 
 // Linux-only probes (unix paths, `sh`).
 #![cfg(target_os = "linux")]
@@ -25,21 +26,25 @@ fn tmp(tag: &str) -> PathBuf {
     d
 }
 
-/// `redact_recent` blanks any 4+ character substring that equals a recent
-/// clipboard text (or one of its lines / long words) in audit.log and
-/// commands.log, whatever it is. A copied folder path (Ko's own copy, or a
-/// clicked `copy_to_clipboard` the model proposed followed by a free read)
-/// then hides the target of a later destructive command in the audit
-/// trail for the rest of the process (16 entries).
+/// FIXED (re-run L-5): an echoed clipboard copy in audit.log /
+/// commands.log becomes `[clip#N len=L, not saved]` (no text, no hash), and
+/// a copy that is one path-shaped line is kept, so the target of an
+/// approved destructive command stays in the audit trail. A non-path copy
+/// (could be a password) is still redacted; so is a path read from a
+/// clipboard a password manager marked secret.
 #[test]
-fn documents_current_recent_clipboard_blanks_command_targets_in_logs() {
+fn fixed_recent_clipboard_keeps_command_targets_in_logs() {
     let target = "/home/qa-user/Projects";
     let _ = system::wrap_private(target);
+    let secret = "QA-not-a-path-9f2c";
+    let _ = system::wrap_private(secret);
+    let secret_path = "/home/qa-user/Vault-QA-7731";
+    let _ = system::wrap_private_secret(secret_path);
     let d = tmp("overredact");
     let data = d.join("data");
     std::fs::create_dir_all(&data).unwrap();
     let a = PendingAction::RunShell {
-        command: format!("echo rm -rf {target}/old"),
+        command: format!("echo rm -rf {target}/old {secret} {secret_path}/x"),
     };
     let fp = a.click_fingerprint();
     let mut sc = SoulContract::new(Some(data.join("audit.log")));
@@ -48,22 +53,32 @@ fn documents_current_recent_clipboard_blanks_command_targets_in_logs() {
         .expect("ran");
     let audit = std::fs::read_to_string(data.join("audit.log")).unwrap_or_default();
     let cmds = std::fs::read_to_string(data.join("commands.log")).unwrap_or_default();
-    assert!(cmds.contains("echo rm -rf"), "{cmds}");
-    assert!(!cmds.contains(target), "{cmds}");
-    assert!(!audit.contains(target), "{audit}");
-    assert!(cmds.contains("not saved"), "{cmds}");
+    assert!(
+        cmds.contains(&format!("echo rm -rf {target}/old")),
+        "{cmds}"
+    );
+    assert!(audit.contains(&format!("{target}/old")), "{audit}");
+    for log in [&audit, &cmds] {
+        assert!(!log.contains(secret), "{log}");
+        assert!(!log.contains(secret_path), "{log}");
+        assert!(
+            log.contains(&format!("len={}, not saved]", secret.len())),
+            "{log}"
+        );
+        assert!(log.contains("[clip#"), "{log}");
+    }
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// L-3 masking keys on argv[0] and exact flag shapes: a wrapper in front
-/// (`env`, `sudo`), `--header=…` joined, and other programs' password flags
-/// are still shown in the free process listing / kill card.
+/// FIXED (re-run L-6): masking looks through wrappers (`env`, `sudo`),
+/// joined `--header=…`, redis-cli `-a` and smbclient `-U user%pw`.
 #[test]
-fn documents_current_cmdline_masking_misses_wrapped_and_joined_forms() {
+fn fixed_cmdline_masking_covers_wrapped_and_joined_forms() {
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-    let cases: [(&[&str], &str); 5] = [
+    let cases: [(&[&str], &str); 7] = [
         (&["env", "sshpass", "-p", "QA_PW_A", "ssh", "h"], "QA_PW_A"),
         (&["sudo", "mysql", "-uroot", "-pQA_PW_B"], "QA_PW_B"),
+        (&["doas", "/usr/bin/mariadb", "-p", "QA_PW_B2"], "QA_PW_B2"),
         (
             &[
                 "curl",
@@ -74,11 +89,28 @@ fn documents_current_cmdline_masking_misses_wrapped_and_joined_forms() {
         ),
         (&["redis-cli", "-a", "QA_PW_D"], "QA_PW_D"),
         (&["smbclient", "-U", "ko%QA_PW_E", "//h/s"], "QA_PW_E"),
+        (
+            &["sudo", "-u", "ko", "smbclient", "-Uko%QA_PW_E2"],
+            "QA_PW_E2",
+        ),
     ];
     for (argv, secret) in cases {
         let m = system::mask_cmdline(&s(argv));
-        assert!(m.contains(secret), "now masked (flip me): {m}");
+        assert!(!m.contains(secret), "{m}");
     }
+    assert_eq!(
+        system::mask_cmdline(&s(&["smbclient", "-U", "ko%QA_PW_E", "//h/s"])),
+        "smbclient -U ko%*** //h/s"
+    );
+    assert_eq!(
+        system::mask_cmdline(&s(&["curl", "--header=Authorization: Bearer QA_TOK_C"])),
+        "curl --header=Authorization: Bearer ***"
+    );
+    // No over-masking of ordinary flags.
+    assert_eq!(
+        system::mask_cmdline(&s(&["sudo", "-u", "ko", "ls", "-a", "-p"])),
+        "sudo -u ko ls -a -p"
+    );
     // Regression guard for what the fix covers, incl. a full path.
     for (argv, secret) in [
         (&["/usr/bin/mysql", "-pQA_PW_F"][..], "QA_PW_F"),
