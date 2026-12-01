@@ -4,6 +4,7 @@
 //! - `holds_*`: a safety property that holds today (a regression guard).
 //! - `documents_current_*`: a gap that exists today. The test passes while
 //!   the gap is there; flip it to assert the safe behaviour once fixed.
+//! - `fixed_*`: a flipped `documents_current_*` test (the gap is closed).
 #![cfg(target_os = "linux")]
 
 use lillith_core::access::system;
@@ -13,23 +14,25 @@ fn s(v: &[&str]) -> Vec<String> {
     v.iter().map(|x| x.to_string()).collect()
 }
 
-/// L-5 keeps any path-shaped clipboard piece verbatim unless a password
-/// manager marked the clipboard. A secret that merely starts with `/`
-/// (a generated password, or a copied reset path carrying a token) is
-/// then written in clear to commands.log / audit.log when the model
-/// echoes it. Needs: not PM-marked, leading `/` / `~/` / `X:\`, no space
-/// or `@`.
+/// FIXED (re-run N-2): only a plain filesystem path is kept verbatim; a
+/// "path" carrying `? = # $ ! % &` etc. or a random-looking component (a
+/// generated password, a reset link with a token) gets the hint. A plain
+/// path is still kept (L-5).
 #[test]
-fn documents_current_path_shaped_secret_is_logged_in_clear() {
+fn fixed_path_shaped_secret_gets_the_hint() {
     let pw = "/Xk9$mQ2!vL7#pR4";
     let tok = "/account/reset?token=QA0f9e8d7c6b5a4";
+    let rnd = "/Xk9mQ2vL7pR4aB8";
+    let plain = "/home/qa-user/Pictures/2026-trip";
     let _ = system::wrap_private(pw);
     let _ = system::wrap_private(&format!("user ko\npass {tok}"));
+    let _ = system::wrap_private(rnd);
+    let _ = system::wrap_private(plain);
     let d = std::env::temp_dir().join(format!("qa-sysact4-pathpw-{}", std::process::id()));
     let data = d.join("data");
     std::fs::create_dir_all(&data).unwrap();
     let a = PendingAction::RunShell {
-        command: format!("echo login {pw} {tok}"),
+        command: format!("echo login {pw} {tok} {rnd} {plain}/old"),
     };
     let fp = a.click_fingerprint();
     let mut sc = SoulContract::new(Some(data.join("audit.log")));
@@ -38,17 +41,21 @@ fn documents_current_path_shaped_secret_is_logged_in_clear() {
         .expect("ran");
     let cmds = std::fs::read_to_string(data.join("commands.log")).unwrap_or_default();
     let audit = std::fs::read_to_string(data.join("audit.log")).unwrap_or_default();
-    assert!(cmds.contains(pw) && audit.contains(pw), "{cmds}\n{audit}");
-    assert!(cmds.contains(tok), "{cmds}");
+    for log in [&cmds, &audit] {
+        for x in [pw, tok, rnd, "QA0f9e8d7c6b5a4"] {
+            assert!(!log.contains(x), "{x} in\n{log}");
+        }
+        assert!(log.contains(&format!("{plain}/old")), "{log}");
+        assert!(log.contains("[clip#"), "{log}");
+    }
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// L-6 looks at argv words, not into shell strings: a secret inside
-/// `sh -c '…'` / `bash -c "…"` is shown in the free process listing.
-/// Also the documented side effect: after `sshpass`, ssh's `-p PORT` is
-/// masked.
+/// FIXED (re-run N-3): a secret inside `sh -c '…'` / `bash -c "…"` (also
+/// behind `sudo`, nested, or `-lc`) is masked the same way. The documented
+/// side effect stays: after `sshpass`, ssh's `-p PORT` is masked.
 #[test]
-fn documents_current_masking_misses_shell_strings() {
+fn fixed_masking_covers_shell_strings() {
     for (argv, secret) in [
         (&["sh", "-c", "mysql -uroot -pQA_PW_SH1"][..], "QA_PW_SH1"),
         (
@@ -59,10 +66,31 @@ fn documents_current_masking_misses_shell_strings() {
             &["sudo", "sh", "-c", "redis-cli -a QA_PW_SH3 ping"][..],
             "QA_PW_SH3",
         ),
+        (
+            &[
+                "/bin/bash",
+                "-lc",
+                "curl -H 'Authorization: Bearer QA_TOK_SH4' x",
+            ][..],
+            "QA_TOK_SH4",
+        ),
+        (
+            &["fish", "-c", "sh -c \"mysql -p'QA_PW_SH5'\""][..],
+            "QA_PW_SH5",
+        ),
+        (
+            &["sh", "-c", "env TOKEN=QA_TOK_SH6 ./run"][..],
+            "QA_TOK_SH6",
+        ),
     ] {
         let m = system::mask_cmdline(&s(argv));
-        assert!(m.contains(secret), "now masked (flip me): {m}");
+        assert!(!m.contains(secret), "{m}");
     }
+    // An ordinary shell string is left readable.
+    assert_eq!(
+        system::mask_cmdline(&s(&["sh", "-c", "sleep 30; echo done"])),
+        "sh -c sleep 30; echo done"
+    );
     let m = system::mask_cmdline(&s(&["sshpass", "-p", "QA_PW_X", "ssh", "-p", "2222", "h"]));
     assert!(!m.contains("QA_PW_X") && !m.contains("2222"), "{m}");
 }

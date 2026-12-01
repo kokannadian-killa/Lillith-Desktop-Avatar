@@ -293,16 +293,50 @@ pub fn wrap_private_secret(text: &str) -> String {
     wrap_with(text, true)
 }
 
-/// Whether `p` is one path-shaped line: absolute (`/…`), home (`~/…`) or a
-/// Windows drive path (`C:\…`), no whitespace or control characters, and
-/// not a `user:pass@` URL.
+/// Whether `p` is one path-shaped line that reads like a plain filesystem
+/// path: absolute (`/…`), home (`~/…`) or a Windows drive path (`C:\…`);
+/// no whitespace, control or non-path punctuation (`? = # $ ! % & * ^ | ;
+/// < > { } ' " `` ` `` and `@`: query strings, tokens and generated
+/// passwords carry those; QA re-run N-2); and no component that looks
+/// random (see [`random_looking`]). Works on characters, never byte
+/// offsets, so any text is safe (QA re-run N-1).
 fn path_shaped(p: &str) -> bool {
-    let abs = p.starts_with('/') && !p.starts_with("//")
-        || p.starts_with("~/")
-        || (p.len() > 3 && p.as_bytes()[0].is_ascii_alphabetic() && &p[1..3] == ":\\");
-    abs && p.len() >= 2
-        && !p.chars().any(|c| c.is_whitespace() || c.is_control())
-        && !p.contains('@')
+    let mut cs = p.chars();
+    let (c0, c1, c2) = (cs.next(), cs.next(), cs.next());
+    let drive = matches!(c0, Some(c) if c.is_ascii_alphabetic())
+        && c1 == Some(':')
+        && c2 == Some('\\')
+        && p.chars().count() > 3;
+    let abs = (p.starts_with('/') && !p.starts_with("//")) || p.starts_with("~/") || drive;
+    if !abs || p.chars().count() < 2 {
+        return false;
+    }
+    let bad = |c: char| {
+        c.is_whitespace()
+            || c.is_control()
+            || crate::soul_contract::is_card_hidden(c)
+            || "?=#$!%&*^|;<>{}'\"`@".contains(c)
+            || (c == '\\' && !drive)
+    };
+    if p.chars().any(bad) {
+        return false;
+    }
+    !p.split(['/', '\\']).any(random_looking)
+}
+
+/// A path component that looks like a token or password rather than a
+/// name: no separator (`-`, `_`, `.`), and 12+ characters mixing upper
+/// case, lower case and digits, or 20+ of letters and digits.
+fn random_looking(c: &str) -> bool {
+    let n = c.chars().count();
+    if n < 12 {
+        return false;
+    }
+    let up = c.chars().any(|x| x.is_ascii_uppercase());
+    let low = c.chars().any(|x| x.is_ascii_lowercase());
+    let dig = c.chars().any(|x| x.is_ascii_digit());
+    let sep = c.chars().any(|x| "-_. ".contains(x));
+    !sep && ((up && low && dig) || (n >= 20 && dig && (up || low)))
 }
 
 /// [`redact_known`] with the clipboard texts read recently in this process:
@@ -313,11 +347,38 @@ fn path_shaped(p: &str) -> bool {
 /// Each echoed copy becomes `[clip#N len=L, not saved]` (QA re-run L-5): the
 /// read number and length only, never the text or a hash of it, so the
 /// trail shows that clipboard text stood there and which read it came
-/// from. A piece that is one path-shaped line (`/…`, `~/…`, `C:\…`) is kept
-/// as it is, unless the read was marked secret: a path is the target of
-/// the action Ko approved and belongs in the audit trail (paths are in
-/// every log already); a credential is not path-shaped.
+/// from. A piece that is one plain path ([`path_shaped`]) is kept as it is,
+/// unless the read was marked secret: a path is the target of the action Ko
+/// approved and belongs in the audit trail (paths are in every log
+/// already).
+///
+/// Never panics (logging must not fail; QA re-run N-1): if the redaction
+/// itself fails, every recent clipboard text is redacted with the plain
+/// [`redact_known`] (paths included), and if that fails too the line is
+/// withheld.
 pub fn redact_recent(s: &str) -> String {
+    if let Ok(out) = std::panic::catch_unwind(|| redact_recent_inner(s)) {
+        return out;
+    }
+    let fallback = std::panic::catch_unwind(|| {
+        let texts: Vec<String> = recent_private()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .1
+            .iter()
+            .map(|c| c.text.clone())
+            .collect();
+        redact_known(s, &texts)
+    });
+    fallback.unwrap_or_else(|_| {
+        format!(
+            "[log line withheld: clipboard redaction failed; {} bytes]",
+            s.len()
+        )
+    })
+}
+
+fn redact_recent_inner(s: &str) -> String {
     let clips: Vec<(u64, String, bool)> = recent_private()
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -359,28 +420,52 @@ fn echo_pieces(t: &str) -> Vec<&str> {
     pieces
 }
 
-/// `s` with every piece of this process's private-marker nonce (8+ hex
-/// characters of it, a whole or partial marker) removed, so no cut or
+/// `s` with every piece of this process's private-marker nonce (6+ hex
+/// characters of it anywhere, a whole or partial marker) removed, so no cut or
 /// stray marker can hand the nonce to the model or to storage (QA re-run
 /// M-2).
 fn scrub_nonce(s: &str) -> String {
+    scrub_nonce_min(s, 6)
+}
+
+/// [`scrub_nonce`] for fragments of `min`+ characters.
+fn scrub_nonce_min(s: &str, min: usize) -> String {
     let open = private_open();
     let nonce = open
         .trim_start_matches("<<lillith-private:")
         .trim_end_matches(">>");
-    if !s.contains(&nonce[..8]) {
+    let min = min.clamp(6, nonce.len());
+    // Fast path: no 6-character window of the nonce anywhere.
+    if !(0..=nonce.len() - min).any(|i| s.contains(&nonce[i..i + min])) {
         return s.to_string();
     }
     let mut out = s.to_string();
     // Longest first: whole or cut markers (with their `<<…:` shell and any
-    // `>>` left), then the bare nonce and its prefixes.
-    for k in (8..=nonce.len()).rev() {
-        let n = &nonce[..k];
-        for pre in ["<</lillith-private:", "<<lillith-private:", ""] {
-            for post in [">>", ">", ""] {
-                let m = format!("{pre}{n}{post}");
-                if out.contains(&m) {
-                    out = out.replace(&m, "");
+    // `>>` left), then any fragment of the nonce: a prefix, a suffix or an
+    // inner piece of 6+ characters (QA re-run caveat). The nonce is ASCII
+    // hex, so its byte offsets are character offsets.
+    for k in (min..=nonce.len()).rev() {
+        for i in 0..=nonce.len() - k {
+            let n = &nonce[i..i + k];
+            if !out.contains(n) {
+                continue;
+            }
+            let pres: &[&str] = if i == 0 {
+                &["<</lillith-private:", "<<lillith-private:", ""]
+            } else {
+                &[""]
+            };
+            let posts: &[&str] = if i + k == nonce.len() {
+                &[">>", ">", ""]
+            } else {
+                &[""]
+            };
+            for pre in pres {
+                for post in posts {
+                    let m = format!("{pre}{n}{post}");
+                    if out.contains(&m) {
+                        out = out.replace(&m, "");
+                    }
                 }
             }
         }
@@ -488,9 +573,21 @@ pub fn unwrap_private(s: &str) -> (String, Vec<String>) {
 
 /// `s` with every private span replaced by [`private_placeholder`].
 pub fn redact_private(s: &str) -> String {
+    redact_private_min(s, 6)
+}
+
+/// [`redact_private`] for path logs (`deletions.log`, `skills-import.log`)
+/// that undo reads back: spans are redacted the same way, but only a whole
+/// nonce is scrubbed, so a hex file name can never lose characters to a
+/// chance 6-character match. The model never reads these logs.
+pub fn redact_private_paths(s: &str) -> String {
+    redact_private_min(s, usize::MAX)
+}
+
+fn redact_private_min(s: &str, min: usize) -> String {
     if !s.contains(private_open()) {
         // A stray or partial marker is dropped too (QA re-run M-2).
-        return scrub_nonce(s);
+        return scrub_nonce_min(s, min);
     }
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
@@ -506,7 +603,7 @@ pub fn redact_private(s: &str) -> String {
         rest = next;
     }
     out.push_str(rest);
-    scrub_nonce(&out)
+    scrub_nonce_min(&out, min)
 }
 
 /// `s` with every occurrence of a known private text (4+ characters), of
@@ -613,12 +710,66 @@ fn secret_name(k: &str) -> bool {
 /// front (`env`, `sudo`, `doas`, …; QA re-run L-3 / L-6). A name and shape
 /// heuristic; Lillith never needs them.
 pub fn mask_cmdline(args: &[String]) -> String {
+    mask_cmdline_depth(args, 0)
+}
+
+/// Splits a shell command string into words for masking only (single and
+/// double quotes and backslashes honoured; `;`, `&&`, `|` stay inside
+/// words, which is fine for finding flag / value pairs). Never executed.
+fn shell_words(s: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut cur = String::new();
+    let mut has = false;
+    let mut q: Option<char> = None;
+    let mut it = s.chars();
+    while let Some(c) = it.next() {
+        match (q, c) {
+            (None, c) if c.is_whitespace() => {
+                if has {
+                    words.push(std::mem::take(&mut cur));
+                    has = false;
+                }
+            }
+            (None, '\'' | '"') => {
+                q = Some(c);
+                has = true;
+            }
+            (Some(x), c) if c == x => q = None,
+            (None, '\\') | (Some('"'), '\\') => {
+                if let Some(n) = it.next() {
+                    cur.push(n);
+                }
+                has = true;
+            }
+            (_, c) => {
+                cur.push(c);
+                has = true;
+            }
+        }
+    }
+    if has {
+        words.push(cur);
+    }
+    words
+}
+
+fn mask_cmdline_depth(args: &[String], depth: usize) -> String {
     #[derive(Clone, Copy, PartialEq)]
     enum Next {
         Plain,
         All,
         UserPass,
+        /// The command string after a shell's `-c` (QA re-run N-3).
+        ShellStr,
     }
+    let is_shell = |a: &str| {
+        !a.starts_with('-')
+            && matches!(
+                a.rsplit(['/', '\\']).next().unwrap_or(a),
+                "sh" | "bash" | "dash" | "zsh" | "fish" | "ksh" | "mksh" | "ash" | "busybox"
+            )
+    };
+    let mut shell = false;
     /// Programs whose short flags carry a password.
     #[derive(Clone, Copy, PartialEq)]
     enum Pw {
@@ -678,7 +829,35 @@ pub fn mask_cmdline(args: &[String]) -> String {
                 out.push(user_pass(a));
                 continue;
             }
+            Next::ShellStr => {
+                // The inner command, masked the same way (nested `sh -c`
+                // up to 4 deep; deeper strings are hidden whole).
+                if depth >= 4 {
+                    out.push("***".into());
+                } else {
+                    out.push(mask_cmdline_depth(&shell_words(a), depth + 1));
+                }
+                continue;
+            }
             Next::Plain => {}
+        }
+        if is_shell(a) {
+            shell = true;
+            out.push(a.clone());
+            continue;
+        }
+        // `-c`, also combined (`-lc`, `-ec`, `--command`).
+        if shell
+            && (a == "--command"
+                || (a.starts_with('-')
+                    && !a.starts_with("--")
+                    && a.len() >= 2
+                    && a.ends_with('c')
+                    && a[1..].chars().all(|c| c.is_ascii_alphabetic())))
+        {
+            next = Next::ShellStr;
+            out.push(a.clone());
+            continue;
         }
         if let Some(p) = pw_of(a) {
             pw = Some(p);
@@ -1826,8 +2005,13 @@ mod imp {
             let (Some(a), Some(b)) = (stat.find('('), stat.rfind(')')) else {
                 continue;
             };
-            let name = stat[a + 1..b].to_string();
-            let rest: Vec<&str> = stat[b + 2..].split_whitespace().collect();
+            // `get`: a malformed stat line never panics the listing.
+            let name = stat.get(a + 1..b).unwrap_or_default().to_string();
+            let rest: Vec<&str> = stat
+                .get(b + 2..)
+                .unwrap_or_default()
+                .split_whitespace()
+                .collect();
             let start = rest.get(19).and_then(|x| x.parse().ok()).unwrap_or(0);
             let page_kb = 4;
             let rss_kb = rest
@@ -2535,6 +2719,72 @@ mod tests {
             !part.contains("Xy7-pass-99") && part.contains("nice"),
             "{part}"
         );
+    }
+
+    #[test]
+    fn nonce_fragments_never_reach_the_model_but_path_logs_stay_exact() {
+        let open = private_open();
+        let nonce = open
+            .trim_start_matches("<<lillith-private:")
+            .trim_end_matches(">>");
+        let n = nonce.len();
+        for frag in [
+            &nonce[..6],
+            &nonce[n - 6..],
+            &nonce[10..17],
+            &nonce[3..n - 2],
+        ] {
+            for msg in [
+                format!("model text {frag} end"),
+                format!("x {}", &private_close()[3..]),
+                format!("{}{frag}", &open[..5]),
+            ] {
+                let (seen, _) = unwrap_private(&msg);
+                assert!(
+                    !(0..=n - 6).any(|i| seen.contains(&nonce[i..i + 6])),
+                    "{seen}"
+                );
+                assert!(!redact_private(&msg).contains(frag), "{msg}");
+            }
+            // A path log line keeps a chance 6-character match.
+            let line = format!("2026\ttrash\t/home/ko/{frag}.bin");
+            assert_eq!(redact_private_paths(&line), line);
+        }
+        // Lookalikes and ordinary hex are untouched.
+        assert_eq!(unwrap_private("sha 7f4657ac").0, "sha 7f4657ac");
+    }
+
+    #[test]
+    fn path_shaped_is_character_safe_and_rejects_secret_shapes() {
+        for p in [
+            "/home/ko/Projects",
+            "~/Documents/notes.md",
+            "C:\\Users\\ko\\Desktop",
+        ] {
+            assert!(path_shaped(p), "{p}");
+        }
+        for p in [
+            "I\u{2764} NY",
+            "A\u{2014}note",
+            "\u{e9}:\\x",
+            "C:\u{2764}",
+            "/a?b=c",
+            "/pw$x",
+            "/x#y",
+            "/x!y",
+            "/x%20y",
+            "/a&b",
+            "/Xk9mQ2vL7pR4aB8",
+            "/home/ko/a b",
+            "//server/share",
+            "/home/ko\\x",
+            "relative/path",
+        ] {
+            assert!(!path_shaped(p), "{p}");
+        }
+        assert!(!random_looking("Pictures"));
+        assert!(!random_looking("Screenshot_20261201_101010"));
+        assert!(random_looking("a8f3k2m9q1w7e5r4t6y0"));
     }
 
     #[test]
