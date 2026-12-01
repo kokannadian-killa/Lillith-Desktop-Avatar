@@ -27,7 +27,7 @@ pub fn enabled_tools(tools: &MindTools, has_knowledge: bool) -> Vec<&'static str
     if a.organize {
         v.extend(["move", "copy", "rename", "mkdir", "sort", "undo"]);
     }
-    v.push("delete");
+    v.extend(["delete", "trashed", "restore"]);
     if a.programs {
         v.extend(["open", "programs", "installed"]);
     }
@@ -77,7 +77,7 @@ Doing is a plan: every move, rename, copy, mkdir, write or edit, sorting, revers
 - read <file> — read a text file\n\
 - search <folder> <text> — find text inside files\n\
 - locate <folder> <name or *.pattern> — find files by name\n\
-- write <file> (contents on the next lines) — a plan step; Ko sees the diff\n",
+- write <file> (contents on the next lines) — a plan step; Ko sees the diff, and if the file exists its old version goes to the Trash first\n",
     );
     if a.organize {
         s.push_str(
@@ -94,7 +94,15 @@ If a name is taken I keep both (\"file (2).pdf\"); the plan shows the exact name
     s.push_str(
         "\n### Deleting — only with Ko's signature\n\
 - delete <path> (more paths on the next lines)\n\
-I can never delete on my own. In the plan it lists every single file and folder that would go, with sizes and totals, and Ko has to sign my Soul Contract by typing the phrase it shows. It goes to the Trash unless Ko picks permanent. If anything changes before he signs, he gets a fresh list. System folders and his home folder itself are refused even if signed. I never use rm or similar in commands.\n",
+I can never delete on my own. In the plan it lists every single file and folder that would go, with sizes and totals, and Ko has to sign my Soul Contract by typing the phrase it shows. It goes to the Trash unless Ko picks permanent. If anything changes before he signs, he gets a fresh list. System folders and his home folder itself are refused even if signed. I never use rm or similar in commands.\n\
+- trashed [filter] — what's in the Trash and where it came from (looking, runs now)\n\
+- restore <original path or name> — put it back where it was (a plan step; never overwrites)\n",
+    );
+    s.push_str(
+        "\n### How much I have to ask\n\
+- free: looking (list, read, search, locate, programs, installed, skills, trashed) runs right away\n\
+- confirm: changing or starting anything (file changes, edits, restores, launches, commands, admin runs) waits for Ko's click on Yes\n\
+- signed: delete needs the typed list phrase and the click\n",
     );
     if a.programs {
         s.push_str(
@@ -102,6 +110,7 @@ I can never delete on my own. In the plan it lists every single file and folder 
 Every launch is a plan step Ko approves.\n\
 - open <app> — start an installed app (\"open dolphin\", \"open firefox\")\n\
 - open <app> -> <file> — open a file in that app (more files on the next lines)\n\
+- open <file or folder> — open it in its default app (programs and scripts are refused: use run)\n\
 - programs [filter] — list installed apps\n\
 - installed <name> — check if something is installed\n",
         );
@@ -205,6 +214,11 @@ mod tests {
             "I propose; Ko decides",
             "Every command, even a harmless one",
             "Every launch is a plan step",
+            "trashed [filter]",
+            "restore <original path or name>",
+            "old version goes to the Trash first",
+            "How much I have to ask",
+            "open <file or folder>",
         ] {
             assert!(s.contains(needle), "{needle} missing");
         }

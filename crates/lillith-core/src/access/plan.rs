@@ -51,6 +51,9 @@ pub enum PlanRequest {
     },
     /// Undo one organize batch (journal file).
     Undo { batch: PathBuf },
+    /// Put a trashed item (`<trash>/files/<name>`) back at `to` (its
+    /// original place; never overwrites: a taken name gets " (2)").
+    Restore { trashed: PathBuf, to: PathBuf },
     /// Start a program (detached). `app` = desktop-entry id when it is one.
     Launch {
         argv: Vec<String>,
@@ -91,6 +94,7 @@ impl PlanRequest {
             PlanRequest::Delete { .. } => "delete",
             PlanRequest::SkillCopy { .. } => "import skill",
             PlanRequest::Undo { .. } => "undo organize",
+            PlanRequest::Restore { .. } => "restore",
             PlanRequest::Launch { .. } => "launch",
             PlanRequest::Command { shell: true, .. } => "shell",
             PlanRequest::Command { .. } => "run",
@@ -410,6 +414,12 @@ impl ChangePlan {
                             );
                             f(&mut it, "change", v);
                             it.detail = line_diff(&String::from_utf8_lossy(o), body, DIFF_MAX);
+                            f(
+                                &mut it,
+                                "backup",
+                                "the current version is saved to the Trash first (restore brings it back)"
+                                    .into(),
+                            );
                         }
                         None => {
                             it.line = format!("new file {} ({} bytes)", path.display(), body.len());
@@ -468,6 +478,34 @@ impl ChangePlan {
                     let v = human_size(it.bytes);
                     f(&mut it, "size", v);
                     it.dest = Some(to.clone());
+                }
+                PlanRequest::Restore { trashed, to } => {
+                    if !deletion::is_trashed_item(trashed) {
+                        return Err(format!("{} is not an item in the Trash", trashed.display()));
+                    }
+                    if let Some(r) = protected_reason(to, data_dir) {
+                        return Err(r);
+                    }
+                    stat_hash(trashed, &mut h);
+                    stat_hash(to, &mut h);
+                    let dest = organize::unique_dest_with(to, |p| claimed.contains(p));
+                    stat_hash(&dest, &mut h);
+                    claimed.insert(dest.clone());
+                    it.bytes = tree_size(trashed);
+                    it.group = parent_of(&dest);
+                    it.line = format!("restore {} from the Trash", dest.display());
+                    f(&mut it, "from", trashed.display().to_string());
+                    f(&mut it, "to", dest.display().to_string());
+                    if &dest != to {
+                        f(
+                            &mut it,
+                            "auto-renamed",
+                            format!("{} is taken → {}", to.display(), dest.display()),
+                        );
+                    }
+                    let v = human_size(it.bytes);
+                    f(&mut it, "size", v);
+                    it.dest = Some(dest);
                 }
                 PlanRequest::Undo { batch } => {
                     let steps = organize::undo_preview(batch).map_err(|e| e.to_string())?;
@@ -617,6 +655,8 @@ impl ChangePlan {
                     f(&mut it, "risky", v);
                 }
             }
+            let tier = super::risk::plan_tier(req);
+            f(&mut it, "approval", tier.card_text().into());
             items.push(it);
         }
         Ok(Self {
@@ -796,9 +836,11 @@ impl ChangePlan {
                     format!("copied {} → {}", from.display(), to.display())
                 })
                 .map_err(|e| e.to_string()),
-                PlanRequest::Write { path, body, .. } => atomic_write(path, body.as_bytes())
-                    .map(|()| format!("wrote {} ({} bytes)", path.display(), body.len()))
-                    .map_err(|e| e.to_string()),
+                PlanRequest::Write { path, body, .. } => write_with_backup(path, body, trash),
+                PlanRequest::Restore { trashed, .. } => {
+                    let dest = it.dest.clone().unwrap_or_default();
+                    restore_exact(trashed, &dest)
+                }
                 PlanRequest::Delete { .. } => match (deletes, &it.manifest) {
                     (Some(mode), Some(m)) => {
                         let (done, err) = deletion::execute_in(m, mode, trash);
@@ -917,6 +959,60 @@ fn exact_move_copy(from: &Path, dest: &Path, is_move: bool) -> Result<bool, Stri
         organize::copy_tree(from, dest)
     };
     r.map(|()| true).map_err(|e| e.to_string())
+}
+
+/// Writes `body` to `path`. When `path` already holds a file, a copy of the
+/// old version goes to the Trash first; if that backup fails nothing is
+/// written.
+fn write_with_backup(path: &Path, body: &str, trash: &Path) -> Result<String, String> {
+    let backup = match std::fs::symlink_metadata(path) {
+        Ok(m) if m.is_file() => {
+            let (saved, _) = deletion::trash_copy_in(path, trash).map_err(|e| {
+                format!(
+                    "couldn't back up {} first ({e}); nothing written",
+                    path.display()
+                )
+            })?;
+            Some(saved)
+        }
+        Ok(_) => {
+            return Err(format!(
+                "{} is not a regular file; nothing written",
+                path.display()
+            ))
+        }
+        Err(_) => None,
+    };
+    atomic_write(path, body.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(match backup {
+        Some(b) => format!(
+            "wrote {} ({} bytes); old version saved to the Trash ({})",
+            path.display(),
+            body.len(),
+            b.display()
+        ),
+        None => format!("wrote {} ({} bytes)", path.display(), body.len()),
+    })
+}
+
+/// Moves a trashed item to exactly `dest` (which must not exist) and drops
+/// its `.trashinfo`.
+fn restore_exact(trashed: &Path, dest: &Path) -> Result<String, String> {
+    if !deletion::is_trashed_item(trashed) {
+        return Err(format!("{} is no longer in the Trash", trashed.display()));
+    }
+    if std::fs::symlink_metadata(dest).is_ok() {
+        return Err(format!(
+            "{} appeared meanwhile; nothing overwritten",
+            dest.display()
+        ));
+    }
+    if let Some(p) = dest.parent() {
+        std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
+    }
+    organize::move_no_clobber(trashed, dest).map_err(|e| e.to_string())?;
+    let _ = std::fs::remove_file(deletion::info_file_of(trashed));
+    Ok(format!("restored {} from the Trash", dest.display()))
 }
 
 fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
@@ -1271,5 +1367,132 @@ mod tests {
             let res = plan.execute(&sel, None, &std::env::temp_dir(), 1000);
             assert!(res[0].1.is_err());
         }
+    }
+
+    #[test]
+    fn every_item_says_which_approval_it_needs() {
+        let d = tmp("plan-tier");
+        std::fs::write(d.join("gone.txt"), b"x").unwrap();
+        let plan = ChangePlan::build(
+            vec![
+                PlanRequest::Mkdir { path: d.join("N") },
+                PlanRequest::Delete {
+                    path: d.join("gone.txt"),
+                },
+            ],
+            None,
+            None,
+        )
+        .unwrap();
+        let approval = |n: usize| {
+            plan.items[n]
+                .fields
+                .iter()
+                .find(|(k, _)| k == "approval")
+                .map(|(_, v)| v.clone())
+                .unwrap()
+        };
+        assert_eq!(approval(0), "click Yes on this card");
+        assert_eq!(approval(1), "type the list phrase, then click Yes");
+        assert!(plan.listing().contains("approval: click Yes on this card"));
+    }
+
+    #[test]
+    fn overwriting_a_file_saves_the_old_version_to_the_trash() {
+        let d = tmp("plan-backup");
+        let trash = d.join("Trash");
+        std::fs::write(d.join("cfg.txt"), "old\n").unwrap();
+        let plan = ChangePlan::build(
+            vec![
+                PlanRequest::Write {
+                    path: d.join("cfg.txt"),
+                    body: "new".into(),
+                    skill: false,
+                },
+                PlanRequest::Write {
+                    path: d.join("fresh.txt"),
+                    body: "hi".into(),
+                    skill: false,
+                },
+            ],
+            None,
+            None,
+        )
+        .unwrap();
+        assert!(plan.items[0].fields.iter().any(|(k, _)| k == "backup"));
+        assert!(!plan.items[1].fields.iter().any(|(k, _)| k == "backup"));
+        let out = plan.execute(&plan.all(), None, &trash, 1000);
+        let r0 = out[0].1.as_ref().unwrap();
+        assert!(r0.contains("old version saved to the Trash"), "{r0}");
+        assert_eq!(std::fs::read_to_string(d.join("cfg.txt")).unwrap(), "new");
+        assert_eq!(std::fs::read_to_string(d.join("fresh.txt")).unwrap(), "hi");
+        let items = deletion::trashed_items(&trash);
+        assert_eq!(items.len(), 1, "only the overwritten file is backed up");
+        assert_eq!(items[0].original, d.join("cfg.txt"));
+        assert_eq!(std::fs::read_to_string(&items[0].file).unwrap(), "old\n");
+    }
+
+    #[test]
+    fn restore_puts_it_back_without_overwriting() {
+        let d = tmp("plan-restore");
+        let trash = d.join("Trash");
+        std::fs::create_dir_all(d.join("docs")).unwrap();
+        std::fs::write(d.join("docs/a.txt"), "mine").unwrap();
+        let (in_trash, info) = deletion::trash_put_in(&d.join("docs/a.txt"), &trash).unwrap();
+        // Something new took the name meanwhile: keep both.
+        std::fs::write(d.join("docs/a.txt"), "newer").unwrap();
+        let plan = ChangePlan::build(
+            vec![PlanRequest::Restore {
+                trashed: in_trash.clone(),
+                to: d.join("docs/a.txt"),
+            }],
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(plan.items[0].dest, Some(d.join("docs/a (2).txt")));
+        assert!(plan.items[0]
+            .fields
+            .iter()
+            .any(|(k, _)| k == "auto-renamed"));
+        let out = plan.execute(&plan.all(), None, &trash, 1000);
+        assert!(out[0].1.is_ok(), "{:?}", out[0].1);
+        assert_eq!(
+            std::fs::read_to_string(d.join("docs/a.txt")).unwrap(),
+            "newer"
+        );
+        assert_eq!(
+            std::fs::read_to_string(d.join("docs/a (2).txt")).unwrap(),
+            "mine"
+        );
+        assert!(!in_trash.exists() && !info.exists());
+    }
+
+    #[test]
+    fn restore_refuses_anything_that_is_not_a_trash_item_or_lands_in_system() {
+        let d = tmp("plan-restore-bad");
+        std::fs::write(d.join("loose.txt"), "x").unwrap();
+        let e = ChangePlan::build(
+            vec![PlanRequest::Restore {
+                trashed: d.join("loose.txt"),
+                to: d.join("elsewhere.txt"),
+            }],
+            None,
+            None,
+        )
+        .unwrap_err();
+        assert!(e.contains("not an item in the Trash"), "{e}");
+        let trash = d.join("Trash");
+        std::fs::write(d.join("t.txt"), "x").unwrap();
+        let (in_trash, _) = deletion::trash_put_in(&d.join("t.txt"), &trash).unwrap();
+        assert!(ChangePlan::build(
+            vec![PlanRequest::Restore {
+                trashed: in_trash,
+                to: PathBuf::from("/usr/bin/t.txt"),
+            }],
+            None,
+            None,
+        )
+        .is_err());
     }
 }

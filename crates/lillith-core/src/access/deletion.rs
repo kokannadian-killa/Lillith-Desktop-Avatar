@@ -394,6 +394,33 @@ pub fn trash_put_in(path: &Path, trash: &Path) -> std::io::Result<(PathBuf, Path
 }
 
 fn put_into(abs: &Path, trash: &Path, recorded: &Path) -> std::io::Result<(PathBuf, PathBuf)> {
+    put_into_with(abs, trash, recorded, |from, to| std::fs::rename(from, to))
+}
+
+/// Saves a **copy** of the file `path` into the Trash at `trash` (with a
+/// `.trashinfo` naming `path` as its original place) and leaves `path` as
+/// it is. Used to back up a file's old version before it is overwritten,
+/// so an edit can be undone with `restore`. Folders are refused.
+pub fn trash_copy_in(path: &Path, trash: &Path) -> std::io::Result<(PathBuf, PathBuf)> {
+    let abs = super::normalize(path);
+    let meta = std::fs::symlink_metadata(&abs)?;
+    if !meta.is_file() {
+        return Err(std::io::Error::other(format!(
+            "{} is not a regular file; no backup made",
+            abs.display()
+        )));
+    }
+    put_into_with(&abs, trash, &abs, |from, to| {
+        std::fs::copy(from, to).map(|_| ())
+    })
+}
+
+fn put_into_with(
+    abs: &Path,
+    trash: &Path,
+    recorded: &Path,
+    place: impl Fn(&Path, &Path) -> std::io::Result<()>,
+) -> std::io::Result<(PathBuf, PathBuf)> {
     let files = trash.join("files");
     let info = trash.join("info");
     std::fs::create_dir_all(&files)?;
@@ -433,13 +460,168 @@ fn put_into(abs: &Path, trash: &Path, recorded: &Path) -> std::io::Result<(PathB
             url_encode(&recorded.to_string_lossy())
         )?;
         drop(f);
-        if let Err(e) = std::fs::rename(abs, &dest) {
+        if let Err(e) = place(abs, &dest) {
+            let _ = std::fs::remove_file(&dest);
             let _ = std::fs::remove_file(&info_path);
             return Err(e);
         }
         return Ok((dest, info_path));
     }
     unreachable!()
+}
+
+/// One thing in the Trash: where it sits now and where it came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrashedItem {
+    /// Name inside `files/` (and `info/<name>.trashinfo`).
+    pub name: String,
+    /// The trashed file or folder (`<trash>/files/<name>`).
+    pub file: PathBuf,
+    /// Its original absolute path (from the `.trashinfo`).
+    pub original: PathBuf,
+    /// `DeletionDate` as written (UTC, `YYYY-MM-DDTHH:MM:SS`).
+    pub date: String,
+}
+
+impl TrashedItem {
+    /// The `.trashinfo` file next to it.
+    pub fn info_file(&self) -> PathBuf {
+        info_file_of(&self.file)
+    }
+}
+
+/// `<trash>/info/<name>.trashinfo` for `<trash>/files/<name>`.
+pub fn info_file_of(trashed: &Path) -> PathBuf {
+    let name = trashed
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let root = trashed
+        .parent()
+        .and_then(Path::parent)
+        .unwrap_or_else(|| Path::new(""));
+    root.join("info").join(format!("{name}.trashinfo"))
+}
+
+/// Whether `trashed` really is an item of a freedesktop Trash: it sits
+/// directly in a `files/` folder and has its `.trashinfo`.
+pub fn is_trashed_item(trashed: &Path) -> bool {
+    trashed
+        .parent()
+        .and_then(Path::file_name)
+        .is_some_and(|n| n == "files")
+        && std::fs::symlink_metadata(trashed).is_ok()
+        && info_file_of(trashed).is_file()
+}
+
+/// Reads one `.trashinfo`'s original path and date.
+pub fn read_trashinfo(info: &Path) -> Option<(PathBuf, String)> {
+    let text = std::fs::read_to_string(info).ok()?;
+    let mut path = None;
+    let mut date = String::new();
+    for l in text.lines() {
+        if let Some(v) = l.strip_prefix("Path=") {
+            path = Some(PathBuf::from(url_decode(v.trim())));
+        } else if let Some(v) = l.strip_prefix("DeletionDate=") {
+            date = v.trim().to_string();
+        }
+    }
+    let p = path?;
+    // A relative Path is relative to the Trash's drive; only home-Trash
+    // (absolute) entries can be restored by name.
+    p.is_absolute().then_some((p, date))
+}
+
+/// Everything in the Trash at `trash` that still has its file, newest first.
+pub fn trashed_items(trash: &Path) -> Vec<TrashedItem> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(trash.join("info")) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let info = e.path();
+        let Some(name) = info
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.strip_suffix(".trashinfo"))
+            .map(str::to_string)
+        else {
+            continue;
+        };
+        let file = trash.join("files").join(&name);
+        if std::fs::symlink_metadata(&file).is_err() {
+            continue;
+        }
+        if let Some((original, date)) = read_trashinfo(&info) {
+            out.push(TrashedItem {
+                name,
+                file,
+                original,
+                date,
+            });
+        }
+    }
+    out.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.name.cmp(&b.name)));
+    out
+}
+
+/// Finds what `what` names in `items`: the exact original path, the
+/// original's file name (when only one original has it), or else the exact
+/// name inside the Trash (`x.txt.2`).
+/// The newest wins when the same original was trashed more than once.
+pub fn find_trashed<'a>(items: &'a [TrashedItem], what: &str) -> Result<&'a TrashedItem, String> {
+    let w = what.trim();
+    if w.is_empty() {
+        return Err("say which item to restore".into());
+    }
+    let wp = super::normalize(Path::new(w));
+    if let Some(i) = items.iter().find(|i| i.original == wp) {
+        return Ok(i);
+    }
+    let by_name: Vec<&TrashedItem> = items
+        .iter()
+        .filter(|i| {
+            i.original
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy() == w)
+        })
+        .collect();
+    let mut originals: Vec<&Path> = by_name.iter().map(|i| i.original.as_path()).collect();
+    originals.dedup();
+    match (by_name.first(), originals.len()) {
+        (Some(i), 1) => Ok(i),
+        (None, _) => items
+            .iter()
+            .find(|i| i.name == w)
+            .ok_or_else(|| format!("nothing called {w:?} in the Trash")),
+        _ => Err(format!(
+            "more than one {w:?} in the Trash ({}); give the full original path",
+            originals
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    }
+}
+
+fn url_decode(s: &str) -> String {
+    let hex = |c: u8| (c as char).to_digit(16).map(|d| d as u8);
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                out.push(h * 16 + l);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 fn url_encode(s: &str) -> String {
@@ -570,5 +752,68 @@ mod tests {
         assert!(execute(&m, DeleteMode::Permanent).1.is_some());
         assert!(d.join("dir/new").exists(), "unlisted file survived");
         assert!(!d.join("dir/a").exists());
+    }
+
+    #[test]
+    fn trash_copy_keeps_the_file_and_records_where_it_came_from() {
+        let d = tmp("del-copy");
+        let trash = d.join("Trash");
+        std::fs::write(d.join("notes 1%.txt"), "old").unwrap();
+        let (saved, info) = trash_copy_in(&d.join("notes 1%.txt"), &trash).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(d.join("notes 1%.txt")).unwrap(),
+            "old"
+        );
+        assert_eq!(std::fs::read_to_string(&saved).unwrap(), "old");
+        assert!(info.is_file());
+        assert!(is_trashed_item(&saved));
+        let items = trashed_items(&trash);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].original, d.join("notes 1%.txt"), "url-decoded");
+        assert_eq!(items[0].info_file(), info);
+        // Folders are never "backed up" this way.
+        std::fs::create_dir(d.join("dir")).unwrap();
+        assert!(trash_copy_in(&d.join("dir"), &trash).is_err());
+        // Something that is not in a Trash is not an item.
+        assert!(!is_trashed_item(&d.join("notes 1%.txt")));
+    }
+
+    #[test]
+    fn find_trashed_by_path_name_or_trash_name() {
+        let d = tmp("del-find");
+        let trash = d.join("Trash");
+        std::fs::create_dir_all(d.join("a")).unwrap();
+        std::fs::create_dir_all(d.join("b")).unwrap();
+        std::fs::write(d.join("a/x.txt"), "1").unwrap();
+        std::fs::write(d.join("b/x.txt"), "2").unwrap();
+        std::fs::write(d.join("a/y.txt"), "3").unwrap();
+        for p in ["a/x.txt", "b/x.txt", "a/y.txt"] {
+            trash_put_in(&d.join(p), &trash).unwrap();
+        }
+        let items = trashed_items(&trash);
+        assert_eq!(items.len(), 3);
+        assert_eq!(
+            find_trashed(&items, &d.join("b/x.txt").display().to_string())
+                .unwrap()
+                .original,
+            d.join("b/x.txt")
+        );
+        assert_eq!(
+            find_trashed(&items, "y.txt").unwrap().original,
+            d.join("a/y.txt")
+        );
+        let e = find_trashed(&items, "x.txt").unwrap_err();
+        assert!(e.contains("more than one"), "{e}");
+        assert_eq!(find_trashed(&items, "x.txt.2").unwrap().name, "x.txt.2");
+        assert!(find_trashed(&items, "nope").is_err());
+        assert!(find_trashed(&items, "  ").is_err());
+    }
+
+    #[test]
+    fn url_decode_round_trips_and_tolerates_junk() {
+        let s = "/home/ko/My Files/ünï%.txt";
+        assert_eq!(url_decode(&url_encode(s)), s);
+        assert_eq!(url_decode("a%2"), "a%2");
+        assert_eq!(url_decode("a%zz"), "a%zz");
     }
 }

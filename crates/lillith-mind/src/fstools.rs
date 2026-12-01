@@ -53,6 +53,10 @@ pub enum ToolRequest {
     Undo,
     /// Delete paths: lists everything, then waits for Ko's signature.
     Delete { paths: Vec<String> },
+    /// What's in the Trash (optionally filtered by name or path).
+    Trashed { filter: String },
+    /// Put a trashed item back where it came from (needs a Yes).
+    Restore { what: String },
     /// Open an installed app (optionally with files) or a program by name.
     Open { app: String, files: Vec<String> },
     /// Is a program installed?
@@ -94,6 +98,8 @@ impl ToolRequest {
             ToolRequest::Sort { .. } => "sort",
             ToolRequest::Undo => "undo",
             ToolRequest::Delete { .. } => "delete",
+            ToolRequest::Trashed { .. } => "trashed",
+            ToolRequest::Restore { .. } => "restore",
             ToolRequest::Open { .. } => "open",
             ToolRequest::Installed { .. } => "installed",
             ToolRequest::Programs { .. } => "programs",
@@ -232,6 +238,7 @@ pub struct MindTools {
     audit_log: Option<PathBuf>,
     access: AccessConfig,
     skills_dir: Option<PathBuf>,
+    trash_dir: PathBuf,
 }
 
 impl MindTools {
@@ -242,6 +249,7 @@ impl MindTools {
             audit_log: cfg.audit_log_path(),
             access: cfg.access.clone(),
             skills_dir: cfg.resolved_skills_dir(),
+            trash_dir: access::deletion::home_trash_dir(),
         }
     }
 
@@ -253,6 +261,7 @@ impl MindTools {
             audit_log,
             access: AccessConfig::default(),
             skills_dir: None,
+            trash_dir: access::deletion::home_trash_dir(),
         }
     }
 
@@ -260,6 +269,17 @@ impl MindTools {
     pub fn with_access(mut self, access: AccessConfig) -> Self {
         self.access = access;
         self
+    }
+
+    /// Sets the Trash folder `trashed` / `restore` use (tests).
+    pub fn with_trash_dir(mut self, dir: PathBuf) -> Self {
+        self.trash_dir = dir;
+        self
+    }
+
+    /// The Trash folder deletes go to and `restore` takes from.
+    pub fn trash_dir(&self) -> &Path {
+        &self.trash_dir
     }
 
     /// Sets the skills folder (tests).
@@ -439,6 +459,45 @@ impl MindTools {
                         .collect(),
                 ))
             }
+            ToolRequest::Trashed { filter } => {
+                let items = access::deletion::trashed_items(&self.trash_dir);
+                let f = filter.trim().to_lowercase();
+                let rows: Vec<String> = items
+                    .iter()
+                    .filter(|i| self.allow.is_allowed(&i.original))
+                    .filter(|i| {
+                        f.is_empty() || i.original.to_string_lossy().to_lowercase().contains(&f)
+                    })
+                    .take(200)
+                    .map(|i| {
+                        format!(
+                            "{}  {}  (trashed {}, restore {})",
+                            i.date,
+                            i.original.display(),
+                            i.name,
+                            i.original.display()
+                        )
+                    })
+                    .collect();
+                Ok(Planned::Info(if rows.is_empty() {
+                    "nothing in the Trash that I can restore".into()
+                } else {
+                    rows.join("\n")
+                }))
+            }
+            ToolRequest::Restore { what } => {
+                let items: Vec<_> = access::deletion::trashed_items(&self.trash_dir)
+                    .into_iter()
+                    .filter(|i| self.allow.is_allowed(&i.original))
+                    .collect();
+                let item =
+                    access::deletion::find_trashed(&items, &what).map_err(ToolError::NotFound)?;
+                let to = self.vet(&item.original.to_string_lossy())?;
+                Ok(Planned::Change(vec![PlanRequest::Restore {
+                    trashed: item.file.clone(),
+                    to,
+                }]))
+            }
             ToolRequest::Open { app, files } => {
                 self.need(self.access.programs, "programs")?;
                 let mut fs = Vec::new();
@@ -448,6 +507,10 @@ impl MindTools {
                 let app = app.trim();
                 if app.is_empty() {
                     return Err(ToolError::Empty);
+                }
+                if fs.is_empty() && looks_like_path(app) {
+                    let file = self.vet_existing(app)?;
+                    return open_with_default_app(file);
                 }
                 let apps = programs::desktop_apps();
                 if let Some(a) = programs::find_app(&apps, app) {
@@ -883,6 +946,61 @@ pub fn parse_tool_requests(reply: &str) -> Vec<ToolRequest> {
     out
 }
 
+/// Whether `open`'s argument names a file rather than an app.
+fn looks_like_path(s: &str) -> bool {
+    s.starts_with('/')
+        || s.starts_with("~/")
+        || s.starts_with("./")
+        || (s.len() > 2 && s.as_bytes()[1] == b':' && (s.contains('\\') || s.contains('/')))
+}
+
+/// Executable files never open through `open <file>` (that would run them):
+/// use `run` so the card shows a command.
+fn is_executable_file(p: &Path) -> bool {
+    let ext = p
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    if [
+        "exe", "com", "bat", "cmd", "ps1", "vbs", "js", "msi", "lnk", "scr", "sh", "desktop",
+        "appimage", "run", "bin",
+    ]
+    .contains(&ext.as_str())
+    {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(m) = std::fs::metadata(p) {
+            return m.is_file() && m.permissions().mode() & 0o111 != 0;
+        }
+    }
+    false
+}
+
+/// `open <file>`: a launch step that opens the file in its default app
+/// (`xdg-open` on Linux, the Windows shell's "open" elsewhere).
+fn open_with_default_app(file: PathBuf) -> Result<Planned, ToolError> {
+    if file.is_dir() {
+        // A folder opens in the file manager.
+    } else if is_executable_file(&file) {
+        return Err(ToolError::Refused(format!(
+            "{} is a program or script; opening it would run it (ask with run instead)",
+            file.display()
+        )));
+    }
+    let argv = if cfg!(windows) {
+        vec![file.display().to_string()]
+    } else {
+        vec!["xdg-open".to_string(), file.display().to_string()]
+    };
+    Ok(Planned::Change(vec![PlanRequest::Launch {
+        argv,
+        app: Some("default app for this file".into()),
+    }]))
+}
+
 /// Parses one tool block. `inline` is anything after `tool` on the fence line;
 /// `body` is the fenced content.
 fn parse_tool_body(inline: &str, body: &str) -> Option<ToolRequest> {
@@ -1027,6 +1145,10 @@ fn parse_tool_body(inline: &str, body: &str) -> Option<ToolRequest> {
                     .map(str::to_string),
             );
             (!app.is_empty()).then_some(ToolRequest::Open { app, files })
+        }
+        "trashed" | "trash_list" | "list_trash" => Some(ToolRequest::Trashed { filter: arg }),
+        "restore" | "untrash" | "undelete" => {
+            (!arg.is_empty()).then_some(ToolRequest::Restore { what: arg })
         }
         "installed" | "which" | "has" => {
             (!arg.is_empty()).then_some(ToolRequest::Installed { name: arg })
@@ -1173,6 +1295,12 @@ fn parse_tool_json(s: &str) -> Option<ToolRequest> {
         "open" | "launch" => Some(ToolRequest::Open {
             app: get("app").or_else(|| get("name"))?,
             files: [list("files"), list("file")].concat(),
+        }),
+        "trashed" => Some(ToolRequest::Trashed {
+            filter: get("filter").unwrap_or_default(),
+        }),
+        "restore" | "undelete" => Some(ToolRequest::Restore {
+            what: get("what").or(path).or_else(|| get("name"))?,
         }),
         "installed" => Some(ToolRequest::Installed {
             name: get("name").or_else(|| get("app"))?,
@@ -1867,5 +1995,109 @@ mod tests {
                 filter: "chrome".into()
             }
         );
+    }
+
+    #[test]
+    fn trashed_and_restore_parse_and_plan() {
+        assert_eq!(
+            parse_tool_request("```tool\ntrashed pdf\n```"),
+            Some(ToolRequest::Trashed {
+                filter: "pdf".into()
+            })
+        );
+        assert_eq!(
+            parse_tool_request("```tool\nrestore ~/Documents/a.txt\n```"),
+            Some(ToolRequest::Restore {
+                what: "~/Documents/a.txt".into()
+            })
+        );
+        assert_eq!(
+            parse_tool_request("```tool\n{\"op\":\"restore\",\"path\":\"/x/a\"}\n```"),
+            Some(ToolRequest::Restore {
+                what: "/x/a".into()
+            })
+        );
+        let d = tmp("trash-tools");
+        let trash = d.join("data/Trash");
+        std::fs::write(d.join("a.txt"), "1").unwrap();
+        access::deletion::trash_put_in(&d.join("a.txt"), &trash).unwrap();
+        let t = access_tools(&d).with_trash_dir(trash.clone());
+        match t
+            .plan(ToolRequest::Trashed {
+                filter: String::new(),
+            })
+            .unwrap()
+        {
+            Planned::Info(s) => assert!(s.contains(&d.join("a.txt").display().to_string()), "{s}"),
+            p => panic!("{p:?}"),
+        }
+        match t
+            .plan(ToolRequest::Restore {
+                what: "a.txt".into(),
+            })
+            .unwrap()
+        {
+            Planned::Change(v) => assert_eq!(
+                v,
+                vec![PlanRequest::Restore {
+                    trashed: trash.join("files/a.txt"),
+                    to: d.join("a.txt"),
+                }]
+            ),
+            p => panic!("{p:?}"),
+        }
+        assert!(matches!(
+            t.plan(ToolRequest::Restore {
+                what: "missing.txt".into()
+            }),
+            Err(ToolError::NotFound(_))
+        ));
+        // Items whose original is outside her folders are neither listed nor
+        // restorable.
+        let other = access_tools(&d.join("sub")).with_trash_dir(trash);
+        assert!(other
+            .plan(ToolRequest::Restore {
+                what: "a.txt".into()
+            })
+            .is_err());
+    }
+
+    #[test]
+    fn open_a_file_uses_the_default_app_but_never_runs_programs() {
+        let d = tmp("open-file");
+        std::fs::write(d.join("doc.pdf"), "%PDF").unwrap();
+        std::fs::write(d.join("evil.sh"), "echo hi").unwrap();
+        let t = access_tools(&d);
+        let p = d.join("doc.pdf").display().to_string();
+        match t
+            .plan(ToolRequest::Open {
+                app: p.clone(),
+                files: vec![],
+            })
+            .unwrap()
+        {
+            Planned::Change(v) => match &v[0] {
+                PlanRequest::Launch { argv, app } => {
+                    assert_eq!(argv.last(), Some(&p));
+                    assert!(app.is_some());
+                }
+                r => panic!("{r:?}"),
+            },
+            r => panic!("{r:?}"),
+        }
+        assert!(matches!(
+            t.plan(ToolRequest::Open {
+                app: d.join("evil.sh").display().to_string(),
+                files: vec![],
+            }),
+            Err(ToolError::Refused(_))
+        ));
+        // Outside her folders: refused like any other path.
+        assert!(t
+            .plan(ToolRequest::Open {
+                app: "/etc/passwd".into(),
+                files: vec![],
+            })
+            .is_err());
     }
 }
