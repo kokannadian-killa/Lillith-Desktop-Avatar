@@ -1192,13 +1192,15 @@ impl BrainTab {
                                 }
                             } else if chrome::stone_button(ui, "▶ Start llama-server").clicked() {
                                 audit_settings_start(lillith_core::config::audit_log_path(), c);
-                                match c
-                                    .to_command()
-                                    .stdin(std::process::Stdio::null())
+                                let mut cmd = c.to_command();
+                                cmd.stdin(std::process::Stdio::null())
                                     .stdout(std::process::Stdio::null())
-                                    .stderr(std::process::Stdio::null())
-                                    .spawn()
-                                {
+                                    .stderr(std::process::Stdio::null());
+                                // Tied to this window (dies with it, crash
+                                // included) and killed by a stop (Ctrl-C /
+                                // Stop all / kill switch, from any Lillith
+                                // process): gaps S-3 / S-4.
+                                match lillith_core::access::owned::spawn_tied(cmd, true) {
                                     Ok(child) => {
                                         self.server_note = Some(format!(
                                             "started (pid {}) — model load can take a minute",

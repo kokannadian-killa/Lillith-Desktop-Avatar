@@ -1923,28 +1923,17 @@ fn search_files(path: &Path, query: &str, max_bytes: usize) -> std::io::Result<S
     Ok(out)
 }
 
+/// Longest a confirmed raw shell command may run before it is stopped.
+pub const RUN_SHELL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
+
 /// Runs `command` through `sh -c` and returns its combined stdout+stderr with
 /// an exit-status line. Only ever reached after an explicit confirmation.
+/// Goes through [`crate::access::commands::run_child`] (gap S-3), so a stop
+/// (Ctrl-C / Stop all / the kill switch) kills its whole tree, a disarmed
+/// session refuses it, and it gets the same timeout and output cap as every
+/// other command.
 fn run_shell(command: &str) -> std::io::Result<String> {
-    let out = crate::proc::command("sh").arg("-c").arg(command).output()?;
-    let mut text = String::new();
-    text.push_str(&String::from_utf8_lossy(&out.stdout));
-    if !out.stderr.is_empty() {
-        if !text.is_empty() && !text.ends_with('\n') {
-            text.push('\n');
-        }
-        text.push_str(&String::from_utf8_lossy(&out.stderr));
-    }
-    let code = out
-        .status
-        .code()
-        .map(|c| c.to_string())
-        .unwrap_or_else(|| "signal".into());
-    if !text.is_empty() && !text.ends_with('\n') {
-        text.push('\n');
-    }
-    text.push_str(&format!("[exit {code}]"));
-    Ok(text)
+    crate::access::commands::run_captured(command, None, RUN_SHELL_TIMEOUT, COMMAND_OUTPUT_MAX)
 }
 
 /// Formats a [`SystemTime`] as RFC 3339 UTC (`YYYY-MM-DDTHH:MM:SSZ`), with no
@@ -2617,6 +2606,33 @@ mod tests {
         assert!(done.path.is_none());
         let audit = std::fs::read_to_string(&log).unwrap();
         assert!(audit.contains("CONFIRM\trun_shell\t"), "{audit}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Gap S-3: a confirmed raw shell command goes through `run_child`, so
+    /// a stop (Ctrl-C / Stop all / kill switch) kills it.
+    #[test]
+    fn a_stop_kills_a_confirmed_run_shell() {
+        let _gate = crate::access::kill_switch::TEST_GATE
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        let dir = tmpdir("shell-stop");
+        let log = dir.join("audit.log");
+        let t = std::thread::spawn(move || {
+            crate::access::commands::SKIP_TEST_GATE.with(|c| c.set(true));
+            let mut sc = SoulContract::new(Some(log));
+            let id = sc.request(PendingAction::RunShell {
+                command: "echo started; sleep 30; echo never".into(),
+            });
+            sc.confirm(id).map(|d| d.output.unwrap_or_default())
+        });
+        std::thread::sleep(Duration::from_millis(500));
+        let started = std::time::Instant::now();
+        crate::access::kill_switch::stop_process();
+        let out = t.join().unwrap().unwrap();
+        assert!(crate::access::commands::was_stopped(&out), "{out}");
+        assert!(!out.contains("never"), "{out}");
+        assert!(started.elapsed() < Duration::from_secs(5));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
