@@ -626,17 +626,32 @@ fn holds_kill_refuses_init_self_parent_and_reused_pid() {
     assert_eq!(st.signal(), Some(libc::SIGTERM));
 }
 
+/// Role: a copy of this binary that stays alive (stands in for another
+/// Lillith program) until killed.
+#[test]
+#[ignore]
+fn role_live_sibling() {
+    if std::env::var_os("QA_SYSACT_LIVE_SIBLING").is_some() {
+        std::thread::sleep(Duration::from_secs(30));
+    }
+}
+
 /// Fixed (L7): Lillith's own programs (a copy of this very binary stands in
 /// for the card window / Settings / a worker) are refused.
+/// QA re-run: the sibling is kept alive (it used to exit at once, and under
+/// load it was a zombie by the time it was checked: flaky FAIL in the full
+/// run at 4dcc85da).
 #[test]
 fn fixed_kill_refuses_other_lillith_processes() {
     let mut sib = std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["__no_such_test__", "--exact", "--ignored"])
-        .env(ROLE, "/nonexistent-qa")
+        .args(["role_live_sibling", "--exact", "--ignored"])
+        .env("QA_SYSACT_LIVE_SIBLING", "1")
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
         .unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(alive(sib.id()), "the sibling is running");
     let refusal = system::kill_refusal(sib.id());
     let _ = sib.kill();
     let _ = sib.wait();
