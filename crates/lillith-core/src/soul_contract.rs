@@ -1253,6 +1253,17 @@ impl SoulContract {
         self.confirm_impl(id, Some(sink), false, None)
     }
 
+    /// [`confirm_streaming`](Self::confirm_streaming) with Ko's mouse click
+    /// on the card's Yes (needed for every Confirm-tier action).
+    pub fn confirm_streaming_clicked(
+        &mut self,
+        id: RequestId,
+        click: ClickConfirm,
+        sink: crate::build::LineSink<'_>,
+    ) -> Result<Confirmed, ContractError> {
+        self.confirm_impl(id, Some(sink), false, Some(click))
+    }
+
     fn confirm_impl(
         &mut self,
         id: RequestId,

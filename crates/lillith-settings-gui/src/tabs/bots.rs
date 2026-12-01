@@ -326,7 +326,13 @@ impl BotsTab {
         let action = step.action(&journal);
         r.say(Who::System, format!("▶ {}", action.summary()));
         r.status = BotStatus::Working;
-        r.exec = Some((worker::execute(ctx, &id, action, audit), step));
+        // Only called for the card's Yes (`soul_contract_popup` answers Yes
+        // only to a primary pointer click on its non-focusable button).
+        let click = lillith_core::soul_contract::ClickConfirm::pointer_clicked(
+            "settings bots card",
+            action.click_fingerprint(),
+        );
+        r.exec = Some((worker::execute(ctx, &id, action, audit, click), step));
     }
 
     /// No on the card: audit `DENY`, skip the step.

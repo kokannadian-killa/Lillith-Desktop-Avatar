@@ -145,7 +145,7 @@ system steps) runs only with a `ClickConfirm` bound to the fingerprint of the ca
 A typed or spoken Yes (`confirm`, `answer`, `decide`) is refused with `NeedsClick`, and a click
 for a different card is refused with `ClickMismatch`. Both refusals and the click are audited
 (`REFUSED-NEEDS-CLICK`, `REFUSED-CLICK-MISMATCH`, `CLICKED`). Tokens are minted only in the
-pointer-click handlers: the chat-bubble popups, the card window, and the learn skill card.
+pointer-click handlers: the chat-bubble popups, the card window, the learn skill card, and the Settings Bots card.
 `crates/lillith-core/tests/click_gate_sources.rs` fails the build when a token is minted anywhere
 else in production code, and always for `lillith-mind`. This is an in-process API contract, not
 cryptography. The project, research, sandbox and model-server actions keep their own card

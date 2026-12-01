@@ -11,7 +11,7 @@
 use super::{recipes, vet, BotDef, Plan};
 use crate::task::Task;
 use lillith_core::access::kill_switch;
-use lillith_core::soul_contract::{PendingAction, SoulContract};
+use lillith_core::soul_contract::{ClickConfirm, PendingAction, SoulContract};
 use lillith_setup::check::{test_chat_with, ChatTestOptions};
 use lillith_setup::config::{Backend, LlmConfig};
 use std::path::PathBuf;
@@ -174,6 +174,7 @@ pub fn execute(
     bot_id: &str,
     action: PendingAction,
     audit: Option<PathBuf>,
+    click: ClickConfirm,
 ) -> Exec {
     let (tx, rx): (Sender<String>, Receiver<String>) = channel();
     let repaint = ctx.clone();
@@ -182,7 +183,7 @@ pub fn execute(
         let mut sc = SoulContract::new(audit);
         sc.record_note("BOT_STEP", &action, &format!("bot={id}"));
         let rid = sc.request(action);
-        sc.confirm_streaming(rid, &mut |line: &str| {
+        sc.confirm_streaming_clicked(rid, click, &mut |line: &str| {
             let _ = tx.send(line.to_string());
             repaint.request_repaint();
         })

@@ -23,6 +23,8 @@ const ALLOWED: &[(&str, usize)] = &[
     ("crates/lillith-panel/src/chat_bubble.rs", 3),
     // Build worker skill card: only after `SandboxAnswer::Click(Yes)`.
     ("crates/lillith-learn/src/workers/build.rs", 1),
+    // Settings Bots tab: `approve` runs only for the card's clicked Yes.
+    ("crates/lillith-settings-gui/src/tabs/bots.rs", 1),
 ];
 
 fn workspace_root() -> PathBuf {
