@@ -25,6 +25,7 @@ pub mod kill_switch;
 pub mod organize;
 pub mod plan;
 pub mod programs;
+pub mod risk;
 pub mod skill_import;
 pub mod stop_session;
 pub mod winjob;
