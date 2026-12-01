@@ -140,16 +140,28 @@ Built on `feat/system-access` (risk tiers Free / Confirm / Signed, backup-to-Tra
 overwrites, `trashed` / `restore`, `open` in the default app).
 
 **The click gate.** Every Confirm / Signed action (every shell or CLI command, with no
-read-only bypass; every write, launch, organize, delete and plan step, including the new
-system steps) runs only with a `ClickConfirm` bound to the fingerprint of the card Ko clicked.
-A typed or spoken Yes (`confirm`, `answer`, `decide`) is refused with `NeedsClick`, and a click
-for a different card is refused with `ClickMismatch`. Both refusals and the click are audited
+read-only bypass; every write, launch, organize, delete and plan step, including the system
+steps; and since the QA fixes also Scaffold / Build / Run project) runs only with a
+`ClickConfirm` bound to the fingerprint of the card Ko clicked. For a single action the
+fingerprint covers what the card shows *and* every executed field in full (the whole write
+body, every argv element), so a click for one card can never run a look-alike. A typed or
+spoken Yes (`confirm`, `answer`, `decide`) is refused with `NeedsClick`, and a click for a
+different card is refused with `ClickMismatch`. Both refusals and the click are audited
 (`REFUSED-NEEDS-CLICK`, `REFUSED-CLICK-MISMATCH`, `CLICKED`). Tokens are minted only in the
-pointer-click handlers: the chat-bubble popups, the card window, the learn skill card, and the Settings Bots card.
-`crates/lillith-core/tests/click_gate_sources.rs` fails the build when a token is minted anywhere
-else in production code, and always for `lillith-mind`. This is an in-process API contract, not
-cryptography. The project, research, sandbox and model-server actions keep their own card
-flows and are **not** routed through `ClickConfirm` in core.
+pointer-click handlers: the chat-bubble popups, the card window, the learn skill card, and the
+Settings Bots and Build cards. `crates/lillith-core/tests/click_gate_sources.rs` fails the
+build when a token is minted anywhere else in production code, and always for `lillith-mind`;
+QA's stronger token scan (`holds_no_aliased_or_indirect_click_minting_in_production` in
+`tests/qa_system_actions.rs`) also catches aliases and fn-pointer forms. This is an
+in-process API contract, not cryptography. Research, sandbox and model-server actions keep
+their own card flows and are not routed through `ClickConfirm` in core.
+
+**Cards show what runs.** Every card field (summary, path, detail, plan lines, dry-run lines,
+process and window names, notifications, clipboard text) passes through `card_safe`: control
+characters, CR and invisible / text-direction characters (bidi overrides and isolates,
+zero-width, BOM) are shown escaped as `\u{XXXX}` / `\r`. Model-supplied text for system steps
+(notification title / body, clipboard text, window and process names) that contains them is
+refused. Write bodies are shown in full in a scrolling card; launch argv is shell-quoted.
 
 | Feature | Status | Tests |
 |---|---|---|
@@ -157,26 +169,43 @@ flows and are **not** routed through `ClickConfirm` in core.
 | S-2: a failed job assign kills the suspended child, errors, is counted and shown on the stop line | done | compile only on Windows |
 | S-3: RunShell, Build run/build and Settings "Start llama-server" go through `run_child` / `spawn_tied` | done | Linux: a stop kills a confirmed RunShell; a stop-tied helper dies on stop |
 | S-3 exemption: `programs::spawn_detached` (Ko's apps) is not stop-tracked, but is refused while disarmed | documented | none |
-| S-4: llama-server never outlives Lillith (PDEATHSIG on Linux, kill-on-close job on Windows) | done | Linux: SIGKILLed parent, helper dies; Windows compile only |
+| S-4: llama-server never outlives Lillith (PDEATHSIG on Linux, kill-on-close job on Windows) | done for the direct child | Linux: SIGKILLed parent, helper dies; Windows compile only. A helper's *own* children (a wrapper script) can outlive a SIGKILLed Lillith on Linux (QA L8, `documents_current_tied_helper_grandchild_outlives_lillith`); llama-server itself doesn't fork |
 | Stop path: the group is frozen (SIGSTOP) before descendants are killed, so `sh` can't start its next command | done (real bug fix) | Linux test |
-| Click gate (`ClickConfirm`) for every Confirm / Signed action | done | core, mind, panel, apps tests + source scan |
+| Stop never blocks: after a kill the runner waits at most 3 s; a process that doesn't exit (elevated pkexec / installer) is reported `INCOMPLETE (unconfirmed)` and reaped later on a thread | done | Linux unit test (`a_stop_never_waits_long_…`); a real root child not run |
+| A stop during a plan refuses every item not started yet | done | Linux (`a_stop_during_a_plan_refuses_the_remaining_items`) |
+| Click gate (`ClickConfirm`) for every Confirm / Signed action, project actions included | done | core, mind, panel, apps, settings tests + source scans |
 | Windows Recycle Bin for Trash deletes (`SHFileOperationW` + `FOF_ALLOWUNDO`) | done | **untested**: compile only, never run on Windows |
-| `processes` listing (Free) | done | Linux |
-| `kill <pid or name>`: a Confirm card shows the pid and name, bound to the start time, refuses init / Lillith / her parent | done | Linux (a synthetic `sleep` child; a reused pid is refused). Windows `TerminateProcess` compile only |
-| `install` / `uninstall` via `pkexec pacman`, `paru --sudo pkexec` (AUR) or `winget`; the card shows the dry-run list (`pacman -Sp` / `-Rsp`, `winget show` / `list`); a list that changed since the card refuses | done | mocked pacman / pkexec end-to-end; winget argv unit test only; paru AUR dependency resolution is done by paru at run time and is **not** on the card |
-| `clipboard` read (Free); `copy_to_clipboard` (Confirm, text on stdin) | done | mocked `wl-copy` / `wl-paste`; `xclip` and Win32 untested |
+| `processes` listing (Free); secrets in other programs' argv (`--password=`, `--token x`, `PASS=`, `user:pass@`) masked | done | Linux |
+| `kill <pid or name>`: a Confirm card shows the pid, name and (masked) command line; refuses init, Lillith, her parent, Lillith's own programs (this binary or a `lillith*` program next to it), kernel threads; Windows also pid 4 and critical processes | done | Linux (synthetic children; a reused pid is refused). Linux kills through a pidfd opened before the start-time re-check. Windows checks the creation time on the same handle it terminates with: compile only |
+| `install` / `uninstall`: official repositories through `pkexec pacman`; `winget` on Windows. The card shows pacman's offline dry run (`pacman -Sp` / `-Rsp`, local sync database), says the step **can't be stopped once authorised**, and a list that changed since the card refuses | done | mocked pacman / pkexec end-to-end; winget unit tests only |
+| winget lookup (`winget show` / `list`) goes online, so it is its own clicked step; its result is kept 15 minutes so the install card can show it, and re-checked after the install click | done | unit test (planning runs nothing; lookup → install card); winget never run |
+| AUR / paru | **not supported**: `install aur:` is refused with a reason (no PKGBUILD review on a card) | mind test |
+| `clipboard` read (Free) | done | mocked `wl-paste` (`clipboard_secret.rs`); `xclip` and Win32 untested |
+| Password-manager clipboard: KDE / KeePassXC `x-kde-passwordManagerHint` = `secret` (Wayland `wl-paste --list-types`, X11 `TARGETS`), Windows `ExcludeClipboardContentFromMonitorProcessing` or `CanIncludeInClipboardHistory` = 0 → the read becomes a clicked step whose card never shows the text; a failed check counts as secret | done | fake `wl-paste`; X11 and Windows paths untested |
+| Clipboard text is never stored: it is wrapped private in the tool result; the chat history (memory and disk), memory (`observe_interaction`), `llm_extract`, `plans.log`, `audit.log`, `commands.log`, `deletions.log` and launch logs keep only its length | done | mind (`clipboard_text_is_never_persisted`), core (`clipboard_secret.rs`, `fixed_plans_log_…`) |
+| `copy_to_clipboard` (Confirm, text on stdin, every line on the card) | done | mocked `wl-copy` |
 | `notify` (Confirm) via `notify-send` | done on Linux; **not done** on Windows (refused) | mocked |
-| `focus_window` / `minimize_window`: KWin script over `dbus-send` (Plasma Wayland), `wmctrl` / `xdotool` (X11), EnumWindows (Windows) | done | mocked dbus-send, wmctrl, xdotool; **not run on a real Plasma 6 session**; Windows compile only |
-| `undo_delete`: restores the last Trash batch from `deletions.log` | done | mind unit test |
+| `focus_window` / `minimize_window`: KWin script over `dbus-send` (Plasma Wayland; script in a fresh 0700 folder under `$XDG_RUNTIME_DIR`, ownership checked), `wmctrl` / `xdotool --` (X11; names starting with `-` refused), EnumWindows (Windows) | done | mocked dbus-send, wmctrl, xdotool; **not run on a real Plasma 6 session**; Windows compile only |
+| Logs (`audit.log`, `plans.log`, `commands.log`, `deletions.log`, launch log) are created 0600 and an existing looser file is tightened; a killed process's command line is not logged | done | Linux |
+| `undo_delete`: restores the last Trash batch from `deletions.log` (paths escaped, so a file name can't split or forge lines) | done | mind + core tests |
+| `.trashinfo` `DeletionDate` in local time (freedesktop spec) | done on Linux (Windows uses the Recycle Bin) | core test |
 | Undo for Recycle Bin or permanent deletes | **not done**: restore those from Explorer by hand | n/a |
 
-The package dry run (`pacman -Sp` / `-Rsp`, `winget show` / `list`) runs when the card is
-built, before any click. It is a fixed read-only argv that the code runs to fill in the card;
-the model never writes it.
+Nothing reaches the network before a click: pacman's dry run reads the local sync
+database; winget's lookup is a clicked step. **winget itself** contacts its sources and sends
+Microsoft telemetry unless it is switched off in winget's `settings.json`
+(`"telemetry": {"disable": true}`); Lillith does not edit that file, and the card says so.
 
-Notes:
-- Clipboard reading is Free, so the model can read whatever is on the clipboard, passwords
-  included.
+Notes and known gaps (after QA):
+- Clipboard text is kept out of storage by its exact text, its lines and its secret-looking
+  words (8+ characters with a digit or symbol). A reply that paraphrases it is not caught.
+  The hash QA suggested is left out on purpose: a fast unkeyed hash of a short password is easy
+  to brute-force, so only the length is stored.
 - `wl-copy` / `xclip` stay running to serve the clipboard. They are detached like an app, so a
-  stop does not kill them.
-- The `.trashinfo` `DeletionDate` is written in UTC. The spec asks for local time.
+  stop does not kill them (QA L11). They only serve the text.
+- Bots (Settings) and learn mint the click from the action they run, inside the same click
+  handler; the binding there is by construction (QA L5).
+- The source scan in `click_gate_sources.rs` is lexical (QA L4); QA's stronger scan runs in
+  the same suite.
+- Synthetic clicks: `ClickConfirm` proves a pointer handler minted the token, not that a human
+  moved the mouse. Something that can inject input events on Ko's desktop can click Yes.
