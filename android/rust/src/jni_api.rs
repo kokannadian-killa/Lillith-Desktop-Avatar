@@ -3,7 +3,9 @@
 //! Every call comes from the overlay service's main (UI) thread; the
 //! handle is a boxed `Mutex<Engine>` so a stray call from another thread is
 //! still safe. Strings coming back to Java are UTF-8 `byte[]` (JNI's
-//! modified UTF-8 can't carry emoji).
+//! modified UTF-8 can't carry emoji). Every entry point runs inside
+//! [`crate::crash::guard`]: a panic is logged to the crash log and the call
+//! returns a neutral value instead of unwinding into Java (which aborts).
 
 use crate::engine::{Engine, EngineOptions, Touch};
 use jni_sys::{
@@ -20,7 +22,8 @@ unsafe fn engine<'a>(h: jlong) -> Option<std::sync::MutexGuard<'a, Engine>> {
         return None;
     }
     let m = &*(h as *const Handle);
-    m.lock().ok()
+    // A panic caught by `guard` while the engine was locked poisons it; keep going.
+    Some(m.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
 unsafe fn rust_string(env: *mut JNIEnv, s: jstring) -> Option<String> {
@@ -67,19 +70,21 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nCreate(
     config_toml: jstring,
     seed: jlong,
 ) -> jlong {
-    let Some(manifest) = rust_string(env, manifest) else {
-        return 0;
-    };
-    let mut opts = EngineOptions::new(manifest, density);
-    opts.size = size;
-    opts.seed = seed as u64;
-    if let Some(cfg) = rust_string(env, config_toml).and_then(|t| toml_config(&t)) {
-        opts.config = cfg;
-    }
-    match Engine::load(opts) {
-        Ok(e) => Box::into_raw(Box::new(Mutex::new(e))) as jlong,
-        Err(_) => 0,
-    }
+    crate::crash::guard(0, || {
+        let Some(manifest) = rust_string(env, manifest) else {
+            return 0;
+        };
+        let mut opts = EngineOptions::new(manifest, density);
+        opts.size = size;
+        opts.seed = seed as u64;
+        if let Some(cfg) = rust_string(env, config_toml).and_then(|t| toml_config(&t)) {
+            opts.config = cfg;
+        }
+        match Engine::load(opts) {
+            Ok(e) => Box::into_raw(Box::new(Mutex::new(e))) as jlong,
+            Err(_) => 0,
+        }
+    })
 }
 
 fn toml_config(text: &str) -> Option<lillith_core::config::Config> {
@@ -92,9 +97,11 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nDestroy
     _: jclass,
     h: jlong,
 ) {
-    if h != 0 {
-        drop(Box::from_raw(h as *mut Handle));
-    }
+    crate::crash::guard((), || {
+        if h != 0 {
+            drop(Box::from_raw(h as *mut Handle));
+        }
+    })
 }
 
 #[no_mangle]
@@ -105,9 +112,11 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nSetScre
     w: jint,
     hgt: jint,
 ) {
-    if let Some(mut e) = engine(h) {
-        e.set_screen(w.max(1) as u32, hgt.max(1) as u32);
-    }
+    crate::crash::guard((), || {
+        if let Some(mut e) = engine(h) {
+            e.set_screen(w.max(1) as u32, hgt.max(1) as u32);
+        }
+    })
 }
 
 #[no_mangle]
@@ -117,7 +126,7 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nTick(
     h: jlong,
     dt: jfloat,
 ) -> jboolean {
-    b(engine(h).is_some_and(|mut e| e.tick(dt)))
+    crate::crash::guard(JNI_FALSE, || b(engine(h).is_some_and(|mut e| e.tick(dt))))
 }
 
 /// Packs `[width, height, left, top]` into one call per frame.
@@ -128,14 +137,16 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nGeometr
     h: jlong,
     out: jni_sys::jintArray,
 ) {
-    let Some(e) = engine(h) else { return };
-    let (w, hh) = e.size();
-    let (x, y) = e.position();
-    let v = [w as jint, hh as jint, x, y];
-    let f = &**env;
-    if let Some(set) = f.SetIntArrayRegion {
-        set(env, out, 0, 4, v.as_ptr());
-    }
+    crate::crash::guard((), || {
+        let Some(e) = engine(h) else { return };
+        let (w, hh) = e.size();
+        let (x, y) = e.position();
+        let v = [w as jint, hh as jint, x, y];
+        let f = &**env;
+        if let Some(set) = f.SetIntArrayRegion {
+            set(env, out, 0, 4, v.as_ptr());
+        }
+    })
 }
 
 #[no_mangle]
@@ -145,21 +156,23 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nCopyPix
     h: jlong,
     buf: jobject,
 ) -> jboolean {
-    let Some(e) = engine(h) else {
-        return JNI_FALSE;
-    };
-    let f = &**env;
-    let (Some(addr), Some(cap)) = (f.GetDirectBufferAddress, f.GetDirectBufferCapacity) else {
-        return JNI_FALSE;
-    };
-    let p = addr(env, buf) as *mut u8;
-    let n = cap(env, buf);
-    let px = e.pixels();
-    if p.is_null() || n < px.len() as i64 {
-        return JNI_FALSE;
-    }
-    std::ptr::copy_nonoverlapping(px.as_ptr(), p, px.len());
-    JNI_TRUE
+    crate::crash::guard(JNI_FALSE, || {
+        let Some(e) = engine(h) else {
+            return JNI_FALSE;
+        };
+        let f = &**env;
+        let (Some(addr), Some(cap)) = (f.GetDirectBufferAddress, f.GetDirectBufferCapacity) else {
+            return JNI_FALSE;
+        };
+        let p = addr(env, buf) as *mut u8;
+        let n = cap(env, buf);
+        let px = e.pixels();
+        if p.is_null() || n < px.len() as i64 {
+            return JNI_FALSE;
+        }
+        std::ptr::copy_nonoverlapping(px.as_ptr(), p, px.len());
+        JNI_TRUE
+    })
 }
 
 #[no_mangle]
@@ -171,13 +184,15 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nTouch(
     sx: jfloat,
     sy: jfloat,
 ) -> jboolean {
-    let phase = match phase {
-        0 => Touch::Down,
-        1 => Touch::Up,
-        2 => Touch::Move,
-        _ => Touch::Cancel,
-    };
-    b(engine(h).is_some_and(|mut e| e.touch(phase, sx, sy)))
+    crate::crash::guard(JNI_FALSE, || {
+        let phase = match phase {
+            0 => Touch::Down,
+            1 => Touch::Up,
+            2 => Touch::Move,
+            _ => Touch::Cancel,
+        };
+        b(engine(h).is_some_and(|mut e| e.touch(phase, sx, sy)))
+    })
 }
 
 #[no_mangle]
@@ -186,7 +201,7 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nTakeReq
     _: jclass,
     h: jlong,
 ) -> jint {
-    engine(h).map_or(0, |mut e| e.take_requests() as jint)
+    crate::crash::guard(0, || engine(h).map_or(0, |mut e| e.take_requests() as jint))
 }
 
 #[no_mangle]
@@ -195,10 +210,12 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nTakeSay
     _: jclass,
     h: jlong,
 ) -> jbyteArray {
-    match engine(h).and_then(|mut e| e.take_say()) {
-        Some(s) => byte_array(env, s.as_bytes()),
-        None => std::ptr::null_mut(),
-    }
+    crate::crash::guard(std::ptr::null_mut(), || {
+        match engine(h).and_then(|mut e| e.take_say()) {
+            Some(s) => byte_array(env, s.as_bytes()),
+            None => std::ptr::null_mut(),
+        }
+    })
 }
 
 #[no_mangle]
@@ -208,10 +225,27 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nReact(
     h: jlong,
     clip: jstring,
 ) -> jboolean {
-    let Some(clip) = rust_string(env, clip) else {
-        return JNI_FALSE;
-    };
-    b(engine(h).is_some_and(|mut e| e.react(&clip)))
+    crate::crash::guard(JNI_FALSE, || {
+        let Some(clip) = rust_string(env, clip) else {
+            return JNI_FALSE;
+        };
+        b(engine(h).is_some_and(|mut e| e.react(&clip)))
+    })
+}
+
+/// Installs the panic hook that appends to the app's shared crash log
+/// (`CrashLog.java`). Called once from `LillithApp.onCreate`.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nInstallCrashLog(
+    env: *mut JNIEnv,
+    _: jclass,
+    path: jstring,
+) {
+    crate::crash::guard((), || {
+        if let Some(path) = rust_string(env, path) {
+            crate::crash::install(path);
+        }
+    })
 }
 
 #[no_mangle]
@@ -219,5 +253,7 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nSystemP
     env: *mut JNIEnv,
     _: jclass,
 ) -> jbyteArray {
-    byte_array(env, crate::system_prompt().as_bytes())
+    crate::crash::guard(std::ptr::null_mut(), || {
+        byte_array(env, crate::system_prompt().as_bytes())
+    })
 }

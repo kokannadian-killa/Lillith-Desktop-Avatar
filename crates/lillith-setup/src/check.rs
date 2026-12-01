@@ -294,7 +294,8 @@ pub fn test_chat_with(
     prompt: &str,
     o: &ChatTestOptions,
 ) -> Result<String, CheckError> {
-    let custom = (!cfg.system_prompt.trim().is_empty()).then(|| cfg.system_prompt.clone());
+    let custom = (!cfg.system_prompt.trim().is_empty())
+        .then(|| crate::modelfile::with_persona_rules(&cfg.system_prompt));
     match cfg.backend {
         Backend::LlamaServer => {
             let base = cfg.server()?;

@@ -23,6 +23,10 @@ set(LLAMA_CURL OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
+# ARMv8.2 dot-product + fp16: the fast Q4_0 path (repacked 4x4 dotprod
+# kernels) on every arm64 phone since ~2018, S23 Ultra included. No i8mm/SVE:
+# those would SIGILL on older cores.
+set(GGML_CPU_ARM_ARCH "armv8.2-a+dotprod+fp16" CACHE STRING "" FORCE)
 
 add_subdirectory(${LLAMA_CPP_DIR} llama.cpp EXCLUDE_FROM_ALL)
 

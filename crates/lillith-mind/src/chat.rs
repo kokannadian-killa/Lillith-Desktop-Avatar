@@ -2749,9 +2749,16 @@ mod tests {
             system_prompt: "Be brief.".into(),
             ..ChatConfig::default()
         };
+        // A custom persona keeps Lily's hard limit (appended when missing).
+        let limited = |p: &str| {
+            ruled(&format!(
+                "{p}\n- {}",
+                lillith_setup::modelfile::HARD_LIMIT_RULE
+            ))
+        };
         assert_eq!(
             ChatSession::new(&custom, true).request_messages("x")[0].content,
-            ruled("Be brief.")
+            limited("Be brief.")
         );
         // [llm] system_prompt from a --config file applies unless [chat] overrides it.
         let cfg_file = dir.join("config.toml");
@@ -2759,10 +2766,10 @@ mod tests {
         let s3 = ChatSession::new(&ChatConfig::default(), true).with_config_file("", &cfg_file);
         assert_eq!(
             s3.request_messages("x")[0].content,
-            ruled("From the wizard.")
+            limited("From the wizard.")
         );
         let s4 = ChatSession::new(&custom, true).with_config_file(&custom.system_prompt, &cfg_file);
-        assert_eq!(s4.request_messages("x")[0].content, ruled("Be brief."));
+        assert_eq!(s4.request_messages("x")[0].content, limited("Be brief."));
         assert_eq!(
             ChatSession::new(&ChatConfig::default(), true).request_messages("x")[0].content,
             ruled(persona::DEFAULT_SYSTEM_PROMPT)

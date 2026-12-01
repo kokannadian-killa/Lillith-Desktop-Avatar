@@ -25,4 +25,10 @@ final class NativeEngine {
     static native byte[] nTakeSay(long h);
     static native boolean nReact(long h, String clip);
     static native byte[] nSystemPrompt();
+    /** Rust panic hook: appends panics (with a timestamp) to {@code path}, see {@link CrashLog}. */
+    static native void nInstallCrashLog(String path);
+
+    static void installCrashLog(String path) {
+        nInstallCrashLog(path);
+    }
 }

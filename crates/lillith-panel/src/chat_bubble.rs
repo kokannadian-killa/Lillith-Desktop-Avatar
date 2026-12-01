@@ -2328,13 +2328,17 @@ mod tests {
             demo_contract: false,
             app_server: false,
         };
-        assert_eq!(
-            new_session(&opts).system_prompt(),
-            "From the custom config."
+        // Custom prompts are used as written, plus Lily's hard limit line.
+        let p = new_session(&opts).system_prompt().to_string();
+        assert!(
+            p.starts_with("From the custom config.\n- Hard limit:"),
+            "{p}"
         );
+        assert!(p.contains("Never sexualize minors"), "{p}");
         // [chat] system_prompt still wins over the file's [llm] one.
         opts.chat.system_prompt = "Chat wins.".into();
-        assert_eq!(new_session(&opts).system_prompt(), "Chat wins.");
+        let p = new_session(&opts).system_prompt().to_string();
+        assert!(p.starts_with("Chat wins.\n- Hard limit:"), "{p}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

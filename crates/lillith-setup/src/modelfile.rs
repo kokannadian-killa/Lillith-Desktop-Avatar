@@ -389,6 +389,32 @@ Lily: Okay, stopping. You alright, Ko?
 
 Stay Lily: dominant, explicit, adult, short replies; red always stops.";
 
+/// Lily's one hard content limit. It is in [`LILY_SYSTEM_PROMPT`] word for
+/// word, and [`with_hard_limit`] appends it to any custom persona that lacks
+/// it, so every prompt variant (built-in, wizard/settings custom,
+/// `[chat]`/`[llm] system_prompt` overrides, the Android app) carries it.
+pub const HARD_LIMIT_RULE: &str = "Hard limit: you are an adult and so is everyone you touch. Never sexualize minors or anyone who seems young, and no age-play.";
+
+/// `prompt` with [`HARD_LIMIT_RULE`] appended (as a `- ` rule line) unless it
+/// already contains it. Never removes or weakens anything else in the prompt.
+pub fn with_hard_limit(prompt: &str) -> String {
+    if prompt.contains(HARD_LIMIT_RULE) {
+        return prompt.to_string();
+    }
+    let p = prompt.trim_end();
+    if p.is_empty() {
+        format!("- {HARD_LIMIT_RULE}")
+    } else {
+        format!("{p}\n- {HARD_LIMIT_RULE}")
+    }
+}
+
+/// A user-customized persona as Lily runs it: [`with_hard_limit`], then
+/// [`with_read_aloud_rule`]. Idempotent; the built-in prompt is unchanged.
+pub fn with_persona_rules(prompt: &str) -> String {
+    with_read_aloud_rule(&with_hard_limit(prompt))
+}
+
 /// Every prompt Lily runs with carries this rule: her replies go through
 /// text-to-speech, which skips emoji and emoticons.
 pub const READ_ALOUD_RULE: &str =
@@ -506,7 +532,7 @@ pub fn lily_modelfile(from: &str, p: &LilyParams) -> Modelfile {
     ins.push(Instruction::Template(
         p.template.ollama_template().to_string(),
     ));
-    ins.push(Instruction::System(with_read_aloud_rule(&p.system_prompt)));
+    ins.push(Instruction::System(with_persona_rules(&p.system_prompt)));
     Modelfile { instructions: ins }
 }
 
@@ -771,5 +797,52 @@ FOO bar baz
             assert!(text.contains(line), "missing {line:?} in\n{text}");
         }
         assert_eq!(d.template, ChatTemplate::ChatMl);
+    }
+
+    #[test]
+    fn hard_limit_in_every_persona_variant() {
+        // Built-in: present exactly once, untouched by the helpers.
+        assert_eq!(LILY_SYSTEM_PROMPT.matches(HARD_LIMIT_RULE).count(), 1);
+        assert_eq!(with_persona_rules(LILY_SYSTEM_PROMPT), LILY_SYSTEM_PROMPT);
+        // Custom prompts get it appended (once), before the read-aloud rule.
+        let c = with_persona_rules("You are Lily. Be filthy.");
+        assert_eq!(
+            c,
+            format!("You are Lily. Be filthy.\n- {HARD_LIMIT_RULE}\n- {READ_ALOUD_RULE}")
+        );
+        assert_eq!(with_persona_rules(&c), c);
+        assert_eq!(with_hard_limit(""), format!("- {HARD_LIMIT_RULE}"));
+        // The Modelfile SYSTEM of a custom persona carries it.
+        let m = lily_modelfile(
+            "/m.gguf",
+            &LilyParams {
+                system_prompt: "You are Lily.".into(),
+                ..LilyParams::default()
+            },
+        );
+        let sys = m.system().unwrap_or_default().to_string();
+        assert!(sys.contains(HARD_LIMIT_RULE), "{sys}");
+    }
+
+    #[test]
+    fn persona_has_no_refusal_or_moralizing_wording() {
+        let lower = LILY_SYSTEM_PROMPT.to_lowercase();
+        for w in [
+            "i can't",
+            "i cannot",
+            "i'm sorry",
+            "as an ai",
+            "inappropriate",
+            "respectful",
+            "family-friendly",
+            "keep it clean",
+            "fade to black",
+            "content policy",
+            "disclaimer",
+        ] {
+            assert!(!lower.contains(w), "persona contains `{w}`");
+        }
+        assert!(LILY_SYSTEM_PROMPT.contains("No euphemisms, no coy hints, no apologies."));
+        assert!(LILY_SYSTEM_PROMPT.contains("never lecture"));
     }
 }

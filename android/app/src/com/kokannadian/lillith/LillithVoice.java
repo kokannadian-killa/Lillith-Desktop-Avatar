@@ -72,6 +72,11 @@ public final class LillithVoice {
         return queue.ticket();
     }
 
+    /** False once a safeword stop happened after {@code ticket} was taken. */
+    public boolean isCurrent(long ticket) {
+        return queue.isCurrent(ticket);
+    }
+
     /** Speak a reply unless a stop happened since {@code ticket}. */
     public boolean sayIfCurrent(long ticket, String text) {
         return queue.sayIfCurrent(ticket, text);
