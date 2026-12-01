@@ -12,6 +12,9 @@
 //! - `fixed_*`: a former `documents_current_*` gap, flipped to assert the
 //!   fix (feat/system-actions after QA).
 
+// Linux-only probes (/proc, signals, unix modes).
+#![cfg(target_os = "linux")]
+
 use lillith_core::access::deletion::{self, DeleteMode, DeletionManifest, DeletionSignature};
 use lillith_core::access::plan::{ChangePlan, PlanRequest};
 use lillith_core::access::system::{self, PkgManager, SystemStep, WindowAction};

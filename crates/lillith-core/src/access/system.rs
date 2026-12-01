@@ -955,6 +955,7 @@ pub fn private_script_dir() -> Result<std::path::PathBuf, String> {
         .filter(|d| owned_private_dir(d, false))
         .unwrap_or_else(std::env::temp_dir);
     let dir = base.join(leaf);
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut b = std::fs::DirBuilder::new();
     #[cfg(unix)]
     {
