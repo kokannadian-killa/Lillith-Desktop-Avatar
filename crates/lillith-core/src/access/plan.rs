@@ -859,6 +859,13 @@ impl ChangePlan {
         let mut journal: Vec<JournalEntry> = Vec::new();
         // A stop (Ctrl-C / Stop all / kill switch) during the plan refuses
         // every item not started yet (QA H2).
+        // Tests that pull a stop hold the write side of the test gate; hold
+        // the read side for the whole plan (and let the commands inside
+        // skip re-taking it), like a single command run does.
+        #[cfg(test)]
+        let _gate = super::commands::test_gate();
+        #[cfg(test)]
+        let _skip = SkipGate::new();
         let epoch = super::kill_switch::epoch();
         for it in self.items.iter().filter(|i| selected.contains(&i.n)) {
             if super::kill_switch::stopped_since(epoch) || super::stop_session::disarmed() {
@@ -1014,6 +1021,26 @@ impl ChangePlan {
             }
         }
         out
+    }
+}
+
+/// Test-only: marks this thread as already holding the test gate, and
+/// restores the previous mark on drop.
+#[cfg(test)]
+struct SkipGate(bool);
+
+#[cfg(test)]
+impl SkipGate {
+    fn new() -> Self {
+        Self(super::commands::SKIP_TEST_GATE.with(|c| c.replace(true)))
+    }
+}
+
+#[cfg(test)]
+impl Drop for SkipGate {
+    fn drop(&mut self) {
+        let prev = self.0;
+        super::commands::SKIP_TEST_GATE.with(|c| c.set(prev));
     }
 }
 

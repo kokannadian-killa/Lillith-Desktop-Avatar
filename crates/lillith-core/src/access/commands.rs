@@ -535,7 +535,7 @@ thread_local! {
 }
 
 #[cfg(test)]
-fn test_gate() -> Option<std::sync::RwLockReadGuard<'static, ()>> {
+pub(crate) fn test_gate() -> Option<std::sync::RwLockReadGuard<'static, ()>> {
     if SKIP_TEST_GATE.with(|c| c.get()) {
         return None;
     }
