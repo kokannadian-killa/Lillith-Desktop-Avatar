@@ -338,7 +338,7 @@ pub(crate) fn append_line(path: &Path, line: &str) -> std::io::Result<()> {
 /// file name can carry) are redacted, never other text, so the paths stay
 /// exact.
 pub(crate) fn append_path_line(path: &Path, line: &str) -> std::io::Result<()> {
-    write_line(path, &system::redact_private(line))
+    write_line(path, &system::redact_private_paths(line))
 }
 
 fn write_line(path: &Path, line: &str) -> std::io::Result<()> {
