@@ -989,6 +989,12 @@ pub(crate) fn review_plan(
         if let Err(why) = settle_card(contract, id, decision, &plan_hint(), out)? {
             return Ok(Err(why));
         }
+        // Approved means a clicked Yes on the card: that click is what lets
+        // the plan's destructive items run.
+        let approval = match decision.click("lillith chat plan card", plan.fingerprint) {
+            Some(c) => approval.clicked(c),
+            None => approval,
+        };
         match contract.approve_plan(id, approval, signature) {
             Ok(done) => {
                 let text = done.output.unwrap_or_default();
@@ -1121,7 +1127,12 @@ fn sign_on_console(
         if let Err(why) = settle_card(contract, id, decision, &hint, out)? {
             return Ok(Err(why));
         }
-        match contract.sign_deletion(id, sig) {
+        let Some(click) = decision.click("lillith chat deletion card", manifest.fingerprint())
+        else {
+            let _ = contract.deny(id);
+            return Ok(Err("no click on the card, so nothing was deleted".into()));
+        };
+        match contract.sign_deletion(id, sig, click) {
             Ok(done) => {
                 let text = done.output.unwrap_or_default();
                 writeln!(out, "{text}")?;

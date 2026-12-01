@@ -351,6 +351,85 @@ impl PendingAction {
         }
     }
 
+    /// Why this action is destructive (delete, overwrite, out of `$HOME`,
+    /// package removal, system config, root, or an unknown command; see
+    /// [`crate::access::risk`]), if it is. Destructive actions only run
+    /// with a [`ClickConfirm`].
+    pub fn destructive_reason(&self) -> Option<String> {
+        self.destructive_reason_as(false)
+    }
+
+    /// [`destructive_reason`](Self::destructive_reason); `new_file`: a write
+    /// that can only create a new file (never replaces one).
+    fn destructive_reason_as(&self, new_file: bool) -> Option<String> {
+        use crate::access::risk::{command_destructive, home_dir, path_in_home};
+        let home = home_dir();
+        match self {
+            PendingAction::RunShell { command } => Some(
+                command_destructive(command, home.as_deref())
+                    .unwrap_or_else(|| "raw shell (sh -c)".into()),
+            ),
+            PendingAction::RunCommand { command, .. } => {
+                command_destructive(command, home.as_deref())
+            }
+            PendingAction::WriteFile { path, .. } | PendingAction::WriteSkill { path, .. } => {
+                let mut why = Vec::new();
+                if !new_file && std::fs::symlink_metadata(path).is_ok() {
+                    why.push(format!("overwrites the existing file {}", path.display()));
+                }
+                if crate::access::risk::in_system_tree(path) {
+                    why.push(format!("touches system files ({})", path.display()));
+                }
+                (!why.is_empty()).then(|| why.join("; "))
+            }
+            PendingAction::Launch { app: None, argv } => Some(format!(
+                "runs {} (not an installed app)",
+                argv.first().map(String::as_str).unwrap_or("?")
+            )),
+            PendingAction::DeletePaths { manifest } => Some(format!(
+                "deletes {} ({} by default)",
+                manifest.totals(),
+                "to the Trash"
+            )),
+            PendingAction::Organize { plan, .. } => {
+                let out: Vec<String> = plan
+                    .ops
+                    .iter()
+                    .filter_map(|op| match op {
+                        crate::access::organize::OrganizeOp::Move { from, to }
+                            if path_in_home(from, home.as_deref())
+                                && !path_in_home(to, home.as_deref()) =>
+                        {
+                            Some(format!("moves {} → {}", from.display(), to.display()))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                (!out.is_empty()).then(|| format!("out of your home folder: {}", out.join("; ")))
+            }
+            PendingAction::Plan { plan } => {
+                let d = plan.destructive_items(&plan.all());
+                (!d.is_empty()).then(|| {
+                    d.iter()
+                        .map(|i| format!("#{} {}", i.n, i.destructive.as_deref().unwrap_or("")))
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                })
+            }
+            _ => None,
+        }
+    }
+
+    /// What a [`ClickConfirm`] for this action must be bound to: the plan
+    /// or deletion fingerprint, else the card's [`ContractPrompt::fingerprint`].
+    pub fn click_fingerprint(&self) -> u64 {
+        match self {
+            PendingAction::Plan { plan } => plan.fingerprint,
+            PendingAction::DeletePaths { manifest } => manifest.fingerprint(),
+            _ => self.prompt().fingerprint(),
+        }
+    }
+
     /// A one-line human description for a confirmation prompt.
     pub fn summary(&self) -> String {
         match self {
@@ -854,6 +933,19 @@ impl ContractPrompt {
         CARD_KINDS.contains(&self.kind)
     }
 
+    /// A stable fingerprint of everything the card shows (what a
+    /// [`ClickConfirm`] for this card is bound to).
+    pub fn fingerprint(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.kind.hash(&mut h);
+        self.title.hash(&mut h);
+        self.summary.hash(&mut h);
+        self.target.hash(&mut h);
+        self.detail.hash(&mut h);
+        h.finish()
+    }
+
     /// Replaces the preview (e.g. the Build tab's exact command list).
     pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
         let d = detail.into();
@@ -878,6 +970,69 @@ impl Answer {
             Answer::Yes
         } else {
             Answer::No
+        }
+    }
+}
+
+/// Proof that Ko clicked **Yes** with the primary mouse button on a Soul
+/// Contract card (or plan review / deletion SIGN) that showed exactly this
+/// request. Destructive actions (see [`crate::access::risk`] and
+/// [`PendingAction::destructive_reason`]) only run with one:
+/// [`SoulContract::confirm_clicked`], [`SoulContract::answer_clicked`],
+/// [`crate::access::plan::PlanApproval::clicked`] and
+/// [`SoulContract::sign_deletion`]. The plain [`SoulContract::confirm`] /
+/// [`SoulContract::answer`] refuse them with [`ContractError::NeedsClick`].
+///
+/// `shown` binds the click to what the card displayed: a
+/// [`ContractPrompt::fingerprint`] for one action, the
+/// [`crate::access::plan::ChangePlan::fingerprint`] for a plan, the
+/// [`crate::access::deletion::DeletionManifest::fingerprint`] for a
+/// deletion. A click for something else is refused.
+///
+/// Only UI code that has just seen a real primary-pointer click on Yes may
+/// call [`ClickConfirm::pointer_clicked`]: the egui popups' Yes / APPROVE /
+/// SIGN (`clicked_by(Primary)`, not focusable, no keyboard path) and the
+/// card process's `Clicked(Yes)`. Typed, spoken, piped or model-written
+/// text never reaches it. This is an in-process API contract, not a
+/// cryptographic proof: `crates/lillith-core/tests/click_gate_sources.rs`
+/// fails the build if the constructor shows up anywhere else (in
+/// particular anywhere in `lillith-mind`, where chat and model text is
+/// parsed).
+#[derive(Debug, PartialEq, Eq)]
+pub struct ClickConfirm {
+    shown: u64,
+    source: &'static str,
+}
+
+impl ClickConfirm {
+    /// A primary-pointer click on Yes for the card that showed `shown`.
+    /// `source` names the UI surface (audited).
+    pub fn pointer_clicked(source: &'static str, shown: u64) -> Self {
+        Self { shown, source }
+    }
+
+    /// The UI surface the click came from.
+    pub fn source(&self) -> &'static str {
+        self.source
+    }
+
+    /// The fingerprint of what the card showed.
+    pub fn shown(&self) -> u64 {
+        self.shown
+    }
+
+    /// Test helper: a click on the card for pending request `id`.
+    #[cfg(test)]
+    pub(crate) fn for_test(sc: &SoulContract, id: RequestId) -> Self {
+        let shown = sc
+            .pending
+            .iter()
+            .find(|(i, _)| *i == id)
+            .map(|(_, a)| a.click_fingerprint())
+            .unwrap_or(0);
+        Self {
+            shown,
+            source: "test",
         }
     }
 }
@@ -940,6 +1095,14 @@ pub enum ContractError {
     /// [`SoulContract::approve_plan`] on something that is not a plan.
     #[error("request {0:?} is not a plan")]
     NotAPlan(RequestId),
+    /// A destructive action was answered without a mouse click on Yes (a
+    /// typed / spoken / model yes, or the plain `confirm`). Nothing ran; the
+    /// request is still pending.
+    #[error("that is destructive ({1}); only a mouse click on Yes on the Soul Contract card approves it, and nothing ran")]
+    NeedsClick(RequestId, String),
+    /// The click was for a different card than this request.
+    #[error("that click was for a different card; nothing ran")]
+    ClickMismatch(RequestId),
 }
 
 type Clock = Box<dyn Fn() -> SystemTime + Send + Sync>;
@@ -1029,8 +1192,62 @@ impl SoulContract {
     /// Answers Yes: runs the action, records it, and returns what it did.
     /// A deletion is refused with [`ContractError::NeedsSignature`] and stays
     /// pending: it only runs through [`sign_deletion`](Self::sign_deletion).
+    ///
+    /// A destructive action ([`PendingAction::destructive_reason`]) is
+    /// refused with [`ContractError::NeedsClick`] and stays pending: it only
+    /// runs through [`confirm_clicked`](Self::confirm_clicked).
     pub fn confirm(&mut self, id: RequestId) -> Result<Confirmed, ContractError> {
-        self.confirm_impl(id, None, false)
+        self.confirm_impl(id, None, false, None)
+    }
+
+    /// [`confirm`](Self::confirm) with Ko's mouse click on the card's Yes:
+    /// the only way a destructive action runs. The click must be for this
+    /// request's card (else [`ContractError::ClickMismatch`], still pending).
+    /// Audits `CLICKED-DESTRUCTIVE` (with the reasons) before it runs.
+    pub fn confirm_clicked(
+        &mut self,
+        id: RequestId,
+        click: ClickConfirm,
+    ) -> Result<Confirmed, ContractError> {
+        self.confirm_impl(id, None, false, Some(click))
+    }
+
+    /// Checks the click gate for pending request `id`: `Ok(())` when it is
+    /// not destructive or `click` is a matching mouse click (audited).
+    fn click_gate(
+        &self,
+        id: RequestId,
+        click: Option<&ClickConfirm>,
+        new_file: bool,
+    ) -> Result<(), ContractError> {
+        let Some((_, action)) = self.pending.iter().find(|(i, _)| *i == id) else {
+            return Err(ContractError::Unknown(id));
+        };
+        let Some(why) = action.destructive_reason_as(new_file) else {
+            return Ok(());
+        };
+        match click {
+            None => {
+                self.record_note(
+                    "REFUSED-NEEDS-CLICK",
+                    action,
+                    &format!("{why} | {}", action.summary()),
+                );
+                Err(ContractError::NeedsClick(id, why))
+            }
+            Some(c) if c.shown != action.click_fingerprint() => {
+                self.record_note("REFUSED-CLICK-MISMATCH", action, c.source);
+                Err(ContractError::ClickMismatch(id))
+            }
+            Some(c) => {
+                self.record_note(
+                    "CLICKED-DESTRUCTIVE",
+                    action,
+                    &format!("{why} | {} (via {})", action.summary(), c.source),
+                );
+                Ok(())
+            }
+        }
     }
 
     /// [`confirm`](Self::confirm) for a [`PendingAction::WriteSkill`] /
@@ -1041,7 +1258,17 @@ impl SoulContract {
     /// temp file, then a no-clobber hard link). Other actions behave as
     /// in `confirm`.
     pub fn confirm_new_file(&mut self, id: RequestId) -> Result<Confirmed, ContractError> {
-        self.confirm_impl(id, None, true)
+        self.confirm_impl(id, None, true, None)
+    }
+
+    /// [`confirm_new_file`](Self::confirm_new_file) with a mouse click (for a
+    /// write outside `$HOME`, which is destructive).
+    pub fn confirm_new_file_clicked(
+        &mut self,
+        id: RequestId,
+        click: ClickConfirm,
+    ) -> Result<Confirmed, ContractError> {
+        self.confirm_impl(id, None, true, Some(click))
     }
 
     /// [`confirm`](Self::confirm), streaming a project build/run's output
@@ -1052,7 +1279,7 @@ impl SoulContract {
         id: RequestId,
         sink: crate::build::LineSink<'_>,
     ) -> Result<Confirmed, ContractError> {
-        self.confirm_impl(id, Some(sink), false)
+        self.confirm_impl(id, Some(sink), false, None)
     }
 
     fn confirm_impl(
@@ -1060,6 +1287,7 @@ impl SoulContract {
         id: RequestId,
         sink: Option<crate::build::LineSink<'_>>,
         new_file: bool,
+        click: Option<ClickConfirm>,
     ) -> Result<Confirmed, ContractError> {
         match self.pending.iter().find(|(i, _)| *i == id) {
             Some((_, PendingAction::DeletePaths { .. })) => {
@@ -1070,6 +1298,7 @@ impl SoulContract {
             }
             _ => {}
         }
+        self.click_gate(id, click.as_ref(), new_file)?;
         let action = self.take(id)?;
         let res = match (&action, new_file) {
             (
@@ -1128,10 +1357,15 @@ impl SoulContract {
     /// deleted, the new list is filed and [`ContractError::Changed`] returned
     /// so the human is asked again. The signature is consumed either way.
     /// Every removed path goes to `deletions.log`.
+    ///
+    /// Deleting is always destructive, so besides the typed signature it
+    /// needs Ko's mouse click on SIGN / Yes for exactly this list (`click`,
+    /// else [`ContractError::ClickMismatch`], still pending).
     pub fn sign_deletion(
         &mut self,
         id: RequestId,
         signature: crate::access::deletion::DeletionSignature,
+        click: ClickConfirm,
     ) -> Result<Confirmed, ContractError> {
         use crate::access::deletion;
         let Some((_, action)) = self.pending.iter().find(|(i, _)| *i == id) else {
@@ -1143,6 +1377,7 @@ impl SoulContract {
         if signature.fingerprint() != manifest.fingerprint() {
             return Err(ContractError::WrongSet);
         }
+        self.click_gate(id, Some(&click), false)?;
         let action = self.take(id)?;
         let PendingAction::DeletePaths { manifest } = &action else {
             unreachable!()
@@ -1271,6 +1506,50 @@ impl SoulContract {
                 None => return Err(ContractError::NeedsSignature(id)),
             },
         };
+        // Destructive items need Ko's mouse click on Yes for this plan.
+        let destructive: Vec<(usize, String, String)> = now
+            .destructive_items(&selected)
+            .iter()
+            .map(|i| {
+                (
+                    i.n,
+                    i.line.clone(),
+                    i.destructive.clone().unwrap_or_default(),
+                )
+            })
+            .collect();
+        if !destructive.is_empty() {
+            let list = destructive
+                .iter()
+                .map(|(n, _, why)| format!("#{n} {why}"))
+                .collect::<Vec<_>>()
+                .join("; ");
+            match approval.click() {
+                None => {
+                    for (n, line, why) in &destructive {
+                        self.audit_line(
+                            "REFUSED-NEEDS-CLICK",
+                            "plan",
+                            &format!("#{n} {line} ({why})"),
+                        );
+                    }
+                    return Err(ContractError::NeedsClick(id, list));
+                }
+                Some(c) if c.shown != plan.fingerprint => {
+                    self.audit_line("REFUSED-CLICK-MISMATCH", "plan", c.source);
+                    return Err(ContractError::ClickMismatch(id));
+                }
+                Some(c) => {
+                    for (n, line, why) in &destructive {
+                        self.audit_line(
+                            "CLICKED-DESTRUCTIVE",
+                            "plan",
+                            &format!("#{n} {line} ({why}; via {})", c.source),
+                        );
+                    }
+                }
+            }
+        }
         let action = self.take(id)?;
         self.audit_plan("APPROVED", &now, Some(&selected));
         let trash = self
@@ -1673,6 +1952,17 @@ impl SoulContract {
         }
     }
 
+    /// Answers the popup with Ko's mouse click on Yes: like
+    /// [`answer`](Self::answer) with [`Answer::Yes`], but destructive
+    /// actions run too (see [`confirm_clicked`](Self::confirm_clicked)).
+    pub fn answer_clicked(
+        &mut self,
+        id: RequestId,
+        click: ClickConfirm,
+    ) -> Result<Verdict, ContractError> {
+        self.confirm_clicked(id, click).map(Verdict::Confirmed)
+    }
+
     /// Appends `<rfc3339>\t<decision>\t<kind>\t<path>` to the audit log.
     /// A logging failure is reported but never blocks the decision.
     /// Model-server cards add `\tcard=<id>` (and `\t<note>` when given).
@@ -1923,28 +2213,17 @@ fn search_files(path: &Path, query: &str, max_bytes: usize) -> std::io::Result<S
     Ok(out)
 }
 
+/// Longest a confirmed raw shell command may run before it is stopped.
+pub const RUN_SHELL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
+
 /// Runs `command` through `sh -c` and returns its combined stdout+stderr with
 /// an exit-status line. Only ever reached after an explicit confirmation.
+/// Goes through [`crate::access::commands::run_child`] (gap S-3), so a stop
+/// (Ctrl-C / Stop all / the kill switch) kills its whole tree, a disarmed
+/// session refuses it, and it gets the same timeout and output cap as every
+/// other command.
 fn run_shell(command: &str) -> std::io::Result<String> {
-    let out = crate::proc::command("sh").arg("-c").arg(command).output()?;
-    let mut text = String::new();
-    text.push_str(&String::from_utf8_lossy(&out.stdout));
-    if !out.stderr.is_empty() {
-        if !text.is_empty() && !text.ends_with('\n') {
-            text.push('\n');
-        }
-        text.push_str(&String::from_utf8_lossy(&out.stderr));
-    }
-    let code = out
-        .status
-        .code()
-        .map(|c| c.to_string())
-        .unwrap_or_else(|| "signal".into());
-    if !text.is_empty() && !text.ends_with('\n') {
-        text.push('\n');
-    }
-    text.push_str(&format!("[exit {code}]"));
-    Ok(text)
+    crate::access::commands::run_captured(command, None, RUN_SHELL_TIMEOUT, COMMAND_OUTPUT_MAX)
 }
 
 /// Formats a [`SystemTime`] as RFC 3339 UTC (`YYYY-MM-DDTHH:MM:SSZ`), with no
@@ -2461,12 +2740,16 @@ mod tests {
             .filter(|e| e.file_name().to_string_lossy().contains(".tmp"))
             .collect();
         assert!(leftovers.is_empty(), "temp file left: {leftovers:?}");
-        // Plain confirm keeps its old (replacing) behaviour.
+        // Replacing an existing file is destructive: a plain confirm is
+        // refused, a clicked one keeps the old (replacing) behaviour.
         let id = sc.request(PendingAction::WriteSkill {
             path: path.clone(),
             body: "third\n".into(),
         });
-        sc.confirm(id).unwrap();
+        assert!(matches!(sc.confirm(id), Err(ContractError::NeedsClick(..))));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "first\n");
+        let click = ClickConfirm::for_test(&sc, id);
+        sc.confirm_clicked(id, click).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "third\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -2610,13 +2893,51 @@ mod tests {
             Err(ContractError::NeedsConfirmation(_))
         ));
         let id = sc.request(action);
-        let done = sc.confirm(id).unwrap();
+        assert!(matches!(sc.confirm(id), Err(ContractError::NeedsClick(..))));
+        let wrong = ClickConfirm::pointer_clicked("test", 12345);
+        assert!(matches!(
+            sc.confirm_clicked(id, wrong),
+            Err(ContractError::ClickMismatch(_))
+        ));
+        let click = ClickConfirm::for_test(&sc, id);
+        let done = sc.confirm_clicked(id, click).unwrap();
         let out = done.output.unwrap();
         assert!(out.contains("phase2"), "{out}");
         assert!(out.contains("[exit 3]"), "{out}");
         assert!(done.path.is_none());
         let audit = std::fs::read_to_string(&log).unwrap();
         assert!(audit.contains("CONFIRM\trun_shell\t"), "{audit}");
+        assert!(audit.contains("REFUSED-NEEDS-CLICK\trun_shell"), "{audit}");
+        assert!(audit.contains("REFUSED-CLICK-MISMATCH\trun_shell"), "{audit}");
+        assert!(audit.contains("CLICKED-DESTRUCTIVE\trun_shell"), "{audit}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Gap S-3: a confirmed raw shell command goes through `run_child`, so
+    /// a stop (Ctrl-C / Stop all / kill switch) kills it.
+    #[test]
+    fn a_stop_kills_a_confirmed_run_shell() {
+        let _gate = crate::access::kill_switch::TEST_GATE
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        let dir = tmpdir("shell-stop");
+        let log = dir.join("audit.log");
+        let t = std::thread::spawn(move || {
+            crate::access::commands::SKIP_TEST_GATE.with(|c| c.set(true));
+            let mut sc = SoulContract::new(Some(log));
+            let id = sc.request(PendingAction::RunShell {
+                command: "echo started; sleep 30; echo never".into(),
+            });
+            sc.confirm_clicked(id, ClickConfirm::for_test(&sc, id))
+                .map(|d| d.output.unwrap_or_default())
+        });
+        std::thread::sleep(Duration::from_millis(500));
+        let started = std::time::Instant::now();
+        crate::access::kill_switch::stop_process();
+        let out = t.join().unwrap().unwrap();
+        assert!(crate::access::commands::was_stopped(&out), "{out}");
+        assert!(!out.contains("never"), "{out}");
+        assert!(started.elapsed() < Duration::from_secs(5));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2700,14 +3021,25 @@ mod tests {
         };
         let v = decide(Some(log.clone()), action.clone(), Answer::No).unwrap();
         assert_eq!(v, Verdict::Denied(action.clone()));
-        let v = decide(Some(log.clone()), action, Answer::Yes).unwrap();
-        match v {
-            Verdict::Confirmed(c) => assert!(c.output.unwrap().contains("popup")),
+        // A shell command is destructive: `decide`'s Yes (no click) never
+        // runs it.
+        assert!(matches!(
+            decide(Some(log.clone()), action, Answer::Yes),
+            Err(ContractError::NeedsClick(..))
+        ));
+        let new_file = dir.join("new.txt");
+        let write = PendingAction::WriteFile {
+            path: new_file.clone(),
+            body: "popup".into(),
+        };
+        match decide(Some(log.clone()), write, Answer::Yes).unwrap() {
+            Verdict::Confirmed(c) => assert_eq!(c.path.as_deref(), Some(new_file.as_path())),
             v => panic!("{v:?}"),
         }
         let audit = std::fs::read_to_string(&log).unwrap();
         assert!(audit.contains("DENY\trun_shell"), "{audit}");
-        assert!(audit.contains("CONFIRM\trun_shell"), "{audit}");
+        assert!(audit.contains("REFUSED-NEEDS-CLICK\trun_shell"), "{audit}");
+        assert!(audit.contains("CONFIRM\twrite_file"), "{audit}");
         assert_eq!(Answer::from_yes(true), Answer::Yes);
         assert_eq!(Answer::from_yes(false), Answer::No);
         let _ = std::fs::remove_dir_all(&dir);
@@ -2840,7 +3172,7 @@ mod tests {
         let idb = sc.request(PendingAction::DeletePaths { manifest: mb });
         let sig_a = DeletionSignature::sign(&ma, &ma.phrase(), DeleteMode::Trash).unwrap();
         assert!(matches!(
-            sc.sign_deletion(idb, sig_a),
+            sc.sign_deletion(idb, sig_a, crate::soul_contract::ClickConfirm::for_test(&sc, idb)),
             Err(ContractError::WrongSet)
         ));
         assert!(d.join("a.txt").exists() && d.join("b.txt").exists());
@@ -2851,7 +3183,7 @@ mod tests {
         });
         let sig_a = DeletionSignature::sign(&ma, &ma.phrase(), DeleteMode::Trash).unwrap();
         assert!(matches!(
-            sc.sign_deletion(w, sig_a),
+            sc.sign_deletion(w, sig_a, crate::soul_contract::ClickConfirm::for_test(&sc, w)),
             Err(ContractError::NotADeletion(_))
         ));
     }
@@ -2867,7 +3199,7 @@ mod tests {
             manifest: m.clone(),
         });
         let sig = DeletionSignature::sign(&m, "DELETE 3 ITEMS", DeleteMode::Trash).unwrap();
-        let done = sc.sign_deletion(id, sig).unwrap();
+        let done = sc.sign_deletion(id, sig, crate::soul_contract::ClickConfirm::for_test(&sc, id)).unwrap();
         assert!(done.output.unwrap().contains("deleted"));
         assert!(!d.join("old").exists());
         assert!(d.join("Trash/files/old/sub/f").exists(), "recoverable");
@@ -2879,7 +3211,7 @@ mod tests {
         // Single use: the request is gone.
         let sig = DeletionSignature::sign(&m, "DELETE 3 ITEMS", DeleteMode::Trash).unwrap();
         assert!(matches!(
-            sc.sign_deletion(id, sig),
+            sc.sign_deletion(id, sig, crate::soul_contract::ClickConfirm::for_test(&sc, id)),
             Err(ContractError::Unknown(_))
         ));
     }
@@ -2895,7 +3227,7 @@ mod tests {
         });
         std::fs::write(d.join("dir/sneaked-in"), "new").unwrap();
         let sig = DeletionSignature::sign(&m, &m.phrase(), DeleteMode::Permanent).unwrap();
-        let new_id = match sc.sign_deletion(id, sig) {
+        let new_id = match sc.sign_deletion(id, sig, crate::soul_contract::ClickConfirm::for_test(&sc, id)) {
             Err(ContractError::Changed { new_id }) => new_id,
             other => panic!("expected Changed, got {other:?}"),
         };
@@ -2907,7 +3239,7 @@ mod tests {
         let m2 = m2.clone();
         // The old signature's phrase no longer fits; a new one works.
         let sig2 = DeletionSignature::sign(&m2, &m2.phrase(), DeleteMode::Permanent).unwrap();
-        sc.sign_deletion(new_id, sig2).unwrap();
+        sc.sign_deletion(new_id, sig2, crate::soul_contract::ClickConfirm::for_test(&sc, new_id)).unwrap();
         assert!(!d.join("dir").exists());
     }
 
@@ -2958,7 +3290,11 @@ mod tests {
             },
         ] {
             let id = sc.request(a);
-            assert!(sc.confirm(id).is_err());
+            // A plain (typed) yes is refused before anything else…
+            assert!(matches!(sc.confirm(id), Err(ContractError::NeedsClick(..))));
+            // …and even a click never runs a removal command.
+            let click = ClickConfirm::for_test(&sc, id);
+            assert!(sc.confirm_clicked(id, click).is_err());
         }
         assert!(d.join("f").exists());
         let log = std::fs::read_to_string(d.join("data/commands.log")).unwrap();
@@ -3096,7 +3432,15 @@ mod tests {
             "nothing ran without the signature"
         );
         let sig = DeletionSignature::sign(&man, "delete 1 item", DeleteMode::Trash).unwrap();
-        sc.approve_plan(id, PlanApproval::all(&plan), Some(sig))
+        // The signature alone is not enough: deleting is destructive.
+        assert!(matches!(
+            sc.approve_plan(id, PlanApproval::all(&plan), Some(sig)),
+            Err(ContractError::NeedsClick(..))
+        ));
+        assert!(d.join("old.txt").exists(), "nothing ran without the click");
+        let sig = DeletionSignature::sign(&man, "delete 1 item", DeleteMode::Trash).unwrap();
+        let click = ClickConfirm::pointer_clicked("test", plan.fingerprint);
+        sc.approve_plan(id, PlanApproval::all(&plan).clicked(click), Some(sig))
             .unwrap();
         assert!(d.join("Docs/a.txt").exists() && d.join("Docs/b.txt").exists());
         assert_eq!(std::fs::read_to_string(d.join("note.md")).unwrap(), "hello");
@@ -3195,8 +3539,13 @@ mod tests {
         let _ = sc.confirm(id);
         std::thread::sleep(std::time::Duration::from_millis(200));
         assert!(!d.join("one").exists() && !d.join("two").exists() && !d.join("three").exists());
+        assert!(matches!(
+            sc.approve_plan(id, PlanApproval::subset(&plan, [2]), None),
+            Err(ContractError::NeedsClick(..))
+        ));
+        let click = ClickConfirm::pointer_clicked("test", plan.fingerprint);
         let out = sc
-            .approve_plan(id, PlanApproval::subset(&plan, [2]), None)
+            .approve_plan(id, PlanApproval::subset(&plan, [2]).clicked(click), None)
             .unwrap()
             .output
             .unwrap();

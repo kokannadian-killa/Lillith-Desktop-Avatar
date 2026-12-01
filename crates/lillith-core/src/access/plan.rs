@@ -155,6 +155,11 @@ pub struct PlanItem {
     pub risky: Option<String>,
     /// The `ELEVATED (admin)` badge: this step runs through the admin helper.
     pub elevated: bool,
+    /// Why this step is destructive (delete, overwrite, out of `$HOME`,
+    /// package removal, system config, root; see [`super::risk`]), if it
+    /// is. A plan with a selected destructive item only runs with a
+    /// [`crate::soul_contract::ClickConfirm`] (a mouse click on Yes).
+    pub destructive: Option<String>,
     /// Bytes involved (files moved/copied/written/deleted).
     pub bytes: u64,
     /// For deletes: everything under the path.
@@ -302,6 +307,7 @@ impl ChangePlan {
         let mut items = Vec::new();
         let mut claimed: HashSet<PathBuf> = HashSet::new();
         let mut planned_dirs: HashSet<PathBuf> = HashSet::new();
+        let home = super::risk::home_dir();
         for (k, req) in requests.iter().enumerate() {
             req.hash(&mut h);
             let mut it = PlanItem {
@@ -314,6 +320,7 @@ impl ChangePlan {
                 dest: None,
                 risky: None,
                 elevated: req.elevated(),
+                destructive: None,
                 bytes: 0,
                 manifest: None,
             };
@@ -617,6 +624,12 @@ impl ChangePlan {
                     f(&mut it, "risky", v);
                 }
             }
+            it.destructive = item_destructive(&it, &home);
+            let v = match &it.destructive {
+                Some(r) => format!("YES, needs a mouse click on Yes: {r}"),
+                None => "no".into(),
+            };
+            f(&mut it, "destructive", v);
             items.push(it);
         }
         Ok(Self {
@@ -653,6 +666,14 @@ impl ChangePlan {
     /// All item numbers.
     pub fn all(&self) -> BTreeSet<usize> {
         self.items.iter().map(|i| i.n).collect()
+    }
+
+    /// The selected items that are destructive (need a mouse click on Yes).
+    pub fn destructive_items(&self, selected: &BTreeSet<usize>) -> Vec<&PlanItem> {
+        self.items
+            .iter()
+            .filter(|i| selected.contains(&i.n) && i.destructive.is_some())
+            .collect()
     }
 
     /// Item numbers that are deletes.
@@ -981,6 +1002,69 @@ fn files_text(f: &[PathBuf]) -> String {
     }
 }
 
+/// Why a planned step is destructive (see [`super::risk`]), if it is.
+/// Conservative: anything not provably harmless counts.
+fn item_destructive(it: &PlanItem, home: &Option<PathBuf>) -> Option<String> {
+    use super::risk::{command_destructive, in_system_tree, path_in_home};
+    let home = home.as_deref();
+    let system = |p: &Path| {
+        in_system_tree(p).then(|| format!("touches system files ({})", p.display()))
+    };
+    match &it.req {
+        PlanRequest::Mkdir { path } => system(path),
+        PlanRequest::Move { from, to } => {
+            let dest = it.dest.as_deref().unwrap_or(to);
+            if path_in_home(from, home) && !path_in_home(dest, home) {
+                Some(format!(
+                    "moves {} out of your home folder to {}",
+                    from.display(),
+                    dest.display()
+                ))
+            } else {
+                system(from).or_else(|| system(dest))
+            }
+        }
+        PlanRequest::Copy { to, .. } => system(it.dest.as_deref().unwrap_or(to)),
+        PlanRequest::Write { path, .. } => {
+            let mut why = Vec::new();
+            if std::fs::symlink_metadata(path).is_ok() {
+                why.push(format!("overwrites the existing file {}", path.display()));
+            }
+            why.extend(system(path));
+            (!why.is_empty()).then(|| why.join("; "))
+        }
+        PlanRequest::Delete { path } => Some(format!(
+            "deletes {} (to the Trash unless you pick permanent)",
+            path.display()
+        )),
+        PlanRequest::SkillCopy { .. } | PlanRequest::Undo { .. } => None,
+        PlanRequest::Launch { app: Some(_), .. } => None,
+        PlanRequest::Launch { argv, app: None } => Some(format!(
+            "runs {} (not an installed app)",
+            argv.first().map(String::as_str).unwrap_or("?")
+        )),
+        PlanRequest::Command {
+            command, shell, ..
+        } => match command_destructive(command, home) {
+            Some(r) => Some(r),
+            None if *shell => Some("raw shell (sh -c)".into()),
+            None => None,
+        },
+        PlanRequest::WinCommand { elevated, .. } => {
+            let mut why = Vec::new();
+            if *elevated {
+                why.push("runs as administrator (ELEVATED)".to_string());
+            }
+            if let Some(r) = &it.risky {
+                if !r.starts_with("ELEVATED") {
+                    why.push(r.clone());
+                }
+            }
+            (!why.is_empty()).then(|| why.join("; "))
+        }
+    }
+}
+
 fn risky_text(r: &Option<String>) -> String {
     match r {
         Some(r) => format!("YES: {r}"),
@@ -994,6 +1078,7 @@ fn risky_text(r: &Option<String>) -> String {
 pub struct PlanApproval {
     fingerprint: u64,
     selected: BTreeSet<usize>,
+    click: Option<crate::soul_contract::ClickConfirm>,
 }
 
 impl PlanApproval {
@@ -1002,6 +1087,7 @@ impl PlanApproval {
         Self {
             fingerprint: plan.fingerprint,
             selected: plan.all(),
+            click: None,
         }
     }
 
@@ -1011,7 +1097,19 @@ impl PlanApproval {
         Self {
             fingerprint: plan.fingerprint,
             selected: items.into_iter().filter(|n| all.contains(n)).collect(),
+            click: None,
         }
+    }
+
+    /// Adds the mouse click on Yes that a plan with destructive items needs
+    /// ([`crate::soul_contract::ClickConfirm`], bound to this plan).
+    pub fn clicked(mut self, click: crate::soul_contract::ClickConfirm) -> Self {
+        self.click = Some(click);
+        self
+    }
+
+    pub(crate) fn click(&self) -> Option<&crate::soul_contract::ClickConfirm> {
+        self.click.as_ref()
     }
 
     pub fn selected(&self) -> &BTreeSet<usize> {

@@ -232,7 +232,10 @@ impl LlamaServer {
         // Windows: no console window for the server (already set by
         // `proc::command`; kept explicit so a later flag cannot drop it).
         lillith_core::proc::hide(&mut cmd);
-        let child = cmd.spawn()?;
+        // Never outlives Lillith, not even a crash (Linux: parent-death
+        // signal; Windows: kill-on-close job): gap S-4. Its owner (the app)
+        // still decides when a stop shuts it down.
+        let child = lillith_core::access::owned::spawn_tied(cmd, false)?;
         Ok(Self {
             child: Some(child),
             host,
