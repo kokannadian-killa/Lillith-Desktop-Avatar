@@ -1293,7 +1293,9 @@ impl Bubble {
             initiator: Initiator::Her,
             scroll_detail: p.scrolls(),
         };
-        let shown = p.fingerprint();
+        // Bound to the shown text plus the full action behind it, exactly
+        // what the core checks (`PendingAction::click_fingerprint`).
+        let shown = p.click_fingerprint();
         if let Some(choice) =
             soul_contract_popup(ctx, egui::Id::new("lillith-soul-contract"), &view)
         {
@@ -2639,6 +2641,124 @@ mod tests {
         assert!(got
             .iter()
             .any(|m| matches!(m, Ui::Note(t) if t == CLICK_THE_CARD)));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// End to end through the real card path (QA re-run H-1): the worker
+    /// raises the card for a pending write, the bubble draws it, a real
+    /// primary pointer click lands on Yes, and the click the bubble sends
+    /// back makes the worker write the file. A click on a stale card (for a
+    /// different action) runs nothing.
+    #[test]
+    fn chat_card_pointer_click_runs_the_pending_action_end_to_end() {
+        let dir = std::env::temp_dir().join(format!("lillith-bubble-e2e-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // No model is reachable (closed loopback port): the follow-up turn
+        // after the action fails fast; nothing leaves the box.
+        let cfg = ChatConfig {
+            endpoint: "http://127.0.0.1:9".into(),
+            timeout_s: 1.0,
+            ..ChatConfig::default()
+        };
+        let (ui_tx, ui_rx) = channel();
+        let mut w = Worker {
+            session: ChatSession::new(&cfg, true),
+            rt: tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap(),
+            ui_tx,
+            emit: Arc::new(|_, _| {}),
+            ctx: egui::Context::default(),
+            pending: None,
+            deletion: None,
+            plan: None,
+            app_server: false,
+            last_sent: None,
+        };
+        let ctx = egui::Context::default();
+        ctx.set_fonts(bubble_fonts());
+        // Raise the card for `action` from the worker, draw it in a bubble and
+        // click its Yes with the primary pointer; the request sent back.
+        let click_yes = |w: &mut Worker, action: PendingAction| -> Option<Req> {
+            w.pending = Some(action);
+            w.typed_yes(false);
+            let prompt = ui_rx
+                .try_iter()
+                .find_map(|m| match m {
+                    Ui::Contract(p) => Some(p),
+                    _ => None,
+                })
+                .expect("the worker raised the card");
+            let (mut b, req_rx) = test_bubble(Some(prompt), false);
+            for _ in 0..3 {
+                popup_frame(&ctx, &mut b, vec![]);
+            }
+            let yes = ctx
+                .data(|d| {
+                    d.get_temp::<egui::Rect>(
+                        egui::Id::new("lillith-soul-contract").with("yes-rect"),
+                    )
+                })
+                .expect("the card laid out its Yes");
+            let pos = yes.center();
+            popup_frame(&ctx, &mut b, vec![egui::Event::PointerMoved(pos)]);
+            for pressed in [true, false] {
+                popup_frame(
+                    &ctx,
+                    &mut b,
+                    vec![egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    }],
+                );
+            }
+            assert!(b.contract.is_none(), "the click answered the card");
+            req_rx.try_recv().ok()
+        };
+
+        let target = dir.join("note.txt");
+        let action = PendingAction::WriteFile {
+            path: target.clone(),
+            body: "clicked".into(),
+        };
+        let req = click_yes(&mut w, action);
+        let Some(Req::ConfirmClicked(click)) = req else {
+            panic!("the Yes click sends a bound click");
+        };
+        w.pending = Some(PendingAction::WriteFile {
+            path: target.clone(),
+            body: "clicked".into(),
+        });
+        w.confirm(true, Some(click));
+        assert_eq!(
+            std::fs::read_to_string(&target).ok().as_deref(),
+            Some("clicked"),
+            "the clicked chat card ran its action"
+        );
+
+        // Stale card: clicked for one action while another is pending.
+        let other = dir.join("other.txt");
+        let req = click_yes(
+            &mut w,
+            PendingAction::WriteFile {
+                path: dir.join("shown.txt"),
+                body: "x".into(),
+            },
+        );
+        let Some(Req::ConfirmClicked(click)) = req else {
+            panic!("the Yes click sends a bound click");
+        };
+        w.pending = Some(PendingAction::WriteFile {
+            path: other.clone(),
+            body: "x".into(),
+        });
+        w.confirm(true, Some(click));
+        assert!(!other.exists(), "a click for another card ran nothing");
+        assert!(!dir.join("shown.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

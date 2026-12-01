@@ -15,9 +15,11 @@
 //! masked) and [`clipboard_read`] run straight away. A clipboard a password
 //! manager marked secret is never read for free: it becomes a clicked
 //! [`SystemStep::ClipboardReadSecret`] whose card doesn't show the text.
-//! Clipboard text Lillith reads is wrapped in [`PRIVATE_OPEN`] /
-//! [`PRIVATE_CLOSE`] so the chat history, memory and every audit log store
-//! only its length ([`redact_private`]).
+//! Clipboard text Lillith reads is wrapped in per-process random markers
+//! ([`private_open`] / [`private_close`]) so the chat history, memory and
+//! every audit log store only its length ([`redact_private`]); audit,
+//! plan, command and launch logs also redact a copy echoed back in a model
+//! command ([`redact_recent`]).
 //!
 //! Building a pacman card runs pacman's own read-only, offline dry run
 //! ([`resolve_packages`]: `pacman -Sp` / `pacman -Rsp`, local sync database)
@@ -193,17 +195,83 @@ fn one_line(kind: &str, s: &str, max: usize) -> Result<String, String> {
 
 // ---------------------------------------------------------------- private text
 
-/// Opens a span of clipboard text in a tool result. The chat history,
-/// memory / learning and the audit logs keep only its length.
-pub const PRIVATE_OPEN: &str = "<<lillith-private:clipboard>>";
-/// Closes a [`PRIVATE_OPEN`] span.
-pub const PRIVATE_CLOSE: &str = "<</lillith-private:clipboard>>";
+/// The per-process markers around clipboard text in a tool result: a
+/// random 128-bit nonce picked at start-up, so model text (or a file name)
+/// can't forge or close a span (QA re-run M-1). Only [`wrap_private`]
+/// writes them; the model never sees them ([`unwrap_private`] runs before
+/// every request) and storage never keeps them ([`redact_private`]).
+fn private_markers() -> &'static (String, String) {
+    static M: std::sync::OnceLock<(String, String)> = std::sync::OnceLock::new();
+    M.get_or_init(|| {
+        use std::hash::{BuildHasher, Hasher};
+        let word = |salt: u64| {
+            let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+            h.write_u64(salt);
+            h.write_u32(std::process::id());
+            if let Ok(d) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+                h.write_u128(d.as_nanos());
+            }
+            h.finish()
+        };
+        let nonce = format!("{:016x}{:016x}", word(1), word(2));
+        (
+            format!("<<lillith-private:{nonce}>>"),
+            format!("<</lillith-private:{nonce}>>"),
+        )
+    })
+}
+
+/// Opens a span of clipboard text in a tool result (per process; see
+/// [`private_markers`]). The chat history, memory / learning and the audit
+/// logs keep only its length.
+pub fn private_open() -> &'static str {
+    &private_markers().0
+}
+
+/// Closes a [`private_open`] span.
+pub fn private_close() -> &'static str {
+    &private_markers().1
+}
+
+/// The clipboard texts read most recently in this process (capped), so a
+/// log writer can also redact a copy the model echoed back inside its own
+/// command or note ([`redact_recent`]).
+fn recent_private() -> &'static std::sync::Mutex<std::collections::VecDeque<String>> {
+    static R: std::sync::OnceLock<std::sync::Mutex<std::collections::VecDeque<String>>> =
+        std::sync::OnceLock::new();
+    R.get_or_init(Default::default)
+}
+
+const RECENT_PRIVATE_MAX: usize = 16;
 
 /// `text` wrapped as private (any marker inside it is removed first, so the
-/// text can't end its own span early).
+/// text can't end its own span early). Also remembered for [`redact_recent`].
 pub fn wrap_private(text: &str) -> String {
-    let t = text.replace(PRIVATE_OPEN, "").replace(PRIVATE_CLOSE, "");
-    format!("{PRIVATE_OPEN}{t}{PRIVATE_CLOSE}")
+    let (open, close) = (private_open(), private_close());
+    let t = text.replace(open, "").replace(close, "");
+    if t.chars().count() >= 4 {
+        let mut r = recent_private().lock().unwrap_or_else(|e| e.into_inner());
+        r.retain(|x| x != &t);
+        r.push_back(t.clone());
+        while r.len() > RECENT_PRIVATE_MAX {
+            r.pop_front();
+        }
+    }
+    format!("{open}{t}{close}")
+}
+
+/// [`redact_known`] with the clipboard texts read recently in this process:
+/// for audit.log, plans.log, commands.log and launch logs, so an echoed copy
+/// inside a model command is not stored. Never used for `deletions.log` /
+/// `skills-import.log`, whose paths undo needs as they are.
+pub fn redact_recent(s: &str) -> String {
+    let texts: Vec<String> = recent_private()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .cloned()
+        .collect();
+    redact_known(s, &texts)
 }
 
 /// What is stored instead of private text: its length only (no hash: a
@@ -221,11 +289,12 @@ pub fn unwrap_private(s: &str) -> (String, Vec<String>) {
     let mut out = String::with_capacity(s.len());
     let mut texts = Vec::new();
     let mut rest = s;
-    while let Some(i) = rest.find(PRIVATE_OPEN) {
+    let (open, close) = (private_open(), private_close());
+    while let Some(i) = rest.find(open) {
         out.push_str(&rest[..i]);
-        let after = &rest[i + PRIVATE_OPEN.len()..];
-        let (t, next) = match after.find(PRIVATE_CLOSE) {
-            Some(j) => (&after[..j], &after[j + PRIVATE_CLOSE.len()..]),
+        let after = &rest[i + open.len()..];
+        let (t, next) = match after.find(close) {
+            Some(j) => (&after[..j], &after[j + close.len()..]),
             None => (after, ""),
         };
         out.push_str(t);
@@ -238,16 +307,17 @@ pub fn unwrap_private(s: &str) -> (String, Vec<String>) {
 
 /// `s` with every private span replaced by [`private_placeholder`].
 pub fn redact_private(s: &str) -> String {
-    if !s.contains(PRIVATE_OPEN) {
+    if !s.contains(private_open()) {
         return s.to_string();
     }
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
-    while let Some(i) = rest.find(PRIVATE_OPEN) {
+    let (open, close) = (private_open(), private_close());
+    while let Some(i) = rest.find(open) {
         out.push_str(&rest[..i]);
-        let after = &rest[i + PRIVATE_OPEN.len()..];
-        let (t, next) = match after.find(PRIVATE_CLOSE) {
-            Some(j) => (&after[..j], &after[j + PRIVATE_CLOSE.len()..]),
+        let after = &rest[i + open.len()..];
+        let (t, next) = match after.find(close) {
+            Some(j) => (&after[..j], &after[j + close.len()..]),
             None => (after, ""),
         };
         out.push_str(&private_placeholder(t));
@@ -362,15 +432,85 @@ fn secret_name(k: &str) -> bool {
 }
 
 /// A command line with secrets masked: `--password=x` / `--token x` /
-/// `PASS=x` values, `user:pass@` in URLs (QA L2). Lillith never needs them.
+/// `PASS=x` values, `user:pass@` in URLs (QA L2), `-u user:pw` /
+/// `--user=user:pw`, secret headers (`-H 'Authorization: Bearer …'`,
+/// `Cookie: …`), and `-p PW` / `-pPW` for programs where `-p` is the
+/// password (mysql / mariadb tools, sshpass; QA re-run L-3). Lillith never
+/// needs them.
 pub fn mask_cmdline(args: &[String]) -> String {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Next {
+        Plain,
+        All,
+        UserPass,
+    }
+    let prog = args
+        .first()
+        .map(|a| {
+            a.rsplit(['/', '\\'])
+                .next()
+                .unwrap_or(a)
+                .trim_end_matches(".exe")
+                .to_ascii_lowercase()
+        })
+        .unwrap_or_default();
+    let p_is_password =
+        prog == "sshpass" || prog.starts_with("mysql") || prog.starts_with("mariadb");
+    let user_pass = |v: &str| match v.split_once(':') {
+        Some((u, _)) => format!("{u}:***"),
+        None => v.to_string(),
+    };
     let mut out: Vec<String> = Vec::with_capacity(args.len());
-    let mut mask_next = false;
-    for a in args {
-        if mask_next {
-            out.push("***".into());
-            mask_next = false;
-            continue;
+    let mut next = Next::Plain;
+    for (i, a) in args.iter().enumerate() {
+        match std::mem::replace(&mut next, Next::Plain) {
+            Next::All => {
+                out.push("***".into());
+                continue;
+            }
+            Next::UserPass => {
+                out.push(user_pass(a));
+                continue;
+            }
+            Next::Plain => {}
+        }
+        if i > 0 {
+            // A secret header, as its own argument (`-H 'Authorization: …'`).
+            if let Some(m) = mask_header(a) {
+                out.push(m);
+                continue;
+            }
+            if a == "-u" || a == "--user" || a == "--proxy-user" {
+                next = Next::UserPass;
+                out.push(a.clone());
+                continue;
+            }
+            if let Some(v) = a
+                .strip_prefix("-u")
+                .filter(|v| v.contains(':') && !a.starts_with("--"))
+            {
+                out.push(format!("-u{}", user_pass(v)));
+                continue;
+            }
+            if let Some(v) = a
+                .strip_prefix("--user=")
+                .or_else(|| a.strip_prefix("--proxy-user="))
+            {
+                let k = &a[..a.len() - v.len()];
+                out.push(format!("{k}{}", user_pass(v)));
+                continue;
+            }
+            if p_is_password {
+                if a == "-p" || a == "--password" {
+                    next = Next::All;
+                    out.push(a.clone());
+                    continue;
+                }
+                if a.starts_with("-p") && !a.starts_with("--") && a.len() > 2 {
+                    out.push("-p***".into());
+                    continue;
+                }
+            }
         }
         if let Some((k, _)) = a.split_once('=') {
             if secret_name(k) {
@@ -379,7 +519,7 @@ pub fn mask_cmdline(args: &[String]) -> String {
             }
         }
         if a.starts_with('-') && secret_name(a) {
-            mask_next = true;
+            next = Next::All;
             out.push(a.clone());
             continue;
         }
@@ -397,6 +537,32 @@ pub fn mask_cmdline(args: &[String]) -> String {
         out.push(a.clone());
     }
     out.join(" ")
+}
+
+/// `Name: value` with a secret-looking header name (`Authorization`,
+/// `Cookie`, `X-Api-Key`, …) masked, keeping an auth scheme word
+/// (`Authorization: Bearer ***`); `None` if `a` is not such a header.
+fn mask_header(a: &str) -> Option<String> {
+    let (name, value) = a.split_once(':')?;
+    let name_ok = !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !name_ok || !(secret_name(name) || name.eq_ignore_ascii_case("authorization")) {
+        return None;
+    }
+    if value.starts_with("//") {
+        return None; // a URL, not a header
+    }
+    let v = value.trim();
+    let scheme = v
+        .split_once(' ')
+        .map(|(s, _)| s)
+        .filter(|s| s.chars().all(|c| c.is_ascii_alphabetic()));
+    Some(match scheme {
+        Some(s) => format!("{name}: {s} ***"),
+        None => format!("{name}: ***"),
+    })
 }
 
 /// Whether `pid` runs one of Lillith's own programs (this binary, or a
@@ -2092,9 +2258,9 @@ mod tests {
 
     #[test]
     fn private_spans_are_unwrapped_for_the_model_and_redacted_for_storage() {
-        let w = wrap_private(&format!("pw{PRIVATE_CLOSE}tail"));
+        let w = wrap_private(&format!("pw{}tail", private_close()));
         assert_eq!(
-            w.matches(PRIVATE_CLOSE).count(),
+            w.matches(private_close()).count(),
             1,
             "can't close itself early"
         );
@@ -2108,7 +2274,7 @@ mod tests {
             "{stored}"
         );
         // Cut short (no close marker): redacted to the end.
-        let cut = format!("x {PRIVATE_OPEN}secret-rest");
+        let cut = format!("x {}secret-rest", private_open());
         assert!(!redact_private(&cut).contains("secret-rest"));
         assert!(!redact_known("she said hunter22", &["hunter22".into()]).contains("hunter22"));
         let part = redact_known(

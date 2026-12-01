@@ -662,16 +662,30 @@ fn fixed_kill_refuses_other_lillith_processes() {
 /// fed to the model and on the kill card.
 #[test]
 fn fixed_process_listing_masks_argv_secrets() {
+    let tag = format!("qa-listing-tag-{}", std::process::id());
     let mut child = std::process::Command::new("sh")
-        .args(["-c", "sleep 30", "qa", "--password=QA_SYNTHETIC_SECRET"])
+        .args(["-c", "sleep 30", &tag, "--password=QA_SYNTHETIC_SECRET"])
         .spawn()
         .unwrap();
     std::thread::sleep(Duration::from_millis(200));
-    let rep = system::processes_report("");
+    let full = system::processes_report("");
+    // Filtered to the child, so the check can't pass by the row being
+    // cut from a capped listing.
+    let rep = system::processes_report(&tag);
     let card = system::plan_kill(child.id()).map(|s| s.card());
+    let pid = child.id();
     let _ = child.kill();
     let _ = child.wait();
-    assert!(!rep.contains("QA_SYNTHETIC_SECRET"));
+    assert!(!full.contains("QA_SYNTHETIC_SECRET"));
+    let row = rep
+        .lines()
+        .find(|l| l.split_whitespace().next() == Some(&pid.to_string()))
+        .unwrap_or_else(|| panic!("the child {pid} is listed:\n{rep}"));
+    assert!(
+        row.contains(&tag) && row.contains("--password=***"),
+        "{row}"
+    );
+    assert!(!rep.contains("QA_SYNTHETIC_SECRET"), "{rep}");
     let (_, fields, _) = card.unwrap();
     assert!(!fields
         .iter()
@@ -808,6 +822,12 @@ fn fixed_deletions_log_escapes_newlines_in_names() {
     let log = std::fs::read_to_string(data.join("deletions.log")).unwrap();
     assert!(!log.lines().any(|l| l.starts_with("INJECTED")), "{log}");
     assert_eq!(log.lines().count(), 1, "{log}");
+    let audit = std::fs::read_to_string(data.join("audit.log")).unwrap_or_default();
+    assert!(!audit.is_empty(), "audit.log was written");
+    assert!(
+        !audit.lines().any(|l| l.starts_with("INJECTED")),
+        "audit.log escapes (one_column):\n{audit}"
+    );
     let batch = deletion::last_trash_batch(&data.join("deletions.log"));
     assert_eq!(batch.len(), 1);
     assert!(batch[0].exists(), "{batch:?}");

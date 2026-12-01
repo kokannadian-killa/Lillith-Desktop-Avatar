@@ -381,7 +381,7 @@ pub fn import(from: &Path, to: &Path, log: Option<&Path>) -> std::io::Result<Imp
                 b.display()
             ));
         }
-        let _ = super::append_line(l, &line);
+        let _ = super::append_path_line(l, &line);
     }
     Ok(rep)
 }

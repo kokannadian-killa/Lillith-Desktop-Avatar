@@ -401,21 +401,25 @@ impl PendingAction {
     }
 
     /// What a [`ClickConfirm`] for this action must be bound to: the plan
-    /// or deletion fingerprint, else the card's [`ContractPrompt::fingerprint`].
+    /// or deletion fingerprint, else [`ContractPrompt::click_fingerprint`] of
+    /// its card (what the card shows *and* every executed field in full;
+    /// QA M1). A card built from [`Self::prompt`] binds its Yes to exactly
+    /// this, so a card and its action always agree (QA re-run H-1).
     pub fn click_fingerprint(&self) -> u64 {
         match self {
             PendingAction::Plan { plan } => plan.fingerprint,
             PendingAction::DeletePaths { manifest } => manifest.fingerprint(),
-            _ => {
-                // What the card shows *and* every executed field in full
-                // (the card may cap or sanitise long text; QA M1).
-                use std::hash::{Hash, Hasher};
-                let mut h = std::collections::hash_map::DefaultHasher::new();
-                self.prompt().fingerprint().hash(&mut h);
-                format!("{self:?}").hash(&mut h);
-                h.finish()
-            }
+            _ => self.prompt().click_fingerprint(),
         }
+    }
+
+    /// Hash of every field of the action, in full (the card may cap or
+    /// sanitise long text).
+    fn action_hash(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        format!("{self:?}").hash(&mut h);
+        h.finish()
     }
 
     /// A one-line human description for a confirmation prompt.
@@ -608,6 +612,7 @@ impl PendingAction {
                 .target_path()
                 .map(|p| card_safe(&p.display().to_string())),
             detail: detail.map(|d| card_safe(&d)),
+            action_hash: Some(self.action_hash()),
         }
     }
 
@@ -890,13 +895,18 @@ pub const PROMPT_DETAIL_MAX: usize = 1200;
 
 /// Whether `c` is a character a card must never show raw: C0/C1 controls
 /// (CR included; newline and tab are fine) and invisible / direction
-/// formatting (bidi overrides and isolates, zero-width, BOM, …; QA M7).
+/// formatting (bidi overrides and isolates, zero-width, BOM, …; QA M7),
+/// plus tag characters, variation selectors, the combining grapheme joiner,
+/// Mongolian free variation selectors and halfwidth Hangul filler (QA L-1).
 pub fn is_card_hidden(c: char) -> bool {
     (c.is_control() && c != '\n' && c != '\t')
         || matches!(c,
-            '\u{00AD}' | '\u{061C}' | '\u{115F}' | '\u{1160}' | '\u{180E}'
-            | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{2069}'
-            | '\u{3164}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}')
+            '\u{00AD}' | '\u{034F}' | '\u{061C}' | '\u{115F}' | '\u{1160}'
+            | '\u{17B4}' | '\u{17B5}' | '\u{180B}'..='\u{180F}'
+            | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}'
+            | '\u{3164}' | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}' | '\u{FFA0}'
+            | '\u{FFF0}'..='\u{FFFB}' | '\u{1BCA0}'..='\u{1BCA3}' | '\u{1D173}'..='\u{1D17A}'
+            | '\u{E0000}'..='\u{E0FFF}')
 }
 
 /// Card text with every [`is_card_hidden`] character shown visibly as
@@ -963,6 +973,9 @@ pub struct ContractPrompt {
     pub target: Option<String>,
     /// What would be written / run, capped at [`PROMPT_DETAIL_MAX`].
     pub detail: Option<String>,
+    /// Hash of the full action behind this card (set by
+    /// [`PendingAction::prompt`]); `None` for cards with no core action.
+    pub action_hash: Option<u64>,
 }
 
 impl ContractPrompt {
@@ -986,9 +999,27 @@ impl ContractPrompt {
         h.finish()
     }
 
+    /// What a Yes click on this card binds to: the shown text's
+    /// [`Self::fingerprint`] plus the full action ([`Self::action_hash`]).
+    /// Equals [`PendingAction::click_fingerprint`] for a card from
+    /// [`PendingAction::prompt`] shown unchanged.
+    pub fn click_fingerprint(&self) -> u64 {
+        match self.action_hash {
+            None => self.fingerprint(),
+            Some(a) => {
+                use std::hash::{Hash, Hasher};
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                self.fingerprint().hash(&mut h);
+                a.hash(&mut h);
+                h.finish()
+            }
+        }
+    }
+
     /// Replaces the preview (e.g. the Build tab's exact command list).
     pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
-        let d = detail.into();
+        // Escaped like every other card field (QA re-run: Build tab preview).
+        let d = card_safe(&detail.into());
         self.detail = (!d.trim().is_empty()).then_some(d);
         self
     }
@@ -1460,11 +1491,13 @@ impl SoulContract {
             let log = d.join("deletions.log");
             let ts = format_utc((self.clock)());
             for line in &done {
-                let _ =
-                    crate::access::append_line(&log, &format!("{ts}\t{}\t{line}", mode.as_str()));
+                let _ = crate::access::append_path_line(
+                    &log,
+                    &format!("{ts}\t{}\t{line}", mode.as_str()),
+                );
             }
             if let Some(e) = &err {
-                let _ = crate::access::append_line(&log, &format!("{ts}\tERROR\t{e}"));
+                let _ = crate::access::append_path_line(&log, &format!("{ts}\tERROR\t{e}"));
             }
         }
         if let Some(e) = err {
@@ -2147,7 +2180,7 @@ fn append(path: &Path, line: &str) -> std::io::Result<()> {
     }
     let mut f = crate::access::private_append(path, true)?;
     // Clipboard text never reaches a log (QA M3/M4).
-    let line = &crate::access::system::redact_private(line);
+    let line = &crate::access::system::redact_recent(line);
     let mut buf = String::with_capacity(line.len() + 1);
     if f.seek(SeekFrom::End(0))? > 0 {
         let mut last = [0u8; 1];

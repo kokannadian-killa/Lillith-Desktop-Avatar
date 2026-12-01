@@ -65,7 +65,7 @@ fn a_password_manager_clipboard_needs_a_click_and_is_never_logged() {
         .unwrap_or_default();
     // The caller (the model, this turn) gets it, wrapped private.
     assert!(out.contains(SECRET), "{out}");
-    assert!(out.contains(system::PRIVATE_OPEN));
+    assert!(out.contains(system::private_open()));
     // No log in the data folder holds it.
     let mut seen = 0;
     for f in std::fs::read_dir(&data).unwrap().flatten() {
@@ -80,7 +80,7 @@ fn a_password_manager_clipboard_needs_a_click_and_is_never_logged() {
     assert!(!system::clipboard_is_secret());
     match system::clipboard_look().unwrap() {
         ClipboardLook::Text(t) => {
-            assert!(t.contains(SECRET) && t.starts_with(system::PRIVATE_OPEN))
+            assert!(t.contains(SECRET) && t.starts_with(system::private_open()))
         }
         other => panic!("{other:?}"),
     }

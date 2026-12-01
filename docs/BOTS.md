@@ -159,7 +159,10 @@ their own card flows and are not routed through `ClickConfirm` in core.
 **Cards show what runs.** Every card field (summary, path, detail, plan lines, dry-run lines,
 process and window names, notifications, clipboard text) passes through `card_safe`: control
 characters, CR and invisible / text-direction characters (bidi overrides and isolates,
-zero-width, BOM) are shown escaped as `\u{XXXX}` / `\r`. Model-supplied text for system steps
+zero-width, BOM, tag characters U+E0000–E0FFF, variation selectors, the combining grapheme
+joiner, Mongolian free variation selectors, Hangul fillers) are shown escaped as
+`\u{XXXX}` / `\r`. The Settings Bots card shows the escaped summary and escapes its detail
+(bot name, step text); the Build tab escapes its summary and preview. Model-supplied text for system steps
 (notification title / body, clipboard text, window and process names) that contains them is
 refused. Write bodies are shown in full in a scrolling card; launch argv is shell-quoted.
 
@@ -175,14 +178,14 @@ refused. Write bodies are shown in full in a scrolling card; launch argv is shel
 | A stop during a plan refuses every item not started yet | done | Linux (`a_stop_during_a_plan_refuses_the_remaining_items`) |
 | Click gate (`ClickConfirm`) for every Confirm / Signed action, project actions included | done | core, mind, panel, apps, settings tests + source scans |
 | Windows Recycle Bin for Trash deletes (`SHFileOperationW` + `FOF_ALLOWUNDO`) | done | **untested**: compile only, never run on Windows |
-| `processes` listing (Free); secrets in other programs' argv (`--password=`, `--token x`, `PASS=`, `user:pass@`) masked | done | Linux |
+| `processes` listing (Free); secrets in other programs' argv (`--password=`, `--token x`, `PASS=`, `user:pass@`, `-u user:pw` / `--user=`, secret headers such as `Authorization: Bearer …` / `Cookie:`, `-pPW` / `-p PW` for mysql / mariadb tools and `sshpass`) masked. A name heuristic: an unusual secret form can still show | done | Linux |
 | `kill <pid or name>`: a Confirm card shows the pid, name and (masked) command line; refuses init, Lillith, her parent, Lillith's own programs (this binary or a `lillith*` program next to it), kernel threads; Windows also pid 4 and critical processes | done | Linux (synthetic children; a reused pid is refused). Linux kills through a pidfd opened before the start-time re-check. Windows checks the creation time on the same handle it terminates with: compile only |
 | `install` / `uninstall`: official repositories through `pkexec pacman`; `winget` on Windows. The card shows pacman's offline dry run (`pacman -Sp` / `-Rsp`, local sync database), says the step **can't be stopped once authorised**, and a list that changed since the card refuses | done | mocked pacman / pkexec end-to-end; winget unit tests only |
 | winget lookup (`winget show` / `list`) goes online, so it is its own clicked step; its result is kept 15 minutes so the install card can show it, and re-checked after the install click | done | unit test (planning runs nothing; lookup → install card); winget never run |
 | AUR / paru | **not supported**: `install aur:` is refused with a reason (no PKGBUILD review on a card) | mind test |
 | `clipboard` read (Free) | done | mocked `wl-paste` (`clipboard_secret.rs`); `xclip` and Win32 untested |
 | Password-manager clipboard: KDE / KeePassXC `x-kde-passwordManagerHint` = `secret` (Wayland `wl-paste --list-types`, X11 `TARGETS`), Windows `ExcludeClipboardContentFromMonitorProcessing` or `CanIncludeInClipboardHistory` = 0 → the read becomes a clicked step whose card never shows the text; a failed check counts as secret | done | fake `wl-paste`; X11 and Windows paths untested |
-| Clipboard text is never stored: it is wrapped private in the tool result; the chat history (memory and disk), memory (`observe_interaction`), `llm_extract`, `plans.log`, `audit.log`, `commands.log`, `deletions.log` and launch logs keep only its length | done | mind (`clipboard_text_is_never_persisted`), core (`clipboard_secret.rs`, `fixed_plans_log_…`) |
+| Clipboard text is never stored: it is wrapped private in the tool result between per-process random markers (a 128-bit nonce; model text or a file name can't forge or close a span); the chat history (memory and disk), memory (`observe_interaction`) and `llm_extract` keep only its length, as do `plans.log`, `audit.log`, `commands.log` and launch logs, which also redact a copy the model echoes back inside its own command (the last 16 clipboard texts read in the process). `deletions.log` / `skills-import.log` keep paths exactly (undo needs them): a clipboard text the model puts into a file *name* is logged there | done | mind (`clipboard_text_is_never_persisted`), core (`clipboard_secret.rs`, `fixed_plans_log_…`, `qa_system_actions_2.rs` `fixed_echoed_clipboard_copy_…`, `fixed_model_text_cannot_blank_…`, `fixed_marker_in_a_file_name_…`) |
 | `copy_to_clipboard` (Confirm, text on stdin, every line on the card) | done | mocked `wl-copy` |
 | `notify` (Confirm) via `notify-send` | done on Linux; **not done** on Windows (refused) | mocked |
 | `focus_window` / `minimize_window`: KWin script over `dbus-send` (Plasma Wayland; script in a fresh 0700 folder under `$XDG_RUNTIME_DIR`, ownership checked), `wmctrl` / `xdotool --` (X11; names starting with `-` refused), EnumWindows (Windows) | done | mocked dbus-send, wmctrl, xdotool; **not run on a real Plasma 6 session**; Windows compile only |
@@ -198,13 +201,18 @@ Microsoft telemetry unless it is switched off in winget's `settings.json`
 
 Notes and known gaps (after QA):
 - Clipboard text is kept out of storage by its exact text, its lines and its secret-looking
-  words (8+ characters with a digit or symbol). A reply that paraphrases it is not caught.
+  words (8+ characters with a digit or symbol, or 16+ of anything). A reply or command that
+  paraphrases, splits or re-encodes it is not caught, and the logs only know the last 16
+  texts read in the same process.
   The hash QA suggested is left out on purpose: a fast unkeyed hash of a short password is easy
   to brute-force, so only the length is stored.
 - `wl-copy` / `xclip` stay running to serve the clipboard. They are detached like an app, so a
   stop does not kill them (QA L11). They only serve the text.
-- Bots (Settings) and learn mint the click from the action they run, inside the same click
-  handler; the binding there is by construction (QA L5).
+- Bots (Settings), the Build tab and learn mint the click from the action they run, inside
+  the same click handler; the binding there is by construction (QA L5). The chat bubble's
+  card carries the action's hash in its `ContractPrompt` and binds Yes to
+  `ContractPrompt::click_fingerprint()` (the shown text plus the full action), which is what
+  the core checks; a panel test clicks Yes through the real card (QA re-run H-1).
 - The source scan in `click_gate_sources.rs` is lexical (QA L4); QA's stronger scan runs in
   the same suite.
 - Synthetic clicks: `ClickConfirm` proves a pointer handler minted the token, not that a human

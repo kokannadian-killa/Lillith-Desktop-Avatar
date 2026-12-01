@@ -430,3 +430,20 @@ fn stop_all_button_goes_through_the_stop_route_and_never_says_stopped_unconfirme
     assert!(!line.to_lowercase().starts_with("stopped"), "{line}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// QA re-run L-2: the Bots card (and its chat lines) show the escaped
+/// `prompt().summary`, never the raw `summary()`, and the detail (bot name,
+/// step text) goes through `card_safe`.
+#[test]
+fn bots_card_shows_only_escaped_text() {
+    let src = include_str!("../bots.rs");
+    assert!(
+        !src.contains("action.summary()"),
+        "raw summary on the Bots tab"
+    );
+    assert!(src.contains("summary: &prompt.summary"));
+    assert!(src.contains("card_safe(&detail)"));
+    let build = include_str!("../build.rs");
+    assert!(build.contains("card_safe(&p.summary)"));
+    assert!(build.contains(".with_detail(p.preview.clone())"));
+}

@@ -148,7 +148,10 @@ impl BuildTab {
         let Some(p) = self.pending.take() else {
             return;
         };
-        self.log_line(&format!("▶ {}", p.summary));
+        self.log_line(&format!(
+            "▶ {}",
+            lillith_core::soul_contract::card_safe(&p.summary)
+        ));
         let action = p.action;
         // Only reached from the card's Yes button (a pointer click): the
         // click is bound to exactly this action (QA M5).
@@ -170,10 +173,12 @@ impl BuildTab {
     /// Calls `f` with the Soul Contract view for the pending action, if any.
     fn with_view<R>(&self, f: impl FnOnce(&ContractView<'_>) -> R) -> Option<R> {
         let p = self.pending.as_ref()?;
+        // Every shown field escaped (`with_detail` runs `card_safe`).
         let prompt = p.action.prompt().with_detail(p.preview.clone());
+        let summary = lillith_core::soul_contract::card_safe(&p.summary);
         let view = ContractView {
             title: prompt.title,
-            summary: &p.summary,
+            summary: &summary,
             target: prompt.target.as_deref(),
             detail: prompt.detail.as_deref(),
             busy: self.busy(),

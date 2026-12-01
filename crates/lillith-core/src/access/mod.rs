@@ -325,15 +325,28 @@ pub fn human_size(bytes: u64) -> String {
     }
 }
 
-/// Appends one line to `path`, creating its folder.
+/// Appends one line to a text log (`commands.log`, …), creating its
+/// folder. Clipboard text never reaches it: a private span keeps only its
+/// length, and so does a copy the model echoed back in its command (QA
+/// M3/M4, re-run M3 note).
 pub(crate) fn append_line(path: &Path, line: &str) -> std::io::Result<()> {
+    write_line(path, &system::redact_recent(line))
+}
+
+/// Appends one line to a path log (`deletions.log`, `skills-import.log`)
+/// that undo reads back: only real private spans (per-process markers no
+/// file name can carry) are redacted, never other text, so the paths stay
+/// exact.
+pub(crate) fn append_path_line(path: &Path, line: &str) -> std::io::Result<()> {
+    write_line(path, &system::redact_private(line))
+}
+
+fn write_line(path: &Path, line: &str) -> std::io::Result<()> {
     use std::io::Write;
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d)?;
     }
     let mut f = private_append(path, false)?;
-    // Clipboard text never reaches a log (QA M3/M4).
-    let line = &system::redact_private(line);
     f.write_all(line.as_bytes())?;
     if !line.ends_with('\n') {
         f.write_all(b"\n")?;

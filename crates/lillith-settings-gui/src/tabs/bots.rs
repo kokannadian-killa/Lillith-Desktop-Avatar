@@ -324,7 +324,7 @@ impl BotsTab {
             return;
         };
         let action = step.action(&journal);
-        r.say(Who::System, format!("▶ {}", action.summary()));
+        r.say(Who::System, format!("▶ {}", action.prompt().summary));
         r.status = BotStatus::Working;
         // Only called for the card's Yes (`soul_contract_popup` answers Yes
         // only to a primary pointer click on its non-focusable button).
@@ -344,7 +344,10 @@ impl BotsTab {
             return;
         };
         let action = step.action(&journal);
-        r.say(Who::System, format!("✕ declined: {}", action.summary()));
+        r.say(
+            Who::System,
+            format!("✕ declined: {}", action.prompt().summary),
+        );
         worker::deny(action, audit);
         if r.queue.is_empty() {
             r.status = BotStatus::Done;
@@ -1050,11 +1053,13 @@ impl SettingsTab for BotsTab {
 
         // The card for the picked bot's next step (mouse-only Yes).
         if let Some((action, detail)) = self.card(self.selected) {
+            // Every shown field escaped (QA re-run L-2): the escaped
+            // summary, and the bot name / step text through `card_safe`.
             let prompt = action.prompt();
-            let summary = action.summary();
+            let detail = lillith_core::soul_contract::card_safe(&detail);
             let view = ContractView {
                 title: prompt.title,
-                summary: &summary,
+                summary: &prompt.summary,
                 target: prompt.target.as_deref(),
                 detail: Some(&detail),
                 busy: false,

@@ -923,7 +923,7 @@ impl ChangePlan {
                     });
                     if let Some(d) = &self.data_dir {
                         let ts = crate::soul_contract::format_utc(std::time::SystemTime::now());
-                        let _ = super::append_line(
+                        let _ = super::append_path_line(
                             &d.join("skills-import.log"),
                             &format!("{ts}\t+\t{}\t{}", from.display(), to.display()),
                         );
@@ -942,13 +942,13 @@ impl ChangePlan {
                         if let Some(d) = &self.data_dir {
                             let ts = crate::soul_contract::format_utc(std::time::SystemTime::now());
                             for l in &done {
-                                let _ = super::append_line(
+                                let _ = super::append_path_line(
                                     &d.join("deletions.log"),
                                     &format!("{ts}\t{}\t{l}", mode.as_str()),
                                 );
                             }
                             if let Some(e) = &err {
-                                let _ = super::append_line(
+                                let _ = super::append_path_line(
                                     &d.join("deletions.log"),
                                     &format!("{ts}\tERROR\t{e}"),
                                 );
