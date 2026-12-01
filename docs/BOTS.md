@@ -133,3 +133,50 @@ a cursor on another screen only walks her to that screen's edge.
 **X11 `QueryPointer` is out of scope.** With no cursor feed (script off or
 not yet installed) or a sample older than 500 ms, Follow stays put like
 **Stay**.
+
+## System access: what is built and how it is gated (feat/system-actions)
+
+Built on `feat/system-access` (risk tiers Free / Confirm / Signed, backup-to-Trash before
+overwrites, `trashed` / `restore`, `open` in the default app).
+
+**The click gate.** Every Confirm / Signed action (every shell or CLI command, with no
+read-only bypass; every write, launch, organize, delete and plan step, including the new
+system steps) runs only with a `ClickConfirm` bound to the fingerprint of the card Ko clicked.
+A typed or spoken Yes (`confirm`, `answer`, `decide`) is refused with `NeedsClick`, and a click
+for a different card is refused with `ClickMismatch`. Both refusals and the click are audited
+(`REFUSED-NEEDS-CLICK`, `REFUSED-CLICK-MISMATCH`, `CLICKED`). Tokens are minted only in the
+pointer-click handlers: the chat-bubble popups, the card window, and the learn skill card.
+`crates/lillith-core/tests/click_gate_sources.rs` fails the build when a token is minted anywhere
+else in production code, and always for `lillith-mind`. This is an in-process API contract, not
+cryptography. The project, research, sandbox and model-server actions keep their own card
+flows and are **not** routed through `ClickConfirm` in core.
+
+| Feature | Status | Tests |
+|---|---|---|
+| S-1: Windows spawn suspended, assign to the kill-on-close job, then resume | done | windows-gnu compile only (no Windows run) |
+| S-2: a failed job assign kills the suspended child, errors, is counted and shown on the stop line | done | compile only on Windows |
+| S-3: RunShell, Build run/build and Settings "Start llama-server" go through `run_child` / `spawn_tied` | done | Linux: a stop kills a confirmed RunShell; a stop-tied helper dies on stop |
+| S-3 exemption: `programs::spawn_detached` (Ko's apps) is not stop-tracked, but is refused while disarmed | documented | none |
+| S-4: llama-server never outlives Lillith (PDEATHSIG on Linux, kill-on-close job on Windows) | done | Linux: SIGKILLed parent, helper dies; Windows compile only |
+| Stop path: the group is frozen (SIGSTOP) before descendants are killed, so `sh` can't start its next command | done (real bug fix) | Linux test |
+| Click gate (`ClickConfirm`) for every Confirm / Signed action | done | core, mind, panel, apps tests + source scan |
+| Windows Recycle Bin for Trash deletes (`SHFileOperationW` + `FOF_ALLOWUNDO`) | done | **untested**: compile only, never run on Windows |
+| `processes` listing (Free) | done | Linux |
+| `kill <pid or name>`: a Confirm card shows the pid and name, bound to the start time, refuses init / Lillith / her parent | done | Linux (a synthetic `sleep` child; a reused pid is refused). Windows `TerminateProcess` compile only |
+| `install` / `uninstall` via `pkexec pacman`, `paru --sudo pkexec` (AUR) or `winget`; the card shows the dry-run list (`pacman -Sp` / `-Rsp`, `winget show` / `list`); a list that changed since the card refuses | done | mocked pacman / pkexec end-to-end; winget argv unit test only; paru AUR dependency resolution is done by paru at run time and is **not** on the card |
+| `clipboard` read (Free); `copy_to_clipboard` (Confirm, text on stdin) | done | mocked `wl-copy` / `wl-paste`; `xclip` and Win32 untested |
+| `notify` (Confirm) via `notify-send` | done on Linux; **not done** on Windows (refused) | mocked |
+| `focus_window` / `minimize_window`: KWin script over `dbus-send` (Plasma Wayland), `wmctrl` / `xdotool` (X11), EnumWindows (Windows) | done | mocked dbus-send, wmctrl, xdotool; **not run on a real Plasma 6 session**; Windows compile only |
+| `undo_delete`: restores the last Trash batch from `deletions.log` | done | mind unit test |
+| Undo for Recycle Bin or permanent deletes | **not done**: restore those from Explorer by hand | n/a |
+
+The package dry run (`pacman -Sp` / `-Rsp`, `winget show` / `list`) runs when the card is
+built, before any click. It is a fixed read-only argv that the code runs to fill in the card;
+the model never writes it.
+
+Notes:
+- Clipboard reading is Free, so the model can read whatever is on the clipboard, passwords
+  included.
+- `wl-copy` / `xclip` stay running to serve the clipboard. They are detached like an app, so a
+  stop does not kill them.
+- The `.trashinfo` `DeletionDate` is written in UTC. The spec asks for local time.
