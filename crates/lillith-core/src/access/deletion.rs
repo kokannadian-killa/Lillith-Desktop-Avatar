@@ -313,6 +313,14 @@ pub fn execute_in(
 ) -> (Vec<String>, Option<std::io::Error>) {
     let mut done = Vec::new();
     match mode {
+        DeleteMode::Trash if recycle_bin_for(trash) => {
+            for r in &manifest.roots {
+                match recycle(r) {
+                    Ok(()) => done.push(format!("{} → Recycle Bin", r.display())),
+                    Err(e) => return (done, Some(e)),
+                }
+            }
+        }
         DeleteMode::Trash => {
             for r in &manifest.roots {
                 match trash_put_in(r, trash) {
@@ -351,6 +359,122 @@ pub fn execute_in(
         }
     }
     (done, None)
+}
+
+/// Whether a Trash delete into `trash` goes to the real Windows Recycle
+/// Bin: on Windows, for the default Trash ([`home_trash_dir`]). An explicit
+/// other folder (tests, a drive's own Trash) keeps the freedesktop layout.
+/// Never on other OSes.
+pub fn recycle_bin_for(trash: &Path) -> bool {
+    cfg!(windows) && trash == home_trash_dir()
+}
+
+/// Sends `path` to the Windows Recycle Bin (`SHFileOperationW`, `FO_DELETE`
+/// with `FOF_ALLOWUNDO`, no UI): Explorer's "Restore" brings it back.
+/// Lillith's own `trashed` / `restore` / undo-last-delete don't list Recycle
+/// Bin items (docs/BOTS.md).
+#[cfg(windows)]
+pub fn recycle(path: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::{
+        SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FO_DELETE,
+        SHFILEOPSTRUCTW,
+    };
+    let abs = super::normalize(path);
+    if std::fs::symlink_metadata(&abs).is_err() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("{} is gone", abs.display()),
+        ));
+    }
+    // pFrom is a double-NUL-terminated list.
+    let mut from: Vec<u16> = abs.as_os_str().encode_wide().collect();
+    from.push(0);
+    from.push(0);
+    let mut op: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
+    op.wFunc = FO_DELETE as _;
+    op.pFrom = from.as_ptr();
+    op.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT) as _;
+    // SAFETY: `op` and `from` outlive the synchronous call.
+    let r = unsafe { SHFileOperationW(&mut op) };
+    if r != 0 || op.fAnyOperationsAborted != 0 {
+        return Err(std::io::Error::other(format!(
+            "the Recycle Bin refused {} (code {r:#x}); nothing deleted",
+            abs.display()
+        )));
+    }
+    if std::fs::symlink_metadata(&abs).is_ok() {
+        return Err(std::io::Error::other(format!(
+            "{} is still there after the Recycle Bin move",
+            abs.display()
+        )));
+    }
+    Ok(())
+}
+
+/// Not on Windows: never reached ([`recycle_bin_for`] is false).
+#[cfg(not(windows))]
+pub fn recycle(path: &Path) -> std::io::Result<()> {
+    Err(std::io::Error::other(format!(
+        "no Recycle Bin here for {}",
+        path.display()
+    )))
+}
+
+/// Seconds since the epoch of a `YYYY-MM-DDTHH:MM:SSZ` stamp.
+fn stamp_secs(ts: &str) -> Option<i64> {
+    let b = ts.as_bytes();
+    if b.len() < 19 {
+        return None;
+    }
+    let n = |r: std::ops::Range<usize>| ts.get(r)?.parse::<i64>().ok();
+    let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
+    let (hh, mm, ss) = (n(11..13)?, n(14..16)?, n(17..19)?);
+    // Days from civil (Howard Hinnant).
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some((era * 146_097 + doe - 719_468) * 86_400 + hh * 3600 + mm * 60 + ss)
+}
+
+/// The items Lillith's **last** delete-to-Trash put in the Trash, read from
+/// `deletions.log` (`<ts>\ttrash\t<path> → Trash (<trashed>)`): the trailing
+/// run of `trash` lines within 30 s of the newest one, newest batch only.
+/// Recycle Bin and permanent deletes are not restorable here.
+pub fn last_trash_batch(deletions_log: &Path) -> Vec<PathBuf> {
+    let Ok(text) = std::fs::read_to_string(deletions_log) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut newest: Option<i64> = None;
+    for line in text.lines().rev() {
+        let mut parts = line.splitn(3, '\t');
+        let (Some(ts), Some(kind), Some(rest)) = (parts.next(), parts.next(), parts.next()) else {
+            continue;
+        };
+        if kind == "ERROR" {
+            continue;
+        }
+        if kind != "trash" {
+            // The last delete was permanent: nothing to undo.
+            break;
+        }
+        let Some(t) = stamp_secs(ts) else { continue };
+        match newest {
+            None => newest = Some(t),
+            Some(n) if n - t > 30 => break,
+            _ => {}
+        }
+        if let Some(i) = rest.rfind(" → Trash (") {
+            let p = rest[i + " → Trash (".len()..].trim_end_matches(')');
+            out.push(PathBuf::from(p));
+        }
+    }
+    out.reverse();
+    out
 }
 
 /// `$XDG_DATA_HOME/Trash` (default `~/.local/share/Trash`).
@@ -815,5 +939,39 @@ mod tests {
         assert_eq!(url_decode(&url_encode(s)), s);
         assert_eq!(url_decode("a%2"), "a%2");
         assert_eq!(url_decode("a%zz"), "a%zz");
+    }
+
+    #[test]
+    fn only_windows_default_trash_uses_the_recycle_bin() {
+        assert!(!recycle_bin_for(Path::new("/tmp/some/Trash")));
+        assert_eq!(recycle_bin_for(&home_trash_dir()), cfg!(windows));
+        #[cfg(not(windows))]
+        assert!(recycle(Path::new("/nonexistent")).is_err());
+    }
+
+    #[test]
+    fn the_last_delete_batch_is_read_back_from_the_log() {
+        let d = std::env::temp_dir().join(format!("lillith-lastdel-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&d);
+        let log = d.join("deletions.log");
+        std::fs::write(
+            &log,
+            "2026-12-01T10:00:00Z\ttrash\t/h/old → Trash (/T/files/old)\n\
+             2026-12-01T11:59:59Z\ttrash\t/h/a → Trash (/T/files/a)\n\
+             2026-12-01T12:00:01Z\ttrash\t/h/b c → Trash (/T/files/b c)\n",
+        )
+        .unwrap();
+        assert_eq!(
+            last_trash_batch(&log),
+            [PathBuf::from("/T/files/a"), PathBuf::from("/T/files/b c")]
+        );
+        std::fs::write(
+            &log,
+            "2026-12-01T12:00:01Z\tpermanent\t/h/x (permanently deleted)\n",
+        )
+        .unwrap();
+        assert!(last_trash_batch(&log).is_empty());
+        assert_eq!(stamp_secs("1970-01-01T00:00:10Z"), Some(10));
+        let _ = std::fs::remove_dir_all(&d);
     }
 }
