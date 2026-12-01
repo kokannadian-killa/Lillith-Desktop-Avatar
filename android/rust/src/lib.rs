@@ -13,11 +13,13 @@
 //! - [`pages`]: an LRU, byte-budgeted atlas page cache (phones can't keep
 //!   every decoded sheet resident like the desktop `PageCache` does).
 //! - [`fall`]: the drop → fall → bounce → land physics.
+//! - [`crash`]: the panic hook / JNI panic guard behind the shareable crash log.
 //!
 //! The local LLM is not here: it is llama.cpp behind a small C JNI shim
 //! (`android/llm`), fully on device. No crate in the Android build opens a
 //! network socket.
 
+pub mod crash;
 pub mod engine;
 pub mod fall;
 pub mod pages;

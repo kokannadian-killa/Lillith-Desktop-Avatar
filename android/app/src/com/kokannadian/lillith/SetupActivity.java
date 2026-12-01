@@ -56,6 +56,8 @@ public final class SetupActivity extends Activity {
     private EditText packToken;
     private Button packBtn, packCancel, packPick;
     private final boolean[] packCancelFlag = new boolean[1];
+    private TextView crashStatus;
+    private Button crashShare;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -97,7 +99,12 @@ public final class SetupActivity extends Activity {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType("*/*");
-            startActivityForResult(i, REQ_PICK_MODEL);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            try {
+                startActivityForResult(i, REQ_PICK_MODEL);
+            } catch (Throwable e) {
+                CrashLog.showError(this, "No file picker", CrashLog.caught(this, "pick model", e));
+            }
         });
         col.addView(pickBtn);
         removeBtn = button("Remove model", v -> {
@@ -163,7 +170,11 @@ public final class SetupActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
-                startActivityForResult(i, REQ_PICK_PACK);
+                try {
+                    startActivityForResult(i, REQ_PICK_PACK);
+                } catch (Throwable e) {
+                    CrashLog.showError(this, "No file picker", CrashLog.caught(this, "pick pack", e));
+                }
             });
             col.addView(packPick);
             packCancel = button("Cancel download", v -> packCancelFlag[0] = true);
@@ -183,6 +194,12 @@ public final class SetupActivity extends Activity {
         if (canPinShortcut()) {
             col.addView(button("Add Lillith to the home screen", v -> requestPinShortcut()));
         }
+
+        col.addView(title("Problems?", 18));
+        crashStatus = text("");
+        col.addView(crashStatus);
+        crashShare = button("Share crash log", v -> CrashLog.share(this));
+        col.addView(crashShare);
 
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
@@ -227,7 +244,13 @@ public final class SetupActivity extends Activity {
             packPick.setVisibility(have ? View.GONE : View.VISIBLE);
             packToken.setVisibility(have ? View.GONE : View.VISIBLE);
         }
-        startBtn.setText(OverlayService.running ? "Hide Lillith" : "Start Lillith");
+        boolean haveLog = CrashLog.exists(this);
+        crashStatus.setText(!haveLog ? "No crashes logged."
+                : CrashLog.hasNew(this) ? "Lillith hit a problem last time. Please share the crash log ("
+                        + CrashLog.file(this).getAbsolutePath() + ")."
+                : "Crash log: " + CrashLog.file(this).getAbsolutePath());
+        crashShare.setEnabled(haveLog);
+                startBtn.setText(OverlayService.running ? "Hide Lillith" : "Start Lillith");
         startBtn.setEnabled(overlay && !busy);
     }
 
@@ -350,8 +373,8 @@ public final class SetupActivity extends Activity {
                     progress.setProgress(done);
                     startStatus.setText("Unpacking her clips… " + done + "/" + total);
                 }));
-            } catch (Exception e) {
-                err = e.getMessage();
+            } catch (Throwable e) {
+                err = CrashLog.caught(this, "background task", e);
             }
             final String fe = err;
             runOnUiThread(() -> {
@@ -410,8 +433,8 @@ public final class SetupActivity extends Activity {
                 } else {
                     ClipPack.download(this, token, pr, packCancelFlag);
                 }
-            } catch (Exception e) {
-                err = e.getMessage();
+            } catch (Throwable e) {
+                err = CrashLog.caught(this, "background task", e);
             }
             final String fe = err;
             runOnUiThread(() -> {
@@ -438,62 +461,155 @@ public final class SetupActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == REQ_PICK_PACK) {
-            if (res == RESULT_OK && data != null && data.getData() != null) runPack(null, data.getData());
-            return;
+        try {
+            if (req == REQ_PICK_PACK) {
+                if (res == RESULT_OK && data != null && data.getData() != null) runPack(null, data.getData());
+                return;
+            }
+            if (req != REQ_PICK_MODEL || res != RESULT_OK || data == null || data.getData() == null) return;
+            importModel(data.getData());
+        } catch (Throwable e) {
+            busy = false;
+            if (progress != null) progress.setVisibility(View.GONE);
+            String m = CrashLog.caught(this, "onActivityResult(" + req + ")", e);
+            safeRefresh();
+            CrashLog.showError(this, "Couldn't use that file", m);
         }
-        if (req != REQ_PICK_MODEL || res != RESULT_OK || data == null || data.getData() == null) return;
-        Uri uri = data.getData();
-        String name = displayName(uri);
-        if (name == null || !name.toLowerCase().endsWith(".gguf")) {
-            modelStatus.setText("That isn't a .gguf file.");
-            return;
-        }
+    }
+
+    /**
+     * Copies the picked GGUF into app storage, entirely off the UI thread:
+     * the provider queries (name, size), a free-space check, a GGUF magic check,
+     * then a streamed copy to "name.part" (renamed when complete) with throttled
+     * progress. Every failure, Errors included, ends as an on-screen message
+     * and a crash-log entry instead of closing the app.
+     */
+    private void importModel(Uri uri) {
+        if (busy) return;
         busy = true;
         progress.setVisibility(View.VISIBLE);
         progress.setMax(1000);
-        refresh();
+        progress.setProgress(0);
+        safeRefresh();
+        modelStatus.setText("Reading the file…");
         new Thread(() -> {
-            File dir = new File(getFilesDir(), "models");
-            //noinspection ResultOfMethodCallIgnored
-            dir.mkdirs();
-            File out = new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
-            long total = size(uri);
             String err = null;
-            try (InputStream in = getContentResolver().openInputStream(uri);
-                 OutputStream os = new FileOutputStream(out)) {
-                if (in == null) throw new java.io.IOException("can't open the file");
-                byte[] buf = new byte[1 << 20];
-                long done = 0;
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    os.write(buf, 0, n);
-                    done += n;
-                    final long d = done;
-                    if (total > 0) runOnUiThread(() -> {
-                        progress.setProgress((int) (d * 1000 / total));
-                        modelStatus.setText(String.format("Copying model into Lillith… %.1f / %.1f GB", d / 1e9, total / 1e9));
-                    });
+            File done = null;
+            File part = null;
+            try {
+                // A grant that survives a process restart while we copy (best effort:
+                // not every provider offers persistable grants).
+                try {
+                    getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Throwable ignored) {
                 }
-            } catch (Exception e) {
-                err = e.getMessage();
+                String name = displayName(uri);
+                if (name == null || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".gguf")) {
+                    throw new java.io.IOException("that isn't a .gguf file (" + name + ")");
+                }
+                long total = size(uri);
+                File dir = new File(getFilesDir(), "models");
                 //noinspection ResultOfMethodCallIgnored
-                out.delete();
+                dir.mkdirs();
+                if (!dir.isDirectory()) throw new java.io.IOException("can't create " + dir);
+                String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+                done = new File(dir, safe);
+                part = new File(dir, safe + ".part");
+                //noinspection ResultOfMethodCallIgnored
+                part.delete();
+                String old = Prefs.modelPath(this);
+                long reclaim = old != null && old.equals(done.getAbsolutePath()) ? new File(old).length() : 0;
+                long free = dir.getUsableSpace() + reclaim;
+                long margin = 200L * 1024 * 1024;
+                if (total > 0 && total + margin > free) {
+                    throw new java.io.IOException(String.format(java.util.Locale.US,
+                            "not enough free space: the model is %.2f GB but only %.2f GB is free on the phone",
+                            total / 1e9, Math.max(0, free - margin) / 1e9));
+                }
+                long copied = 0;
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     OutputStream os = new FileOutputStream(part)) {
+                    if (in == null) throw new java.io.IOException("the file manager wouldn't open the file");
+                    byte[] buf = new byte[1 << 20];
+                    int n = readFully(in, buf);
+                    if (n < 4 || buf[0] != 'G' || buf[1] != 'G' || buf[2] != 'U' || buf[3] != 'F') {
+                        throw new java.io.IOException("the file doesn't start with the GGUF header; is it a complete .gguf?");
+                    }
+                    long lastUi = 0;
+                    while (n > 0) {
+                        os.write(buf, 0, n);
+                        copied += n;
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (now - lastUi > 250) {
+                            lastUi = now;
+                            final long d = copied;
+                            runOnUiThread(() -> {
+                                if (total > 0) progress.setProgress((int) Math.min(1000, d * 1000 / total));
+                                modelStatus.setText(total > 0
+                                        ? String.format(java.util.Locale.US, "Copying model into Lillith… %.1f / %.1f GB", d / 1e9, total / 1e9)
+                                        : String.format(java.util.Locale.US, "Copying model into Lillith… %.1f GB", d / 1e9));
+                            });
+                        }
+                        n = in.read(buf);
+                        if (n == 0) n = in.read(buf); // some providers return 0 once
+                    }
+                    os.flush();
+                    if (os instanceof FileOutputStream) ((FileOutputStream) os).getFD().sync();
+                }
+                if (total > 0 && copied != total) {
+                    throw new java.io.IOException("copy stopped early (" + copied + " of " + total + " bytes)");
+                }
+                //noinspection ResultOfMethodCallIgnored
+                done.delete();
+                if (!part.renameTo(done)) throw new java.io.IOException("can't rename " + part.getName());
+            } catch (Throwable e) {
+                err = CrashLog.caught(this, "model import", e);
+                if (part != null) //noinspection ResultOfMethodCallIgnored
+                    part.delete();
+                done = null;
             }
             final String fe = err;
+            final File out = done;
             runOnUiThread(() -> {
-                busy = false;
-                progress.setVisibility(View.GONE);
-                if (fe == null) {
-                    String old = Prefs.modelPath(this);
-                    if (old != null && !old.equals(out.getAbsolutePath())) //noinspection ResultOfMethodCallIgnored
-                        new File(old).delete();
-                    Prefs.get(this).edit().putString(Prefs.KEY_MODEL, out.getAbsolutePath()).apply();
+                try {
+                    busy = false;
+                    progress.setVisibility(View.GONE);
+                    if (fe == null && out != null) {
+                        String old = Prefs.modelPath(this);
+                        if (old != null && !old.equals(out.getAbsolutePath())) //noinspection ResultOfMethodCallIgnored
+                            new File(old).delete();
+                        Prefs.get(this).edit().putString(Prefs.KEY_MODEL, out.getAbsolutePath()).apply();
+                    }
+                    safeRefresh();
+                    if (fe != null) {
+                        modelStatus.setText("Copy failed: " + fe);
+                        CrashLog.showError(this, "Couldn't add that model", fe);
+                    }
+                } catch (Throwable e) {
+                    CrashLog.caught(this, "model import (UI)", e);
                 }
-                refresh();
-                if (fe != null) modelStatus.setText("Copy failed: " + fe);
             });
-        }).start();
+        }, "lillith-model-import").start();
+    }
+
+    /** Fills as much of {@code buf} as the stream gives before EOF (for the header check). */
+    private static int readFully(InputStream in, byte[] buf) throws java.io.IOException {
+        int off = 0;
+        while (off < buf.length) {
+            int n = in.read(buf, off, buf.length - off);
+            if (n < 0) break;
+            off += n;
+        }
+        return off;
+    }
+
+    /** refresh() that can't take the activity down. */
+    private void safeRefresh() {
+        try {
+            refresh();
+        } catch (Throwable e) {
+            CrashLog.caught(this, "refresh", e);
+        }
     }
 
     private String displayName(Uri uri) {

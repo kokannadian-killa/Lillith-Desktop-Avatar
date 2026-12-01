@@ -98,23 +98,33 @@ public final class ChatActivity extends Activity {
         send.setText("…");
         final long voiceTicket = LillithVoice.get(this).ticket();
         new Thread(() -> {
-            LocalLlm llm = LocalLlm.get(path);
+            LocalLlm llm = null;
             String reply = null;
-            if (llm != null) {
-                List<String[]> turns = new ArrayList<>();
-                turns.add(new String[]{"system", new String(NativeEngine.nSystemPrompt(), StandardCharsets.UTF_8)});
-                turns.addAll(history);
-                reply = llm.chat(turns, 256);
+            String failure = null;
+            try {
+                llm = LocalLlm.get(path);
+                if (llm != null) {
+                    List<String[]> turns = new ArrayList<>();
+                    turns.add(new String[]{"system", new String(NativeEngine.nSystemPrompt(), StandardCharsets.UTF_8)});
+                    turns.addAll(history);
+                    reply = llm.chat(turns, 256);
+                }
+            } catch (Throwable e) {
+                llm = null;
+                failure = CrashLog.caught(this, "chat", e);
             }
+            final LocalLlm used = llm;
             final String r = reply == null || reply.isEmpty()
-                    ? (llm == null ? "That model wouldn't load. Is it a valid GGUF that fits in memory?" : "…")
+                    ? (failure != null ? "(My mind tripped over something: " + failure
+                            + ". It's in the crash log in setup.)"
+                        : llm == null ? "That model wouldn't load. Is it a valid GGUF that fits in memory?" : "…")
                     : reply;
             runOnUiThread(() -> {
                 thinking = false;
                 send.setEnabled(true);
                 send.setText("Send");
                 append("lily", r);
-                if (llm != null) {
+                if (used != null) {
                     history.add(new String[]{"assistant", r});
                     LillithVoice.get(this).sayIfCurrent(voiceTicket, r); // dropped if "red" came meanwhile
                     if (OverlayService.running) {
