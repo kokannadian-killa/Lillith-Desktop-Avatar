@@ -95,6 +95,11 @@ public final class SpeechQueue {
         return true;
     }
 
+    /** False once {@link #stop} ran after {@code ticket} was taken. */
+    public boolean isCurrent(long ticket) {
+        return ticket == gen.get();
+    }
+
     /** The safeword: stop talking at once and forget everything queued. */
     public void stop(String reason) {
         int dropped;

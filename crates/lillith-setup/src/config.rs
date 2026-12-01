@@ -7,7 +7,7 @@
 
 use crate::detect::{DEFAULT_LLAMA_SERVER_URL, DEFAULT_OLLAMA_HOST};
 use crate::local::{LocalUrl, LocalUrlError};
-use crate::modelfile::with_read_aloud_rule;
+use crate::modelfile::with_persona_rules;
 use crate::template::ChatTemplate;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -236,11 +236,12 @@ impl LlmConfig {
         set(t, "chat_template", value(self.chat_template.clone()));
         set(t, "llama_server_bin", value(self.llama_server_bin.clone()));
         set(t, "modelfile_path", value(self.modelfile_path.clone()));
-        // Empty = built-in persona (which already has the read-aloud rule).
+        // Empty = built-in persona (which already has the hard limit and the
+        // read-aloud rule); a custom one gets both appended if missing.
         let prompt = if self.system_prompt.trim().is_empty() {
             self.system_prompt.clone()
         } else {
-            with_read_aloud_rule(&self.system_prompt)
+            with_persona_rules(&self.system_prompt)
         };
         set(t, "system_prompt", value(prompt));
         set(t, "threads", value(self.threads as i64));
@@ -292,7 +293,7 @@ impl LlmConfig {
             set(
                 chat,
                 "system_prompt",
-                value(with_read_aloud_rule(&self.system_prompt)),
+                value(with_persona_rules(&self.system_prompt)),
             );
         }
         if self.backend == Backend::LlamaServer && !self.gguf_path.is_empty() {

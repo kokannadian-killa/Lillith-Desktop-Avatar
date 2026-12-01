@@ -45,6 +45,11 @@ public final class SetupActivity extends Activity {
     private static final int REQ_PICK_MODEL = 10;
     private static final int REQ_NOTIFY = 11;
     private static final int REQ_PICK_PACK = 12;
+    /** Ko's phone pick (S23 Ultra): uncensored Dolphin, Q4_0 (fastest quant on ARM). */
+    static final String PHONE_MODEL_FILE = "dolphin3.0-llama3.1-8b-q4_0.gguf";
+    static final String PHONE_MODEL_NAME = "Dolphin 3.0 Llama 3.1 8B Q4_0";
+    /** Name keywords of uncensored fine-tunes (lillith-setup UNCENSORED_KEYWORDS). */
+    private static final String[] UNCENSORED = {"dolphin", "uncensored", "abliterated", "hermes", "nous"};
 
     private TextView overlayStatus, notifyStatus, modelStatus, sizeLabel, startStatus;
     private Button overlayBtn, notifyBtn, pickBtn, removeBtn, startBtn;
@@ -92,7 +97,9 @@ public final class SetupActivity extends Activity {
         col.addView(text("Pick a .gguf model you copied onto this phone (USB, file manager). "
                 + "Lily runs it with llama.cpp right here on the device. The model is never "
                 + "downloaded and chat never leaves the phone. "
-                + "A 1-4B model at Q4 is a good fit for most phones."));
+                + "Recommended: " + PHONE_MODEL_NAME + " (" + PHONE_MODEL_FILE + ", about 4.7 GB; "
+                + "uncensored, needs a 12 GB phone such as the S23 Ultra). "
+                + "On an 8 GB phone pick a 3B Dolphin at Q4 instead."));
         modelStatus = text("");
         col.addView(modelStatus);
         pickBtn = button("Pick GGUF file…", v -> {
@@ -223,7 +230,11 @@ public final class SetupActivity extends Activity {
         String model = Prefs.modelPath(this);
         boolean hasModel = model != null && new File(model).isFile();
         modelStatus.setText(hasModel ? "✓ " + new File(model).getName()
-                + String.format(" (%.1f GB)", new File(model).length() / 1e9) : "No model yet: she'll still play, just no chat.");
+                + String.format(" (%.1f GB)", new File(model).length() / 1e9)
+                + (isUncensored(new File(model).getName()) ? ""
+                    : ". Heads-up: that looks like a stock (censored) model, which may refuse or "
+                    + "soften Lily. " + PHONE_MODEL_NAME + " is the pick.")
+                : "No model yet: she'll still play, just no chat.");
         removeBtn.setEnabled(hasModel && !busy);
         pickBtn.setEnabled(!busy);
         sizeLabel.setText(String.format("%d%% of the desktop default size", Math.round(Prefs.size(this) * 100)));
@@ -601,6 +612,14 @@ public final class SetupActivity extends Activity {
             off += n;
         }
         return off;
+    }
+
+    static boolean isUncensored(String fileName) {
+        String n = fileName.toLowerCase(java.util.Locale.ROOT);
+        for (String k : UNCENSORED) {
+            if (n.contains(k)) return true;
+        }
+        return false;
     }
 
     /** refresh() that can't take the activity down. */

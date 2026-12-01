@@ -30,7 +30,10 @@ Everything Android-specific lives in this `android/` folder:
       while she's out. It also has **Chat** and **Hide** buttons.
    3. **Local chat model (optional)**: first copy a `.gguf` file onto the phone yourself (USB, file manager).
       Tap **Pick GGUF file…** and choose it. It's copied into Lillith's private storage, which needs free space
-      equal to the file size. A 1–4B model at Q4_K_M (0.7–2.5 GB) suits most phones; 7–8B needs 8 GB+ RAM.
+      equal to the file size (plus 200 MB; setup checks first). **Recommended on the S23 Ultra:
+      Dolphin 3.0 Llama 3.1 8B Q4_0** (`dolphin3.0-llama3.1-8b-q4_0.gguf`, ~4.7 GB, uncensored; Q4_0 is the
+      fastest quant on ARM). On an 8 GB phone use a 3B Dolphin at Q4 instead. Setup warns when the picked file
+      looks like a stock (censored) instruct model, which can refuse or soften her.
       You can skip this: she still plays, she just can't chat.
    4. **Size**: 100% = the desktop default (0.55 × the 400 px clips, in dp, so the same apparent size).
    5. **Icon**: tap one of the 15 launcher icons (default *Phantomcore Red*). The home screen may reload

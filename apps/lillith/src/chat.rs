@@ -1288,11 +1288,18 @@ mod tests {
             &MemoryConfig::disabled(),
             Some(&path),
         );
-        assert_eq!(s.system_prompt(), "Custom-path persona.");
+        // Used as written, plus Lily's hard-limit line (appended when missing).
+        assert!(
+            s.system_prompt()
+                .starts_with("Custom-path persona.\n- Hard limit:"),
+            "{}",
+            s.system_prompt()
+        );
+        assert!(s.system_prompt().contains("Never sexualize minors"));
         let mut chat = full.chat.clone();
         chat.system_prompt = "Chat wins.".into();
         let s = new_session(&chat, &full.mind, &MemoryConfig::disabled(), Some(&path));
-        assert_eq!(s.system_prompt(), "Chat wins.");
+        assert!(s.system_prompt().starts_with("Chat wins.\n- Hard limit:"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

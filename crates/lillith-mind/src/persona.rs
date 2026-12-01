@@ -15,14 +15,20 @@ pub const DEFAULT_SYSTEM_PROMPT: &str = lillith_setup::modelfile::LILY_SYSTEM_PR
 /// Picks the system prompt: `[chat] system_prompt` wins, then
 /// `[llm] system_prompt` (written by the setup wizard / settings GUI), then
 /// [`DEFAULT_SYSTEM_PROMPT`]. Blank overrides are ignored.
+///
+/// Whatever wins always carries Lily's hard limit
+/// ([`lillith_setup::modelfile::HARD_LIMIT_RULE`], appended to an override
+/// that lacks it); nothing else in an override is changed.
 pub fn resolve_system_prompt(chat_override: &str, llm_override: Option<&str>) -> String {
-    if !chat_override.trim().is_empty() {
-        return chat_override.to_string();
-    }
-    match llm_override {
-        Some(s) if !s.trim().is_empty() => s.to_string(),
-        _ => DEFAULT_SYSTEM_PROMPT.to_string(),
-    }
+    let chosen = if !chat_override.trim().is_empty() {
+        chat_override
+    } else {
+        match llm_override {
+            Some(s) if !s.trim().is_empty() => s,
+            _ => DEFAULT_SYSTEM_PROMPT,
+        }
+    };
+    lillith_setup::modelfile::with_hard_limit(chosen)
 }
 
 /// `[llm] system_prompt` from the config file at `path`, if set. Only that one
@@ -236,6 +242,7 @@ pub fn forget_line(
 #[cfg(test)]
 mod persona_prompt_tests {
     use super::*;
+    use lillith_setup::modelfile::HARD_LIMIT_RULE;
 
     #[test]
     fn topic_forget_with_no_memory_rows_never_says_gone() {
@@ -350,11 +357,11 @@ mod persona_prompt_tests {
     fn precedence_chat_then_llm_then_default() {
         assert_eq!(
             resolve_system_prompt("Chat says hi.", Some("LLM says hi.")),
-            "Chat says hi."
+            format!("Chat says hi.\n- {HARD_LIMIT_RULE}")
         );
         assert_eq!(
             resolve_system_prompt("  ", Some("LLM says hi.")),
-            "LLM says hi."
+            format!("LLM says hi.\n- {HARD_LIMIT_RULE}")
         );
         assert_eq!(
             resolve_system_prompt("", Some("   ")),

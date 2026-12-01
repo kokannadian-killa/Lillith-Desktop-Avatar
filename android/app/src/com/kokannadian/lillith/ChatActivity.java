@@ -107,7 +107,7 @@ public final class ChatActivity extends Activity {
                     List<String[]> turns = new ArrayList<>();
                     turns.add(new String[]{"system", new String(NativeEngine.nSystemPrompt(), StandardCharsets.UTF_8)});
                     turns.addAll(history);
-                    reply = llm.chat(turns, 256);
+                    reply = llm.chat(turns, LocalLlm.MAX_TOKENS);
                 }
             } catch (Throwable e) {
                 llm = null;
@@ -126,8 +126,11 @@ public final class ChatActivity extends Activity {
                 append("lily", r);
                 if (used != null) {
                     history.add(new String[]{"assistant", r});
-                    LillithVoice.get(this).sayIfCurrent(voiceTicket, r); // dropped if "red" came meanwhile
-                    if (OverlayService.running) {
+                    // Dropped if "red" / "OOC: stop" came meanwhile: no voice and
+                    // no speech bubble over her head for a reply from before it.
+                    boolean current = LillithVoice.get(this).sayIfCurrent(voiceTicket, r)
+                            || LillithVoice.get(this).isCurrent(voiceTicket);
+                    if (current && OverlayService.running) {
                         startService(new Intent(this, OverlayService.class)
                                 .setAction(OverlayService.ACTION_SAY)
                                 .putExtra(OverlayService.EXTRA_TEXT, r));
