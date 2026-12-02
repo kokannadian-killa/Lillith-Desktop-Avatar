@@ -18994,6 +18994,76 @@
       "outfit": "summer",
       "severity": 1,
       "outfit_of": "hip_sway_slow"
+    },
+    {
+      "name": "blend_idle_to_hang_from_window",
+      "frame_count": 37,
+      "frame_width": 400,
+      "frame_height": 400,
+      "fps": 12.0,
+      "loop": false,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.56,
+      "body_anchor_x": 200,
+      "facing": "front (to hanging from a window ledge)",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "dir": "blend_idle_to_hang_from_window/",
+      "sheet": "blend_idle_to_hang_from_window/blend_idle_to_hang_from_window_sheet.png",
+      "manifest": "blend_idle_to_hang_from_window/blend_idle_to_hang_from_window.json",
+      "preview": "blend_idle_to_hang_from_window/blend_idle_to_hang_from_window_preview.gif",
+      "tags": [
+        "baked_motion",
+        "canonical"
+      ],
+      "video": "blend_idle_to_hang_from_window/blend_idle_to_hang_from_window.mp4",
+      "severity": 2,
+      "system": false,
+      "blend": true,
+      "from": "idle",
+      "to": "hang_from_window",
+      "from_frame": 0,
+      "to_frame": 0
+    },
+    {
+      "name": "blend_hang_from_window_to_idle",
+      "frame_count": 30,
+      "frame_width": 400,
+      "frame_height": 400,
+      "fps": 12.0,
+      "loop": false,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.56,
+      "body_anchor_x": 200,
+      "facing": "front (from hanging to standing)",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "dir": "blend_hang_from_window_to_idle/",
+      "sheet": "blend_hang_from_window_to_idle/blend_hang_from_window_to_idle_sheet.png",
+      "manifest": "blend_hang_from_window_to_idle/blend_hang_from_window_to_idle.json",
+      "preview": "blend_hang_from_window_to_idle/blend_hang_from_window_to_idle_preview.gif",
+      "tags": [
+        "baked_motion",
+        "canonical"
+      ],
+      "video": "blend_hang_from_window_to_idle/blend_hang_from_window_to_idle.mp4",
+      "severity": 2,
+      "system": false,
+      "blend": true,
+      "from": "hang_from_window",
+      "to": "idle",
+      "from_frame": 0,
+      "to_frame": 0
     }
   ]
 }

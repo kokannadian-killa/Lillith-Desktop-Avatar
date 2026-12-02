@@ -1,0 +1,351 @@
+{
+ "name": "blend_idle_to_hang_from_window",
+ "placeholder": false,
+ "frame_count": 37,
+ "frame_width": 400,
+ "frame_height": 400,
+ "canvas_w": 400,
+ "canvas_h": 400,
+ "layout": "horizontal_strip",
+ "sheet": "blend_idle_to_hang_from_window_sheet.png",
+ "frames_dir": "frames/",
+ "fps": 12.0,
+ "loop": false,
+ "baseline_y": 392,
+ "anchor": [
+  200,
+  392
+ ],
+ "style": "canonical_ko (thigh-highs + shorts)",
+ "source": "grok-imagine-video",
+ "scale": 0.56,
+ "body_anchor_x": 200,
+ "facing": "front (to/from hanging from a window ledge)",
+ "source_files": [
+  "../../w/raw/enter.mp4"
+ ],
+ "source_frame_range": {
+  "frames": [
+   1,
+   3,
+   5,
+   7,
+   9,
+   11,
+   13,
+   15,
+   17,
+   19,
+   21,
+   23,
+   25,
+   27,
+   29,
+   31,
+   33,
+   35,
+   37,
+   39,
+   41,
+   43,
+   45,
+   47,
+   49,
+   51,
+   53,
+   55,
+   57,
+   59,
+   61,
+   63,
+   65,
+   67,
+   69,
+   71,
+   73
+  ],
+  "video_fps": 24,
+  "note": "1-based ffmpeg frame numbers"
+ },
+ "generator": "Grok Imagine I2V 720p (first/last frame pinned: idle_a still + bar, hang_from_window still) + tools/video-pipeline/zoom_tease.py matte core, placement of hang_from_window",
+ "matte_version": "matte_v2.1 (full-res, single pass)",
+ "centering": "fixed (hang_from_window placement: cell = 0.56*src + [-164,-2])",
+ "baseline_snap": "off",
+ "placement": {
+  "mode": "fixed",
+  "scale0": 0.56,
+  "scale1": 0.56,
+  "tx": -164.0,
+  "ty": -2.0,
+  "paste_ends": [
+   "idle_a:0",
+   "hang_from_window:0"
+  ],
+  "bar_fade": "in:4"
+ },
+ "baked_secondary_motion": [
+  "breathing",
+  "sway",
+  "pigtails",
+  "tail"
+ ],
+ "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+ "tags": [
+  "baked_motion",
+  "canonical"
+ ],
+ "bbox_per_frame": [
+  [
+   133,
+   270,
+   23,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   8,
+   392
+  ],
+  [
+   102,
+   285,
+   0,
+   383
+  ],
+  [
+   102,
+   285,
+   0,
+   372
+  ],
+  [
+   102,
+   285,
+   0,
+   365
+  ],
+  [
+   102,
+   285,
+   5,
+   365
+  ],
+  [
+   102,
+   285,
+   5,
+   369
+  ],
+  [
+   102,
+   285,
+   6,
+   375
+  ],
+  [
+   102,
+   285,
+   6,
+   378
+  ],
+  [
+   102,
+   285,
+   5,
+   377
+  ],
+  [
+   102,
+   285,
+   5,
+   376
+  ],
+  [
+   102,
+   285,
+   5,
+   374
+  ],
+  [
+   102,
+   285,
+   5,
+   374
+  ],
+  [
+   102,
+   285,
+   5,
+   375
+  ],
+  [
+   102,
+   285,
+   5,
+   376
+  ],
+  [
+   102,
+   285,
+   5,
+   376
+  ],
+  [
+   102,
+   285,
+   5,
+   376
+  ],
+  [
+   102,
+   285,
+   5,
+   377
+  ],
+  [
+   102,
+   285,
+   5,
+   377
+  ],
+  [
+   102,
+   285,
+   5,
+   378
+  ],
+  [
+   102,
+   285,
+   5,
+   379
+  ],
+  [
+   102,
+   285,
+   5,
+   380
+  ],
+  [
+   102,
+   285,
+   5,
+   382
+  ],
+  [
+   102,
+   285,
+   5,
+   383
+  ],
+  [
+   102,
+   285,
+   5,
+   384
+  ],
+  [
+   102,
+   285,
+   5,
+   384
+  ],
+  [
+   102,
+   285,
+   5,
+   385
+  ],
+  [
+   102,
+   285,
+   5,
+   385
+  ]
+ ],
+ "canvas_compliant": true,
+ "severity": 2,
+ "system": false,
+ "blend": true,
+ "from": "idle",
+ "to": "hang_from_window",
+ "from_frame": 0,
+ "to_frame": 0,
+ "notes": "Hang transition idle -> hang_from_window: first/last cells are the official idle_a / hang_from_window cells (no pop); bar alpha-ramped over the idle end. Placement = hang_from_window (0.56*src+[-164,-2]).",
+ "feet_lowest_y": 385,
+ "video": {
+  "file": "blend_idle_to_hang_from_window.mp4",
+  "layout": "alpha_side_by_side",
+  "codec": "h264 high yuv420p full-range bt709",
+  "crf": 16,
+  "edge_bleed_px": 0,
+  "width": 800,
+  "height": 400,
+  "frame_count": 37,
+  "fps": 12.0,
+  "bytes": 444793,
+  "quality": {
+   "edge_mae": 1.895,
+   "edge_p99": 21.1,
+   "halo_dark": 0.018,
+   "halo_light": -0.072,
+   "alpha_mae": 0.069
+  },
+  "tool": "tools/video-pipeline/pack_mp4.py"
+ }
+}
