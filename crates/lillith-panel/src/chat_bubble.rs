@@ -27,12 +27,13 @@
 //! APPROVE ALL, or DECLINE / `Esc`. Only approved items run, through
 //! [`lillith_core::soul_contract::SoulContract::approve_plan`]; if the disk
 //! changed meanwhile, the new plan comes up instead. Deletes among the
-//! approved items need the typed phrase in the same popup.
+//! approved items go to the Trash with a click in the same popup; a
+//! permanent delete also needs the typed phrase.
 //!
 //! Deleting is different: the deletion contract
 //! ([`lillith_theme::egui_deletion`]) lists EVERY file and folder with sizes
-//! and totals, offers Trash (default) or Permanent, and only signs when Ko
-//! types the exact phrase and clicks SIGN. A plain yes never deletes. If the
+//! and totals, offers Trash (default, click only) or Permanent (also types
+//! the exact phrase and clicks SIGN). A plain yes never deletes. If the
 //! files changed meanwhile the new list comes up instead.
 //!
 //! Tool results and Ko's answers are fed back to her (up to
@@ -161,7 +162,7 @@ enum Req {
     TypedYes {
         showing: bool,
     },
-    /// Sign the pending deletion with the typed phrase.
+    /// Sign the pending deletion (Trash is click-only; permanent needs the typed phrase).
     SignDeletion {
         typed: String,
         permanent: bool,
@@ -613,7 +614,7 @@ impl Worker {
                 let id = sc.request(action.clone());
                 self.deletion = Some((sc, id));
                 self.note(format!(
-                    "📜 Soul Contract: she wants to {summary}. Every item is listed in the popup; type the phrase and sign, or refuse."
+                    "📜 Soul Contract: she wants to {summary}. Every item is listed in the popup; click to move deletes to the Trash, or type the phrase and sign a permanent delete, or refuse."
                 ));
                 self.ui(Ui::Deletion(prompt));
             } else {
@@ -707,8 +708,8 @@ impl Worker {
         sc.plan(*id).map(|p| PlanPrompt::of(p, note))
     }
 
-    /// Ko approved `items` in the review: run exactly those (deletes among
-    /// them signed with `typed`).
+    /// Ko approved `items` in the review: run exactly those (a permanent
+    /// delete among them is signed with `typed`).
     fn approve_plan(&mut self, items: &[usize], typed: &str, permanent: bool, click: ClickConfirm) {
         let Some((mut sc, id)) = self.plan.take() else {
             self.note("No plan is waiting for review.".into());
@@ -811,7 +812,7 @@ impl Worker {
         }
         if self.deletion.is_some() {
             if yes {
-                self.note("✍️ Deleting needs your signature: type the phrase in the contract and press SIGN.".into());
+                self.note("✍️ Deleting needs your click: Trash is a click on the contract, a permanent delete also needs the typed phrase and SIGN.".into());
                 if let Some(p) = self.deletion_prompt(None) {
                     self.ui(Ui::Deletion(p));
                 }
@@ -896,7 +897,7 @@ impl Worker {
                 sc.record(TYPED_APPROVE_REFUSED, a);
             }
             self.note(format!(
-                "✍️ {CLICK_THE_CARD} Type the phrase there and click SIGN."
+                "✍️ {CLICK_THE_CARD} Click to move to the Trash, or type the phrase and click SIGN for a permanent delete."
             ));
             if !showing {
                 if let Some(p) = self.deletion_prompt(None) {
@@ -925,8 +926,8 @@ impl Worker {
             })
     }
 
-    /// Ko signed in the popup: check the phrase against the exact list and
-    /// delete through the contract (which re-lists first).
+    /// Ko signed in the popup: for a permanent delete, check the phrase
+    /// against the exact list, then delete through the contract (which re-lists first).
     fn sign(&mut self, typed: &str, permanent: bool, click: ClickConfirm) {
         let Some((mut sc, id)) = self.deletion.take() else {
             self.note("Nothing is waiting for a signature.".into());

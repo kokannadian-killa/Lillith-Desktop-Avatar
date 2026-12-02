@@ -205,8 +205,8 @@ pub fn join_args<S: AsRef<str>>(args: &[S]) -> String {
 
 /// Why a Windows command is risky, for the card. Every command is shown on
 /// the card anyway; this just says what stands out. `Err` = it deletes files,
-/// which never goes through a command (the delete contract lists them and
-/// needs the typed phrase).
+/// which never goes through a command (the delete contract lists them; Trash
+/// is a click, a permanent delete also needs the typed phrase).
 pub fn assess(shell: WinShell, command: &str) -> Result<Option<String>, String> {
     let lower = command.to_ascii_lowercase();
     let words: Vec<&str> = lower

@@ -170,8 +170,8 @@ before the card opens, then its outcome line.
 Change plans (including desktop skill imports, also `lillith import-skills`)
 and deletions are reviewed on the console first, but typing there only
 **picks**: `all` / `1,3-5` / `none` choose plan items, and a deletion's
-Trash/`permanent` choice and typed list phrase (`DELETE 2 ITEMS`) sign the
-exact list. Nothing runs or is deleted until a mouse click on **Yes** on the
+Trash/`permanent` choice is made there (a permanent delete also needs the
+typed list phrase `DELETE 2 ITEMS`). Nothing runs or is deleted until a mouse click on **Yes** on the
 same Soul Contract card (`CONFIRM`); No / Esc, no answer, a closed card or
 the safeword (`red` / `OOC: stop`, which closes an open card) run nothing.
 With no desktop it is `NO_UI`: nothing is asked, nothing runs, and the

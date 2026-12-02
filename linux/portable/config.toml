@@ -53,7 +53,7 @@ sit_for_s = [20.0, 45.0]  # how long a sit on a window edge lasts, [min, max] s
 # Reads/listing/searching are free. Every write, move, rename, delete,
 # skills-folder edit, program launch and command is proposed as one Soul
 # Contract plan you approve in full, in part, or decline; all audit-logged.
-# Deletes also need a typed phrase and go to the Trash by default.
+# Deletes go to the Trash with a click; a permanent delete also needs the typed phrase.
 # [mind.access]
 # files = true                   # browse/read/search/locate under roots
 # organize = true                # move/copy/rename/mkdir/sort (never overwrites, undoable)

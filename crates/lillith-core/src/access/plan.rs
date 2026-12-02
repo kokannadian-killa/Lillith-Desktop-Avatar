@@ -14,8 +14,9 @@
 //!   and to the chosen item numbers; it is consumed when used. If the disk
 //!   changed since the plan was made, the plan is rebuilt and Ko is asked
 //!   again (see `SoulContract::approve_plan`).
-//! - Deletes additionally need the typed phrase for exactly the selected
-//!   delete items ([`ChangePlan::deletion_manifest`]); Trash is the default.
+//! - Deletes among the selected items go to the Trash with a click
+//!   ([`ChangePlan::deletion_manifest`]). A permanent delete also needs the
+//!   typed phrase for exactly those items.
 //! - Reads, listing, searching and "is it installed?" never come here.
 
 use std::collections::{BTreeSet, HashSet};
@@ -41,7 +42,7 @@ pub enum PlanRequest {
         body: String,
         skill: bool,
     },
-    /// Delete a file or folder (Trash by default; needs the typed phrase).
+    /// Delete a file or folder (Trash by default: click only; permanent also needs the typed phrase).
     Delete { path: PathBuf },
     /// Copy one file into the skills folder at exactly `to`.
     SkillCopy {
@@ -744,8 +745,8 @@ impl ChangePlan {
             .collect()
     }
 
-    /// The combined listing of the selected delete items (what the typed
-    /// phrase signs), or `None` when none is selected.
+    /// The combined listing of the selected delete items (what a permanent
+    /// delete's typed phrase signs), or `None` when none is selected.
     pub fn deletion_manifest(&self, selected: &BTreeSet<usize>) -> Option<DeletionManifest> {
         let roots: Vec<PathBuf> = self
             .items
@@ -1523,7 +1524,7 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(approval(0), "click Yes on this card");
-        assert_eq!(approval(1), "type the list phrase, then click Yes");
+        assert_eq!(approval(1), "click Yes to move to the Trash; type the list phrase, then click Yes for a permanent delete");
         assert!(plan.listing().contains("approval: click Yes on this card"));
     }
 

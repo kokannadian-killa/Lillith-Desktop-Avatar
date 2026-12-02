@@ -16,7 +16,7 @@
 //!
 //! Plans and deletions (see `chat.rs`) use the same card through
 //! [`ask_card`]: a typed answer there only PICKS (which plan items, Trash or
-//! permanent, the typed list phrase); the run itself still needs the card's
+//! permanent, and for a permanent delete the typed list phrase); the run itself still needs the card's
 //! clicked Yes. The safeword closes an open card (`CANCELLED`).
 
 use lillith_core::card_process::CardText;

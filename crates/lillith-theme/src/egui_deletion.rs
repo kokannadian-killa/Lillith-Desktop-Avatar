@@ -2,13 +2,16 @@
 //!
 //! Deleting is never a plain Yes/No. This modal shows EVERY file and folder
 //! that would go (full paths, sizes, folder contents, totals) in a
-//! scrollable crimson terminal slab, a **Trash** (default) / **Permanent**
-//! choice, and a field where the human types the exact phrase (e.g.
-//! `DELETE 12 ITEMS`). **SIGN IN BLOOD** only lights up when the phrase
-//! matches; **REFUSE** and `Esc` cancel. There is no keyboard shortcut for
-//! signing: SIGN is mouse-only (never focusable, so Tab skips it, and only
-//! a primary-pointer click counts, never Enter/Space). The caller still verifies the phrase against the list
-//! (`DeletionSignature::sign`): this widget only reports the click.
+//! scrollable crimson terminal slab, and a **Trash** (default, click only) /
+//! **Permanent** choice. For a permanent delete the human types the exact
+//! phrase (e.g. `DELETE 12 ITEMS`) and **SIGN — ERASE FOREVER** only lights
+//! up when the phrase matches. Trash needs no phrase: **YES — MOVE TO
+//! TRASH** is live on a click. **REFUSE** and `Esc` cancel. There is no
+//! keyboard shortcut for signing: the approve button is mouse-only (never
+//! focusable, so Tab skips it, and only a primary-pointer click counts,
+//! never Enter/Space). The caller still verifies a permanent-delete phrase
+//! against the list (`DeletionSignature::sign`): this widget only reports
+//! the click.
 
 use crate::egui_theme::{additive, c32, skull};
 use crate::palette::{self as pal, Rgba};
@@ -37,7 +40,7 @@ pub struct DeletionState {
 /// What happened this frame.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeletionChoice {
-    /// SIGN was clicked with the phrase typed.
+    /// The approve button was clicked (Trash needs no phrase; permanent includes the typed phrase).
     Sign { typed: String, permanent: bool },
     /// REFUSE or `Esc`.
     Cancel,
@@ -141,20 +144,26 @@ pub fn deletion_contract_popup(
         });
         if state.permanent {
             ui.label(
-                RichText::new("Permanent: these can NOT be brought back.")
+                RichText::new("Permanent: these can NOT be brought back. Type the list phrase to sign.")
                     .color(c32(pal::BLOOD_NEON)),
             );
+            ui.label(
+                RichText::new(format!("To sign a permanent delete, type: {}", view.phrase))
+                    .color(c32(pal::TEXT_DIM)),
+            );
+            ui.add(
+                egui::TextEdit::singleline(&mut state.typed)
+                    .id(id.with("phrase"))
+                    .hint_text(view.phrase)
+                    .desired_width(f32::INFINITY),
+            );
+        } else {
+            ui.label(
+                RichText::new("Trash can be restored. Click YES to move these there.")
+                    .color(c32(pal::TEXT_DIM)),
+            );
         }
-        ui.label(
-            RichText::new(format!("To sign, type: {}", view.phrase)).color(c32(pal::TEXT_DIM)),
-        );
-        let field = ui.add(
-            egui::TextEdit::singleline(&mut state.typed)
-                .id(id.with("phrase"))
-                .hint_text(view.phrase)
-                .desired_width(f32::INFINITY),
-        );
-        let ok = phrase_matches(&state.typed, view.phrase);
+        let ok = !state.permanent || phrase_matches(&state.typed, view.phrase);
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             let half = (ui.available_width() - 8.0) / 2.0;
@@ -166,7 +175,7 @@ pub fn deletion_contract_popup(
             let label = if state.permanent {
                 "SIGN — ERASE FOREVER"
             } else {
-                "SIGN IN BLOOD — TRASH"
+                "YES — MOVE TO TRASH"
             };
             // SIGN is mouse-only, like the Yes plate: it senses clicks but
             // is never focusable (Tab skips it), and only a real primary
@@ -193,9 +202,8 @@ pub fn deletion_contract_popup(
                 });
             }
         });
-        let _ = field;
         ui.label(
-            RichText::new("Nothing is deleted without your signature. Every deletion is logged.")
+            RichText::new("Nothing is deleted without your click. A permanent delete also needs the typed phrase. Every deletion is logged.")
                 .small()
                 .color(c32(pal::TEXT_MUTE)),
         );
@@ -339,7 +347,7 @@ mod tests {
     }
 
     #[test]
-    fn sign_only_with_the_phrase_and_esc_cancels() {
+    fn trash_is_click_only_permanent_needs_the_phrase_and_esc_cancels() {
         for themed in [false, true] {
             let ctx = Context::default();
             if themed {
@@ -350,10 +358,23 @@ mod tests {
                 assert_eq!(frame(&ctx, vec![], &mut s), None);
             }
             let sign = rect(&ctx, "sign-rect");
-            // Not typed: the button is dead.
+            // Trash (default): no phrase needed, a click signs.
+            assert_eq!(
+                click(&ctx, &mut s, sign.center()),
+                Some(DeletionChoice::Sign {
+                    typed: String::new(),
+                    permanent: false
+                })
+            );
+            s.permanent = true;
+            s.typed.clear();
+            for _ in 0..3 {
+                let _ = frame(&ctx, vec![], &mut s);
+            }
+            let sign = rect(&ctx, "sign-rect");
+            // Permanent, not typed: the button is dead.
             assert_eq!(click(&ctx, &mut s, sign.center()), None);
             s.typed = "delete 3 items".into();
-            s.permanent = true;
             for _ in 0..2 {
                 let _ = frame(&ctx, vec![], &mut s);
             }
