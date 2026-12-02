@@ -175,6 +175,15 @@ pub fn hang_cell(clip: &Clip) -> Option<i32> {
     (d > 0).then_some(d)
 }
 
+/// A hang's grip column relative to its feet anchor in cell px (`anchor x -
+/// grab_point x` of the first frame): her window slides this × the overlay
+/// scale to the right so the hands, not the feet, are on the column she
+/// reached up from (the grip x of [`hang_cell`]). `None` without a grip point.
+pub fn hang_dx_cell(clip: &Clip) -> Option<i32> {
+    let (gx, _) = clip.point(HANG_GRIP_POINT)?;
+    Some(clip.frames.first()?.anchor.0 - gx)
+}
+
 /// Clip tag: a lounge base a perch may pick instead of a sit (e.g.
 /// `perch_lounge`): she lies along the window top. Needs `seat_y` (the line
 /// her body rests on) and `seat_x_range` (the part of her lying on the edge).
@@ -1096,6 +1105,8 @@ impl Controller {
         let next = self.gravity.sit_pause();
         let anim = self.stage.animator_mut();
         let mut rise_s = None;
+        // A hang's sideways shift goes back with the rise (at once without one).
+        let back = sit.shift.map_or(0, |x| x.done);
         if anim.base() == sit.clip {
             if blend {
                 rise_s = anim.stand_blended();
@@ -1114,8 +1125,15 @@ impl Controller {
                 gravity::Rise {
                     seat_cell: sit.seat_cell,
                     ease,
+                    shift: (back != 0).then_some(gravity::XShift {
+                        total: -back,
+                        done: 0,
+                    }),
                 }
             });
+        }
+        if back != 0 && !rise_s.is_some_and(|s| s > 0.0) {
+            self.shift_on_perch(-back);
         }
         tracing::debug!(clip = %sit.clip, "perch: stood up");
     }
@@ -1205,6 +1223,7 @@ impl Controller {
                     clip: lb.blend,
                     seat_cell: lb.seat_cell,
                 }),
+                shift: None,
             });
         }
         true
@@ -1339,10 +1358,16 @@ impl Controller {
                     sit.sink = None;
                 }
             }
+            // A hang slides onto its grip column as the enter clip plays.
+            let part = sit.sink.map_or(1.0, |e| e.fraction());
+            let slide = sit.shift.as_mut().map_or(0, |x| x.advance(part));
             sit.left_s -= dt;
             let over = sit.left_s <= 0.0;
             if let Mode::Perched(p) = &mut self.gravity.mode {
                 p.sit = Some(sit);
+            }
+            if slide != 0 {
+                self.shift_on_perch(slide);
             }
             if interrupted {
                 self.stand_up(false);
@@ -1353,8 +1378,12 @@ impl Controller {
         }
         if let Some(mut r) = p.rise {
             r.ease.step(dt);
+            let slide = r.shift.as_mut().map_or(0, |x| x.advance(r.ease.fraction()));
             if let Mode::Perched(p) = &mut self.gravity.mode {
                 p.rise = (!r.ease.done()).then_some(r);
+            }
+            if slide != 0 {
+                self.shift_on_perch(slide);
             }
             return;
         }
@@ -1402,6 +1431,14 @@ impl Controller {
             return;
         };
         let (clip, seat_cell, dx) = seated[i].clone();
+        // A hang puts her hands (`grab_point` x), not her feet, on the column
+        // she reached up from: the window slides that far sideways.
+        let grip_dx = m.clips[&clip]
+            .has_tag(HANG_BASE_TAG)
+            .then(|| hang_dx_cell(&m.clips[&clip]))
+            .flatten()
+            .map(|d| gravity::scaled_px(d, scale, 1.0))
+            .filter(|&px| px != 0);
         let Ok(blend_s) = self.stage.animator_mut().sit_down(&clip) else {
             return;
         };
@@ -1411,6 +1448,15 @@ impl Controller {
         let left_s = self.gravity.sit_length();
         // Through a blend the window sinks with it; else all at once.
         let sink = blend_s.filter(|&s| s > 0.0).map(gravity::Ease::new);
+        // The hang slides over the same blend (at once without one).
+        let shift = grip_dx.map(|total| {
+            if sink.is_some() {
+                gravity::XShift { total, done: 0 }
+            } else {
+                self.shift_on_perch(total);
+                gravity::XShift { total, done: total }
+            }
+        });
         tracing::debug!(left_s, clip = %clip, blend = blend_s.is_some(), "perch: sitting on the edge");
         if let Mode::Perched(p) = &mut self.gravity.mode {
             p.sit = Some(Sit {
@@ -1419,6 +1465,7 @@ impl Controller {
                 seat_cell,
                 sink,
                 landing: None,
+                shift,
             });
         }
     }
@@ -3802,6 +3849,188 @@ frames = [ { x = 0, y = 0, w = 400, h = 400, anchor = [200, 392] } ]
             assert!(!c.gravity.sitting());
         }
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn perch_hang_slides_onto_its_grip_through_enter_loop_and_leave() {
+        use lillith_core::desktop::Rect;
+        // A hang whose grip (grab_point x 16) is 4 cell px left of the feet
+        // anchor (x 20): 8 px at scale 2. The blends are 12 frames at 8 fps
+        // (1.5 s) and lead idle -> hang -> idle like the shipped ones.
+        let mut toml = clip_n(
+            "hang_from_window",
+            4,
+            "mode = \"loop\"\nseverity = 2\ntags = [\"baked_motion\", \"hang_base\", \"perch\"]\n\
+             points = { grab_point = [16, 2] }\n",
+        );
+        for (n, from, to) in [
+            ("blend_idle_to_hang_from_window", "idle", "hang_from_window"),
+            ("blend_hang_from_window_to_idle", "hang_from_window", "idle"),
+        ] {
+            toml.push_str(&clip_n(n, 12, "mode = \"once\"\n"));
+            toml.push_str(&blend_of(n, from, to));
+        }
+        let (dir, mut c) = m3_controller_with("grav_hang_trans", MoveMode::Stay, &toml);
+        assert_eq!(
+            hang_dx_cell(&c.stage.animator().manifest().clips["hang_from_window"]),
+            Some(4)
+        );
+        c.gravity.cfg.sit_for_s = (3.0, 3.0);
+        c.set_screen((1200, 800));
+        c.set_desktop(Some(one_window(Rect::new(50, 300, 600, 400))));
+        drag_drop(&mut c, 0.0, -650.0);
+        run_frames(&mut c, 2.0);
+        assert_eq!(c.placement.bottom, 496, "standing on the window top");
+        let mut waited = 0.0;
+        while !c.gravity.sitting() {
+            step(&mut c);
+            waited += 1.0 / 60.0;
+            assert!(waited < 25.0, "never hung");
+        }
+        let scale = c.stage.scale();
+        let left0 = c.placement.left;
+        let (fx, _) = c.stage.feet_anchor();
+        let feet_col = left0 + fx.round() as i32;
+        // Enter -> loop -> leave, in that order, each a whole clip.
+        let mut seen: Vec<(String, Option<String>)> = Vec::new();
+        let (mut enter_x, mut loop_x, mut leave_x) = (vec![], vec![], vec![]);
+        let mut hung_bottom = None;
+        for _ in 0..(60 * 40) {
+            let a = c.stage.animator();
+            let now = (a.base().to_string(), a.overlay_clip().map(str::to_string));
+            if seen.last() != Some(&now) {
+                seen.push(now.clone());
+            }
+            match &now {
+                (b, Some(o))
+                    if b == "hang_from_window" && o == "blend_idle_to_hang_from_window" =>
+                {
+                    enter_x.push(c.placement.left)
+                }
+                (b, None) if b == "hang_from_window" => {
+                    loop_x.push(c.placement.left);
+                    hung_bottom = Some(c.placement.bottom);
+                }
+                (b, Some(o)) if b == "idle" && o == "blend_hang_from_window_to_idle" => {
+                    leave_x.push(c.placement.left)
+                }
+                _ => {}
+            }
+            if seen.len() >= 4
+                && matches!(&c.gravity.mode, Mode::Perched(p) if p.sit.is_none() && p.rise.is_none())
+            {
+                break;
+            }
+            step(&mut c);
+        }
+        let (en, lo, le) = (
+            Some("blend_idle_to_hang_from_window".to_string()),
+            None,
+            Some("blend_hang_from_window_to_idle".to_string()),
+        );
+        assert_eq!(
+            seen,
+            [
+                ("hang_from_window".to_string(), en),
+                ("hang_from_window".to_string(), lo.clone()),
+                ("idle".to_string(), le),
+                ("idle".to_string(), lo),
+            ]
+        );
+        // Enter: slides right a little at a time (never a jump of the whole
+        // 8 px at once), then the loop holds the grip column.
+        assert!(enter_x.len() > 60, "{}", enter_x.len());
+        assert_eq!(enter_x[0], left0);
+        assert!(enter_x.windows(2).all(|w| w[1] >= w[0] && w[1] - w[0] <= 1));
+        assert!(
+            enter_x.last().unwrap() > &left0,
+            "slid during the enter clip"
+        );
+        // (The last px of the slide may land a tick after the clip ends.)
+        let hang_x = *loop_x.last().unwrap();
+        assert!(loop_x[0] >= left0 + 7);
+        assert!(
+            loop_x[2..].iter().all(|&x| x == hang_x),
+            "no drift in the loop"
+        );
+        // Her hands (grab_point x) are on the column her feet were on.
+        assert_eq!(hang_x - left0, 8);
+        let hand_col = hang_x + (16.0 * scale).round() as i32;
+        assert_eq!(hand_col, feet_col);
+        assert_eq!(hung_bottom, Some(496 - 72), "grip on the window top");
+        // Leave: back down the same way, to where she stood.
+        assert!(leave_x.windows(2).all(|w| w[1] <= w[0] && w[0] - w[1] <= 1));
+        assert!(leave_x.len() > 60, "{}", leave_x.len());
+        assert_eq!(c.placement.left, left0);
+        assert_eq!(c.placement.bottom, 496);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn shipped_manifest_wires_the_hang_enter_and_leave_transitions() {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../assets/generated/manifest.toml");
+        if !path.is_file() {
+            eprintln!("{} not found; skipping", path.display());
+            return;
+        }
+        let m = lillith_anim::atlas::Manifest::load(&path).unwrap();
+        let (Some(hang), Some(enter), Some(leave)) = (
+            m.clips.get("hang_from_window"),
+            m.clips.get("blend_idle_to_hang_from_window"),
+            m.clips.get("blend_hang_from_window_to_idle"),
+        ) else {
+            eprintln!("{} predates the hang transitions; skipping", path.display());
+            return;
+        };
+        let b = enter.blend.as_ref().unwrap();
+        assert_eq!(
+            (b.from.as_str(), b.to.as_str()),
+            ("idle", "hang_from_window")
+        );
+        let b = leave.blend.as_ref().unwrap();
+        assert_eq!(
+            (b.from.as_str(), b.to.as_str()),
+            ("hang_from_window", "idle")
+        );
+        // Hands: grab_point [194, 10] against the feet anchor [200, 392].
+        assert_eq!(hang_cell(hang), Some(382));
+        assert_eq!(hang_dx_cell(hang), Some(6));
+        assert_eq!(gravity::grip_shift_px(200, 194, 0.56), 3);
+        // Not bases: the transitions are never picked as a sit, lounge or hang.
+        for n in [
+            "blend_idle_to_hang_from_window",
+            "blend_hang_from_window_to_idle",
+        ] {
+            assert!(!sit_clips(&m).iter().any(|c| c == n));
+            assert!(!lounge_clips(&m).iter().any(|c| c == n));
+            assert!(!hang_clips(&m, 5).iter().any(|c| c == n));
+        }
+        let mut a = lillith_anim::animator::Animator::new(
+            m.clone(),
+            AnimatorConfig {
+                idle_enabled: false,
+                ..AnimatorConfig::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(a.base(), "idle");
+        // grab: enter over the hang base, then the base alone
+        let dur = a.sit_down("hang_from_window").unwrap().unwrap();
+        assert!((dur - enter.frames.len() as f32 / 12.0).abs() < 0.01);
+        assert_eq!(a.overlay_clip(), Some("blend_idle_to_hang_from_window"));
+        for _ in 0..240 {
+            a.tick(1.0 / 60.0);
+        }
+        assert_eq!((a.base(), a.overlay_clip()), ("hang_from_window", None));
+        // release: leave over idle
+        let dur = a.stand_blended().unwrap();
+        assert!((dur - leave.frames.len() as f32 / 12.0).abs() < 0.01);
+        assert_eq!(a.overlay_clip(), Some("blend_hang_from_window_to_idle"));
+        for _ in 0..240 {
+            a.tick(1.0 / 60.0);
+        }
+        assert_eq!((a.base(), a.overlay_clip()), ("idle", None));
     }
 
     #[test]
