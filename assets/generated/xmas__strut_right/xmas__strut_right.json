@@ -1,0 +1,243 @@
+{
+  "name": "xmas__strut_right",
+  "placeholder": false,
+  "frame_count": 9,
+  "frame_width": 400,
+  "frame_height": 400,
+  "canvas_w": 400,
+  "canvas_h": 400,
+  "layout": "horizontal_strip",
+  "sheet": "xmas__strut_right_sheet.png",
+  "frames_dir": "frames/",
+  "fps": 12.0,
+  "loop": true,
+  "baseline_y": 392,
+  "anchor": [
+    200,
+    392
+  ],
+  "style": "canonical_ko (thigh-highs + shorts)",
+  "source": "grok-imagine-video",
+  "scale": 0.6318,
+  "body_anchor_x": 200,
+  "facing": "right",
+  "source_files": [
+    "../../../../../workspace/lillith/assets/source/video/xmas__strut_right/xmas__strut_right_v3_a.mp4"
+  ],
+  "source_frame_range": {
+    "first": 22,
+    "last": 34,
+    "step": null,
+    "frames": [
+      22,
+      23,
+      25,
+      26,
+      28,
+      29,
+      31,
+      32,
+      34
+    ],
+    "video_fps": 24,
+    "note": "1-based ffmpeg frame numbers; explicit list (even-time resample)"
+  },
+  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = source still) + generated_v2/_tools/build_clip.py",
+  "keying": "white flood-fill key + enclosed-hole removal (size/purity or isnet-anime matte) + matte trim (_tools/key_white.py)",
+  "centering": "body_trend",
+  "baseline_snap": "per-frame (lowest opaque pixel -> 392, finalize_keyframed_loop.py)",
+  "body_point_src_x": [
+    635.6,
+    637.4,
+    623.8,
+    627.5,
+    629.9,
+    632.0,
+    636.5,
+    636.4,
+    636.0
+  ],
+  "horn_fix": {
+    "ref_horn_px": 560,
+    "ref_hue_median": 261.7,
+    "mean_hue_shift_deg_per_frame": [
+      -3.7,
+      -4.6,
+      -2.8,
+      -2.7,
+      -1.7,
+      -0.2,
+      -3.3,
+      -0.9,
+      -2.2
+    ]
+  },
+  "baked_secondary_motion": [
+    "full_body_bounce",
+    "hip_sway",
+    "pigtails",
+    "tail",
+    "chest_follow"
+  ],
+  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+  "notes": "Christmas outfit take of strut_right (outfit_of): same move redrawn in the xmas Santa bikini, Grok Imagine I2V from an xmas edit of strut_right's source still, frames picked to match strut_right's pose phase/timing; drawn in place of the source clip while outfit xmas is worn. Matte with LILLITH_WHITE_TRIM=1 (white fur).",
+  "matte_version": "matte_v2.1",
+  "matte_tool": "generated_v2/_matte_v2/matte_v2.py",
+  "matte_note": "isnet-anime soft matte + backdrop-plate projection alpha in the edge band (hair/fishnet), minimal-alpha unmix for glow, flow-compensated temporal median of edge alpha (t-2..t+2 video frames), colour decontamination against the backdrop + interior colour fallback, edge lightness clamp (no white halo), premultiplied area downscale, placement registered to the v2 frame, horn_fix as build_clip. Replaces key_white.key_combined.",
+  "matte_ab_of": "generated_v2/xmas__strut_right/",
+  "matte_placement": {
+    "per_frame_offset_xy_regerr": [
+      [
+        -199,
+        -45,
+        0.0226
+      ],
+      [
+        -199,
+        -45,
+        0.0232
+      ],
+      [
+        -199,
+        -45,
+        0.0219
+      ],
+      [
+        -199,
+        -45,
+        0.0272
+      ],
+      [
+        -200,
+        -47,
+        0.0303
+      ],
+      [
+        -200,
+        -47,
+        0.023
+      ],
+      [
+        -200,
+        -47,
+        0.0287
+      ],
+      [
+        -201,
+        -47,
+        0.0275
+      ],
+      [
+        -201,
+        -46,
+        0.0249
+      ]
+    ],
+    "note": "integer canvas offset registered to the v2 frame alpha"
+  },
+  "tags": [
+    "baked_motion",
+    "seasonal",
+    "outfit:xmas",
+    "season:xmas",
+    "outfit_of:strut_right"
+  ],
+  "zoom_fix_scale_per_frame": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "finalize_tool": "tools/video-pipeline/finalize_keyframed_loop.py",
+  "canvas_compliant": true,
+  "bbox_per_frame": [
+    [
+      120,
+      256,
+      6,
+      392
+    ],
+    [
+      118,
+      258,
+      5,
+      392
+    ],
+    [
+      116,
+      299,
+      10,
+      392
+    ],
+    [
+      114,
+      312,
+      13,
+      392
+    ],
+    [
+      114,
+      307,
+      16,
+      392
+    ],
+    [
+      116,
+      301,
+      16,
+      392
+    ],
+    [
+      115,
+      279,
+      13,
+      392
+    ],
+    [
+      122,
+      265,
+      11,
+      392
+    ],
+    [
+      121,
+      248,
+      7,
+      392
+    ]
+  ],
+  "video": {
+    "file": "xmas__strut_right.mp4",
+    "layout": "alpha_side_by_side",
+    "codec": "h264 high yuv420p full-range bt709",
+    "crf": 16,
+    "edge_bleed_px": 0,
+    "width": 800,
+    "height": 400,
+    "frame_count": 9,
+    "fps": 12.0,
+    "bytes": 138698,
+    "quality": {
+      "edge_mae": 2.471,
+      "edge_p99": 22.61,
+      "halo_dark": 0.024,
+      "halo_light": -0.071,
+      "alpha_mae": 0.0978
+    },
+    "tool": "tools/video-pipeline/pack_mp4.py"
+  },
+  "matte_clean": {
+    "version": 6,
+    "tool": "tools/matte-clean/matte_clean.py",
+    "sheet_sha256": "55a4aab37f32136bd39f646e738123f2fd60788d4e5dfe12b2cbfa1f84ee2529",
+    "source_sha256": "e87b1cb74f05792a9842d357538b864b812ba2e90a9b837372739c792acb5db2"
+  },
+  "season": "xmas",
+  "outfit": "xmas",
+  "outfit_of": "strut_right"
+}
