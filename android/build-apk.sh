@@ -38,10 +38,7 @@
 # Clip pack (an APK must stay under ~1 GB to upload; see android/clip-pack.py):
 #   LILLITH_CLIP_PACK_MB  0 = every clip inside the APK; N = move ~N MB of tease clips into
 #                         $OUT/$LILLITH_CLIP_PACK_NAME, which the app downloads once from the
-#                         GitHub release (Setup > "Rest of her clips"), checks and unpacks;
-#                         all = slim APK: EVERY sheet and voice model goes into the pack and the
-#                         APK keeps only manifest.toml + code (~20 MB). The app auto-downloads
-#                         the pack on first launch and starts her when it is in  [0]
+#                         GitHub release (Setup > "Rest of her clips"), checks and unpacks  [0]
 #   LILLITH_CLIP_PACK_REPO / LILLITH_CLIP_PACK_TAG  release it is published on (required with MB)
 #   LILLITH_CLIP_PACK_NAME  release asset name   [lillith-clip-pack.zip]
 #   LILLITH_CLIP_PACK_PIECE_MB  split the pack into ~N MiB pieces when larger [50]; 0 = never
@@ -124,9 +121,6 @@ STAGE="$OUT/stage"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/lib/arm64-v8a" "$STAGE/assets/generated" "$OUT/classes" "$OUT/dex"
 
-PACK_ALL=0
-[ "${LILLITH_CLIP_PACK_MB:-0}" = all ] && PACK_ALL=1
-
 # Clips + voice into $STAGE/assets (steps 3 + 4).
 stage_assets() {
 echo "==> 3/7 clips (assets/generated: manifest.toml + sheets, art unchanged)"
@@ -138,33 +132,11 @@ if [ "${LILLITH_CLIP_PACK_MB:-0}" != 0 ]; then
   local pname="${LILLITH_CLIP_PACK_NAME:-lillith-clip-pack.zip}"
   # ~50 MiB pieces (Arch installer size). 0 = never split (legacy single zip only).
   local piece_bytes=$(( ${LILLITH_CLIP_PACK_PIECE_MB:-50} * 1024 * 1024 ))
+  python3 "$HERE/clip-pack.py" select "$REPO/assets/generated" "$LILLITH_CLIP_PACK_MB" > "$OUT/clippack-clips.txt"
   mkdir -p "$STAGE/assets/clippack"
-  rm -f "$OUT/$pname" "$OUT/$pname".part[0-9]*
-  if [ "$PACK_ALL" = 1 ]; then
-    # slim APK: every sheet (and every voice model) is in the pack
-    grep -o '^\[clips\.[^].]*\]$' "$REPO/assets/generated/manifest.toml" |
-      sed 's/^\[clips\.\(.*\)\]$/\1/' > "$OUT/clippack-clips.txt"
-    ( cd "$REPO/assets/generated" && find . -path '*/frames' -prune -o -type f -name '*.png' -print |
-        sed 's#^\./##' | LC_ALL=C sort |
-        while read -r f; do printf '%s\t%s\n' "$REPO/assets/generated/$f" "generated/$f"; done
-    ) > "$OUT/clippack-files.tsv"
-    if [ "$VOICE" = 1 ]; then
-      for f in $VOICE_FILES; do
-        case "$f" in pocket/*|stt/*) dst="$f";; *) dst="kokoro/$f";; esac
-        printf '%s\t%s\n' "$VOICE_MODELS/$f" "voice/$dst"
-      done >> "$OUT/clippack-files.tsv"
-    fi
-    python3 "$HERE/clip-pack.py" packfiles "$OUT/clippack-files.tsv" \
-      "$OUT/$pname" "$STAGE/assets/clippack/files.list"
-    [ "$(wc -l < "$STAGE/assets/clippack/files.list")" = "$(wc -l < "$OUT/clippack-files.tsv")" ] ||
-      { echo "clip pack files.list doesn't match what was packed" >&2; exit 1; }
-  else
-    python3 "$HERE/clip-pack.py" select "$REPO/assets/generated" "$LILLITH_CLIP_PACK_MB" > "$OUT/clippack-clips.txt"
-    python3 "$HERE/clip-pack.py" pack "$REPO/assets/generated" "$OUT/clippack-clips.txt" \
-      "$OUT/$pname" "$STAGE/assets/clippack/files.list"
-  fi
-  # files.list paths are relative to the app's files dir (generated/..., voice/...)
-  sed -n 's/^[0-9a-f]*  generated\//.\//p' "$STAGE/assets/clippack/files.list" > "$skip"
+  python3 "$HERE/clip-pack.py" pack "$REPO/assets/generated" "$OUT/clippack-clips.txt" \
+    "$OUT/$pname" "$STAGE/assets/clippack/files.list"
+  sed 's/^[0-9a-f]*  /.\//' "$STAGE/assets/clippack/files.list" > "$skip"
   local pack_size pack_sha pieces_n=0
   pack_size=$(stat -c %s "$OUT/$pname")
   pack_sha=$(sha256sum "$OUT/$pname" | cut -d' ' -f1)
@@ -211,7 +183,6 @@ PY
     echo "clips=$(wc -l < "$OUT/clippack-clips.txt")"
     echo "total_clips=$(grep -c '^\[clips\.[^].]*\]$' "$REPO/assets/generated/manifest.toml")"
     echo "pieces=$pieces_n"
-    echo "voice_in_pack=$([ "$PACK_ALL" = 1 ] && [ "$VOICE" = 1 ] && echo 1 || echo 0)"
   } > "$STAGE/assets/clippack/clippack.properties"
 fi
 
@@ -225,33 +196,6 @@ fi
 
 if [ "$VOICE" != 1 ]; then
   echo "==> 4/7 voice: skipped (LILLITH_VOICE=0): the app will log that it has no voice models"
-  return
-fi
-if [ "$PACK_ALL" = 1 ]; then
-  # slim APK: the models are in the clip pack (voice/...), checked against the kit's
-  # SHA256SUMS above and again per file by ClipPack.unpack. The APK keeps only the list
-  # and settings so AssetInstaller/LillithVoice know which voice to expect.
-  echo "==> 4/7 voice (models in the clip pack; assets/voice: SHA256SUMS + voice.properties only)"
-  mkdir -p "$STAGE/assets/voice"
-  ( cd "$VOICE_MODELS"
-    for f in $VOICE_FILES; do
-      case "$f" in pocket/*|stt/*) dst="$f";; *) dst="kokoro/$f";; esac
-      printf '%s  %s\n' "$(grep "  $f\$" SHA256SUMS | cut -d' ' -f1)" "$dst"
-    done ) > "$STAGE/assets/voice/SHA256SUMS"
-  cat > "$STAGE/assets/voice/voice.properties" <<EOF
-# written by android/build-apk.sh
-flavor=$VOICE_FLAVOR
-cloned_voice=lillith
-stt=$VOICE_STT
-kokoro_p1=$VOICE_KOKORO
-fallback=$([ "$VOICE_KOKORO" = 1 ] && echo kokoro-p1 || echo android-tts)
-in_pack=1
-EOF
-  # every voice model must be in the pack with the same sha256
-  sed 's#  #  voice/#' "$STAGE/assets/voice/SHA256SUMS" | while read -r l; do
-    grep -qxF "$l" "$STAGE/assets/clippack/files.list" || { echo "voice model not in the clip pack: $l" >&2; exit 1; }
-  done
-  echo "    voice: $(wc -l < "$STAGE/assets/voice/SHA256SUMS") models in the clip pack"
   return
 fi
 echo "==> 4/7 voice (assets/voice: cloned 'lillith' Pocket TTS$([ "$VOICE_STT" = 1 ] && echo ', STT'); stored uncompressed)"
@@ -420,29 +364,6 @@ fi
 if "$BT/aapt" dump permissions "$OUT/lillith-debug-arm64.apk" |
     grep -E "android.permission.($FORBIDDEN)"; then
   echo "forbidden permission in the APK (see above)" >&2; exit 1
-fi
-if [ "$PACK_ALL" = 1 ]; then
-  # slim APK: no sheet and no voice model inside; everything comes from the pack
-  big=$("$BT/aapt" list "$OUT/lillith-debug-arm64.apk" |
-    grep -E '^assets/(generated/.*\.png|voice/.*\.(onnx|npy|model|bin|json|txt))$' || true)
-  [ -z "$big" ] || { echo "slim APK still bundles:" >&2; echo "$big" >&2; exit 1; }
-  apk_bytes=$(stat -c %s "$OUT/lillith-debug-arm64.apk")
-  [ "$apk_bytes" -lt $((100*1024*1024)) ] ||
-    { echo "slim APK is $apk_bytes bytes (want < 100 MiB)" >&2; exit 1; }
-  # the pack must give the engine every page manifest.toml names
-  python3 - "$REPO/assets/generated/manifest.toml" "$STAGE/assets/clippack/files.list" <<'PY'
-import sys, tomllib
-clips = tomllib.load(open(sys.argv[1], "rb"))["clips"]
-have = {l.split("  ", 1)[1].strip() for l in open(sys.argv[2]) if l.strip()}
-pages = set()
-for c in clips.values():
-    pages.add(c["page"])
-    pages.update(p["page"] for p in (c.get("mouth_patches") or {}).values())
-missing = sorted(p for p in pages if "generated/" + p not in have)
-if missing:
-    sys.exit("clip pack lacks pages: " + ", ".join(missing[:10]))
-print(f"    pack covers all {len(pages)} pages of {len(clips)} clips")
-PY
 fi
 rm -f "$OUT/unsigned.apk" "$OUT/aligned.apk" "$OUT/lillith-debug-arm64.apk.idsig"
 ls -lh "$OUT/lillith-debug-arm64.apk"
