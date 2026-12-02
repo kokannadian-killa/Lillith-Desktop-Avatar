@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # JVM unit tests for Android clip-pack pieces (no device, no Gradle, no network to GitHub):
 #   piece list parsing, resume of a partial piece, checksum mismatch rejection,
+#   real clip layout unpacked to disk (sub-folders, retries over a broken tree, zip-slip),
 #   successful join, and the legacy single-file clippack.properties path.
 #
 #   JAVA_HOME=... ANDROID_HOME=... android/clippack-tests.sh
@@ -30,8 +31,8 @@ public final class Log {
 }
 JAVA
 "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -d "$W/cls" "$W/stub/android/util/Log.java"
-# ClipPack + its tests only (android.jar provides the Context stubs we don't call)
+# ClipPack + AssetInstaller (clip copy) + their tests only (android.jar provides the Context stubs we don't call)
 "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$W/cls:$PLATFORM_JAR" -d "$W/cls" \
-  app/src/com/kokannadian/lillith/ClipPack.java \
+  app/src/com/kokannadian/lillith/ClipPack.java app/src/com/kokannadian/lillith/AssetInstaller.java \
   app/test/java/com/kokannadian/lillith/ClipPackTests.java
 "$JAVA" -cp "$W/cls:$PLATFORM_JAR" com.kokannadian.lillith.ClipPackTests

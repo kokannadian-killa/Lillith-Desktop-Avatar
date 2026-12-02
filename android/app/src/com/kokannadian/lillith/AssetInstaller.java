@@ -41,6 +41,72 @@ final class AssetInstaller {
         void onFile(int done, int total);
     }
 
+    /** The bits of AssetManager the clip copy uses (a folder on disk in the JVM tests). */
+    interface Source {
+        /** Names directly inside {@code path}; empty for a file. */
+        String[] list(String path) throws IOException;
+
+        InputStream open(String path) throws IOException;
+    }
+
+    static Source of(AssetManager am) {
+        return new Source() {
+            @Override
+            public String[] list(String path) throws IOException {
+                String[] l = am.list(path);
+                return l == null ? new String[0] : l;
+            }
+
+            @Override
+            public InputStream open(String path) throws IOException {
+                return am.open(path);
+            }
+        };
+    }
+
+    /**
+     * Every file under asset folder {@code dir}, at any depth (e.g.
+     * idle_a/layers/sheet.png), relative to {@code dir}. AssetManager.list
+     * returns nothing for a file, so a name with children is a folder.
+     */
+    static ArrayList<String> listTree(Source s, String dir) throws IOException {
+        ArrayList<String> out = new ArrayList<>();
+        walk(s, dir, "", out);
+        return out;
+    }
+
+    private static void walk(Source s, String dir, String rel, ArrayList<String> out) throws IOException {
+        String[] names = s.list(rel.isEmpty() ? dir : dir + "/" + rel);
+        for (String n : names) {
+            if (n.isEmpty()) continue;
+            String r = rel.isEmpty() ? n : rel + "/" + n;
+            String[] sub = s.list(dir + "/" + r);
+            if (sub.length > 0) {
+                walk(s, dir, r, out);
+            } else {
+                out.add(r);
+            }
+        }
+    }
+
+    /** Copies every file under asset folder {@code dir} to {@code root}, parents first. */
+    static void copyTree(Source s, String dir, ArrayList<String> files, File root, Progress p,
+                         int done, int total, byte[] buf) throws IOException {
+        for (String rel : files) {
+            File out = ClipPack.prepareOut(root, rel);
+            File tmp = new File(out.getPath() + ".part");
+            if (tmp.isDirectory()) ClipPack.deleteTree(tmp);
+            try (InputStream in = s.open(dir + "/" + rel);
+                 OutputStream os = new FileOutputStream(tmp)) {
+                int n;
+                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            }
+            if (out.exists() && !out.delete()) throw new IOException("can't replace " + out);
+            if (!tmp.renameTo(out)) throw new IOException("can't rename " + tmp + " to " + out);
+            if (p != null) p.onFile(++done, total);
+        }
+    }
+
     private AssetInstaller() {}
 
     static File manifest(Context c) {
@@ -128,19 +194,8 @@ final class AssetInstaller {
         boolean doClips = !clipsInstalled(c);
         boolean doVoice = !voiceInstalled(c);
 
-        ArrayList<String> clips = new ArrayList<>();
-        if (doClips) {
-            String[] dirs = am.list("generated");
-            if (dirs == null || dirs.length == 0) throw new IOException("APK has no assets/generated");
-            for (String d : dirs) {
-                String[] sub = am.list("generated/" + d);
-                if (sub == null || sub.length == 0) {
-                    clips.add(d);
-                } else {
-                    for (String f : sub) clips.add(d + "/" + f);
-                }
-            }
-        }
+        ArrayList<String> clips = doClips ? listTree(of(am), "generated") : new ArrayList<>();
+        if (doClips && clips.isEmpty()) throw new IOException("APK has no assets/generated");
         // voice/SHA256SUMS lines: "<sha256>  <path relative to voice/>"
         ArrayList<String[]> voice = doVoice ? readSums(am) : new ArrayList<>();
         if (doVoice) checkVoicePresent(am, voice);
@@ -150,10 +205,8 @@ final class AssetInstaller {
         int done = 0;
         byte[] buf = new byte[1 << 16];
         File root = new File(c.getFilesDir(), "generated");
-        for (String rel : clips) {
-            copy(am, "generated/" + rel, new File(root, rel), null, buf);
-            if (p != null) p.onFile(++done, total);
-        }
+        copyTree(of(am), "generated", clips, root, p, done, total, buf);
+        done += clips.size();
         if (doClips) writeStamp(c, "generated.stamp");
 
         File vroot = voiceDir(c);
@@ -162,7 +215,7 @@ final class AssetInstaller {
             if (out.isFile() && e[0].equals(sha256(out, buf))) {
                 // already there from a previous install and intact
             } else {
-                copy(am, VOICE + "/" + e[1], out, e[0], buf);
+                copy(am, VOICE + "/" + e[1], ClipPack.prepareOut(vroot, e[1]), e[0], buf);
             }
             if (p != null) p.onFile(++done, total);
         }

@@ -21,6 +21,9 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.HashMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * JVM unit tests for clip-pack piece parsing, the real Range-resuming fetch
@@ -44,6 +47,7 @@ public final class ClipPackTests {
             testResumePartialPiece(tmp);
             testHostAllowList();
             testPurgeStale(tmp);
+            testUnpackRealLayout(tmp);
             testPublicUrlAndBackoff();
             testSingleFileInfoProperties();
             testMultiPieceInfoProperties();
@@ -388,5 +392,143 @@ public final class ClipPackTests {
         if (kids != null) for (File k : kids) deleteTree(k);
         //noinspection ResultOfMethodCallIgnored
         f.delete();
+    }
+
+    /**
+     * Ko's S23 crash ("Couldn't unpack clips: FileNotFoundException:
+     * generated/idle_a/layers"): the real clip layout has a sub-folder
+     * (idle_a/layers/*.png). Copies a staged copy of the repo's real
+     * idle_a + manifest.toml to disk with AssetInstaller's own code
+     * (listTree + copyTree, as from the APK's assets), and unpacks a zip of
+     * the same layout (with folder entries) with ClipPack.unpack; both again
+     * over a half-unpacked, conflicting tree; and checks the zip-slip guard.
+     */
+    private static void testUnpackRealLayout(File tmp) throws Exception {
+        File repoGen = new File("../assets/generated");
+        File src = new File(tmp, "apk-assets/generated");
+        // what build-apk.sh stages: manifest.toml + the PNGs (frames/ pruned)
+        copyFile(new File(repoGen, "manifest.toml"), new File(src, "manifest.toml"));
+        ArrayList<String> want = new ArrayList<>();
+        want.add("manifest.toml");
+        for (String d : new String[] {"idle_a", "idle_a/layers"}) {
+            File[] fs = new File(repoGen, d).listFiles();
+            check("repo has " + d, fs != null && fs.length > 0);
+            for (File f : fs) {
+                if (f.isFile() && f.getName().endsWith(".png")) {
+                    copyFile(f, new File(src, d + "/" + f.getName()));
+                    want.add(d + "/" + f.getName());
+                }
+            }
+        }
+        check("layout has a sub-folder file", want.contains("idle_a/layers/base_sheet.png"));
+        AssetInstaller.Source dirSource = new AssetInstaller.Source() {
+            @Override
+            public String[] list(String path) {
+                String[] l = new File(src.getParentFile(), path).list();
+                return l == null ? new String[0] : l;
+            }
+
+            @Override
+            public InputStream open(String path) throws IOException {
+                return new java.io.FileInputStream(new File(src.getParentFile(), path));
+            }
+        };
+        ArrayList<String> listed = AssetInstaller.listTree(dirSource, "generated");
+        check("listTree finds every file at any depth (" + listed.size() + ")",
+                new java.util.HashSet<>(listed).equals(new java.util.HashSet<>(want)));
+        check("listTree never lists a folder", !listed.contains("idle_a/layers") && !listed.contains("idle_a"));
+
+        File dst = new File(tmp, "files/generated");
+        byte[] buf = new byte[1 << 16];
+        AssetInstaller.copyTree(dirSource, "generated", listed, dst, null, 0, listed.size(), buf);
+        checkSame("asset copy", src, dst, want);
+
+        // retry over a half-unpacked, conflicting tree
+        ClipPack.deleteTree(new File(dst, "idle_a/layers"));
+        writeFile(new File(dst, "idle_a/layers"), "a FILE where the folder goes".getBytes(StandardCharsets.UTF_8));
+        new File(dst, "idle_a/idle_a_sheet.png").delete();
+        check("folder squatting on a file name", new File(dst, "idle_a/idle_a_sheet.png/x").mkdirs());
+        writeFile(new File(dst, "idle_a/base.png.part"), new byte[] {1});
+        new File(dst, "idle_a/base.png.part").delete();
+        writeFile(new File(dst, "idle_a/idle_a_sheet.png.part"), new byte[] {1}); // stale partial copy
+        AssetInstaller.copyTree(dirSource, "generated", listed, dst, null, 0, listed.size(), buf);
+        checkSame("asset copy retry over broken tree", src, dst, want);
+
+        // the clip pack zip, same layout, with folder entries like `zip -r` makes
+        File zip = new File(tmp, "layout.zip");
+        HashMap<String, String> sums = new HashMap<>();
+        try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(zip))) {
+            z.putNextEntry(new ZipEntry("idle_a/"));
+            z.closeEntry();
+            z.putNextEntry(new ZipEntry("idle_a/layers/"));
+            z.closeEntry();
+            for (String rel : want) {
+                z.putNextEntry(new ZipEntry(rel));
+                byte[] b = Files.readAllBytes(new File(src, rel).toPath());
+                z.write(b);
+                z.closeEntry();
+                sums.put(rel, sha(b));
+            }
+        }
+        File dst2 = new File(tmp, "files2/generated");
+        ClipPack.unpack(dst2, zip, sums, (w, d, t) -> { }, new boolean[1]);
+        checkSame("pack unpack", src, dst2, want);
+        ClipPack.deleteTree(new File(dst2, "idle_a/layers"));
+        writeFile(new File(dst2, "idle_a/layers"), new byte[] {7});
+        new File(dst2, "idle_a/idle_a_sheet.png").delete();
+        new File(dst2, "idle_a/idle_a_sheet.png").mkdirs();
+        ClipPack.unpack(dst2, zip, sums, (w, d, t) -> { }, new boolean[1]);
+        checkSame("pack unpack retry over broken tree", src, dst2, want);
+
+        // zip-slip: still refused
+        File evil = new File(tmp, "evil.zip");
+        try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(evil))) {
+            z.putNextEntry(new ZipEntry("../escaped.png"));
+            z.write(1);
+            z.closeEntry();
+        }
+        HashMap<String, String> evilSums = new HashMap<>();
+        evilSums.put("../escaped.png", sha(new byte[] {1}));
+        expectFail("zip-slip entry refused", () -> ClipPack.unpack(dst2, evil, evilSums, (w, d, t) -> { }, new boolean[1]));
+        check("nothing escaped", !new File(dst2.getParentFile(), "escaped.png").exists());
+        File outside = new File(tmp, "outside");
+        outside.mkdirs();
+        Files.createSymbolicLink(new File(dst2, "linked").toPath(), outside.toPath());
+        expectFail("symlinked folder escape refused", () -> ClipPack.prepareOut(dst2, "linked/x.png"));
+        expectFail("absolute path refused", () -> ClipPack.prepareOut(dst2, "/etc/x.png"));
+        expectFail("dot segment refused", () -> ClipPack.prepareOut(dst2, "idle_a/./x.png"));
+    }
+
+    private static void checkSame(String what, File src, File dst, List<String> rels) throws Exception {
+        int bad = 0;
+        for (String rel : rels) {
+            File d = new File(dst, rel);
+            if (!d.isFile() || !Arrays.equals(Files.readAllBytes(new File(src, rel).toPath()),
+                    Files.readAllBytes(d.toPath()))) {
+                bad++;
+                System.out.println("    differs: " + rel);
+            }
+        }
+        check(what + ": all " + rels.size() + " files on disk and identical", bad == 0);
+        String[] left = new File(dst, "idle_a").list((dir, n) -> n.endsWith(".part"));
+        check(what + ": no .part left", left == null || left.length == 0);
+    }
+
+    private static void copyFile(File a, File b) throws IOException {
+        b.getParentFile().mkdirs();
+        Files.copy(a.toPath(), b.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void writeFile(File f, byte[] b) throws IOException {
+        f.getParentFile().mkdirs();
+        try (FileOutputStream o = new FileOutputStream(f)) {
+            o.write(b);
+        }
+    }
+
+    private static String sha(byte[] b) throws Exception {
+        StringBuilder s = new StringBuilder();
+        for (byte x : MessageDigest.getInstance("SHA-256").digest(b)) s.append(String.format("%02x", x));
+        return s.toString();
     }
 }
