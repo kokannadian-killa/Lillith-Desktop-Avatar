@@ -622,7 +622,12 @@ mod tests {
         for o in seasons.listed() {
             let gaps = clips_without_outfit_take(&m, o);
             let has_idle_take = m.clips.contains_key(&format!("{}__idle", o.id));
-            assert_eq!(gaps.contains(&"idle".to_string()), !has_idle_take, "{}", o.id);
+            assert_eq!(
+                gaps.contains(&"idle".to_string()),
+                !has_idle_take,
+                "{}",
+                o.id
+            );
             assert!(gaps.iter().all(|c| !is_seasonal(c, &m)), "{}", o.id);
         }
     }
