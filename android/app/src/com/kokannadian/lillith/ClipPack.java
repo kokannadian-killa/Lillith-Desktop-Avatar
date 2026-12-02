@@ -247,8 +247,11 @@ final class ClipPack {
         HashMap<String, String> want = files(c);
         List<Piece> pieceList = pieces(c, i);
         File zip = new File(c.getFilesDir(), "clippack.zip.part");
+        File pieceDir = new File(c.getFilesDir(), "clippack-pieces");
+        // pieces from an older build's release are dead weight: drop them before counting space
+        purgeStale(pieceDir, pieceList);
         long free = c.getFilesDir().getUsableSpace();
-        long have = (zip.isFile() ? zip.length() : 0) + sizeOf(new File(c.getFilesDir(), "clippack-pieces"));
+        long have = (zip.isFile() ? zip.length() : 0) + sizeOf(pieceDir);
         long need = 2 * i.size - have + (64L << 20);
         if (free < need) {
             throw new Fatal("not enough free storage: need " + (need >> 20) + " MB, have " + (free >> 20) + " MB");
@@ -268,6 +271,28 @@ final class ClipPack {
             }
         }
         finish(c, i, zip, want, p, cancel);
+    }
+
+    /**
+     * Deletes every file in {@code dir} that isn't one of {@code keep}'s pieces
+     * or its {@code .partial} (stale pieces from an older release tag).
+     * Returns how many files were removed.
+     */
+    static int purgeStale(File dir, List<Piece> keep) {
+        File[] kids = dir.listFiles();
+        if (kids == null) return 0;
+        java.util.HashSet<String> ok = new java.util.HashSet<>();
+        for (Piece p : keep) {
+            ok.add(p.name);
+            ok.add(p.name + ".partial");
+        }
+        int n = 0;
+        for (File k : kids) {
+            if (ok.contains(k.getName())) continue;
+            if (k.isFile() && k.delete()) n++;
+        }
+        if (n > 0) Log.i(TAG, "removed " + n + " stale clip-pack files");
+        return n;
     }
 
     private static long sizeOf(File dir) {
@@ -335,8 +360,9 @@ final class ClipPack {
             //noinspection ResultOfMethodCallIgnored
             part.delete();
             if (round >= 1) {
-                throw new IOException(piece.name + " is corrupt (sha256 " + gotSha + ", expected "
-                        + piece.sha256 + ")");
+                // twice wrong in a row: the file on the release isn't the one this APK expects
+                throw new Fatal("release asset changed, update the app (" + piece.name + " sha256 "
+                        + gotSha + ", expected " + piece.sha256 + ")");
             }
             Log.w(TAG, piece.name + " failed its checksum; fetching it again");
         }
@@ -539,6 +565,8 @@ final class ClipPack {
         h.setReadTimeout(readTimeoutMs);
         h.setUseCaches(false);
         h.setRequestProperty("User-Agent", "Lillith-Android");
+        // byte offsets must match the file on the release (Range resume), so never gzip
+        h.setRequestProperty("Accept-Encoding", "identity");
         return h;
     }
 

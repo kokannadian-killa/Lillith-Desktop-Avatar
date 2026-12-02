@@ -59,6 +59,10 @@ public final class SetupActivity extends Activity {
     private Button packBtn, packCancel;
     /** Ko paused the clip download in this process: don't auto-start it again until he taps Download. */
     private static boolean packPaused;
+    /** The mobile-data question was shown in this process. */
+    private static boolean mobileAsked;
+    private static final String KEY_NOTIFY_ASKED = "notify_asked_for_clips";
+    private static final String KEY_MOBILE_OK = "clips_mobile_data_ok";
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable packPoll = new Runnable() {
         @Override
@@ -172,6 +176,9 @@ public final class SetupActivity extends Activity {
             packBtn = button("Download her clips", v -> {
                 packPaused = false;
                 ClipPackService.error = null;
+                ClipPackService.fatal = false;
+                // an explicit tap is consent to use whatever network is up
+                Prefs.get(this).edit().putBoolean(KEY_MOBILE_OK, true).apply();
                 ClipPackService.start(this);
                 startPackPoll();
             });
@@ -211,13 +218,66 @@ public final class SetupActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // First launch (and every launch until it's done): fetch the clip pack by itself.
-        if (packStatus != null && !packPaused && !ClipPackService.running && !ClipPackService.pending
-                && !ClipPack.installed(this)) {
-            ClipPackService.start(this);
-        }
+        maybeAutoStartPack();
         startPackPoll();
         refresh();
+    }
+
+    /**
+     * First launch (and every launch until it's done): fetch the clip pack by
+     * itself. Asks for the notification permission first on Android 13+ (so the
+     * progress notification and its Pause button show), and asks once before
+     * using mobile data. Never auto-retries a fatal failure (no space, release
+     * changed) or a download Ko paused.
+     */
+    private void maybeAutoStartPack() {
+        if (packStatus == null || packPaused || ClipPackService.fatal || ClipPackService.running
+                || ClipPackService.pending || ClipPack.installed(this)) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !Prefs.get(this).getBoolean(KEY_NOTIFY_ASKED, false)) {
+            Prefs.get(this).edit().putBoolean(KEY_NOTIFY_ASKED, true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
+            return; // onRequestPermissionsResult starts it
+        }
+        if (onMobileData() && !Prefs.get(this).getBoolean(KEY_MOBILE_OK, false)) {
+            if (mobileAsked) return;
+            mobileAsked = true;
+            ClipPack.Info pack = ClipPack.info(this);
+            long mb = pack == null ? 0 : pack.size / 1_000_000;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Download her clips over mobile data?")
+                    .setMessage("You're not on Wi-Fi. Her clips are about " + mb + " MB. Download them now "
+                            + "over mobile data, or wait until you're on Wi-Fi (they start by themselves the "
+                            + "next time you open Lillith on Wi-Fi).")
+                    .setPositiveButton("Download now", (d, w) -> {
+                        Prefs.get(this).edit().putBoolean(KEY_MOBILE_OK, true).apply();
+                        ClipPackService.start(this);
+                        startPackPoll();
+                    })
+                    .setNegativeButton("Wait for Wi-Fi", (d, w) -> {
+                        packPaused = true;
+                        ClipPackService.status = "Waiting for Wi-Fi. Tap Download to use mobile data instead.";
+                        ClipPackService.error = "waiting for Wi-Fi";
+                        safeRefresh();
+                    })
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
+        ClipPackService.start(this);
+    }
+
+    /** True on a metered network (mobile data); false on Wi-Fi or when it can't tell. */
+    private boolean onMobileData() {
+        try {
+            android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+            return cm != null && cm.getActiveNetwork() != null && cm.isActiveNetworkMetered();
+        } catch (RuntimeException e) {
+            return false; // no ACCESS_NETWORK_STATE (full APK) or no answer
+        }
     }
 
     @Override
@@ -623,6 +683,10 @@ public final class SetupActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         refresh();
+        if (req == REQ_NOTIFY) {
+            maybeAutoStartPack();
+            startPackPoll();
+        }
     }
 
     private TextView title(String s, int sp) {

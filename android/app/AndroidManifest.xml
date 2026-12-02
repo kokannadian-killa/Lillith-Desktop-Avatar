@@ -9,7 +9,8 @@
   refuses every socket, which enforces the "fully local" rule.
   The one exception: a clip-pack build (build-apk.sh LILLITH_CLIP_PACK_MB, for
   when every clip won't fit in an uploadable APK) adds INTERNET (plus
-  FOREGROUND_SERVICE_DATA_SYNC and WAKE_LOCK) at build time, used ONLY by
+  FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK and ACCESS_NETWORK_STATE, the last
+  only to ask before using mobile data) at build time, used ONLY by
   ClipPackService/ClipPack.java for the one-time clip download that starts by
   itself on first launch from the public GitHub release.
 -->

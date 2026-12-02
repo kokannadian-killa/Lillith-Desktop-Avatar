@@ -40,7 +40,9 @@ Everything Android-specific lives in this `android/` folder:
       for a moment while the launcher picks it up; some launchers only update after a restart of the launcher.
    6. **The rest of her clips (downloads by itself)**: only shown when the APK was built with a clip pack
       (`LILLITH_CLIP_PACK_MB`). The download starts on its own the first time you open the app, from the
-      same public GitHub release (no account, no token). It runs as a foreground service with a
+      same public GitHub release (no account, no token). On Android 13+ it first asks to show
+      notifications (for the progress notification), and if you're on mobile data it asks once before using
+      it (or waits for Wi-Fi). It runs as a foreground service with a
       notification (and a Pause button), so it keeps going with the screen off or in another app. It fetches
       ~50 MB pieces (`*.part1`, `*.part2`, …) from `github.com/<repo>/releases/download/<tag>/`, resumes a
       dropped piece with HTTP Range, retries with backoff (and waits out a lost connection), checks every

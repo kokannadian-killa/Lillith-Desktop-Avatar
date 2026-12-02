@@ -310,9 +310,9 @@ if [ "${LILLITH_CLIP_PACK_MB:-0}" != 0 ]; then
   # ClipPack.java), plus the foreground-service type and wake lock that keep it going
   # with the screen off.
   MANIFEST="$OUT/AndroidManifest.xml"
-  sed 's#^\(    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\)$#\1\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />#' \
+  sed 's#^\(    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\)$#\1\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' \
     "$HERE/app/AndroidManifest.xml" > "$MANIFEST"
-  for perm in INTERNET FOREGROUND_SERVICE_DATA_SYNC WAKE_LOCK; do
+  for perm in INTERNET FOREGROUND_SERVICE_DATA_SYNC WAKE_LOCK ACCESS_NETWORK_STATE; do
     grep -q "android.permission.$perm\"" "$MANIFEST" || { echo "could not add $perm for the clip pack" >&2; exit 1; }
   done
   # Network code may live only in the clip downloader.
@@ -353,9 +353,10 @@ rm -f "$OUT/unsigned.apk"   # the APK is ~0.9 GB with voice: keep at most two co
 # The one exception is a clip-pack build (LILLITH_CLIP_PACK_MB): INTERNET, used only by
 # ClipPack.java for the one-time clip download (auto-started on first launch from the
 # public release). A full APK must not have it.
-FORBIDDEN="RECORD_AUDIO|ACCESS_NETWORK_STATE"
+# ACCESS_NETWORK_STATE is allowed only there too: the clip download asks before using mobile data.
+FORBIDDEN="RECORD_AUDIO"
 if [ "${LILLITH_CLIP_PACK_MB:-0}" = 0 ]; then
-  FORBIDDEN="INTERNET|$FORBIDDEN"
+  FORBIDDEN="INTERNET|ACCESS_NETWORK_STATE|$FORBIDDEN"
   # and must not carry the downloader's settings either
   ! "$BT/aapt" list "$OUT/lillith-debug-arm64.apk" | grep -q '^assets/clippack/' ||
     { echo "assets/clippack/ in a full APK" >&2; exit 1; }

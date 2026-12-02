@@ -43,6 +43,7 @@ public final class ClipPackTests {
             testChecksumMismatchRejection(tmp);
             testResumePartialPiece(tmp);
             testHostAllowList();
+            testPurgeStale(tmp);
             testPublicUrlAndBackoff();
             testSingleFileInfoProperties();
             testMultiPieceInfoProperties();
@@ -240,8 +241,13 @@ public final class ClipPackTests {
             // 5) always corrupt: fails after the one refetch, nothing left behind
             check("delete piece 2", again.delete());
             corruptLeft.set(5);
-            expectFail("persistent corruption rejected", () ->
-                    ClipPack.downloadPiece(piece, url, dir, quiet, cancel, "t"));
+            try {
+                ClipPack.downloadPiece(piece, url, dir, quiet, cancel, "t");
+                check("persistent corruption rejected", false);
+            } catch (IOException e) {
+                check("persistent corruption is fatal (release changed)", ClipPack.isFatal(e)
+                        && e.getMessage().startsWith("release asset changed, update the app"));
+            }
             check("no bad piece kept", !new File(dir, "pack.zip.part1").exists());
 
             // 6) 404 is fatal (no endless retries)
@@ -264,6 +270,23 @@ public final class ClipPackTests {
             server.stop(0);
             pool.shutdownNow();
         }
+    }
+
+    private static void testPurgeStale(File tmp) throws Exception {
+        File dir = new File(tmp, "stale");
+        check("stale mkdir", dir.mkdirs());
+        String[] names = {"new.zip.part1", "new.zip.part2.partial", "old.zip.part1", "old.zip.part3.partial",
+                "clippack.junk"};
+        for (String n : names) write(new File(dir, n), new byte[] {1});
+        String sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        List<ClipPack.Piece> keep = Arrays.asList(new ClipPack.Piece("new.zip.part1", 1, sha),
+                new ClipPack.Piece("new.zip.part2", 1, sha));
+        check("purge count", ClipPack.purgeStale(dir, keep) == 3);
+        check("current piece kept", new File(dir, "new.zip.part1").isFile());
+        check("current partial kept", new File(dir, "new.zip.part2.partial").isFile());
+        check("old piece gone", !new File(dir, "old.zip.part1").exists());
+        check("old partial gone", !new File(dir, "old.zip.part3.partial").exists());
+        check("missing dir ok", ClipPack.purgeStale(new File(tmp, "nope"), keep) == 0);
     }
 
     private static void testHostAllowList() throws Exception {

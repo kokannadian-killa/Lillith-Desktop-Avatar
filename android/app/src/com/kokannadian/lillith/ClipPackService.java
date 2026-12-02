@@ -40,6 +40,9 @@ public final class ClipPackService extends Service {
     static volatile boolean running;
     /** start() was called and onStartCommand hasn't picked it up yet (keeps the UI polling). */
     static volatile boolean pending;
+    /** The last run stopped on a failure retrying won't fix (no space, release changed): don't auto-retry. */
+    static volatile boolean fatal;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     static volatile String status = "";
     static volatile long done, total;
     /** Last failure (null while running or after success). */
@@ -60,6 +63,14 @@ public final class ClipPackService extends Service {
             done = 0;
             total = 0;
             c.startForegroundService(new Intent(c, ClipPackService.class));
+            // if the system never delivers onStartCommand, don't leave setup "starting" forever
+            MAIN.postDelayed(() -> {
+                if (pending && !running) {
+                    pending = false;
+                    error = "the download service didn't start";
+                    status = "The download didn't start. Tap Retry download.";
+                }
+            }, 10_000);
         } catch (RuntimeException e) {
             pending = false;
             error = CrashLog.caught(c, "start clip download", e);
@@ -88,6 +99,7 @@ public final class ClipPackService extends Service {
         if (running) return START_NOT_STICKY;
         running = true;
         pending = false;
+        fatal = false;
         error = null;
         cancel[0] = false;
         status = "Connecting to GitHub…";
@@ -101,8 +113,13 @@ public final class ClipPackService extends Service {
     private void work() {
         String err = null;
         try {
-            // her bundled clips first, so the pack lands next to them
-            AssetInstaller.install(this, null);
+            // her bundled clips first, so the pack lands next to them; a failure there is
+            // reported but must not stop the pack download (Start retries the unpack)
+            try {
+                AssetInstaller.install(this, null);
+            } catch (Throwable e) {
+                CrashLog.caught(this, "unpack bundled clips before the clip download", e);
+            }
             ClipPack.Progress pr = (what, d, t) -> {
                 status = what;
                 done = d;
@@ -128,6 +145,7 @@ public final class ClipPackService extends Service {
             status = "✓ All her clips are installed";
             Log.i(TAG, "clip pack installed");
         } catch (Throwable e) {
+            if (!cancel[0] && ClipPack.isFatal(e)) fatal = true;
             err = cancel[0] ? "Paused. Tap Download to carry on where it stopped."
                     : CrashLog.caught(this, "clip pack download", e);
         }
@@ -243,6 +261,16 @@ public final class ClipPackService extends Service {
         }
         wake = null;
         wifi = null;
+    }
+
+    /**
+     * Android 15+ caps dataSync foreground services (6 h a day) and calls this
+     * when the cap is hit: stop cleanly; the partial piece is kept for next time.
+     * (No @Override: the two-argument form is API 35, newer than the build's android.jar.)
+     */
+    public void onTimeout(int startId, int fgsType) {
+        cancel[0] = true;
+        stopSelf();
     }
 
     @Override
