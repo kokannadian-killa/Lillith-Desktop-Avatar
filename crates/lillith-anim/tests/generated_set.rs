@@ -75,7 +75,28 @@ fn every_generated_clip_plays_and_renders() {
     );
     // Baked-walk clips (video walk/strut/run takes + their idle blends,
     // plus the batch-13 walk variants and the batch-16 stalk prowls)
-    // suppress the engine gait; nothing else does.
+    // suppress the engine gait; nothing else does. Outfit takes of those
+    // bases (xmas__walk_*, etc.) bake gait the same way.
+    const BASE_BAKED: &[&str] = &[
+        "blend_idle_to_walk_left",
+        "blend_idle_to_walk_right",
+        "blend_walk_left_to_idle",
+        "blend_walk_right_to_idle",
+        "run_left",
+        "run_right",
+        "stalk_prowl_left",
+        "stalk_prowl_right",
+        "strut_left",
+        "strut_right",
+        "walk_left",
+        "walk_right",
+        "walk_sassy_left",
+        "walk_sassy_right",
+        "walk_saunter_left",
+        "walk_saunter_right",
+        "walk_skip_left",
+        "walk_skip_right",
+    ];
     let mut baked: Vec<&str> = m
         .clips
         .iter()
@@ -83,29 +104,17 @@ fn every_generated_clip_plays_and_renders() {
         .map(|(n, _)| n.as_str())
         .collect();
     baked.sort_unstable();
-    assert_eq!(
-        baked,
-        [
-            "blend_idle_to_walk_left",
-            "blend_idle_to_walk_right",
-            "blend_walk_left_to_idle",
-            "blend_walk_right_to_idle",
-            "run_left",
-            "run_right",
-            "stalk_prowl_left",
-            "stalk_prowl_right",
-            "strut_left",
-            "strut_right",
-            "walk_left",
-            "walk_right",
-            "walk_sassy_left",
-            "walk_sassy_right",
-            "walk_saunter_left",
-            "walk_saunter_right",
-            "walk_skip_left",
-            "walk_skip_right",
-        ]
-    );
+    let mut expected: Vec<&str> = BASE_BAKED.to_vec();
+    for (n, c) in &m.clips {
+        if let Some(base) = c.tags.iter().find_map(|t| t.strip_prefix("outfit_of:")) {
+            if BASE_BAKED.contains(&base) {
+                expected.push(n.as_str());
+            }
+        }
+    }
+    expected.sort_unstable();
+    expected.dedup();
+    assert_eq!(baked, expected);
     for n in &baked {
         assert!(m.clips[*n].spring_mask().is_empty(), "{n}: gait only");
     }
