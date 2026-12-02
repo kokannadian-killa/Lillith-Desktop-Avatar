@@ -226,8 +226,53 @@ final class ClipPack {
     }
 
     static boolean safe(String rel) {
-        return !rel.isEmpty() && !rel.startsWith("/") && !rel.contains("..") && !rel.contains("\\")
-                && rel.matches("[A-Za-z0-9._/-]+");
+        if (rel.isEmpty() || rel.startsWith("/") || rel.endsWith("/") || rel.contains("..")
+                || rel.contains("\\") || rel.contains("//") || !rel.matches("[A-Za-z0-9._/-]+")) {
+            return false;
+        }
+        for (String seg : rel.split("/")) {
+            if (seg.equals(".")) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Where {@code rel} goes under {@code root}, made ready to write: every
+     * parent folder exists (a plain file squatting on a folder's name, e.g.
+     * left by an older broken unpack, is removed), and a folder squatting on
+     * the file's own name is removed. Refuses anything that would land
+     * outside {@code root} (zip-slip), after resolving links.
+     */
+    static File prepareOut(File root, String rel) throws IOException {
+        if (!safe(rel)) throw new IOException("unsafe path: " + rel);
+        File out = new File(root, rel);
+        String base = root.getCanonicalPath() + File.separator;
+        if (!out.getCanonicalPath().startsWith(base)) throw new IOException("path escapes " + root + ": " + rel);
+        if (!root.isDirectory() && !root.mkdirs() && !root.isDirectory()) {
+            throw new IOException("can't create " + root);
+        }
+        File dir = root;
+        String[] segs = rel.split("/");
+        for (int k = 0; k < segs.length - 1; k++) {
+            dir = new File(dir, segs[k]);
+            if (dir.isFile() && !dir.delete()) throw new IOException("can't remove file in the way: " + dir);
+            if (!dir.isDirectory() && !dir.mkdir() && !dir.isDirectory()) {
+                throw new IOException("can't create folder " + dir);
+            }
+        }
+        if (out.isDirectory()) deleteTree(out);
+        if (out.exists()) {
+            if (!out.isFile()) throw new IOException("can't replace " + out);
+        }
+        return out;
+    }
+
+    static void deleteTree(File f) throws IOException {
+        File[] kids = f.isDirectory() ? f.listFiles() : null;
+        if (kids != null) {
+            for (File k : kids) deleteTree(k);
+        }
+        if (f.exists() && !f.delete()) throw new IOException("can't delete " + f);
     }
 
 
@@ -304,7 +349,7 @@ final class ClipPack {
 
     private static void finish(Context c, Info i, File zip, HashMap<String, String> want, Progress p,
             boolean[] cancel) throws IOException {
-        unpack(c, zip, want, p, cancel);
+        unpack(new File(c.getFilesDir(), "generated"), zip, want, p, cancel);
         try (OutputStream os = new FileOutputStream(stampFile(c))) {
             os.write(i.sha256.getBytes("UTF-8"));
         }
@@ -512,9 +557,15 @@ final class ClipPack {
         return e instanceof Fatal;
     }
 
-    static void unpack(Context c, File zip, HashMap<String, String> want, Progress p, boolean[] cancel)
+    /**
+     * Unpacks {@code zip} under {@code root} (filesDir/generated), checking
+     * every file's SHA-256. Folder entries are only created, never opened as
+     * files; parents are made before each file; each file is written to
+     * {@code .part} and renamed, so a retry over a half-unpacked folder
+     * simply rewrites what it finds.
+     */
+    static void unpack(File root, File zip, HashMap<String, String> want, Progress p, boolean[] cancel)
             throws IOException {
-        File root = new File(c.getFilesDir(), "generated");
         HashMap<String, String> left = new HashMap<>(want);
         byte[] buf = new byte[1 << 16];
         int done = 0;
@@ -522,14 +573,20 @@ final class ClipPack {
             ZipEntry e;
             while ((e = z.getNextEntry()) != null) {
                 if (cancel[0]) throw new IOException("cancelled");
-                if (e.isDirectory()) continue;
                 String rel = e.getName();
+                if (e.isDirectory() || rel.endsWith("/")) {
+                    String d = rel.replaceAll("/+$", "");
+                    if (!d.isEmpty()) {
+                        File dir = prepareOut(root, d + "/.keep").getParentFile();
+                        if (!dir.isDirectory()) throw new IOException("can't create folder " + dir);
+                    }
+                    continue;
+                }
                 String sha = left.remove(rel);
                 if (sha == null || !safe(rel)) throw new IOException("unexpected file in the clip pack: " + rel);
-                File out = new File(root, rel);
-                //noinspection ResultOfMethodCallIgnored
-                out.getParentFile().mkdirs();
+                File out = prepareOut(root, rel);
                 File tmp = new File(out.getPath() + ".part");
+                if (tmp.isDirectory()) deleteTree(tmp);
                 MessageDigest md = digest();
                 try (OutputStream os = new FileOutputStream(tmp)) {
                     int n;
