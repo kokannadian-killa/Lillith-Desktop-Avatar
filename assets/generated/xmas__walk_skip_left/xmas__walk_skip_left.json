@@ -1,0 +1,274 @@
+{
+  "name": "xmas__walk_skip_left",
+  "placeholder": false,
+  "frame_count": 11,
+  "frame_width": 400,
+  "frame_height": 400,
+  "canvas_w": 400,
+  "canvas_h": 400,
+  "layout": "horizontal_strip",
+  "sheet": "xmas__walk_skip_left_sheet.png",
+  "frames_dir": "frames/",
+  "fps": 12.0,
+  "loop": true,
+  "baseline_y": 392,
+  "anchor": [
+    200,
+    392
+  ],
+  "style": "canonical_ko (thigh-highs + shorts)",
+  "source": "grok-imagine-video",
+  "scale": 0.6353,
+  "body_anchor_x": 200,
+  "facing": "left",
+  "source_files": [
+    "../../../../../workspace/lillith/assets/source/video/xmas__walk_skip_left/xmas__walk_skip_left_v3_a.mp4"
+  ],
+  "source_frame_range": {
+    "first": 11,
+    "last": 33,
+    "step": null,
+    "frames": [
+      11,
+      13,
+      15,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      31,
+      33
+    ],
+    "video_fps": 24,
+    "note": "1-based ffmpeg frame numbers; explicit list (even-time resample)"
+  },
+  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = source still) + generated_v2/_tools/build_clip.py",
+  "keying": "white flood-fill key + enclosed-hole removal (size/purity or isnet-anime matte) + matte trim (_tools/key_white.py)",
+  "centering": "body_trend",
+  "baseline_snap": "per-frame (lowest opaque pixel -> 392, finalize_keyframed_loop.py)",
+  "body_point_src_x": [
+    627.4,
+    629.4,
+    636.1,
+    630.1,
+    634.4,
+    632.2,
+    624.0,
+    622.8,
+    626.0,
+    628.8,
+    633.2
+  ],
+  "horn_fix": {
+    "ref_horn_px": 570,
+    "ref_hue_median": 258.7,
+    "mean_hue_shift_deg_per_frame": [
+      -2.5,
+      -3.0,
+      -4.2,
+      -1.4,
+      -2.3,
+      -3.6,
+      -3.6,
+      -2.1,
+      -2.4,
+      -2.3,
+      -3.3
+    ]
+  },
+  "baked_secondary_motion": [
+    "full_body_bounce",
+    "hip_sway",
+    "pigtails",
+    "tail",
+    "chest_follow"
+  ],
+  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+  "notes": "Christmas outfit take of walk_skip_left (outfit_of): same move redrawn in the xmas Santa bikini, Grok Imagine I2V from an xmas edit of walk_skip_left's source still, frames picked to match walk_skip_left's pose phase/timing; drawn in place of the source clip while outfit xmas is worn. Matte with LILLITH_WHITE_TRIM=1 (white fur). Horizontal mirror of xmas__walk_skip_right (x' = 399 - x), as main's alk_skip_left mirrors alk_skip_right.",
+  "matte_version": "matte_v2.1",
+  "matte_tool": "generated_v2/_matte_v2/matte_v2.py",
+  "matte_note": "isnet-anime soft matte + backdrop-plate projection alpha in the edge band (hair/fishnet), minimal-alpha unmix for glow, flow-compensated temporal median of edge alpha (t-2..t+2 video frames), colour decontamination against the backdrop + interior colour fallback, edge lightness clamp (no white halo), premultiplied area downscale, placement registered to the v2 frame, horn_fix as build_clip. Replaces key_white.key_combined.",
+  "matte_ab_of": "generated_v2/xmas__walk_skip_left/",
+  "matte_placement": {
+    "per_frame_offset_xy_regerr": [
+      [
+        -201,
+        -43,
+        0.0263
+      ],
+      [
+        -201,
+        -40,
+        0.03
+      ],
+      [
+        -200,
+        -41,
+        0.0385
+      ],
+      [
+        -200,
+        -45,
+        0.0358
+      ],
+      [
+        -200,
+        -45,
+        0.0237
+      ],
+      [
+        -200,
+        -42,
+        0.029
+      ],
+      [
+        -200,
+        -38,
+        0.0243
+      ],
+      [
+        -200,
+        -37,
+        0.0299
+      ],
+      [
+        -199,
+        -46,
+        0.0291
+      ],
+      [
+        -199,
+        -46,
+        0.0299
+      ],
+      [
+        -199,
+        -45,
+        0.0243
+      ]
+    ],
+    "note": "integer canvas offset registered to the v2 frame alpha"
+  },
+  "tags": [
+    "baked_motion",
+    "seasonal",
+    "outfit:xmas",
+    "season:xmas",
+    "outfit_of:walk_skip_left"
+  ],
+  "zoom_fix_scale_per_frame": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "finalize_tool": "tools/video-pipeline/finalize_keyframed_loop.py",
+  "canvas_compliant": true,
+  "bbox_per_frame": [
+    [
+      111,
+      275,
+      3,
+      392
+    ],
+    [
+      106,
+      298,
+      11,
+      392
+    ],
+    [
+      95,
+      282,
+      19,
+      392
+    ],
+    [
+      108,
+      245,
+      20,
+      392
+    ],
+    [
+      107,
+      263,
+      11,
+      392
+    ],
+    [
+      103,
+      271,
+      6,
+      392
+    ],
+    [
+      100,
+      286,
+      9,
+      392
+    ],
+    [
+      100,
+      295,
+      17,
+      392
+    ],
+    [
+      101,
+      275,
+      19,
+      392
+    ],
+    [
+      114,
+      261,
+      12,
+      392
+    ],
+    [
+      116,
+      275,
+      4,
+      392
+    ]
+  ],
+  "video": {
+    "file": "xmas__walk_skip_left.mp4",
+    "layout": "alpha_side_by_side",
+    "codec": "h264 high yuv420p full-range bt709",
+    "crf": 16,
+    "edge_bleed_px": 0,
+    "width": 800,
+    "height": 400,
+    "frame_count": 11,
+    "fps": 12.0,
+    "bytes": 183597,
+    "quality": {
+      "edge_mae": 2.478,
+      "edge_p99": 21.97,
+      "halo_dark": 0.021,
+      "halo_light": -0.106,
+      "alpha_mae": 0.1023
+    },
+    "tool": "tools/video-pipeline/pack_mp4.py"
+  },
+  "matte_clean": {
+    "version": 6,
+    "tool": "tools/matte-clean/matte_clean.py",
+    "sheet_sha256": "df1b3eab202b0a733223cdb1e666d8388f9c0f6afba79b79d77468f50958c848",
+    "source_sha256": "e987294aefea475e4b8da74f9034169e61d65a28fa6e46eb31d38a8d61800c85"
+  },
+  "season": "xmas",
+  "outfit": "xmas",
+  "outfit_of": "walk_skip_left",
+  "mirrored_from": "xmas__walk_skip_right"
+}

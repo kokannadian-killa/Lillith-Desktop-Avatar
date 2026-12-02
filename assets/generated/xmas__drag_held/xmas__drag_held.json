@@ -1,0 +1,393 @@
+{
+  "name": "xmas__drag_held",
+  "placeholder": false,
+  "frame_count": 19,
+  "frame_width": 400,
+  "frame_height": 400,
+  "canvas_w": 400,
+  "canvas_h": 400,
+  "layout": "horizontal_strip",
+  "sheet": "xmas__drag_held_sheet.png",
+  "frames_dir": "frames/",
+  "fps": 8.0,
+  "loop": true,
+  "baseline_y": 392,
+  "anchor": [
+    200,
+    392
+  ],
+  "style": "canonical_ko (thigh-highs + shorts)",
+  "source": "grok-imagine-video",
+  "scale": 0.6235,
+  "body_anchor_x": 200,
+  "facing": "front (dangling)",
+  "source_files": [
+    "../../source/video/xmas__drag_held/xmas__drag_held_v3_b.mp4"
+  ],
+  "source_frame_range": {
+    "first": 30,
+    "last": 58,
+    "step": null,
+    "frames": [
+      30,
+      32,
+      33,
+      35,
+      36,
+      38,
+      39,
+      41,
+      43,
+      44,
+      46,
+      47,
+      49,
+      51,
+      52,
+      54,
+      55,
+      57,
+      58
+    ],
+    "video_fps": 24,
+    "note": "1-based ffmpeg frame numbers; explicit list (even-time resample)"
+  },
+  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = source still) + generated_v2/_tools/build_clip.py",
+  "keying": "white flood-fill key + enclosed-hole removal (size/purity or isnet-anime matte) + matte trim (_tools/key_white.py)",
+  "centering": "fixed",
+  "baseline_snap": "per-frame (lowest opaque pixel -> 392, finalize_keyframed_loop.py)",
+  "body_point_src_x": [
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2,
+    632.2
+  ],
+  "horn_fix": {
+    "ref_horn_px": 619,
+    "ref_hue_median": 252.1,
+    "mean_hue_shift_deg_per_frame": [
+      1.5,
+      7.7,
+      6.7,
+      5.9,
+      1.2,
+      0.4,
+      3.8,
+      2.6,
+      -7.4,
+      -3.3,
+      1.9,
+      0.6,
+      3.0,
+      4.9,
+      4.2,
+      -0.9,
+      5.6,
+      2.4,
+      -4.2
+    ]
+  },
+  "baked_secondary_motion": [
+    "full_body_bounce",
+    "hip_sway",
+    "pigtails",
+    "tail",
+    "chest_follow"
+  ],
+  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+  "notes": "Christmas outfit take of drag_held (outfit_of): same move redrawn in the xmas Santa bikini, Grok Imagine I2V from an xmas edit of drag_held's source still, frames picked to match drag_held's pose phase/timing; drawn in place of the source clip while outfit xmas is worn. Matte with LILLITH_WHITE_TRIM=1 (white fur).",
+  "matte_version": "matte_v2.1",
+  "matte_tool": "generated_v2/_matte_v2/matte_v2.py",
+  "matte_note": "isnet-anime soft matte + backdrop-plate projection alpha in the edge band (hair/fishnet), minimal-alpha unmix for glow, flow-compensated temporal median of edge alpha (t-2..t+2 video frames), colour decontamination against the backdrop + interior colour fallback, edge lightness clamp (no white halo), premultiplied area downscale, placement registered to the v2 frame, horn_fix as build_clip. Replaces key_white.key_combined.",
+  "matte_ab_of": "generated_v2/xmas__drag_held/",
+  "matte_placement": {
+    "per_frame_offset_xy_regerr": [
+      [
+        -194,
+        -38,
+        0.0369
+      ],
+      [
+        -194,
+        -38,
+        0.0263
+      ],
+      [
+        -194,
+        -38,
+        0.0316
+      ],
+      [
+        -194,
+        -38,
+        0.0352
+      ],
+      [
+        -194,
+        -38,
+        0.0263
+      ],
+      [
+        -194,
+        -38,
+        0.0319
+      ],
+      [
+        -194,
+        -38,
+        0.0434
+      ],
+      [
+        -194,
+        -38,
+        0.0297
+      ],
+      [
+        -194,
+        -38,
+        0.0273
+      ],
+      [
+        -194,
+        -38,
+        0.0338
+      ],
+      [
+        -194,
+        -38,
+        0.0325
+      ],
+      [
+        -187,
+        -38,
+        0.4573
+      ],
+      [
+        -194,
+        -38,
+        0.0259
+      ],
+      [
+        -194,
+        -38,
+        0.0283
+      ],
+      [
+        -194,
+        -38,
+        0.0358
+      ],
+      [
+        -194,
+        -38,
+        0.0339
+      ],
+      [
+        -194,
+        -38,
+        0.0287
+      ],
+      [
+        -194,
+        -38,
+        0.0323
+      ],
+      [
+        -194,
+        -38,
+        0.0291
+      ]
+    ],
+    "note": "integer canvas offset registered to the v2 frame alpha"
+  },
+  "tags": [
+    "baked_motion",
+    "seasonal",
+    "outfit:xmas",
+    "season:xmas",
+    "outfit_of:drag_held"
+  ],
+  "zoom_fix_scale_per_frame": [
+    0.9993,
+    1.0,
+    1.0,
+    0.9964,
+    0.9831,
+    0.9762,
+    0.9888,
+    0.9978,
+    0.9943,
+    0.9893,
+    0.9864,
+    0.9843,
+    0.9808,
+    0.9739,
+    0.9748,
+    0.9903,
+    1.0,
+    0.9993,
+    0.9986
+  ],
+  "finalize_tool": "tools/video-pipeline/finalize_keyframed_loop.py",
+  "canvas_compliant": true,
+  "bbox_per_frame": [
+    [
+      77,
+      317,
+      36,
+      381
+    ],
+    [
+      72,
+      323,
+      44,
+      381
+    ],
+    [
+      73,
+      326,
+      46,
+      381
+    ],
+    [
+      77,
+      310,
+      43,
+      381
+    ],
+    [
+      82,
+      299,
+      36,
+      381
+    ],
+    [
+      91,
+      286,
+      31,
+      381
+    ],
+    [
+      92,
+      283,
+      38,
+      381
+    ],
+    [
+      78,
+      301,
+      56,
+      381
+    ],
+    [
+      71,
+      307,
+      36,
+      381
+    ],
+    [
+      77,
+      302,
+      35,
+      381
+    ],
+    [
+      88,
+      294,
+      35,
+      381
+    ],
+    [
+      87,
+      302,
+      36,
+      381
+    ],
+    [
+      76,
+      302,
+      35,
+      381
+    ],
+    [
+      79,
+      309,
+      36,
+      381
+    ],
+    [
+      77,
+      310,
+      31,
+      381
+    ],
+    [
+      84,
+      308,
+      43,
+      381
+    ],
+    [
+      87,
+      305,
+      57,
+      381
+    ],
+    [
+      103,
+      286,
+      39,
+      381
+    ],
+    [
+      106,
+      282,
+      35,
+      381
+    ]
+  ],
+  "video": {
+    "file": "xmas__drag_held.mp4",
+    "layout": "alpha_side_by_side",
+    "codec": "h264 high yuv420p full-range bt709",
+    "crf": 16,
+    "edge_bleed_px": 0,
+    "width": 800,
+    "height": 400,
+    "frame_count": 19,
+    "fps": 8.0,
+    "bytes": 325819,
+    "quality": {
+      "edge_mae": 2.257,
+      "edge_p99": 20.97,
+      "halo_dark": 0.032,
+      "halo_light": -0.064,
+      "alpha_mae": 0.0895
+    },
+    "tool": "tools/video-pipeline/pack_mp4.py"
+  },
+  "matte_clean": {
+    "version": 6,
+    "tool": "tools/matte-clean/matte_clean.py",
+    "sheet_sha256": "87ed48bbcaec0999ca22b4bbdbe33697e1ef29b521fd7c96af7075b4089eebdb",
+    "source_sha256": "de58c4a338292697efe9864e23ee31e340189a21d4bd8f07d984cfffe685fd5d"
+  },
+  "season": "xmas",
+  "outfit": "xmas",
+  "outfit_of": "drag_held"
+}
