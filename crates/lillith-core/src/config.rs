@@ -435,7 +435,7 @@ pub const DEFAULT_ACCESS_ROOTS: &[&str] = &["~", "/mnt", "/media", "/run/media"]
 /// (numbered items, full paths, sizes, diffs, exact commands) that Ko
 /// approves in full, in part, or declines; nothing touches disk or launches
 /// before that. Reads, listing, searching and "is it installed?" are free.
-/// Deletes in a plan additionally need the typed phrase (Trash by default);
+/// Deletes in a plan go to the Trash with a click; a permanent delete also needs the typed phrase;
 /// there is deliberately no auto-approve.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]

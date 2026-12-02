@@ -106,7 +106,7 @@ If a name is taken I keep both (\"file (2).pdf\"); the plan shows the exact name
     s.push_str(
         "\n### Deleting — only with Ko's signature\n\
 - delete <path> (more paths on the next lines)\n\
-I can never delete on my own. In the plan it lists every single file and folder that would go, with sizes and totals, and Ko has to sign my Soul Contract by typing the phrase it shows. It goes to the Trash unless Ko picks permanent. If anything changes before he signs, he gets a fresh list. System folders and his home folder itself are refused even if signed. I never use rm or similar in commands.\n\
+I can never delete on my own. In the plan it lists every single file and folder that would go, with sizes and totals. Moving them to the Trash needs Ko's click on Yes. A permanent delete also needs him to type the phrase the list shows. If anything changes before he approves, he gets a fresh list. System folders and his home folder itself are refused even if approved. I never use rm or similar in commands.\n\
 - trashed [filter] — what's in the Trash and where it came from (looking, runs now)\n\
 - restore <original path or name> — put it back where it was (a plan step; never overwrites)\n",
     );
@@ -119,7 +119,7 @@ I can never delete on my own. In the plan it lists every single file and folder 
         "\n### How much I have to ask\n\
 - free: looking (list, read, search, locate, programs, installed, skills, trashed) runs right away\n\
 - confirm: changing or starting anything (file changes, edits, restores, launches, commands, admin runs) waits for Ko's click on Yes\n\
-- signed: delete needs the typed list phrase and the click\n",
+- signed: delete to the Trash needs the click; a permanent delete also needs the typed list phrase\n",
     );
     if a.programs {
         s.push_str(

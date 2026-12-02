@@ -6,8 +6,8 @@
 //! delete listings, exact program / path / args / files / working folder /
 //! risky), the totals, and three answers: **APPROVE ALL**, **APPROVE
 //! SELECTED** and **DECLINE** (`Esc`). When a delete is in the set being
-//! approved, a Trash (default) / Permanent choice and the typed phrase are
-//! required too. The caller still checks everything against the plan
+//! approved, a Trash (default, click only) / Permanent choice is required
+//! too; a permanent delete also needs the typed phrase. The caller still checks everything against the plan
 //! (`SoulContract::approve_plan`); this widget only reports the choice.
 //!
 //! Approving is mouse-only, like the Yes plate and SIGN: APPROVE ALL and
@@ -292,23 +292,31 @@ pub fn plan_review_popup(
                     RichText::new("Permanent").color(c32(pal::BLOOD_NEON)),
                 );
             });
-            let hint = match (&sel_phrase, &all_phrase) {
-                (Some(s), Some(a)) if s != a => {
-                    format!("To approve deletes, type: {s} (selected) or {a} (all)")
-                }
-                (_, Some(a)) => format!("To approve deletes, type: {a}"),
-                _ => String::new(),
-            };
-            ui.label(RichText::new(hint).color(c32(pal::TEXT_DIM)));
-            ui.add(
-                egui::TextEdit::singleline(&mut state.typed)
-                    .id(id.with("phrase"))
-                    .hint_text(all_phrase.as_deref().unwrap_or(""))
-                    .desired_width(f32::INFINITY),
-            );
+            if state.permanent {
+                let hint = match (&sel_phrase, &all_phrase) {
+                    (Some(s), Some(a)) if s != a => {
+                        format!("To permanently delete, type: {s} (selected) or {a} (all)")
+                    }
+                    (_, Some(a)) => format!("To permanently delete, type: {a}"),
+                    _ => String::new(),
+                };
+                ui.label(RichText::new(hint).color(c32(pal::TEXT_DIM)));
+                ui.add(
+                    egui::TextEdit::singleline(&mut state.typed)
+                        .id(id.with("phrase"))
+                        .hint_text(all_phrase.as_deref().unwrap_or(""))
+                        .desired_width(f32::INFINITY),
+                );
+            } else {
+                ui.label(
+                    RichText::new("Deletes go to the Trash with a click. Type the list phrase only for a permanent delete.")
+                        .color(c32(pal::TEXT_DIM)),
+                );
+            }
         }
         let typed_ok = |p: &Option<String>| match p {
             None => true,
+            Some(_) if !state.permanent => true,
             Some(p) => crate::egui_deletion::phrase_matches(&state.typed, p),
         };
         let all_ok = typed_ok(&all_phrase);
@@ -582,7 +590,7 @@ mod tests {
     }
 
     #[test]
-    fn approve_all_needs_the_phrase_subset_without_deletes_does_not() {
+    fn approve_all_to_trash_is_click_only_permanent_needs_the_phrase() {
         for themed in [false, true] {
             let ctx = Context::default();
             if themed {
@@ -593,8 +601,25 @@ mod tests {
                 assert_eq!(frame(&ctx, vec![], &mut s), None);
             }
             assert_eq!(s.checked.len(), 4, "everything ticked at first");
-            // APPROVE ALL is dead until the delete phrase is typed.
+            // Trash (default): APPROVE ALL is live with no phrase.
+            assert_eq!(
+                click(&ctx, &mut s, rect(&ctx, "all-rect").center()),
+                Some(PlanChoice::Approve {
+                    items: vec![1, 2, 3, 4],
+                    typed: String::new(),
+                    permanent: false
+                })
+            );
+            // Permanent: APPROVE ALL is dead until the delete phrase is typed.
+            s.permanent = true;
+            for _ in 0..2 {
+                let _ = frame(&ctx, vec![], &mut s);
+            }
             assert_eq!(click(&ctx, &mut s, rect(&ctx, "all-rect").center()), None);
+            s.permanent = false;
+            for _ in 0..2 {
+                let _ = frame(&ctx, vec![], &mut s);
+            }
             // Untick the delete (item 2): APPROVE SELECTED works without a phrase.
             let row2 = rect(&ctx, ("row", 2usize));
             let _ = click(&ctx, &mut s, Pos2::new(row2.left() + 6.0, row2.center().y));
@@ -611,6 +636,8 @@ mod tests {
                 })
             );
             s.typed = "delete 3 items".into();
+            s.permanent = true;
+            s.checked = [1, 2, 3, 4].into();
             for _ in 0..2 {
                 let _ = frame(&ctx, vec![], &mut s);
             }
@@ -619,7 +646,7 @@ mod tests {
                 Some(PlanChoice::Approve {
                     items: vec![1, 2, 3, 4],
                     typed: "delete 3 items".into(),
-                    permanent: false
+                    permanent: true
                 })
             );
             assert_eq!(

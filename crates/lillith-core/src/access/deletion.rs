@@ -1,5 +1,6 @@
-//! Deleting, the only way: a full listing, a signed Soul Contract, then the
-//! Trash (or, only if the signer picks it, permanent removal).
+//! Deleting, the only way: a full listing, a Soul Contract click, then the
+//! Trash (or, only if the signer picks it and types the list phrase, permanent
+//! removal).
 //!
 //! 1. [`DeletionManifest::build`] walks every requested path (recursively, no
 //!    symlink following) and records every file and folder with its size and
@@ -9,9 +10,10 @@
 //!    [`PendingAction::DeletePaths`](crate::soul_contract::PendingAction::DeletePaths).
 //!    The ordinary Yes ([`SoulContract::confirm`](crate::soul_contract::SoulContract::confirm))
 //!    refuses it. Only [`SoulContract::sign_deletion`](crate::soul_contract::SoulContract::sign_deletion)
-//!    with a [`DeletionSignature`] runs it, and a signature can only be made by
-//!    typing the manifest's phrase (`DELETE 12 ITEMS`), which only the GUI /
-//!    console does for the human; the model has no way to produce one.
+//!    with a [`DeletionSignature`] runs it. A Trash signature is made by a
+//!    mouse click alone. A permanent-delete signature also needs the typed
+//!    phrase (`DELETE 12 ITEMS`). Only the GUI / console can produce one; the
+//!    model has no way to.
 //! 3. Before anything is removed the paths are listed again; if anything
 //!    changed the request is re-filed and the human is asked again.
 //! 4. Every removed path is written to `deletions.log`.
@@ -244,10 +246,11 @@ impl DeleteMode {
     }
 }
 
-/// The human's signature on one exact manifest. It can only be made by
-/// [`DeletionSignature::sign`] with the typed phrase, carries the manifest's
-/// fingerprint, and is consumed by
+/// The human's signature on one exact manifest. It is made by
+/// [`DeletionSignature::sign`], carries the manifest's fingerprint, and is
+/// consumed by
 /// [`SoulContract::sign_deletion`](crate::soul_contract::SoulContract::sign_deletion).
+/// Trash is click-only; permanent still needs the typed phrase.
 #[derive(Debug, PartialEq, Eq)]
 pub struct DeletionSignature {
     fingerprint: u64,
@@ -262,22 +265,28 @@ pub enum SignError {
 }
 
 impl DeletionSignature {
-    /// Signs `manifest` if `typed` is its [`DeletionManifest::phrase`]
-    /// (surrounding spaces and letter case ignored).
+    /// Signs `manifest` for `mode`.
+    ///
+    /// Moving to the Trash is click-only: `typed` is ignored. A permanent
+    /// delete still requires `typed` to be the manifest's
+    /// [`DeletionManifest::phrase`] (surrounding spaces and letter case
+    /// ignored).
     pub fn sign(
         manifest: &DeletionManifest,
         typed: &str,
         mode: DeleteMode,
     ) -> Result<Self, SignError> {
-        let want = manifest.phrase();
-        let norm = |s: &str| {
-            s.split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ")
-                .to_uppercase()
-        };
-        if norm(typed) != want {
-            return Err(SignError::WrongPhrase(want));
+        if mode == DeleteMode::Permanent {
+            let want = manifest.phrase();
+            let norm = |s: &str| {
+                s.split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .to_uppercase()
+            };
+            if norm(typed) != want {
+                return Err(SignError::WrongPhrase(want));
+            }
         }
         Ok(Self {
             fingerprint: manifest.fingerprint(),
@@ -907,13 +916,15 @@ mod tests {
     }
 
     #[test]
-    fn signing_needs_the_exact_phrase() {
+    fn trash_signs_without_a_phrase_permanent_needs_the_exact_phrase() {
         let d = tmp("del-sign");
         std::fs::write(d.join("x"), "1").unwrap();
         let m = DeletionManifest::build(&[d.join("x")], None).unwrap();
-        assert!(DeletionSignature::sign(&m, "yes", DeleteMode::Trash).is_err());
-        assert!(DeletionSignature::sign(&m, "DELETE 2 ITEMS", DeleteMode::Trash).is_err());
-        assert!(DeletionSignature::sign(&m, " delete 1 item ", DeleteMode::Trash).is_ok());
+        assert!(DeletionSignature::sign(&m, "", DeleteMode::Trash).is_ok());
+        assert!(DeletionSignature::sign(&m, "yes", DeleteMode::Trash).is_ok());
+        assert!(DeletionSignature::sign(&m, "yes", DeleteMode::Permanent).is_err());
+        assert!(DeletionSignature::sign(&m, "DELETE 2 ITEMS", DeleteMode::Permanent).is_err());
+        assert!(DeletionSignature::sign(&m, " delete 1 item ", DeleteMode::Permanent).is_ok());
     }
 
     #[test]

@@ -47,7 +47,7 @@ Looking is free. Doing is a plan.
 | write / edit (incl. a ```` ```skill ```` draft) | required | **plan item with a diff** | `PROPOSED` / `APPROVED` / `DECLINED` / `RESULT-*` |
 | move / copy / rename / mkdir / sort | required | **plan items** (exact destination, exact `name (2)` rename) | same |
 | undo    | — | **plan item** (lists what goes back) | same |
-| delete  | required, never system paths | **plan item + signature** (full recursive list + typed phrase) | same + `deletions.log` |
+| delete  | required, never system paths | **plan item + click** (full recursive list; Trash is click-only, permanent also needs the typed phrase) | same + `deletions.log` |
 | import_skills (and the Desktop import at start) | `skills = true` | **plan items** (each copy, exact `(from desktop)` name) | same + `skills-import.log` |
 | open (app or program, with files) | `programs = true` | **plan item** (program, full path, args, files, cwd, risky) | same + `commands.log` |
 | run / skill scripts | `commands = true` | **plan item** (exact command, cwd, risky) | same + `commands.log` |
@@ -71,7 +71,7 @@ totals. You choose:
 Only approved items run, in order. The approval is single-use and bound to the
 exact set: if anything on disk changed since the plan was made (a file
 changed, a destination appeared, a program moved), nothing runs and you get a
-fresh plan. Selected deletes still need the typed phrase + SIGN; Trash is the
+fresh plan. Selected deletes go to the Trash with a click; a permanent delete also needs the typed phrase + SIGN. Trash is the
 default and system paths are always refused. Every proposal, decision and
 result is logged in `~/.local/share/lillith/audit.log` and `plans.log`; file
 changes are journaled for `undo`.

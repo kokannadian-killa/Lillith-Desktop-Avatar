@@ -9,8 +9,9 @@
 //!   launch, every command, elevated runs). It goes into one Soul Contract
 //!   plan with the exact paths / command, and only a **mouse click on Yes**
 //!   runs it. Overwriting a file first saves its old version to the Trash.
-//! - [`RiskTier::Signed`]: deleting. The full recursive listing, Ko types
-//!   the list phrase to pick it, *and* the click on Yes. Trash by default.
+//! - [`RiskTier::Signed`]: deleting. The full recursive listing, then a
+//!   clicked Yes to move it to the Trash (default). A permanent delete also
+//!   needs the typed list phrase.
 //!
 //! Unknown tools are [`RiskTier::Confirm`] (fail closed). Removal commands
 //! (`rm`, `find -delete`, …) are never a tier at all: they are refused, and
@@ -25,7 +26,7 @@ pub enum RiskTier {
     Free,
     /// Changes something / starts a program: a clicked Yes on the plan card.
     Confirm,
-    /// Deletes: the typed list phrase plus a clicked Yes.
+    /// Deletes: a clicked Yes to Trash; permanent also needs the typed phrase.
     Signed,
 }
 
@@ -44,7 +45,7 @@ impl RiskTier {
         match self {
             RiskTier::Free => "none (read-only)",
             RiskTier::Confirm => "click Yes on this card",
-            RiskTier::Signed => "type the list phrase, then click Yes",
+            RiskTier::Signed => "click Yes to move to the Trash; type the list phrase, then click Yes for a permanent delete",
         }
     }
 }
@@ -166,7 +167,7 @@ mod tests {
         );
         assert_eq!(
             RiskTier::Signed.card_text(),
-            "type the list phrase, then click Yes"
+            "click Yes to move to the Trash; type the list phrase, then click Yes for a permanent delete"
         );
     }
 }

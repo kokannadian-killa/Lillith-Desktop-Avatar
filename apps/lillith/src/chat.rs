@@ -697,7 +697,7 @@ pub async fn cli_chat(
 /// never counts and stdin is not read for it. Without a display nothing
 /// runs (`NO_UI`) and the console says how to do it by hand. A plan or a
 /// deletion is reviewed on the console first, but typing there only PICKS
-/// (items, Trash/permanent, the list phrase); the run itself needs the
+/// (items, Trash/permanent, and for a permanent delete the list phrase); the run itself needs the
 /// same card's clicked Yes (see [`review_plan`] and [`sign_on_console`]).
 /// Returns the message to feed back to her (the tool result or Ko's
 /// answer), if any.
@@ -842,11 +842,11 @@ fn settle_card(
 
 /// The console plan review: print every numbered item in full, then Ko
 /// types `all`, a selection like `1,3-5`, or `none` (empty also declines).
-/// If the selection includes deletes, he picks Trash/permanent and types the
-/// phrase. Typing only PICKS: the chosen items run only after a clicked Yes
-/// on the Soul Contract card. Without a display nothing is asked and
-/// nothing runs (`NO_UI`). If the disk changed, the new plan is shown and
-/// he is asked again.
+/// If the selection includes deletes, he picks Trash (default, click only)
+/// or permanent (also types the list phrase). Typing only PICKS: the chosen
+/// items run only after a clicked Yes on the Soul Contract card. Without a
+/// display nothing is asked and nothing runs (`NO_UI`). If the disk changed,
+/// the new plan is shown and he is asked again.
 pub(crate) fn review_plan_on_console(
     contract: &mut SoulContract,
     id: RequestId,
@@ -941,22 +941,29 @@ pub(crate) fn review_plan(
                     return Ok(Err("Ko cancelled the plan".into()));
                 }
             };
-            write!(
-                out,
-                "To sign the list, type exactly: {}\n> ",
-                manifest.phrase()
-            )?;
-            out.flush()?;
-            let mut typed = String::new();
-            input.read_line(&mut typed)?;
-            match DeletionSignature::sign(&manifest, &typed, mode) {
-                Ok(sig) => signature = Some(sig),
-                Err(_) => {
-                    contract.deny(id)?;
-                    writeln!(out, "[soul contract] not signed; nothing changed.")?;
-                    return Ok(Err("Ko did not sign, so nothing ran".into()));
+            if mode == DeleteMode::Permanent {
+                write!(
+                    out,
+                    "To sign a permanent delete, type exactly: {}\n> ",
+                    manifest.phrase()
+                )?;
+                out.flush()?;
+                let mut typed = String::new();
+                input.read_line(&mut typed)?;
+                match DeletionSignature::sign(&manifest, &typed, mode) {
+                    Ok(sig) => signature = Some(sig),
+                    Err(_) => {
+                        contract.deny(id)?;
+                        writeln!(out, "[soul contract] not signed; nothing changed.")?;
+                        return Ok(Err("Ko did not sign, so nothing ran".into()));
+                    }
                 }
+            } else {
+                signature = Some(
+                    DeletionSignature::sign(&manifest, "", mode).expect("trash is click-only"),
+                );
             }
+
             deleting = format!("\n\nDeleting ({}):\n{}", mode.as_str(), manifest.listing());
         }
         let picked: Vec<String> = plan
@@ -1035,12 +1042,13 @@ fn deletion_hint(roots: &[PathBuf]) -> String {
 }
 
 /// A deletion on the console: print EVERY file and folder (full paths,
-/// sizes, totals), then Ko types `t` (Trash, default) or `permanent`, then
-/// the exact list phrase. Typing only PICKS and signs the list: nothing is
-/// deleted until a clicked Yes on the Soul Contract card. Without a display
-/// nothing is asked and nothing is deleted (`NO_UI`, with by-hand steps).
-/// If the files changed meanwhile, the new list is shown and he is asked
-/// again. Anything else cancels (audited as DENY).
+/// sizes, totals), then Ko types `t` (Trash, default, click only) or
+/// `permanent` and, for a permanent delete, the exact list phrase. Typing
+/// only PICKS: nothing is deleted until a clicked Yes on the Soul Contract
+/// card. Without a display nothing is asked and nothing is deleted
+/// (`NO_UI`, with by-hand steps). If the files changed meanwhile, the new
+/// list is shown and he is asked again. Anything else cancels (audited as
+/// DENY).
 fn sign_on_console(
     contract: &mut SoulContract,
     mut id: RequestId,
@@ -1085,26 +1093,39 @@ fn sign_on_console(
                 return Ok(Err("Ko cancelled the deletion".into()));
             }
         };
-        write!(
-            out,
-            "To sign the list, type exactly: {}\n> ",
-            manifest.phrase()
-        )?;
-        out.flush()?;
-        let mut typed = String::new();
-        stdin.read_line(&mut typed)?;
-        let Ok(sig) = DeletionSignature::sign(&manifest, &typed, mode) else {
-            contract.deny(id)?;
-            writeln!(out, "[soul contract] not signed; nothing deleted.")?;
-            return Ok(Err("Ko did not sign".into()));
+        let sig = if mode == DeleteMode::Permanent {
+            write!(
+                out,
+                "To sign a permanent delete, type exactly: {}\n> ",
+                manifest.phrase()
+            )?;
+            out.flush()?;
+            let mut typed = String::new();
+            stdin.read_line(&mut typed)?;
+            let Ok(sig) = DeletionSignature::sign(&manifest, &typed, mode) else {
+                contract.deny(id)?;
+                writeln!(out, "[soul contract] not signed; nothing deleted.")?;
+                return Ok(Err("Ko did not sign".into()));
+            };
+            sig
+        } else {
+            DeletionSignature::sign(&manifest, "", mode).expect("trash is click-only")
         };
         writeln!(
             out,
-            "[soul contract] List signed. Nothing is deleted until you click Yes on the Soul Contract card (a typed yes never counts)."
+            "[soul contract] {}. Nothing is deleted until you click Yes on the Soul Contract card (a typed yes never counts).",
+            match mode {
+                DeleteMode::Trash => "Trash selected",
+                DeleteMode::Permanent => "List signed for a permanent delete",
+            }
         )?;
         out.flush()?;
         let text = CardText {
-            title: "DELETE — SIGN THE LIST".into(),
+            title: match mode {
+                DeleteMode::Trash => "DELETE — MOVE TO TRASH",
+                DeleteMode::Permanent => "DELETE — SIGN THE LIST",
+            }
+            .into(),
             summary: format!(
                 "Delete {} ({})",
                 manifest.totals(),
@@ -1822,8 +1843,8 @@ mod tests {
 
     #[test]
     fn a_typed_phrase_never_deletes_only_the_cards_yes_does() {
-        let typed = "t\nDELETE 2 ITEMS\n";
-        // With a display: the typed phrase only signs the list; No / Esc /
+        let typed = "t\n";
+        // With a display: picking Trash only prepares the list; No / Esc /
         // timeout / closed (or the safeword) / no window delete nothing.
         for (tag, choice) in not_yes() {
             let t = TmpDir::new(&format!("del-{tag}"));
@@ -1875,8 +1896,8 @@ mod tests {
                 "{shown}"
             );
         }
-        // A typed y / wrong phrase never reaches the card and deletes nothing.
-        for typed in ["y\ny\n", "t\nyes\n", "yes\n"] {
+        // A cancel / not-Trash-or-permanent never reaches the card.
+        for typed in ["y\n", "yes\n", "n\n"] {
             let t = TmpDir::new("del-typo");
             let mut sc = t.contract();
             let id = sc.request(victims(&t));
@@ -1892,7 +1913,24 @@ mod tests {
             assert!(r.is_err() && victims_there(&t), "{typed:?}");
             assert_eq!(t.tags(), ["DENY"]);
         }
-        // The signed list plus a clicked Yes deletes exactly the list.
+        // A permanent delete with the wrong phrase never reaches the card.
+        for typed in ["permanent\nyes\n", "permanent\nDELETE 1 ITEM\n"] {
+            let t = TmpDir::new("del-perm-typo");
+            let mut sc = t.contract();
+            let id = sc.request(victims(&t));
+            let r = sign_on_console(
+                &mut sc,
+                id,
+                &mut typed.as_bytes(),
+                &mut Vec::new(),
+                true,
+                &mut |_| panic!("a wrong permanent phrase must not reach the card"),
+            )
+            .unwrap();
+            assert!(r.is_err() && victims_there(&t), "{typed:?}");
+            assert_eq!(t.tags(), ["DENY"]);
+        }
+        // Trash plus a clicked Yes deletes exactly the list.
         let t = TmpDir::new("del-yes");
         let mut sc = t.contract();
         let id = sc.request(victims(&t));
@@ -1909,6 +1947,22 @@ mod tests {
         assert!(!t.0.join("victim-a.txt").exists() && !t.0.join("victim-b.txt").exists());
         // The card click is audited, then the signed deletion.
         assert_eq!(t.tags(), ["CLICKED", "CONFIRM-SIGNED-TRASH"]);
+        // A permanent delete still needs the exact phrase, then the click.
+        let t = TmpDir::new("del-perm-yes");
+        let mut sc = t.contract();
+        let id = sc.request(victims(&t));
+        let r = sign_on_console(
+            &mut sc,
+            id,
+            &mut "permanent\nDELETE 2 ITEMS\n".as_bytes(),
+            &mut Vec::new(),
+            true,
+            &mut |_| Some(clicked_yes()),
+        )
+        .unwrap();
+        assert!(r.is_ok(), "{r:?}");
+        assert!(!t.0.join("victim-a.txt").exists() && !t.0.join("victim-b.txt").exists());
+        assert_eq!(t.tags(), ["CLICKED", "CONFIRM-SIGNED-PERMANENT"]);
     }
 
     #[test]
