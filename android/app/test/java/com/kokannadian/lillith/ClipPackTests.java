@@ -414,13 +414,14 @@ public final class ClipPackTests {
             File[] fs = new File(repoGen, d).listFiles();
             check("repo has " + d, fs != null && fs.length > 0);
             for (File f : fs) {
-                if (f.isFile() && f.getName().endsWith(".png")) {
+                if (f.isFile() && (f.getName().endsWith(".png") || f.getName().endsWith(".layers.json"))) {
                     copyFile(f, new File(src, d + "/" + f.getName()));
                     want.add(d + "/" + f.getName());
                 }
             }
         }
         check("layout has a sub-folder file", want.contains("idle_a/layers/base_sheet.png"));
+        check("layout has the layered-art sidecar", want.contains("idle_a/idle_a.layers.json"));
         AssetInstaller.Source dirSource = new AssetInstaller.Source() {
             @Override
             public String[] list(String path) {

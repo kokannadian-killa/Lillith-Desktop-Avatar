@@ -44,11 +44,21 @@ def load(gen):
         return tomllib.load(f)["clips"]
 
 
+def staged(name):
+    """What build-apk.sh stages from assets/generated: sheets + layered-art sidecars."""
+    return name.endswith(".png") or name.endswith(".layers.json")
+
+
 def files_of(gen, clip):
-    """Every file the APK would stage for a clip: the PNGs in its page's folder."""
+    """Every file the APK would stage for a clip: the sheets and layered-art
+    sidecars in its page's folder, at any depth (e.g. layers/*.png), frames/ excluded."""
     page_dir = os.path.dirname(clip["page"])
-    d = os.path.join(gen, page_dir)
-    return sorted(os.path.join(page_dir, f) for f in os.listdir(d) if f.endswith(".png"))
+    out = []
+    for root, dirs, files in os.walk(os.path.join(gen, page_dir)):
+        dirs[:] = sorted(d for d in dirs if d != "frames")
+        rel = os.path.relpath(root, gen)
+        out += [os.path.join(rel, f) for f in files if staged(f)]
+    return sorted(out)
 
 
 def select(gen, pack_mb):

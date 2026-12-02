@@ -186,13 +186,26 @@ PY
   } > "$STAGE/assets/clippack/clippack.properties"
 fi
 
-( cd "$REPO/assets/generated" && find . -path '*/frames' -prune -o -type f -name '*.png' -print ) |
+# sheets at any depth (layered-art layers/*.png too) + the layered-art sidecars (<clip>.layers.json)
+( cd "$REPO/assets/generated" && find . -path '*/frames' -prune -o -type f \( -name '*.png' -o -name '*.layers.json' \) -print ) |
   { grep -vxF -f "$skip" || true; } |
   while read -r f; do
 
     mkdir -p "$STAGE/assets/generated/$(dirname "$f")"
     cp "$REPO/assets/generated/$f" "$STAGE/assets/generated/$f"
   done
+# every sheet and sidecar is either in the APK or in the clip pack, none lost or doubled
+local want_n have_n pack_n=0
+want_n=$( cd "$REPO/assets/generated" && find . -path '*/frames' -prune -o -type f \( -name '*.png' -o -name '*.layers.json' \) -print | wc -l)
+have_n=$(find "$STAGE/assets/generated" -type f ! -name manifest.toml | wc -l)
+[ -f "$STAGE/assets/clippack/files.list" ] && pack_n=$(grep -c . "$STAGE/assets/clippack/files.list")
+[ "$((have_n + pack_n))" = "$want_n" ] ||
+  { echo "clip files: $have_n in the APK + $pack_n in the pack != $want_n in assets/generated" >&2; exit 1; }
+for f in $( cd "$REPO/assets/generated" && find . -name '*.layers.json' ); do
+  [ -f "$STAGE/assets/generated/$f" ] || grep -q "  ${f#./}\$" "$STAGE/assets/clippack/files.list" 2>/dev/null ||
+    { echo "layered-art sidecar $f is neither in the APK nor in the pack" >&2; exit 1; }
+done
+echo "    clips: $have_n files in the APK (incl. $(find "$STAGE/assets/generated" -name '*.layers.json' | wc -l) layered-art sidecars), $pack_n in the pack"
 
 if [ "$VOICE" != 1 ]; then
   echo "==> 4/7 voice: skipped (LILLITH_VOICE=0): the app will log that it has no voice models"
