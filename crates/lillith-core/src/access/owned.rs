@@ -26,9 +26,11 @@
 //! connection.
 
 use std::process::{Child, Command};
+#[cfg(any(target_os = "linux", windows))]
 use std::time::Duration;
 
 /// How often a `stop_kills` watcher looks at the stop epoch.
+#[cfg(any(target_os = "linux", windows))]
 const WATCH_EVERY: Duration = Duration::from_millis(100);
 
 /// Spawns `c` as a helper that dies with this process (see the module docs).
