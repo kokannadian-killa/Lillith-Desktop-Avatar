@@ -4830,6 +4830,507 @@ w = 400
 h = 400
 anchor = [200, 392]
 
+[clips.blend_hang_from_window_to_idle]
+page = "blend_hang_from_window_to_idle/blend_hang_from_window_to_idle_sheet.png"
+fps = 12.0
+mode = "once"
+baseline_y = 392
+scale = 0.56
+tags = ["canonical", "facing:front (from hanging to standing)", "baked_motion", "blend"]
+severity = 2
+video = "blend_hang_from_window_to_idle/blend_hang_from_window_to_idle.mp4"
+
+[clips.blend_hang_from_window_to_idle.blend]
+from = "hang_from_window"
+to = "idle"
+from_frame = 0
+to_frame = 0
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 5200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 5600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 6000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 6400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 6800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 7200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 7600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 8000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 8400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 8800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 9200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 9600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 10000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 10400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 10800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 11200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_hang_from_window_to_idle.frames]]
+x = 11600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.blend_idle_to_hang_from_window]
+page = "blend_idle_to_hang_from_window/blend_idle_to_hang_from_window_sheet.png"
+fps = 12.0
+mode = "once"
+baseline_y = 392
+scale = 0.56
+tags = ["canonical", "facing:front (to hanging from a window ledge)", "baked_motion", "blend"]
+severity = 2
+video = "blend_idle_to_hang_from_window/blend_idle_to_hang_from_window.mp4"
+
+[clips.blend_idle_to_hang_from_window.blend]
+from = "idle"
+to = "hang_from_window"
+from_frame = 0
+to_frame = 0
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 5200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 5600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 6000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 6400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 6800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 7200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 7600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 8000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 8400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 8800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 9200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 9600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 10000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 10400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 10800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 11200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 11600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 12000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 12400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 12800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 13200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 13600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 14000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.blend_idle_to_hang_from_window.frames]]
+x = 14400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
 [clips.blend_idle_to_knife_tap]
 page = "blend_idle_to_knife_tap/blend_idle_to_knife_tap_sheet.png"
 fps = 8.0

@@ -278,7 +278,6 @@
  "from_frame": 0,
  "to_frame": 0,
  "notes": "Hang transition hang_from_window -> idle: first/last cells are the official idle_a / hang_from_window cells (no pop); bar alpha-ramped over the idle end. Placement = hang_from_window (0.56*src+[-164,-2]).",
- "feet_lowest_y": 385,
  "video": {
   "file": "blend_hang_from_window_to_idle.mp4",
   "layout": "alpha_side_by_side",

@@ -220,3 +220,38 @@ fn perch_sit_is_a_seated_base_with_its_variants() {
         assert!(lounge.has_tag("lounge_base") && !lounge.has_tag("sit_base"));
     }
 }
+
+#[test]
+fn hang_transitions_lead_idle_to_the_hang_and_back() {
+    let Some(path) = find_manifest() else {
+        eprintln!("generated manifest not found; skipping");
+        return;
+    };
+    let m = Manifest::load(&path).unwrap();
+    let (Some(enter), Some(leave), Some(hang)) = (
+        m.clips.get("blend_idle_to_hang_from_window"),
+        m.clips.get("blend_hang_from_window_to_idle"),
+        m.clips.get("hang_from_window"),
+    ) else {
+        eprintln!("{} has no hang transitions; skipping", path.display());
+        return;
+    };
+    // Same cell, anchor and scale as the hang base, so the ends do not pop.
+    for c in [enter, leave] {
+        assert_eq!(c.frames[0].anchor, hang.frames[0].anchor);
+        assert_eq!(c.scale, hang.scale);
+        assert!(c.has_tag("blend") && c.has_tag("baked_motion"));
+        assert!(!c.has_tag("hang_base"), "a transition is not a hang base");
+    }
+    let b = enter.blend.as_ref().unwrap();
+    assert_eq!(
+        (b.from.as_str(), b.to.as_str()),
+        ("idle", "hang_from_window")
+    );
+    let b = leave.blend.as_ref().unwrap();
+    assert_eq!(
+        (b.from.as_str(), b.to.as_str()),
+        ("hang_from_window", "idle")
+    );
+    assert!(hang.has_tag("hang_base") && hang.point("grab_point").is_some());
+}

@@ -185,6 +185,34 @@ pub fn scaled_px(cell: i32, scale: f32, part: f32) -> i32 {
     (cell as f32 * scale * part).round() as i32
 }
 
+/// A sideways shift of her window spread over a blend (a hang's grip column
+/// onto her feet column, or back), so she does not jump sideways.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct XShift {
+    /// Px (screen, +right) the whole shift moves her window.
+    pub total: i32,
+    /// Px applied so far.
+    pub done: i32,
+}
+
+impl XShift {
+    /// Moves `done` to `total` × `part` (0..=1, linear) and returns the px
+    /// to move her window by now.
+    pub fn advance(&mut self, part: f32) -> i32 {
+        let want = (self.total as f32 * part.clamp(0.0, 1.0)).round() as i32;
+        let step = want - self.done;
+        self.done = want;
+        step
+    }
+}
+
+/// Screen px her window moves right (+) so a hang's grip column
+/// (`grab_point` x) sits on the feet column (`anchor_x`) she reached up
+/// from: `(anchor_x - grab_x)` cell px at overlay `scale`, like the y drop.
+pub fn grip_shift_px(anchor_x: i32, grab_x: i32, scale: f32) -> i32 {
+    scaled_px(anchor_x - grab_x, scale, 1.0)
+}
+
 /// A sit on the window edge in progress.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sit {
@@ -201,6 +229,9 @@ pub struct Sit {
     /// (`blend_drag_held_to_<clip>`): until it hands over to `clip` the
     /// blend's own seat line rests on the edge.
     pub landing: Option<LandBlend>,
+    /// A hang's sideways shift onto its grip column, eased in with the
+    /// sit-down blend (`None` for a sit or lounge).
+    pub shift: Option<XShift>,
 }
 
 /// A landing blend in progress (see [`Sit::landing`]).
@@ -266,6 +297,8 @@ pub fn lounge_shift(
 pub struct Rise {
     pub seat_cell: i32,
     pub ease: Ease,
+    /// The hang's sideways shift going back with the rise.
+    pub shift: Option<XShift>,
 }
 
 /// Standing (or sitting) on top of a window.
@@ -619,6 +652,7 @@ mod tests {
             seat_cell: 162,
             sink: None,
             landing: None,
+            shift: None,
         };
         assert_eq!(sit.lowered_px(0.55), 89);
         assert_eq!(sit.lowered_px(1.0), 162);
@@ -654,8 +688,43 @@ mod tests {
                 left_s: 0.25,
                 total_s: 1.0,
             },
+            shift: None,
         });
         assert_eq!(p.lowered_px(1.0), 41);
+    }
+
+    #[test]
+    fn xshift_eases_to_its_total_and_back_without_jumps() {
+        // Hands 6 cell px left of the feet anchor at scale 0.56: 3 px.
+        assert_eq!(grip_shift_px(200, 194, 0.56), 3);
+        assert_eq!(grip_shift_px(200, 194, 1.0), 6);
+        assert_eq!(grip_shift_px(200, 200, 0.56), 0);
+        let mut x = XShift { total: 6, done: 0 };
+        let mut e = Ease::new(1.0);
+        let mut steps = Vec::new();
+        while !e.done() {
+            e.step(0.1);
+            steps.push(x.advance(e.fraction()));
+        }
+        assert_eq!(steps.iter().sum::<i32>(), 6);
+        assert_eq!(x.done, 6);
+        assert!(steps.iter().all(|&s| (0..=2).contains(&s)));
+        // And back (negative total), ending exactly where it started.
+        let mut back = XShift {
+            total: -x.done,
+            done: 0,
+        };
+        let mut e = Ease::new(0.5);
+        let mut sum = 0;
+        while !e.done() {
+            e.step(0.1);
+            let s = back.advance(e.fraction());
+            assert!(s <= 0);
+            sum += s;
+        }
+        assert_eq!(sum, -6);
+        // `part` is clamped.
+        assert_eq!(XShift { total: 4, done: 0 }.advance(7.0), 4);
     }
 
     #[test]
@@ -670,6 +739,7 @@ mod tests {
                 clip: "blend_drag_held_to_perch_sit".into(),
                 seat_cell: 152,
             }),
+            shift: None,
         };
         // From the first frame at any scale (no sink: she drops in from
         // above onto the line).
