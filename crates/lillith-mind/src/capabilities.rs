@@ -223,7 +223,7 @@ mod tests {
         for needle in [
             "sort <folder>",
             "delete <path>",
-            "sign my Soul Contract",
+            "Moving them to the Trash needs Ko's click",
             "open <app> -> <file>",
             "installed <name>",
             "run <command>",
@@ -275,7 +275,7 @@ mod tests {
         for gone in ["move", "open", "run", "list_skills"] {
             assert!(!ops.contains(&gone));
         }
-        // Delete stays documented (it is always gated by the signature).
+        // Delete stays documented (it is always gated by the click, and the phrase for a permanent delete).
         assert!(s.contains("delete <path>"));
         // Mind off: no section at all.
         assert!(section(None, false).is_none());
