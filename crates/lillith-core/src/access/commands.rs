@@ -1178,40 +1178,74 @@ mod tests {
 
     /// The runner's output pipes are close-on-exec, so a program another
     /// thread starts meanwhile never inherits (and holds open) them.
+    /// Only this run's pipes are checked (the parent ends of the child's
+    /// stdout and stderr): other tests in the same process can hold pipes
+    /// of their own, and scanning every fd raced in CI.
     #[cfg(target_os = "linux")]
     #[test]
     fn the_output_pipes_are_close_on_exec() {
         let _gate = test_gate();
+        let dir = std::env::temp_dir().join(format!(
+            "lillith-cloexec-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let pidf = dir.join("child.pid");
         let mut c = crate::proc::command("sh");
-        c.arg("-c").arg("sleep 1; echo ok");
+        c.env("LILLITH_CLOEXEC_PIDFILE", &pidf);
+        c.arg("-c")
+            .arg(r#"echo $$ > "$LILLITH_CLOEXEC_PIDFILE"; sleep 1; echo ok"#);
         let t = std::thread::spawn(move || run_child_ungated(c, Duration::from_secs(10), 4096));
-        std::thread::sleep(Duration::from_millis(300));
-        // Every pipe this process holds is close-on-exec.
+        let t0 = Instant::now();
+        let child = loop {
+            if let Ok(s) = std::fs::read_to_string(&pidf) {
+                if let Ok(p) = s.trim().parse::<u32>() {
+                    break p;
+                }
+            }
+            assert!(
+                t0.elapsed() < Duration::from_secs(2),
+                "the child did not write its pid"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        // Match the parent ends by the child's stdout/stderr pipe inodes.
+        let mut inodes = Vec::new();
+        for fd in [1i32, 2] {
+            let target = std::fs::read_link(format!("/proc/{child}/fd/{fd}"))
+                .unwrap_or_else(|e| panic!("child {child} fd {fd}: {e}"));
+            let name = target.to_string_lossy().into_owned();
+            assert!(name.starts_with("pipe:"), "child fd {fd} is {name}");
+            inodes.push(name);
+        }
         let mut pipes = 0;
         for e in std::fs::read_dir("/proc/self/fd").unwrap().flatten() {
             let Ok(target) = std::fs::read_link(e.path()) else {
                 continue;
             };
-            if !target.to_string_lossy().starts_with("pipe:") {
+            if !inodes.iter().any(|i| target.to_string_lossy() == *i) {
                 continue;
             }
             let Some(fd) = e.file_name().to_str().and_then(|n| n.parse::<i32>().ok()) else {
                 continue;
             };
             if fd <= 2 {
-                continue; // the test process's own stdio (cargo's pipes)
+                continue;
             }
             // SAFETY: F_GETFD on an fd number only reads its flags.
             let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
-            if flags < 0 {
-                continue; // closed meanwhile
-            }
-            pipes += 1;
+            assert!(flags >= 0, "fcntl on the runner's pipe fd {fd}");
             assert!(flags & libc::FD_CLOEXEC != 0, "pipe fd {fd} is inheritable");
+            pipes += 1;
         }
         assert!(pipes >= 2, "the runner's pipes were seen");
         let out = t.join().unwrap().unwrap();
         assert!(out.contains("ok") && out.contains("[exit 0]"), "{out}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
