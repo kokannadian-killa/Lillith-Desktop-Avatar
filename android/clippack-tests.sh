@@ -19,9 +19,19 @@ fi
 [ -n "$PLATFORM_JAR" ] || { echo "need android.jar (PLATFORM_JAR or ANDROID_HOME)" >&2; exit 2; }
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
-mkdir -p "$W/cls"
-# ClipPack + its tests only (android.jar provides Context/Log/JSON stubs we don't call)
-"$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$PLATFORM_JAR" -d "$W/cls" \
+mkdir -p "$W/cls" "$W/stub/android/util"
+# android.jar's android.util.Log throws "Stub!" on the JVM; the download path logs retries.
+cat > "$W/stub/android/util/Log.java" <<'JAVA'
+package android.util;
+public final class Log {
+    public static int i(String t, String m) { System.out.println("    [i] " + m); return 0; }
+    public static int w(String t, String m) { System.out.println("    [w] " + m); return 0; }
+    public static int e(String t, String m) { System.out.println("    [e] " + m); return 0; }
+}
+JAVA
+"$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -d "$W/cls" "$W/stub/android/util/Log.java"
+# ClipPack + its tests only (android.jar provides the Context stubs we don't call)
+"$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$W/cls:$PLATFORM_JAR" -d "$W/cls" \
   app/src/com/kokannadian/lillith/ClipPack.java \
   app/test/java/com/kokannadian/lillith/ClipPackTests.java
 "$JAVA" -cp "$W/cls:$PLATFORM_JAR" com.kokannadian.lillith.ClipPackTests

@@ -8,8 +8,10 @@
   server, so not even a loopback socket is needed. Without INTERNET the OS
   refuses every socket, which enforces the "fully local" rule.
   The one exception: a clip-pack build (build-apk.sh LILLITH_CLIP_PACK_MB, for
-  when every clip won't fit in an uploadable APK) adds INTERNET at build time,
-  used ONLY by ClipPack.java for the one-time download Ko starts in setup.
+  when every clip won't fit in an uploadable APK) adds INTERNET (plus
+  FOREGROUND_SERVICE_DATA_SYNC and WAKE_LOCK) at build time, used ONLY by
+  ClipPackService/ClipPack.java for the one-time clip download that starts by
+  itself on first launch from the public GitHub release.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.kokannadian.lillith"
@@ -258,5 +260,10 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Desktop-pet style avatar overlay drawn over other apps" />
         </service>
+        <!-- One-time clip-pack download (clip-pack builds only; never started otherwise). -->
+        <service
+            android:name=".ClipPackService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

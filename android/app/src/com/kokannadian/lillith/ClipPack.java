@@ -3,9 +3,6 @@ package com.kokannadian.lillith;
 import android.content.Context;
 import android.util.Log;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -24,7 +21,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -33,11 +29,14 @@ import java.util.zip.ZipInputStream;
  * The clips that don't fit inside the APK (an APK must stay under ~1 GB to
  * publish). android/build-apk.sh moves some tease clips into one zip on the
  * same GitHub release and writes assets/clippack/{clippack.properties,
- * files.list, pieces.list}. On Ko's tap in setup this downloads that zip
- * (or its ~50 MiB pieces) once from the release (HTTPS, api.github.com +
- * GitHub's asset CDN only), resumes and retries each piece, checks every
- * SHA-256, joins the pieces, and unpacks into filesDir/generated next to
- * the bundled clips. Until then the engine simply leaves those clips out
+ * files.list, pieces.list}. On first launch {@link ClipPackService} (a
+ * foreground service, so it keeps going with the screen off) calls
+ * {@link #download}, which fetches that zip's ~50 MiB pieces from the
+ * repo's public release download URLs (HTTPS, github.com redirecting to
+ * GitHub's asset CDN; no token, no API), resumes each piece with HTTP
+ * Range, retries with backoff, checks every piece's SHA-256, joins them,
+ * checks the whole zip, and unpacks into filesDir/generated next to the
+ * bundled clips. Until then the engine simply leaves those clips out
  * (engine.rs drop_uninstalled_clips).
  *
  * A release that still publishes a single zip (pieces=0 / empty pieces.list)
@@ -45,17 +44,21 @@ import java.util.zip.ZipInputStream;
  * {@code <asset>.part1}, {@code <asset>.part2}, ... — the same layout
  * tools/check-release-zip.py accepts.
  *
- * The repo is private, so this needs a GitHub token. It is passed in from a
- * masked field, kept in memory for this one download, and never written
- * anywhere (no prefs, no file, no log).
- *
- * This is the app's only network use; nothing else opens a socket.
+ * The repo is public: no token, account or API call is involved, and
+ * nothing is sent but plain GET requests for the release files (no
+ * telemetry). This is the app's only network use; nothing else opens a
+ * socket, and the chat model never touches the network.
  */
 final class ClipPack {
     private static final String TAG = "lillith_clippack";
     private static final String DIR = "clippack";
-    private static final String API = "https://api.github.com";
-    private static final int TRIES = 8;
+    private static final String WEB = "https://github.com";
+    /** Failed tries per piece without any progress before giving up this round. */
+    static final int TRIES = 10;
+    /** Tests only: let {@link #fetch} talk plain HTTP to 127.0.0.1 (never set in the app). */
+    static volatile boolean testAllowLoopback;
+    /** Socket read timeout; a stalled connection is dropped and resumed (tests shorten it). */
+    static volatile int readTimeoutMs = 60_000;
 
     interface Progress {
         void onProgress(String what, long done, long total);
@@ -227,82 +230,51 @@ final class ClipPack {
                 && rel.matches("[A-Za-z0-9._/-]+");
     }
 
+
+    /** Public download URL of one release asset (no token: the repo is public). */
+    static String assetUrl(Info i, String name) {
+        return WEB + "/" + i.repo + "/releases/download/" + i.tag + "/" + name;
+    }
+
     /**
-     * Blocking; call off the UI thread. {@code cancel[0]} set to true stops it
-     * (partial piece downloads are kept for a resume).
+     * Blocking; call off the UI thread (ClipPackService does). {@code cancel[0]}
+     * set to true stops it; verified pieces and the partial piece are kept, so
+     * the next run resumes where this one stopped.
      */
-    static void download(Context c, String token, Progress p, boolean[] cancel) throws IOException {
+    static void download(Context c, Progress p, boolean[] cancel) throws IOException {
         Info i = info(c);
         if (i == null) return;
-        if (token == null || token.trim().isEmpty()) throw new IOException("enter a GitHub token first");
-        token = token.trim();
         HashMap<String, String> want = files(c);
         List<Piece> pieceList = pieces(c, i);
         File zip = new File(c.getFilesDir(), "clippack.zip.part");
         long free = c.getFilesDir().getUsableSpace();
-        long need = 2 * i.size - (zip.isFile() ? zip.length() : 0) + (64L << 20);
+        long have = (zip.isFile() ? zip.length() : 0) + sizeOf(new File(c.getFilesDir(), "clippack-pieces"));
+        long need = 2 * i.size - have + (64L << 20);
         if (free < need) {
-            throw new IOException("not enough free storage: need " + (need >> 20) + " MB, have " + (free >> 20) + " MB");
+            throw new Fatal("not enough free storage: need " + (need >> 20) + " MB, have " + (free >> 20) + " MB");
         }
         if (!(zip.isFile() && zip.length() == i.size && i.sha256.equals(sha256(zip, cancel)))) {
             if (pieceList.isEmpty()) {
-                long id = assetId(i, token);
-                fetch(i.asset, i.size, id, i.repo, token, zip, p, cancel,
-                        "Downloading the rest of her clips…");
+                fetch(assetUrl(i, i.asset), i.size, zip, p, cancel, "Downloading her clips…");
             } else {
-                downloadPieces(c, i, pieceList, token, zip, p, cancel);
+                downloadPieces(c, i, pieceList, zip, p, cancel);
             }
             p.onProgress("Checking the download…", 0, 1);
             String got = sha256(zip, cancel);
             if (!i.sha256.equals(got)) {
                 //noinspection ResultOfMethodCallIgnored
                 zip.delete();
-                throw new IOException("download is corrupt (sha256 " + got + ", expected " + i.sha256
-                        + "); tap Download to retry");
+                throw new IOException("download is corrupt (sha256 " + got + ", expected " + i.sha256 + ")");
             }
         }
         finish(c, i, zip, want, p, cancel);
     }
 
-    /**
-     * The no-network way in: the same (joined) zip, downloaded by Ko in a
-     * browser and picked in setup. Copied in, then checked exactly like a
-     * download. For a multi-piece release, join the pieces on a computer
-     * first (or use Download in-app).
-     */
-    static void importFrom(Context c, InputStream in, Progress p, boolean[] cancel) throws IOException {
-        Info i = info(c);
-        if (i == null) return;
-        HashMap<String, String> want = files(c);
-        File zip = new File(c.getFilesDir(), "clippack.zip.part");
-        long free = c.getFilesDir().getUsableSpace() + (zip.isFile() ? zip.length() : 0);
-        long need = 2 * i.size + (64L << 20);
-        if (free < need) {
-            throw new IOException("not enough free storage: need " + (need >> 20) + " MB, have " + (free >> 20) + " MB");
-        }
-        byte[] buf = new byte[1 << 16];
-        try (OutputStream os = new FileOutputStream(zip, false)) {
-            long done = 0, lastUi = 0;
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                os.write(buf, 0, n);
-                done += n;
-                if (done > i.size) throw new IOException("that file is bigger than the clip pack (wrong file?)");
-                if (done - lastUi >= (4L << 20)) {
-                    lastUi = done;
-                    p.onProgress("Copying the clip pack…", done, i.size);
-                }
-                if (cancel[0]) throw new IOException("cancelled");
-            }
-        }
-        p.onProgress("Checking the clip pack…", 0, 1);
-        String got = zip.length() == i.size ? sha256(zip, cancel) : "size " + zip.length();
-        if (!i.sha256.equals(got)) {
-            //noinspection ResultOfMethodCallIgnored
-            zip.delete();
-            throw new IOException("that isn't " + i.asset + " from release " + i.tag + " (" + got + ")");
-        }
-        finish(c, i, zip, want, p, cancel);
+    private static long sizeOf(File dir) {
+        long n = 0;
+        File[] kids = dir.listFiles();
+        if (kids != null) for (File k : kids) n += k.length();
+        return n;
     }
 
     private static void finish(Context c, Info i, File zip, HashMap<String, String> want, Progress p,
@@ -316,54 +288,17 @@ final class ClipPack {
         Log.i(TAG, "clip pack installed: " + want.size() + " files, " + i.clips + " clips");
     }
 
-    /** Download every piece (resume + SHA-256), then join into {@code zip}. */
-    private static void downloadPieces(Context c, Info i, List<Piece> pieceList, String token, File zip,
+    /** Download every piece (Range resume + SHA-256 each), then join into {@code zip}. */
+    private static void downloadPieces(Context c, Info i, List<Piece> pieceList, File zip,
             Progress p, boolean[] cancel) throws IOException {
-        Map<String, Long> ids = assetIds(i, token, pieceList);
         File dir = new File(c.getFilesDir(), "clippack-pieces");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("can't create " + dir);
-        long doneBytes = 0;
         ArrayList<File> got = new ArrayList<>(pieceList.size());
         for (int idx = 0; idx < pieceList.size(); idx++) {
             Piece piece = pieceList.get(idx);
-            Long id = ids.get(piece.name);
-            if (id == null) throw new Fatal(piece.name + " is not on release " + i.tag);
-            File finalPiece = new File(dir, piece.name);
-            File part = new File(dir, piece.name + ".partial");
-            if (finalPiece.isFile() && finalPiece.length() == piece.size
-                    && piece.sha256.equals(sha256(finalPiece, cancel))) {
-                // already verified on a previous run
-            } else {
-                if (finalPiece.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    finalPiece.delete();
-                }
-                // keep a partial so resume works across runs
-                if (part.isFile() && part.length() > piece.size) {
-                    //noinspection ResultOfMethodCallIgnored
-                    part.delete();
-                }
-                String label = String.format(Locale.US, "Downloading clip pack piece %d/%d…",
-                        idx + 1, pieceList.size());
-                fetch(piece.name, piece.size, id, i.repo, token, part, p, cancel, label);
-                p.onProgress(String.format(Locale.US, "Checking piece %d/%d…", idx + 1, pieceList.size()),
-                        0, 1);
-                String gotSha = sha256(part, cancel);
-                if (!piece.sha256.equals(gotSha)) {
-                    //noinspection ResultOfMethodCallIgnored
-                    part.delete();
-                    throw new IOException(piece.name + " is corrupt (sha256 " + gotSha + ", expected "
-                            + piece.sha256 + "); tap Download to retry");
-                }
-                if (finalPiece.exists() && !finalPiece.delete()) {
-                    throw new IOException("can't replace " + finalPiece);
-                }
-                if (!part.renameTo(finalPiece)) throw new IOException("can't rename " + part);
-            }
-            got.add(finalPiece);
-            doneBytes += piece.size;
-            p.onProgress(String.format(Locale.US, "Piece %d/%d ready", idx + 1, pieceList.size()),
-                    doneBytes, i.size);
+            String label = String.format(Locale.US, "Downloading her clips (piece %d/%d)…",
+                    idx + 1, pieceList.size());
+            got.add(downloadPiece(piece, assetUrl(i, piece.name), dir, p, cancel, label));
         }
         p.onProgress("Joining the clip pack…", 0, 1);
         joinFiles(got, zip, i.size, cancel);
@@ -374,6 +309,39 @@ final class ClipPack {
         }
         //noinspection ResultOfMethodCallIgnored
         dir.delete();
+    }
+
+    /**
+     * One piece into {@code dir/<name>}: skipped when already there and
+     * verified, else resumed from {@code <name>.partial} and SHA-256-checked.
+     * A corrupt piece is deleted and fetched again once before failing.
+     */
+    static File downloadPiece(Piece piece, String url, File dir, Progress p, boolean[] cancel, String label)
+            throws IOException {
+        File finalPiece = new File(dir, piece.name);
+        if (finalPiece.isFile() && finalPiece.length() == piece.size
+                && piece.sha256.equals(sha256(finalPiece, cancel))) {
+            return finalPiece; // verified on a previous run
+        }
+        if (finalPiece.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            finalPiece.delete();
+        }
+        File part = new File(dir, piece.name + ".partial");
+        for (int round = 0; ; round++) {
+            fetch(url, piece.size, part, p, cancel, label);
+            String gotSha = sha256(part, cancel);
+            if (piece.sha256.equals(gotSha)) break;
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            if (round >= 1) {
+                throw new IOException(piece.name + " is corrupt (sha256 " + gotSha + ", expected "
+                        + piece.sha256 + ")");
+            }
+            Log.w(TAG, piece.name + " failed its checksum; fetching it again");
+        }
+        if (!part.renameTo(finalPiece)) throw new IOException("can't rename " + part);
+        return finalPiece;
     }
 
     /** Concatenate {@code parts} into {@code dest}, replacing it. */
@@ -403,74 +371,45 @@ final class ClipPack {
         if (!tmp.renameTo(dest)) throw new IOException("can't rename " + tmp);
     }
 
+    /** Only HTTPS to github.com and GitHub's asset CDN (plus loopback in tests). */
+    static boolean hostOk(URL u) {
+        String host = u.getHost().toLowerCase(Locale.US);
+        if (testAllowLoopback && "http".equals(u.getProtocol()) && "127.0.0.1".equals(host)) return true;
+        return "https".equals(u.getProtocol())
+                && (host.equals("github.com") || host.endsWith(".githubusercontent.com"));
+    }
+
     /**
-     * Release asset id map for the pieces (and size check). One releases API
-     * call, retried.
+     * GET {@code url} (public, no auth) following up to 5 redirects by hand so
+     * every hop is checked by {@link #hostOk}; {@code have > 0} asks for the
+     * rest with a Range header. Returns the connected final response.
      */
-    static Map<String, Long> assetIds(Info i, String token, List<Piece> want) throws IOException {
-        HashMap<String, Long> need = new HashMap<>();
-        HashMap<String, Long> wantSize = new HashMap<>();
-        for (Piece p : want) {
-            need.put(p.name, null);
-            wantSize.put(p.name, p.size);
-        }
-        IOException last = null;
-        for (int t = 0; t < TRIES; t++) {
-            HttpURLConnection h = open(API + "/repos/" + i.repo + "/releases/tags/" + i.tag);
-            try {
-                if (!token.isEmpty()) h.setRequestProperty("Authorization", "Bearer " + token);
-                h.setRequestProperty("Accept", "application/vnd.github+json");
-                int code = h.getResponseCode();
-                if (code == 401) throw new Fatal("GitHub refused the token (401). Check it and that it can read " + i.repo + ".");
-                if (code == 404) throw new Fatal("release " + i.tag + " not found in " + i.repo
-                        + " (404): the token needs read access to that repo's contents");
-                if (code != 200) throw new IOException("GitHub answered " + code);
-                JSONArray assets = new JSONObject(readAll(h.getInputStream())).getJSONArray("assets");
-                HashMap<String, Long> found = new HashMap<>();
-                for (int k = 0; k < assets.length(); k++) {
-                    JSONObject a = assets.getJSONObject(k);
-                    String name = a.getString("name");
-                    if (!need.containsKey(name)) continue;
-                    long size = a.getLong("size");
-                    long expect = wantSize.get(name);
-                    if (size != expect) {
-                        throw new Fatal("the release's " + name + " is " + size
-                                + " bytes, this app expects " + expect + " (wrong APK for this release?)");
-                    }
-                    found.put(name, a.getLong("id"));
-                }
-                for (String name : need.keySet()) {
-                    if (!found.containsKey(name)) throw new Fatal(name + " is not on release " + i.tag);
-                }
-                return found;
-            } catch (Fatal f) {
-                throw f;
-            } catch (IOException e) {
-                last = e;
-            } catch (org.json.JSONException e) {
-                last = new IOException("unexpected answer from GitHub: " + e.getMessage());
-            } finally {
+    private static HttpURLConnection get(String url, long have) throws IOException {
+        for (int hop = 0; hop < 6; hop++) {
+            URL u = new URL(url);
+            if (!hostOk(u)) throw new Fatal("unexpected download host " + u.getHost());
+            HttpURLConnection h = open(url);
+            if (have > 0) h.setRequestProperty("Range", "bytes=" + have + "-");
+            int code = h.getResponseCode();
+            if (code / 100 == 3) {
+                String loc = h.getHeaderField("Location");
                 h.disconnect();
+                if (loc == null) throw new IOException("redirect " + code + " without a link");
+                url = new URL(u, loc).toString();
+                continue;
             }
-            sleep(t);
+            return h;
         }
-        throw last;
-    }
-
-    /** Release asset id of the pack, via the releases API (the token reads the private repo). */
-    static long assetId(Info i, String token) throws IOException {
-        Piece one = new Piece(i.asset, i.size, i.sha256);
-        Long id = assetIds(i, token, Collections.singletonList(one)).get(i.asset);
-        if (id == null) throw new Fatal(i.asset + " is not on release " + i.tag);
-        return id;
+        throw new IOException("too many redirects");
     }
 
     /**
-     * Downloads (resuming) into {@code dest} until it holds {@code size} bytes.
-     * {@code label} is the progress prefix (piece or whole pack).
+     * Downloads (resuming with HTTP Range) into {@code dest} until it holds
+     * {@code size} bytes. Retries with exponential backoff; any progress
+     * resets the retry budget, so a flaky connection keeps creeping forward.
      */
-    static void fetch(String assetName, long size, long id, String repo, String token, File dest,
-            Progress p, boolean[] cancel, String label) throws IOException {
+    static void fetch(String url, long size, File dest, Progress p, boolean[] cancel, String label)
+            throws IOException {
         IOException last = null;
         int fails = 0;
         byte[] buf = new byte[1 << 16];
@@ -482,57 +421,41 @@ final class ClipPack {
                 have = 0;
             }
             if (have == size) return;
-            if (cancel[0]) throw new IOException("cancelled (" + (have >> 20) + " MB kept for next time)");
+            if (cancel[0]) throw new IOException("paused (" + (have >> 20) + " MB kept for next time)");
             if (fails >= TRIES) throw last;
             HttpURLConnection h = null;
             try {
-                // 1) the API answers with a short-lived signed CDN link (asked fresh on every retry)
-                HttpURLConnection a = open(API + "/repos/" + repo + "/releases/assets/" + id);
-                String loc;
-                try {
-                    if (!token.isEmpty()) a.setRequestProperty("Authorization", "Bearer " + token);
-                    a.setRequestProperty("Accept", "application/octet-stream");
-                    int code = a.getResponseCode();
-                    if (code == 401 || code == 403 || code == 404) {
-                        throw new Fatal("GitHub refused the download (" + code + "); check the token");
-                    }
-                    loc = a.getHeaderField("Location");
-                    if (code / 100 != 3 || loc == null) throw new IOException("GitHub answered " + code + " without a link");
-                } finally {
-                    a.disconnect();
-                }
-                URL u = new URL(loc);
-                String host = u.getHost().toLowerCase(Locale.US);
-                if (!"https".equals(u.getProtocol())
-                        || !(host.endsWith(".githubusercontent.com") || host.equals("github.com"))) {
-                    throw new Fatal("unexpected download host " + host);
-                }
-                // 2) the CDN link itself carries the authorisation: the token is NOT sent there
-                h = open(loc);
-                if (have > 0) h.setRequestProperty("Range", "bytes=" + have + "-");
+                h = get(url, have);
                 int code = h.getResponseCode();
                 boolean append;
                 if (code == 206 && have > 0) {
+                    String cr = h.getHeaderField("Content-Range");
+                    if (cr == null || !cr.trim().startsWith("bytes " + have + "-")) {
+                        throw new IOException("server resumed at the wrong place (" + cr + ")");
+                    }
                     append = true;
                 } else if (code == 200) {
-                    append = false;
+                    append = false; // no resume support: start this piece over
                     have = 0;
                 } else if (code == 416) {
                     //noinspection ResultOfMethodCallIgnored
                     dest.delete();
-                    throw new IOException("resume refused (416); starting over");
+                    throw new IOException("resume refused (416); starting the piece over");
+                } else if (code == 404 || code == 410) {
+                    throw new Fatal("the release file is missing (" + code + "): " + url);
                 } else {
                     throw new IOException("download answered " + code);
                 }
+                long before = have;
                 try (InputStream in = h.getInputStream();
                      OutputStream os = new FileOutputStream(dest, append)) {
                     int n;
                     long done = have;
                     long lastUi = 0;
                     while ((n = in.read(buf)) > 0) {
+                        if (done + n > size) throw new IOException("download is bigger than expected");
                         os.write(buf, 0, n);
                         done += n;
-                        if (done > size) throw new IOException(assetName + " download is bigger than expected");
                         if (done - lastUi >= (1L << 20)) {
                             lastUi = done;
                             p.onProgress(label, done, size);
@@ -540,26 +463,27 @@ final class ClipPack {
                         if (cancel[0]) break;
                     }
                 }
-                if (dest.length() > have) fails = 0; // progress made: reset the retry budget
+                if (dest.length() > before) fails = 0; // progress made: reset the retry budget
+                if (!cancel[0] && dest.length() < size) throw new IOException("connection closed early");
             } catch (Fatal f) {
                 throw f;
             } catch (IOException e) {
                 last = e;
                 fails++;
-                Log.w(TAG, "download try " + fails + " failed (" + assetName + "): " + e.getMessage());
+                Log.w(TAG, "download try " + fails + " failed: " + e.getMessage());
+                if (fails >= TRIES || cancel[0]) continue;
                 p.onProgress("Connection trouble, retrying (" + fails + "/" + TRIES + ")…",
                         dest.isFile() ? dest.length() : 0, size);
-                sleep(fails);
+                sleep(fails, cancel);
             } finally {
                 if (h != null) h.disconnect();
             }
         }
     }
 
-    /** @deprecated kept name for call sites; prefer {@link #fetch}. */
-    static void fetch(Info i, long id, String token, File zip, Progress p, boolean[] cancel)
-            throws IOException {
-        fetch(i.asset, i.size, id, i.repo, token, zip, p, cancel, "Downloading the rest of her clips…");
+    /** True for failures retrying won't fix (missing release file, no space, bad host). */
+    static boolean isFatal(Throwable e) {
+        return e instanceof Fatal;
     }
 
     static void unpack(Context c, File zip, HashMap<String, String> want, Progress p, boolean[] cancel)
@@ -601,8 +525,8 @@ final class ClipPack {
         if (!left.isEmpty()) throw new IOException("the clip pack is missing " + left.size() + " files");
     }
 
-    /** A failure retrying won't fix (bad token, wrong release). */
-    private static final class Fatal extends IOException {
+    /** A failure retrying won't fix (missing release file, no space, bad host). */
+    static final class Fatal extends IOException {
         Fatal(String m) {
             super(m);
         }
@@ -612,28 +536,24 @@ final class ClipPack {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setInstanceFollowRedirects(false);
         h.setConnectTimeout(20_000);
-        h.setReadTimeout(60_000);
+        h.setReadTimeout(readTimeoutMs);
         h.setUseCaches(false);
         h.setRequestProperty("User-Agent", "Lillith-Android");
         return h;
     }
 
-    private static void sleep(int attempt) {
+    /** Backoff: 2 s, 4 s, 8 s ... capped at 30 s; wakes early when cancelled. */
+    static long backoffMs(int attempt) {
+        return Math.min(30_000L, 1000L << Math.min(Math.max(attempt, 1), 5));
+    }
+
+    private static void sleep(int attempt, boolean[] cancel) {
+        long end = System.currentTimeMillis() + backoffMs(attempt);
         try {
-            Thread.sleep(Math.min(30_000L, 1000L << Math.min(attempt, 5)));
+            while (!cancel[0] && System.currentTimeMillis() < end) Thread.sleep(200);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
-    }
-
-    private static String readAll(InputStream in) throws IOException {
-        StringBuilder s = new StringBuilder();
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
-            char[] b = new char[8192];
-            int n;
-            while ((n = r.read(b)) > 0) s.append(b, 0, n);
-        }
-        return s.toString();
     }
 
     private static String sha256(File f, boolean[] cancel) throws IOException {

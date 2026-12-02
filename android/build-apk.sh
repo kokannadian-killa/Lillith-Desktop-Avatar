@@ -306,11 +306,19 @@ rm -rf "$OUT/res-compiled" && mkdir -p "$OUT/res-compiled"
 "$BT/aapt2" compile --dir "$HERE/app/res" -o "$OUT/res-compiled/res.zip"
 MANIFEST="$HERE/app/AndroidManifest.xml"
 if [ "${LILLITH_CLIP_PACK_MB:-0}" != 0 ]; then
-  # clip-pack build: INTERNET for ClipPack.java's one-time download only
+  # clip-pack build: INTERNET for the one-time clip download only (ClipPackService ->
+  # ClipPack.java), plus the foreground-service type and wake lock that keep it going
+  # with the screen off.
   MANIFEST="$OUT/AndroidManifest.xml"
-  sed 's#^\(    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\)$#\1\n    <uses-permission android:name="android.permission.INTERNET" />#' \
+  sed 's#^\(    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\)$#\1\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />#' \
     "$HERE/app/AndroidManifest.xml" > "$MANIFEST"
-  grep -q 'android.permission.INTERNET' "$MANIFEST" || { echo "could not add INTERNET for the clip pack" >&2; exit 1; }
+  for perm in INTERNET FOREGROUND_SERVICE_DATA_SYNC WAKE_LOCK; do
+    grep -q "android.permission.$perm\"" "$MANIFEST" || { echo "could not add $perm for the clip pack" >&2; exit 1; }
+  done
+  # Network code may live only in the clip downloader.
+  net=$(grep -lE 'java\.net\.|HttpURLConnection|okhttp|Socket' "$HERE"/app/src/com/kokannadian/lillith/*.java |
+    xargs -r -n1 basename | grep -vx 'ClipPack.java' || true)
+  [ -z "$net" ] || { echo "network code outside ClipPack.java: $net" >&2; exit 1; }
 fi
 "$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$PLATFORM_JAR" \
   --manifest "$MANIFEST" \
@@ -343,7 +351,8 @@ rm -f "$OUT/unsigned.apk"   # the APK is ~0.9 GB with voice: keep at most two co
 "$BT/apksigner" verify "$OUT/lillith-debug-arm64.apk"
 # Speaking only, fully offline: the APK must never ask for the network or the microphone.
 # The one exception is a clip-pack build (LILLITH_CLIP_PACK_MB): INTERNET, used only by
-# ClipPack.java for the one-time, Ko-started pack download. A full APK must not have it.
+# ClipPack.java for the one-time clip download (auto-started on first launch from the
+# public release). A full APK must not have it.
 FORBIDDEN="RECORD_AUDIO|ACCESS_NETWORK_STATE"
 if [ "${LILLITH_CLIP_PACK_MB:-0}" = 0 ]; then
   FORBIDDEN="INTERNET|$FORBIDDEN"

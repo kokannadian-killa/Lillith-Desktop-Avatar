@@ -15,10 +15,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
-import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -36,7 +34,8 @@ import java.io.OutputStream;
  * First-run setup: overlay permission, notifications, the local GGUF model
  * (side-loaded by the user, copied into app storage; nothing is downloaded),
  * her size, the one-time clip-pack download (only when this APK carries part
- * of her clips, see {@link ClipPack}), then start/hide the overlay. Also offers a pinned home-screen
+ * of her clips; it starts by itself on first launch in {@link ClipPackService},
+ * see {@link ClipPack}), then start/hide the overlay. Also offers a pinned home-screen
  * shortcut (once, after her first start; plus a button) where the launcher
  * supports it, and the launcher-icon picker (one activity-alias per icon in
  * the manifest; picking enables that alias and disables the others).
@@ -44,7 +43,6 @@ import java.io.OutputStream;
 public final class SetupActivity extends Activity {
     private static final int REQ_PICK_MODEL = 10;
     private static final int REQ_NOTIFY = 11;
-    private static final int REQ_PICK_PACK = 12;
     /** Ko's phone pick (S23 Ultra): uncensored Dolphin, Q4_0 (fastest quant on ARM). */
     static final String PHONE_MODEL_FILE = "dolphin3.0-llama3.1-8b-q4_0.gguf";
     static final String PHONE_MODEL_NAME = "Dolphin 3.0 Llama 3.1 8B Q4_0";
@@ -58,9 +56,17 @@ public final class SetupActivity extends Activity {
     private ImageButton[] iconBtns;
     private boolean busy;
     private TextView packStatus;
-    private EditText packToken;
-    private Button packBtn, packCancel, packPick;
-    private final boolean[] packCancelFlag = new boolean[1];
+    private Button packBtn, packCancel;
+    /** Ko paused the clip download in this process: don't auto-start it again until he taps Download. */
+    private static boolean packPaused;
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable packPoll = new Runnable() {
+        @Override
+        public void run() {
+            safeRefresh();
+            if (ClipPackService.running) ui.postDelayed(this, 500);
+        }
+    };
     private TextView crashStatus;
     private Button crashShare;
 
@@ -151,40 +157,29 @@ public final class SetupActivity extends Activity {
 
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
-            col.addView(title("6. The rest of her clips (once)", 18));
+            col.addView(title("6. The rest of her clips (downloads by itself)", 18));
             String how = pack.pieces > 0
-                    ? ("Download them once (" + (pack.size / 1_000_000) + " MB in " + pack.pieces
-                        + " ~50 MB pieces) from your GitHub release " + pack.tag
-                        + ". Each piece resumes and is SHA-256-checked, then joined.")
-                    : ("Download them once (" + (pack.size / 1_000_000) + " MB) from your GitHub release "
-                        + pack.tag + ". A dropped connection resumes.");
-            col.addView(text(pack.clips + " of her " + pack.totalClips + " clips didn't fit inside the app. "
-                    + how + " The repo is private, so paste a GitHub token that can read "
-                    + pack.repo + ". It's used for this download only and never saved. "
-                    + "Or join/download " + pack.asset + " and pick it here. "
-                    + "She works without them meanwhile."));
+                    ? (pack.size / 1_000_000 + " MB in " + pack.pieces + " ~50 MB pieces")
+                    : (pack.size / 1_000_000 + " MB");
+            col.addView(text(pack.clips + " of her " + pack.totalClips + " clips didn't fit inside the app, "
+                    + "so they download by themselves the first time you open Lillith (" + how
+                    + ") from the public GitHub release " + pack.tag + ". No sign-in needed. "
+                    + "It keeps going with the screen off, picks up where it stopped if the connection "
+                    + "drops, and checks every piece. Wi-Fi recommended. She starts with all her clips "
+                    + "when it's done, and works with the clips she has meanwhile."));
             packStatus = text("");
             col.addView(packStatus);
-            packToken = new EditText(this);
-            packToken.setHint("GitHub token");
-            packToken.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-            packToken.setSaveEnabled(false);
-            if (Build.VERSION.SDK_INT >= 26) packToken.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-            col.addView(packToken);
-            packBtn = button("Download the rest of her clips", v -> downloadPack());
-            col.addView(packBtn);
-            packPick = button("Or pick " + pack.asset + " you downloaded…", v -> {
-                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                try {
-                    startActivityForResult(i, REQ_PICK_PACK);
-                } catch (Throwable e) {
-                    CrashLog.showError(this, "No file picker", CrashLog.caught(this, "pick pack", e));
-                }
+            packBtn = button("Download her clips", v -> {
+                packPaused = false;
+                ClipPackService.error = null;
+                ClipPackService.start(this);
+                startPackPoll();
             });
-            col.addView(packPick);
-            packCancel = button("Cancel download", v -> packCancelFlag[0] = true);
+            col.addView(packBtn);
+            packCancel = button("Pause download", v -> {
+                packPaused = true;
+                ClipPackService.pause(this);
+            });
             packCancel.setVisibility(View.GONE);
             col.addView(packCancel);
         }
@@ -216,7 +211,23 @@ public final class SetupActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // First launch (and every launch until it's done): fetch the clip pack by itself.
+        if (packStatus != null && !packPaused && !ClipPackService.running && !ClipPack.installed(this)) {
+            ClipPackService.start(this);
+        }
+        startPackPoll();
         refresh();
+    }
+
+    @Override
+    protected void onPause() {
+        ui.removeCallbacks(packPoll);
+        super.onPause();
+    }
+
+    private void startPackPoll() {
+        ui.removeCallbacks(packPoll);
+        ui.postDelayed(packPoll, 300);
     }
 
     private void refresh() {
@@ -248,12 +259,35 @@ public final class SetupActivity extends Activity {
             iconBtns[i].setBackgroundColor(on ? 0xFFC4001A : 0x00000000);
         }
         if (packStatus != null) {
-            boolean have = ClipPack.installed(this);
-            if (!busy) packStatus.setText(have ? "✓ All her clips are installed" : "Not downloaded yet.");
-            packBtn.setEnabled(!have && !busy);
-            packPick.setEnabled(!have && !busy);
-            packPick.setVisibility(have ? View.GONE : View.VISIBLE);
-            packToken.setVisibility(have ? View.GONE : View.VISIBLE);
+            boolean dl = ClipPackService.running;
+            boolean have = !dl && ClipPack.installed(this);
+            String st = ClipPackService.status;
+            long d = ClipPackService.done, t = ClipPackService.total;
+            if (dl) {
+                packStatus.setText(t > 1000
+                        ? String.format(java.util.Locale.US, "%s %d / %d MB", st, d / 1_000_000, t / 1_000_000)
+                        : st);
+            } else if (have) {
+                packStatus.setText("✓ All her clips are installed");
+            } else if (ClipPackService.error != null) {
+                packStatus.setText(st);
+            } else {
+                packStatus.setText("Not downloaded yet.");
+            }
+            packBtn.setText(ClipPackService.error != null ? "Retry download" : "Download her clips");
+            packBtn.setVisibility(have || dl ? View.GONE : View.VISIBLE);
+            packCancel.setVisibility(dl ? View.VISIBLE : View.GONE);
+            if (!busy) {
+                if (dl) {
+                    progress.setVisibility(View.VISIBLE);
+                    progress.setMax(1000);
+                    progress.setIndeterminate(t <= 1);
+                    if (t > 1) progress.setProgress((int) Math.min(1000, d * 1000 / t));
+                } else {
+                    progress.setIndeterminate(false);
+                    progress.setVisibility(View.GONE);
+                }
+            }
         }
         boolean haveLog = CrashLog.exists(this);
         crashStatus.setText(!haveLog ? "No crashes logged."
@@ -405,78 +439,10 @@ public final class SetupActivity extends Activity {
         }).start();
     }
 
-    /** One-time clip-pack download (token from the masked field, held only for this call). */
-    private void downloadPack() {
-        String token = packToken.getText().toString();
-        packToken.setText("");
-        if (token.trim().isEmpty()) {
-            packStatus.setText("Paste a GitHub token first.");
-            return;
-        }
-        runPack(token, null);
-    }
-
-    /** Downloads (token != null) or imports (uri != null) the clip pack off the UI thread. */
-    private void runPack(String token, Uri uri) {
-        busy = true;
-        packCancelFlag[0] = false;
-        packCancel.setVisibility(View.VISIBLE);
-        progress.setVisibility(View.VISIBLE);
-        refresh();
-        packStatus.setText("Connecting to GitHub…");
-        new Thread(() -> {
-            String err = null;
-            try {
-                // her own clips first, so the pack lands next to them
-                AssetInstaller.install(this, null);
-                ClipPack.Progress pr = (what, done, total) -> runOnUiThread(() -> {
-                    progress.setMax(1000);
-                    progress.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
-                    packStatus.setText(total > 1000
-                            ? String.format("%s %d / %d MB", what, done / 1_000_000, total / 1_000_000)
-                            : what + (total > 1 ? " " + done + "/" + total : ""));
-                });
-                if (uri != null) {
-                    try (InputStream in = getContentResolver().openInputStream(uri)) {
-                        if (in == null) throw new java.io.IOException("can't open that file");
-                        ClipPack.importFrom(this, in, pr, packCancelFlag);
-                    }
-                } else {
-                    ClipPack.download(this, token, pr, packCancelFlag);
-                }
-            } catch (Throwable e) {
-                err = CrashLog.caught(this, "background task", e);
-            }
-            final String fe = err;
-            runOnUiThread(() -> {
-                busy = false;
-                progress.setVisibility(View.GONE);
-                packCancel.setVisibility(View.GONE);
-                refresh();
-                if (fe != null) {
-                    packStatus.setText((uri != null ? "Import stopped: " : "Download stopped: ") + fe);
-                } else if (OverlayService.running) {
-                    // reload her with the full clip set
-                    startService(new Intent(this, OverlayService.class).setAction(OverlayService.ACTION_STOP));
-                    OverlayService.running = false;
-                    packStatus.postDelayed(() -> {
-                        startForegroundService(new Intent(this, OverlayService.class));
-                        OverlayService.running = true;
-                        refresh();
-                    }, 800);
-                }
-            });
-        }).start();
-    }
-
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         try {
-            if (req == REQ_PICK_PACK) {
-                if (res == RESULT_OK && data != null && data.getData() != null) runPack(null, data.getData());
-                return;
-            }
             if (req != REQ_PICK_MODEL || res != RESULT_OK || data == null || data.getData() == null) return;
             importModel(data.getData());
         } catch (Throwable e) {

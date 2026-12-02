@@ -119,7 +119,7 @@ final class AssetInstaller {
     }
 
     /** Blocking; call off the UI thread. */
-    static void install(Context c, Progress p) throws IOException {
+    static synchronized void install(Context c, Progress p) throws IOException {
         if (installed(c)) {
             logVoiceStatus(c);
             return;

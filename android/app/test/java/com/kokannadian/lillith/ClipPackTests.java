@@ -23,8 +23,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * JVM unit tests for clip-pack piece parsing, resume, checksum reject, join,
- * and the single-file Info path. No device, no Gradle, no real GitHub.
+ * JVM unit tests for clip-pack piece parsing, the real Range-resuming fetch
+ * (loopback server: redirect, dropped connection, corrupt copy, 404, pause),
+ * the host allow-list, public URLs, checksum reject, join, and the Info path.
+ * No device, no Gradle, no real GitHub.
  *
  *   android/clippack-tests.sh
  */
@@ -40,6 +42,8 @@ public final class ClipPackTests {
             testJoinFiles();
             testChecksumMismatchRejection(tmp);
             testResumePartialPiece(tmp);
+            testHostAllowList();
+            testPublicUrlAndBackoff();
             testSingleFileInfoProperties();
             testMultiPieceInfoProperties();
         } finally {
@@ -128,39 +132,61 @@ public final class ClipPackTests {
     }
 
     /**
-     * Serves a fixed payload over HTTP with Range support, writes the first
-     * half into a .partial file, then lets {@link ClipPack#fetch} resume.
+     * Drives the real {@link ClipPack#fetch} / {@link ClipPack#downloadPiece}
+     * against a loopback server that redirects like github.com (302 to a
+     * "CDN" path), honours Range, drops the first connection half way, and
+     * serves one corrupt copy: the piece must resume with Range, retry, reject
+     * the bad checksum, refetch and end up byte-identical.
      */
     private static void testResumePartialPiece(File tmp) throws Exception {
-        byte[] payload = new byte[200_000];
+        byte[] payload = new byte[300_000];
         for (int i = 0; i < payload.length; i++) payload[i] = (byte) (i * 31);
         AtomicInteger rangeHits = new AtomicInteger();
+        AtomicInteger cdnHits = new AtomicInteger();
+        AtomicInteger corruptLeft = new AtomicInteger(0);
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        // API redirect endpoint
-        server.createContext("/repos/o/r/releases/assets/9", ex -> {
-            Headers h = ex.getResponseHeaders();
-            h.add("Location", "http://127.0.0.1:" + server.getAddress().getPort() + "/cdn/pack.zip.part1");
+        final String base = "http://127.0.0.1:";
+        server.createContext("/o/r/releases/download/t/pack.zip.part1", ex -> {
+            ex.getResponseHeaders().add("Location", base + server.getAddress().getPort() + "/cdn/pack.zip.part1?sig=x");
             ex.sendResponseHeaders(302, -1);
             ex.close();
         });
+        server.createContext("/o/r/releases/download/t/missing.part1", ex -> {
+            ex.sendResponseHeaders(404, -1);
+            ex.close();
+        });
         server.createContext("/cdn/pack.zip.part1", ex -> {
+            int hit = cdnHits.incrementAndGet();
             String range = ex.getRequestHeaders().getFirst("Range");
             int start = 0;
             if (range != null && range.startsWith("bytes=")) {
                 rangeHits.incrementAndGet();
                 start = Integer.parseInt(range.substring(6, range.indexOf('-')));
             }
-            byte[] slice = Arrays.copyOfRange(payload, start, payload.length);
+            byte[] body = payload.clone();
+            if (corruptLeft.get() > 0 && start == 0) {
+                corruptLeft.decrementAndGet();
+                body[body.length - 1] ^= 0x55;
+            }
+            byte[] slice = Arrays.copyOfRange(body, start, body.length);
             Headers h = ex.getResponseHeaders();
             h.add("Content-Type", "application/octet-stream");
             if (start > 0) {
-                h.add("Content-Range", "bytes " + start + "-" + (payload.length - 1) + "/" + payload.length);
+                h.add("Content-Range", "bytes " + start + "-" + (body.length - 1) + "/" + body.length);
                 ex.sendResponseHeaders(206, slice.length);
             } else {
                 ex.sendResponseHeaders(200, slice.length);
             }
             try (OutputStream os = ex.getResponseBody()) {
-                os.write(slice);
+                if (hit == 1) {
+                    // first ever request: send a third, then drop the connection
+                    os.write(slice, 0, slice.length / 3);
+                    os.flush();
+                } else {
+                    os.write(slice);
+                }
+            } catch (IOException drop) {
+                // closing without the rest = truncated body for the client
             }
             ex.close();
         });
@@ -171,44 +197,102 @@ public final class ClipPackTests {
         });
         server.setExecutor(pool);
         server.start();
+        ClipPack.testAllowLoopback = true;
+        ClipPack.readTimeoutMs = 2000;
         try {
-            // Point ClipPack's API/CDN at our server by calling fetch with a
-            // patched flow: we can't rewrite the API constant, so exercise the
-            // resume file logic directly (partial kept) + a local Range GET
-            // that mirrors fetch's append behaviour.
-            File part = new File(tmp, "pack.zip.part1.partial");
-            int half = payload.length / 2;
-            try (FileOutputStream os = new FileOutputStream(part)) {
-                os.write(payload, 0, half);
-            }
-            check("partial pre-seeded", part.length() == half);
-
-            // Local resume that matches fetch()'s Range/append rules:
-            java.net.HttpURLConnection h = (java.net.HttpURLConnection)
-                    new java.net.URL("http://127.0.0.1:" + server.getAddress().getPort()
-                            + "/cdn/pack.zip.part1").openConnection();
-            h.setRequestProperty("Range", "bytes=" + half + "-");
-            check("resume http 206", h.getResponseCode() == 206);
-            try (InputStream in = h.getInputStream(); FileOutputStream os = new FileOutputStream(part, true)) {
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
-            }
-            h.disconnect();
-            check("resume completed", part.length() == payload.length);
-            check("resume used Range", rangeHits.get() >= 1);
+            String url = base + server.getAddress().getPort() + "/o/r/releases/download/t/pack.zip.part1";
             boolean[] cancel = {false};
-            check("resume bytes match",
-                    MessageDigest.isEqual(payload, Files.readAllBytes(part.toPath())));
-            check("resume sha", ClipPack.fileSha256(part, cancel).equals(shaHex(payload)));
+            ClipPack.Progress quiet = (w, d, t) -> { };
 
-            // Also drive ClipPack.fetch against a one-shot redirector by
-            // temporarily... we can't change API host. Document that fetch is
-            // covered by the Range/append mirror above + production path.
+            // 1) fetch(): dropped connection -> retry resumes with Range -> complete
+            File part = new File(tmp, "fetch.partial");
+            ClipPack.fetch(url, payload.length, part, quiet, cancel, "t");
+            check("fetch completed", part.length() == payload.length);
+            check("fetch resumed with Range", rangeHits.get() >= 1);
+            check("fetch bytes match", MessageDigest.isEqual(payload, Files.readAllBytes(part.toPath())));
+
+            // 2) pre-seeded partial resumes from where it stopped
+            File dir = new File(tmp, "pieces");
+            check("mkdir", dir.mkdirs());
+            File seeded = new File(dir, "pack.zip.part1.partial");
+            try (FileOutputStream os = new FileOutputStream(seeded)) {
+                os.write(payload, 0, payload.length / 2);
+            }
+            int before = rangeHits.get();
+            ClipPack.Piece piece = new ClipPack.Piece("pack.zip.part1", payload.length, shaHex(payload));
+            File got = ClipPack.downloadPiece(piece, url, dir, quiet, cancel, "t");
+            check("piece resumed via Range", rangeHits.get() == before + 1);
+            check("piece verified + renamed", got.getName().equals("pack.zip.part1") && !seeded.exists());
+            check("piece sha", ClipPack.fileSha256(got, cancel).equals(shaHex(payload)));
+
+            // 3) already-verified piece: no network at all
+            int hits = cdnHits.get();
+            ClipPack.downloadPiece(piece, url, dir, quiet, cancel, "t");
+            check("verified piece skipped", cdnHits.get() == hits);
+
+            // 4) one corrupt copy: rejected by SHA-256, refetched, then good
+            check("delete piece", got.delete());
+            corruptLeft.set(1);
+            File again = ClipPack.downloadPiece(piece, url, dir, quiet, cancel, "t");
+            check("corrupt copy refetched", corruptLeft.get() == 0
+                    && ClipPack.fileSha256(again, cancel).equals(shaHex(payload)));
+
+            // 5) always corrupt: fails after the one refetch, nothing left behind
+            check("delete piece 2", again.delete());
+            corruptLeft.set(5);
+            expectFail("persistent corruption rejected", () ->
+                    ClipPack.downloadPiece(piece, url, dir, quiet, cancel, "t"));
+            check("no bad piece kept", !new File(dir, "pack.zip.part1").exists());
+
+            // 6) 404 is fatal (no endless retries)
+            File miss = new File(tmp, "miss.partial");
+            try {
+                ClipPack.fetch(base + server.getAddress().getPort() + "/o/r/releases/download/t/missing.part1",
+                        10, miss, quiet, cancel, "t");
+                check("404 fails", false);
+            } catch (IOException e) {
+                check("404 is fatal", ClipPack.isFatal(e));
+            }
+
+            // 7) pause: cancel flag stops before any request
+            boolean[] stop = {true};
+            expectFail("paused fetch stops", () ->
+                    ClipPack.fetch(url, payload.length, new File(tmp, "never"), quiet, stop, "t"));
         } finally {
+            ClipPack.testAllowLoopback = false;
+            ClipPack.readTimeoutMs = 60_000;
             server.stop(0);
             pool.shutdownNow();
         }
+    }
+
+    private static void testHostAllowList() throws Exception {
+        check("github ok", ClipPack.hostOk(new java.net.URL("https://github.com/o/r/releases/download/t/a.part1")));
+        check("cdn ok", ClipPack.hostOk(new java.net.URL(
+                "https://release-assets.githubusercontent.com/github-production-release-asset/1/x")));
+        check("objects cdn ok", ClipPack.hostOk(new java.net.URL("https://objects.githubusercontent.com/x")));
+        check("http github refused", !ClipPack.hostOk(new java.net.URL("http://github.com/x")));
+        check("other host refused", !ClipPack.hostOk(new java.net.URL("https://example.com/x")));
+        check("lookalike refused", !ClipPack.hostOk(new java.net.URL("https://github.com.evil.io/x")));
+        check("suffix trick refused", !ClipPack.hostOk(new java.net.URL("https://evilgithubusercontent.com/x")));
+        check("loopback refused in app", !ClipPack.hostOk(new java.net.URL("http://127.0.0.1:1/x")));
+    }
+
+    private static void testPublicUrlAndBackoff() throws Exception {
+        Properties p = new Properties();
+        p.setProperty("repo", "kokannadian-killa/Lillith-Desktop-Avatar");
+        p.setProperty("tag", "test-build-deadbeef-android");
+        p.setProperty("asset", "Lillith-deadbeef-android-clips.zip");
+        p.setProperty("size", "100");
+        p.setProperty("sha256", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        p.setProperty("clips", "3");
+        p.setProperty("total_clips", "200");
+        ClipPack.Info i = new ClipPack.Info(p);
+        check("public release url", ClipPack.assetUrl(i, "Lillith-deadbeef-android-clips.zip.part1").equals(
+                "https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/download/"
+                        + "test-build-deadbeef-android/Lillith-deadbeef-android-clips.zip.part1"));
+        check("backoff grows", ClipPack.backoffMs(1) == 2000 && ClipPack.backoffMs(2) == 4000);
+        check("backoff capped", ClipPack.backoffMs(50) == 30_000);
     }
 
     private static void testSingleFileInfoProperties() throws Exception {
