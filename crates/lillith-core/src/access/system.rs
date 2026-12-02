@@ -119,8 +119,10 @@ impl WindowAction {
 pub const MAX_PACKAGES: usize = 32;
 /// Longest clipboard text she may write.
 pub const CLIPBOARD_MAX: usize = 64 * 1024;
-/// Longest clipboard text she reads back.
-pub const CLIPBOARD_READ_MAX: usize = 16 * 1024;
+/// Longest clipboard text she reads back. Kept well under the chat's tool
+/// result cap (6000 bytes) so a wrapped read is never cut inside its
+/// markers (QA re-run M-2); a longer clipboard is cut with a note.
+pub const CLIPBOARD_READ_MAX: usize = 4 * 1024;
 const HELPER_TIMEOUT: Duration = Duration::from_secs(20);
 const RESOLVE_TIMEOUT: Duration = Duration::from_secs(120);
 const PACKAGE_TIMEOUT: Duration = Duration::from_secs(60 * 60);
@@ -233,45 +235,303 @@ pub fn private_close() -> &'static str {
     &private_markers().1
 }
 
+/// A clipboard text read in this process, for [`redact_recent`].
+struct RecentClip {
+    /// Read number in this process (`clip#N` in a log).
+    id: u64,
+    text: String,
+    /// A password manager marked it secret (read through a clicked card).
+    secret: bool,
+}
+
 /// The clipboard texts read most recently in this process (capped), so a
 /// log writer can also redact a copy the model echoed back inside its own
 /// command or note ([`redact_recent`]).
-fn recent_private() -> &'static std::sync::Mutex<std::collections::VecDeque<String>> {
-    static R: std::sync::OnceLock<std::sync::Mutex<std::collections::VecDeque<String>>> =
+fn recent_private() -> &'static std::sync::Mutex<(u64, std::collections::VecDeque<RecentClip>)> {
+    static R: std::sync::OnceLock<std::sync::Mutex<(u64, std::collections::VecDeque<RecentClip>)>> =
         std::sync::OnceLock::new();
     R.get_or_init(Default::default)
 }
 
 const RECENT_PRIVATE_MAX: usize = 16;
 
+fn remember_private(t: &str, secret: bool) {
+    if t.chars().count() < 4 {
+        return;
+    }
+    let mut g = recent_private().lock().unwrap_or_else(|e| e.into_inner());
+    let (next, r) = &mut *g;
+    let was_secret = r.iter().any(|x| x.text == t && x.secret);
+    r.retain(|x| x.text != t);
+    *next += 1;
+    r.push_back(RecentClip {
+        id: *next,
+        text: t.to_string(),
+        secret: secret || was_secret,
+    });
+    while r.len() > RECENT_PRIVATE_MAX {
+        r.pop_front();
+    }
+}
+
+fn wrap_with(text: &str, secret: bool) -> String {
+    let (open, close) = (private_open(), private_close());
+    let t = scrub_nonce(&text.replace(open, "").replace(close, ""));
+    remember_private(&t, secret);
+    format!("{open}{t}{close}")
+}
+
 /// `text` wrapped as private (any marker inside it is removed first, so the
 /// text can't end its own span early). Also remembered for [`redact_recent`].
 pub fn wrap_private(text: &str) -> String {
-    let (open, close) = (private_open(), private_close());
-    let t = text.replace(open, "").replace(close, "");
-    if t.chars().count() >= 4 {
-        let mut r = recent_private().lock().unwrap_or_else(|e| e.into_inner());
-        r.retain(|x| x != &t);
-        r.push_back(t.clone());
-        while r.len() > RECENT_PRIVATE_MAX {
-            r.pop_front();
-        }
+    wrap_with(text, false)
+}
+
+/// [`wrap_private`] for a clipboard a password manager marked secret: in the
+/// logs it is redacted even where it looks like a path.
+pub fn wrap_private_secret(text: &str) -> String {
+    wrap_with(text, true)
+}
+
+/// Whether `p` is one path-shaped line that reads like a plain filesystem
+/// path: absolute (`/…`), home (`~/…`) or a Windows drive path (`C:\…`);
+/// no whitespace, control or non-path punctuation (`? = # $ ! % & * ^ | ;
+/// < > { } ' " `` ` `` and `@`: query strings, tokens and generated
+/// passwords carry those; QA re-run N-2); and no component that looks
+/// random (see [`random_looking`]). Works on characters, never byte
+/// offsets, so any text is safe (QA re-run N-1).
+fn path_shaped(p: &str) -> bool {
+    let mut cs = p.chars();
+    let (c0, c1, c2) = (cs.next(), cs.next(), cs.next());
+    let drive = matches!(c0, Some(c) if c.is_ascii_alphabetic())
+        && c1 == Some(':')
+        && c2 == Some('\\')
+        && p.chars().count() > 3;
+    let abs = (p.starts_with('/') && !p.starts_with("//")) || p.starts_with("~/") || drive;
+    if !abs || p.chars().count() < 2 {
+        return false;
     }
-    format!("{open}{t}{close}")
+    let bad = |c: char| {
+        c.is_whitespace()
+            || c.is_control()
+            || crate::soul_contract::is_card_hidden(c)
+            || "?=#$!%&*^|;<>{}'\"`@".contains(c)
+            || (c == '\\' && !drive)
+    };
+    if p.chars().any(bad) {
+        return false;
+    }
+    !p.split(['/', '\\']).any(random_looking)
+}
+
+/// A path component that looks like a token or password rather than a
+/// name: no separator (`-`, `_`, `.`), and 12+ characters mixing upper
+/// case, lower case and digits, or 20+ of letters and digits.
+fn random_looking(c: &str) -> bool {
+    let n = c.chars().count();
+    if n < 12 {
+        return false;
+    }
+    let up = c.chars().any(|x| x.is_ascii_uppercase());
+    let low = c.chars().any(|x| x.is_ascii_lowercase());
+    let dig = c.chars().any(|x| x.is_ascii_digit());
+    let sep = c.chars().any(|x| "-_. ".contains(x));
+    !sep && ((up && low && dig) || (n >= 20 && dig && (up || low)))
 }
 
 /// [`redact_known`] with the clipboard texts read recently in this process:
 /// for audit.log, plans.log, commands.log and launch logs, so an echoed copy
 /// inside a model command is not stored. Never used for `deletions.log` /
 /// `skills-import.log`, whose paths undo needs as they are.
+///
+/// Each echoed copy becomes `[clip#N len=L, not saved]` (QA re-run L-5): the
+/// read number and length only, never the text or a hash of it, so the
+/// trail shows that clipboard text stood there and which read it came
+/// from. A piece that is one plain path ([`path_shaped`]) is kept as it is,
+/// unless the read was marked secret: a path is the target of the action Ko
+/// approved and belongs in the audit trail (paths are in every log
+/// already).
+///
+/// Never panics (logging must not fail; QA re-run N-1): if the redaction
+/// itself fails, every recent clipboard text is redacted with the plain
+/// [`redact_known`] (paths included), and if that fails too the line is
+/// withheld.
 pub fn redact_recent(s: &str) -> String {
-    let texts: Vec<String> = recent_private()
+    if let Ok(out) = std::panic::catch_unwind(|| redact_recent_inner(s)) {
+        return out;
+    }
+    let fallback = std::panic::catch_unwind(|| {
+        let texts: Vec<String> = recent_private()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .1
+            .iter()
+            .map(|c| c.text.clone())
+            .collect();
+        redact_known(s, &texts)
+    });
+    fallback.unwrap_or_else(|_| {
+        format!(
+            "[log line withheld: clipboard redaction failed; {} bytes]",
+            s.len()
+        )
+    })
+}
+
+fn redact_recent_inner(s: &str) -> String {
+    let clips: Vec<(u64, String, bool)> = recent_private()
         .lock()
         .unwrap_or_else(|e| e.into_inner())
+        .1
         .iter()
-        .cloned()
+        .map(|c| (c.id, c.text.clone(), c.secret))
         .collect();
-    redact_known(s, &texts)
+    let mut out = redact_private(s);
+    let mut pieces: Vec<(&str, u64)> = Vec::new();
+    for (id, t, secret) in &clips {
+        for p in echo_pieces(t) {
+            if *secret || !path_shaped(p) {
+                pieces.push((p, *id));
+            }
+        }
+    }
+    pieces.sort_by_key(|(p, _)| std::cmp::Reverse(p.len()));
+    pieces.dedup_by(|a, b| a.0 == b.0);
+    for (p, id) in pieces {
+        if out.contains(p) {
+            let hint = format!("[clip#{id} len={}, not saved]", p.chars().count());
+            out = out.replace(p, &hint);
+        }
+    }
+    out
+}
+
+/// The parts of a private text an echo is matched on: the whole text, each
+/// line, each secret-looking word (8+ characters with a digit or symbol, or
+/// 16+ of anything); 4+ characters each.
+fn echo_pieces(t: &str) -> Vec<&str> {
+    let mut pieces: Vec<&str> = vec![t];
+    pieces.extend(t.lines().map(str::trim));
+    pieces.extend(t.split_whitespace().filter(|w| {
+        let n = w.chars().count();
+        n >= 16 || (n >= 8 && w.chars().any(|c| !c.is_alphabetic()))
+    }));
+    pieces.retain(|p| p.chars().count() >= 4);
+    pieces
+}
+
+/// `s` with every piece of this process's private-marker nonce (6+ hex
+/// characters of it anywhere, a whole or partial marker) removed, so no cut or
+/// stray marker can hand the nonce to the model or to storage (QA re-run
+/// M-2).
+fn scrub_nonce(s: &str) -> String {
+    scrub_nonce_min(s, 6)
+}
+
+/// [`scrub_nonce`] for fragments of `min`+ characters.
+fn scrub_nonce_min(s: &str, min: usize) -> String {
+    let open = private_open();
+    let nonce = open
+        .trim_start_matches("<<lillith-private:")
+        .trim_end_matches(">>");
+    let min = min.clamp(6, nonce.len());
+    // Fast path: no 6-character window of the nonce anywhere.
+    if !(0..=nonce.len() - min).any(|i| s.contains(&nonce[i..i + min])) {
+        return s.to_string();
+    }
+    let mut out = s.to_string();
+    // Longest first: whole or cut markers (with their `<<…:` shell and any
+    // `>>` left), then any fragment of the nonce: a prefix, a suffix or an
+    // inner piece of 6+ characters (QA re-run caveat). The nonce is ASCII
+    // hex, so its byte offsets are character offsets.
+    for k in (min..=nonce.len()).rev() {
+        for i in 0..=nonce.len() - k {
+            let n = &nonce[i..i + k];
+            if !out.contains(n) {
+                continue;
+            }
+            let pres: &[&str] = if i == 0 {
+                &["<</lillith-private:", "<<lillith-private:", ""]
+            } else {
+                &[""]
+            };
+            let posts: &[&str] = if i + k == nonce.len() {
+                &[">>", ">", ""]
+            } else {
+                &[""]
+            };
+            for pre in pres {
+                for post in posts {
+                    let m = format!("{pre}{n}{post}");
+                    if out.contains(&m) {
+                        out = out.replace(&m, "");
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `s` with a trailing piece of `marker` (a marker cut short at the end)
+/// removed.
+fn strip_partial_tail<'a>(s: &'a str, marker: &str) -> &'a str {
+    for k in (3..marker.len()).rev() {
+        if s.ends_with(&marker[..k]) {
+            return &s[..s.len() - k];
+        }
+    }
+    s
+}
+
+/// `s` cut to at most about `max` bytes without breaking a private span:
+/// a cut inside an open marker drops it, a cut inside a span's text or its
+/// close marker keeps the text up to the cut and closes the span (the
+/// result may run a close marker's length past `max`). `None` when `s`
+/// fits. Returns the cut text and how many bytes of `s` were dropped.
+pub fn cut_keeping_spans(s: &str, max: usize) -> Option<(String, usize)> {
+    if s.len() <= max {
+        return None;
+    }
+    let (open, close) = (private_open(), private_close());
+    let mut end = max;
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    // Spans as (open start, text start, close start, close end).
+    let mut spans = Vec::new();
+    let mut at = 0;
+    while let Some(i) = s[at..].find(open) {
+        let os = at + i;
+        let ts = os + open.len();
+        let (cs, ce) = match s[ts..].find(close) {
+            Some(j) => (ts + j, ts + j + close.len()),
+            None => (s.len(), s.len()),
+        };
+        spans.push((os, ts, cs, ce));
+        at = ce;
+        if at >= s.len() {
+            break;
+        }
+    }
+    for (os, ts, cs, ce) in spans {
+        if end <= os || end >= ce {
+            continue;
+        }
+        let out = if end < ts {
+            s[..os].to_string()
+        } else {
+            let mut t = end.min(cs);
+            while !s.is_char_boundary(t) {
+                t -= 1;
+            }
+            format!("{}{close}", &s[..t])
+        };
+        return Some((out, s.len() - end));
+    }
+    // Not inside a span; never leave a partial open marker at the end.
+    let cut = strip_partial_tail(&s[..end], open);
+    Some((cut.to_string(), s.len() - end))
 }
 
 /// What is stored instead of private text: its length only (no hash: a
@@ -284,7 +544,9 @@ pub fn private_placeholder(text: &str) -> String {
 }
 
 /// Splits `s` into the text with every private span unwrapped (what the
-/// model reads now) and the private texts. An unclosed span runs to the end.
+/// model reads now) and the private texts. An unclosed span runs to the end;
+/// partial, stray or unmatched markers are dropped, so no piece of the
+/// nonce reaches the model.
 pub fn unwrap_private(s: &str) -> (String, Vec<String>) {
     let mut out = String::with_capacity(s.len());
     let mut texts = Vec::new();
@@ -295,20 +557,37 @@ pub fn unwrap_private(s: &str) -> (String, Vec<String>) {
         let after = &rest[i + open.len()..];
         let (t, next) = match after.find(close) {
             Some(j) => (&after[..j], &after[j + close.len()..]),
-            None => (after, ""),
+            // Unclosed: a cut close marker at the end is dropped (QA re-run M-2).
+            None => (strip_partial_tail(after, close), ""),
         };
-        out.push_str(t);
-        texts.push(t.to_string());
+        let t = scrub_nonce(t);
+        out.push_str(&t);
+        texts.push(t);
         rest = next;
     }
-    out.push_str(rest);
-    (out, texts)
+    out.push_str(strip_partial_tail(rest, open));
+    // Any stray or partial marker left (a close with no open, a cut one):
+    // the model never reads the nonce.
+    (scrub_nonce(&out), texts)
 }
 
 /// `s` with every private span replaced by [`private_placeholder`].
 pub fn redact_private(s: &str) -> String {
+    redact_private_min(s, 6)
+}
+
+/// [`redact_private`] for path logs (`deletions.log`, `skills-import.log`)
+/// that undo reads back: spans are redacted the same way, but only a whole
+/// nonce is scrubbed, so a hex file name can never lose characters to a
+/// chance 6-character match. The model never reads these logs.
+pub fn redact_private_paths(s: &str) -> String {
+    redact_private_min(s, usize::MAX)
+}
+
+fn redact_private_min(s: &str, min: usize) -> String {
     if !s.contains(private_open()) {
-        return s.to_string();
+        // A stray or partial marker is dropped too (QA re-run M-2).
+        return scrub_nonce_min(s, min);
     }
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
@@ -324,7 +603,7 @@ pub fn redact_private(s: &str) -> String {
         rest = next;
     }
     out.push_str(rest);
-    out
+    scrub_nonce_min(&out, min)
 }
 
 /// `s` with every occurrence of a known private text (4+ characters), of
@@ -334,16 +613,7 @@ pub fn redact_private(s: &str) -> String {
 /// caught.
 pub fn redact_known(s: &str, texts: &[String]) -> String {
     let mut out = redact_private(s);
-    let mut pieces: Vec<&str> = Vec::new();
-    for t in texts {
-        pieces.push(t.as_str());
-        pieces.extend(t.lines().map(str::trim));
-        pieces.extend(t.split_whitespace().filter(|w| {
-            let n = w.chars().count();
-            n >= 16 || (n >= 8 && w.chars().any(|c| !c.is_alphabetic()))
-        }));
-    }
-    pieces.retain(|p| p.chars().count() >= 4);
+    let mut pieces: Vec<&str> = texts.iter().flat_map(|t| echo_pieces(t)).collect();
     // Longest first, so a whole text is replaced before its words.
     pieces.sort_by_key(|p| std::cmp::Reverse(p.len()));
     pieces.dedup();
@@ -434,34 +704,121 @@ fn secret_name(k: &str) -> bool {
 /// A command line with secrets masked: `--password=x` / `--token x` /
 /// `PASS=x` values, `user:pass@` in URLs (QA L2), `-u user:pw` /
 /// `--user=user:pw`, secret headers (`-H 'Authorization: Bearer …'`,
-/// `Cookie: …`), and `-p PW` / `-pPW` for programs where `-p` is the
-/// password (mysql / mariadb tools, sshpass; QA re-run L-3). Lillith never
-/// needs them.
+/// `Cookie: …`, also joined as `--header=…`), `-p PW` / `-pPW` for programs
+/// where `-p` is the password (mysql / mariadb tools, sshpass), `-a PW`
+/// (redis-cli) and `-U user%PW` (smbclient), found through any wrapper in
+/// front (`env`, `sudo`, `doas`, …; QA re-run L-3 / L-6). A name and shape
+/// heuristic; Lillith never needs them.
 pub fn mask_cmdline(args: &[String]) -> String {
+    mask_cmdline_depth(args, 0)
+}
+
+/// Splits a shell command string into words for masking only (single and
+/// double quotes and backslashes honoured; `;`, `&&`, `|` stay inside
+/// words, which is fine for finding flag / value pairs). Never executed.
+fn shell_words(s: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut cur = String::new();
+    let mut has = false;
+    let mut q: Option<char> = None;
+    let mut it = s.chars();
+    while let Some(c) = it.next() {
+        match (q, c) {
+            (None, c) if c.is_whitespace() => {
+                if has {
+                    words.push(std::mem::take(&mut cur));
+                    has = false;
+                }
+            }
+            (None, '\'' | '"') => {
+                q = Some(c);
+                has = true;
+            }
+            (Some(x), c) if c == x => q = None,
+            (None, '\\') | (Some('"'), '\\') => {
+                if let Some(n) = it.next() {
+                    cur.push(n);
+                }
+                has = true;
+            }
+            (_, c) => {
+                cur.push(c);
+                has = true;
+            }
+        }
+    }
+    if has {
+        words.push(cur);
+    }
+    words
+}
+
+fn mask_cmdline_depth(args: &[String], depth: usize) -> String {
     #[derive(Clone, Copy, PartialEq)]
     enum Next {
         Plain,
         All,
         UserPass,
+        /// The command string after a shell's `-c` (QA re-run N-3).
+        ShellStr,
     }
-    let prog = args
-        .first()
-        .map(|a| {
-            a.rsplit(['/', '\\'])
-                .next()
-                .unwrap_or(a)
-                .trim_end_matches(".exe")
-                .to_ascii_lowercase()
-        })
-        .unwrap_or_default();
-    let p_is_password =
-        prog == "sshpass" || prog.starts_with("mysql") || prog.starts_with("mariadb");
-    let user_pass = |v: &str| match v.split_once(':') {
-        Some((u, _)) => format!("{u}:***"),
+    let is_shell = |a: &str| {
+        !a.starts_with('-')
+            && matches!(
+                a.rsplit(['/', '\\']).next().unwrap_or(a),
+                "sh" | "bash" | "dash" | "zsh" | "fish" | "ksh" | "mksh" | "ash" | "busybox"
+            )
+    };
+    let mut shell = false;
+    /// Programs whose short flags carry a password.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Pw {
+        /// `-p PW` / `-pPW` (sshpass, mysql / mariadb tools).
+        P,
+        /// `-a PW` / `-aPW` (redis-cli).
+        A,
+        /// `-U user%PW` (smbclient).
+        SmbUser,
+    }
+    let base = |a: &str| {
+        a.rsplit(['/', '\\'])
+            .next()
+            .unwrap_or(a)
+            .trim_end_matches(".exe")
+            .to_ascii_lowercase()
+    };
+    let pw_of = |a: &str| -> Option<Pw> {
+        if a.starts_with('-') || a.contains('=') {
+            return None;
+        }
+        let b = base(a);
+        if b == "sshpass" || b.starts_with("mysql") || b.starts_with("mariadb") {
+            Some(Pw::P)
+        } else if b == "redis-cli" || b == "keydb-cli" {
+            Some(Pw::A)
+        } else if b == "smbclient" || b == "rpcclient" || b == "smbcacls" {
+            Some(Pw::SmbUser)
+        } else {
+            None
+        }
+    };
+    // `user:pw` (curl) or `user%pw` (smbclient).
+    let user_pass = |v: &str| match v.split_once(':').or_else(|| v.split_once('%')) {
+        Some((u, _)) => {
+            let sep = if v[u.len()..].starts_with(':') {
+                ':'
+            } else {
+                '%'
+            };
+            format!("{u}{sep}***")
+        }
         None => v.to_string(),
     };
     let mut out: Vec<String> = Vec::with_capacity(args.len());
     let mut next = Next::Plain;
+    // The password-taking program seen so far: looked for through any
+    // wrapper in front (`env`, `sudo`, `doas`, `nice`, …; QA re-run L-6).
+    let mut pw: Option<Pw> = None;
     for (i, a) in args.iter().enumerate() {
         match std::mem::replace(&mut next, Next::Plain) {
             Next::All => {
@@ -472,13 +829,56 @@ pub fn mask_cmdline(args: &[String]) -> String {
                 out.push(user_pass(a));
                 continue;
             }
+            Next::ShellStr => {
+                // The inner command, masked the same way (nested `sh -c`
+                // up to 4 deep; deeper strings are hidden whole).
+                if depth >= 4 {
+                    out.push("***".into());
+                } else {
+                    out.push(mask_cmdline_depth(&shell_words(a), depth + 1));
+                }
+                continue;
+            }
             Next::Plain => {}
         }
+        if is_shell(a) {
+            shell = true;
+            out.push(a.clone());
+            continue;
+        }
+        // `-c`, also combined (`-lc`, `-ec`, `--command`).
+        if shell
+            && (a == "--command"
+                || (a.starts_with('-')
+                    && !a.starts_with("--")
+                    && a.len() >= 2
+                    && a.ends_with('c')
+                    && a[1..].chars().all(|c| c.is_ascii_alphabetic())))
+        {
+            next = Next::ShellStr;
+            out.push(a.clone());
+            continue;
+        }
+        if let Some(p) = pw_of(a) {
+            pw = Some(p);
+            out.push(a.clone());
+            continue;
+        }
         if i > 0 {
-            // A secret header, as its own argument (`-H 'Authorization: …'`).
+            // A secret header, as its own argument (`-H 'Authorization: …'`)
+            // or joined (`--header=Authorization: …`).
             if let Some(m) = mask_header(a) {
                 out.push(m);
                 continue;
+            }
+            if let Some(h) = a
+                .strip_prefix("--header=")
+                .or_else(|| a.strip_prefix("-H="))
+            {
+                if let Some(m) = mask_header(h) {
+                    out.push(format!("{}{m}", &a[..a.len() - h.len()]));
+                    continue;
+                }
             }
             if a == "-u" || a == "--user" || a == "--proxy-user" {
                 next = Next::UserPass;
@@ -500,21 +900,50 @@ pub fn mask_cmdline(args: &[String]) -> String {
                 out.push(format!("{k}{}", user_pass(v)));
                 continue;
             }
-            if p_is_password {
-                if a == "-p" || a == "--password" {
-                    next = Next::All;
-                    out.push(a.clone());
-                    continue;
+            match pw {
+                Some(Pw::P) => {
+                    if a == "-p" || a == "--password" {
+                        next = Next::All;
+                        out.push(a.clone());
+                        continue;
+                    }
+                    if a.starts_with("-p") && !a.starts_with("--") && a.len() > 2 {
+                        out.push("-p***".into());
+                        continue;
+                    }
                 }
-                if a.starts_with("-p") && !a.starts_with("--") && a.len() > 2 {
-                    out.push("-p***".into());
-                    continue;
+                Some(Pw::A) => {
+                    if a == "-a" {
+                        next = Next::All;
+                        out.push(a.clone());
+                        continue;
+                    }
+                    if a.starts_with("-a") && !a.starts_with("--") && a.len() > 2 {
+                        out.push("-a***".into());
+                        continue;
+                    }
                 }
+                Some(Pw::SmbUser) => {
+                    if a == "-U" {
+                        next = Next::UserPass;
+                        out.push(a.clone());
+                        continue;
+                    }
+                    if let Some(v) = a.strip_prefix("-U").filter(|v| !v.is_empty()) {
+                        out.push(format!("-U{}", user_pass(v)));
+                        continue;
+                    }
+                }
+                None => {}
             }
         }
-        if let Some((k, _)) = a.split_once('=') {
+        if let Some((k, v)) = a.split_once('=') {
             if secret_name(k) {
                 out.push(format!("{k}=***"));
+                continue;
+            }
+            if pw == Some(Pw::SmbUser) && v.contains('%') {
+                out.push(format!("{k}={}", user_pass(v)));
                 continue;
             }
         }
@@ -1542,7 +1971,7 @@ impl SystemStep {
                 ))
             }
             SystemStep::ClipboardWrite { text } => clipboard_write(text),
-            SystemStep::ClipboardReadSecret => clipboard_read().map(|t| wrap_private(&t)),
+            SystemStep::ClipboardReadSecret => clipboard_read().map(|t| wrap_private_secret(&t)),
             SystemStep::Notify { title, body } => {
                 if cfg!(windows) {
                     return Err("notifications are not supported on Windows yet".into());
@@ -1576,8 +2005,13 @@ mod imp {
             let (Some(a), Some(b)) = (stat.find('('), stat.rfind(')')) else {
                 continue;
             };
-            let name = stat[a + 1..b].to_string();
-            let rest: Vec<&str> = stat[b + 2..].split_whitespace().collect();
+            // `get`: a malformed stat line never panics the listing.
+            let name = stat.get(a + 1..b).unwrap_or_default().to_string();
+            let rest: Vec<&str> = stat
+                .get(b + 2..)
+                .unwrap_or_default()
+                .split_whitespace()
+                .collect();
             let start = rest.get(19).and_then(|x| x.parse().ok()).unwrap_or(0);
             let page_kb = 4;
             let rss_kb = rest
@@ -2285,6 +2719,72 @@ mod tests {
             !part.contains("Xy7-pass-99") && part.contains("nice"),
             "{part}"
         );
+    }
+
+    #[test]
+    fn nonce_fragments_never_reach_the_model_but_path_logs_stay_exact() {
+        let open = private_open();
+        let nonce = open
+            .trim_start_matches("<<lillith-private:")
+            .trim_end_matches(">>");
+        let n = nonce.len();
+        for frag in [
+            &nonce[..6],
+            &nonce[n - 6..],
+            &nonce[10..17],
+            &nonce[3..n - 2],
+        ] {
+            for msg in [
+                format!("model text {frag} end"),
+                format!("x {}", &private_close()[3..]),
+                format!("{}{frag}", &open[..5]),
+            ] {
+                let (seen, _) = unwrap_private(&msg);
+                assert!(
+                    !(0..=n - 6).any(|i| seen.contains(&nonce[i..i + 6])),
+                    "{seen}"
+                );
+                assert!(!redact_private(&msg).contains(frag), "{msg}");
+            }
+            // A path log line keeps a chance 6-character match.
+            let line = format!("2026\ttrash\t/home/ko/{frag}.bin");
+            assert_eq!(redact_private_paths(&line), line);
+        }
+        // Lookalikes and ordinary hex are untouched.
+        assert_eq!(unwrap_private("sha 7f4657ac").0, "sha 7f4657ac");
+    }
+
+    #[test]
+    fn path_shaped_is_character_safe_and_rejects_secret_shapes() {
+        for p in [
+            "/home/ko/Projects",
+            "~/Documents/notes.md",
+            "C:\\Users\\ko\\Desktop",
+        ] {
+            assert!(path_shaped(p), "{p}");
+        }
+        for p in [
+            "I\u{2764} NY",
+            "A\u{2014}note",
+            "\u{e9}:\\x",
+            "C:\u{2764}",
+            "/a?b=c",
+            "/pw$x",
+            "/x#y",
+            "/x!y",
+            "/x%20y",
+            "/a&b",
+            "/Xk9mQ2vL7pR4aB8",
+            "/home/ko/a b",
+            "//server/share",
+            "/home/ko\\x",
+            "relative/path",
+        ] {
+            assert!(!path_shaped(p), "{p}");
+        }
+        assert!(!random_looking("Pictures"));
+        assert!(!random_looking("Screenshot_20261201_101010"));
+        assert!(random_looking("a8f3k2m9q1w7e5r4t6y0"));
     }
 
     #[test]

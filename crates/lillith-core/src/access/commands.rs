@@ -723,6 +723,15 @@ fn run_child_impl(
             None
         };
         if let Some(w) = why {
+            // The child may have exited while this poll was busy (a slow
+            // `/proc` walk or a stalled fsync of the stop-session entry
+            // under load): an exit that already happened is never reported
+            // as a timeout (QA re-run N-4).
+            if w == "timeout" {
+                if let Some(st) = child.try_wait()? {
+                    break Some(st);
+                }
+            }
             stop = Some(w);
             #[cfg(windows)]
             if let Some(ref j) = job {
@@ -741,6 +750,7 @@ fn run_child_impl(
     };
     let mut drain = Drain {
         epoch,
+        deadline: start + timeout,
         child: &mut child,
         seen: &mut seen,
         tracked: &mut tracked,
@@ -786,12 +796,17 @@ fn run_child_impl(
 
 /// Waits for a reader's capture after the child ended or was killed. While
 /// nothing was stopped it waits as long as the pipe stays open (a normal
-/// command's background child may legitimately keep writing), but a stop
-/// arriving meanwhile kills whatever still holds the pipe (the group and
-/// every tracked descendant) and marks the run stopped. After a stop it
-/// waits at most 2 s, so an escaped holder can't hang the runner.
+/// command's background child may legitimately keep writing) up to the
+/// run's timeout; a stop arriving meanwhile, or the timeout passing, kills
+/// whatever still holds the pipe (the group and every tracked descendant)
+/// and marks the run stopped / timed out. After that it waits at most 2 s,
+/// so an escaped holder can't hang the runner. (The pipes themselves are
+/// close-on-exec, so no unrelated program Lillith starts inherits them.)
 struct Drain<'a> {
     epoch: u64,
+    /// The run's overall timeout: a pipe still held open by a background
+    /// process after the child exited is not waited on past it.
+    deadline: Instant,
     child: &'a mut std::process::Child,
     seen: &'a mut Vec<(u32, u64)>,
     tracked: &'a mut super::stop_session::GroupGuard,
@@ -802,7 +817,7 @@ struct Drain<'a> {
 impl Drain<'_> {
     fn recv(&mut self, rx: &std::sync::mpsc::Receiver<CappedBuf>) -> CappedBuf {
         use std::sync::mpsc::RecvTimeoutError;
-        let t0 = Instant::now();
+        let mut t0 = Instant::now();
         loop {
             let wait = if self.stop.is_some() {
                 Duration::from_secs(2).saturating_sub(t0.elapsed())
@@ -818,8 +833,19 @@ impl Drain<'_> {
                     }
                 }
                 Err(RecvTimeoutError::Timeout) => {
-                    if super::kill_switch::stopped_since(self.epoch) {
-                        *self.stop = Some("safeword");
+                    let why = if super::kill_switch::stopped_since(self.epoch) {
+                        Some("safeword")
+                    } else if Instant::now() >= self.deadline {
+                        Some("timeout")
+                    } else {
+                        None
+                    };
+                    if let Some(w) = why {
+                        *self.stop = Some(w);
+                        // The 2 s grace runs from the kill, not from when
+                        // the wait began, so the output written so far
+                        // still arrives.
+                        t0 = Instant::now();
                         freeze_group(self.child.id());
                         super::stop_session::kill_descendants(self.child.id(), self.seen);
                         self.tracked.note_pids(self.seen);
@@ -1132,6 +1158,60 @@ mod tests {
         let out = t.join().unwrap().unwrap();
         assert!(!was_stopped(&out), "{out}");
         assert!(out.contains("done") && out.contains("[exit 0]"), "{out}");
+    }
+
+    /// A background process that keeps the output pipe open after the
+    /// command exited is not waited on past the run's timeout: it is killed
+    /// and the run reports the timeout (QA re-run N-4).
+    #[cfg(unix)]
+    #[test]
+    fn a_held_pipe_is_not_waited_on_past_the_timeout() {
+        let _gate = test_gate();
+        let mut c = crate::proc::command("sh");
+        c.arg("-c").arg("sleep 30 & echo started");
+        let t0 = Instant::now();
+        let out = run_child_ungated(c, Duration::from_secs(2), 4096).unwrap();
+        assert!(t0.elapsed() < Duration::from_secs(10), "{:?}", t0.elapsed());
+        assert!(out.contains("started"), "{out}");
+        assert!(out.contains("[timed out after 2s]"), "{out}");
+    }
+
+    /// The runner's output pipes are close-on-exec, so a program another
+    /// thread starts meanwhile never inherits (and holds open) them.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_output_pipes_are_close_on_exec() {
+        let _gate = test_gate();
+        let mut c = crate::proc::command("sh");
+        c.arg("-c").arg("sleep 1; echo ok");
+        let t = std::thread::spawn(move || run_child_ungated(c, Duration::from_secs(10), 4096));
+        std::thread::sleep(Duration::from_millis(300));
+        // Every pipe this process holds is close-on-exec.
+        let mut pipes = 0;
+        for e in std::fs::read_dir("/proc/self/fd").unwrap().flatten() {
+            let Ok(target) = std::fs::read_link(e.path()) else {
+                continue;
+            };
+            if !target.to_string_lossy().starts_with("pipe:") {
+                continue;
+            }
+            let Some(fd) = e.file_name().to_str().and_then(|n| n.parse::<i32>().ok()) else {
+                continue;
+            };
+            if fd <= 2 {
+                continue; // the test process's own stdio (cargo's pipes)
+            }
+            // SAFETY: F_GETFD on an fd number only reads its flags.
+            let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
+            if flags < 0 {
+                continue; // closed meanwhile
+            }
+            pipes += 1;
+            assert!(flags & libc::FD_CLOEXEC != 0, "pipe fd {fd} is inheritable");
+        }
+        assert!(pipes >= 2, "the runner's pipes were seen");
+        let out = t.join().unwrap().unwrap();
+        assert!(out.contains("ok") && out.contains("[exit 0]"), "{out}");
     }
 
     #[test]
