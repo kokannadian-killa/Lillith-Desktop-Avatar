@@ -19765,6 +19765,41 @@
       "outfit": "xmas",
       "severity": 0,
       "system": false
+    },
+    {
+      "name": "xmas__drag_held",
+      "frame_count": 19,
+      "frame_width": 400,
+      "frame_height": 400,
+      "fps": 8.0,
+      "loop": true,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.6235,
+      "body_anchor_x": 200,
+      "facing": "front (dangling)",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "dir": "xmas__drag_held/",
+      "sheet": "xmas__drag_held/xmas__drag_held_sheet.png",
+      "manifest": "xmas__drag_held/xmas__drag_held.json",
+      "preview": "xmas__drag_held/xmas__drag_held_preview.gif",
+      "tags": [
+        "baked_motion",
+        "seasonal",
+        "outfit:xmas",
+        "season:xmas",
+        "outfit_of:drag_held"
+      ],
+      "video": "xmas__drag_held/xmas__drag_held.mp4",
+      "season": "xmas",
+      "outfit": "xmas",
+      "severity": 0,
+      "system": false
     }
   ]
 }
