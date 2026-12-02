@@ -371,13 +371,13 @@
     "height": 400,
     "frame_count": 19,
     "fps": 8.0,
-    "bytes": 325819,
+    "bytes": 327204,
     "quality": {
-      "edge_mae": 2.257,
-      "edge_p99": 20.97,
-      "halo_dark": 0.032,
-      "halo_light": -0.064,
-      "alpha_mae": 0.0895
+      "edge_mae": 2.275,
+      "edge_p99": 20.91,
+      "halo_dark": 0.031,
+      "halo_light": -0.069,
+      "alpha_mae": 0.0899
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
