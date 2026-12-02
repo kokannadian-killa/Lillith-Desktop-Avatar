@@ -64,7 +64,7 @@ public final class SetupActivity extends Activity {
         @Override
         public void run() {
             safeRefresh();
-            if (ClipPackService.running) ui.postDelayed(this, 500);
+            if (ClipPackService.running || ClipPackService.pending) ui.postDelayed(this, 500);
         }
     };
     private TextView crashStatus;
@@ -212,7 +212,8 @@ public final class SetupActivity extends Activity {
     protected void onResume() {
         super.onResume();
         // First launch (and every launch until it's done): fetch the clip pack by itself.
-        if (packStatus != null && !packPaused && !ClipPackService.running && !ClipPack.installed(this)) {
+        if (packStatus != null && !packPaused && !ClipPackService.running && !ClipPackService.pending
+                && !ClipPack.installed(this)) {
             ClipPackService.start(this);
         }
         startPackPoll();
@@ -259,7 +260,7 @@ public final class SetupActivity extends Activity {
             iconBtns[i].setBackgroundColor(on ? 0xFFC4001A : 0x00000000);
         }
         if (packStatus != null) {
-            boolean dl = ClipPackService.running;
+            boolean dl = ClipPackService.running || ClipPackService.pending;
             boolean have = !dl && ClipPack.installed(this);
             String st = ClipPackService.status;
             long d = ClipPackService.done, t = ClipPackService.total;

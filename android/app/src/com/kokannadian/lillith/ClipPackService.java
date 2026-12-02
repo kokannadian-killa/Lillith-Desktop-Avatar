@@ -38,6 +38,8 @@ public final class ClipPackService extends Service {
     private static final int ROUNDS = 6;
 
     static volatile boolean running;
+    /** start() was called and onStartCommand hasn't picked it up yet (keeps the UI polling). */
+    static volatile boolean pending;
     static volatile String status = "";
     static volatile long done, total;
     /** Last failure (null while running or after success). */
@@ -51,11 +53,17 @@ public final class ClipPackService extends Service {
 
     /** Starts the download unless it is already running or not needed. */
     static void start(Context c) {
-        if (running || ClipPack.info(c) == null || ClipPack.installed(c)) return;
+        if (running || pending || ClipPack.info(c) == null || ClipPack.installed(c)) return;
         try {
+            pending = true;
+            status = "Starting the download…";
+            done = 0;
+            total = 0;
             c.startForegroundService(new Intent(c, ClipPackService.class));
         } catch (RuntimeException e) {
+            pending = false;
             error = CrashLog.caught(c, "start clip download", e);
+            status = "Couldn't start the download: " + error;
         }
     }
 
@@ -79,6 +87,7 @@ public final class ClipPackService extends Service {
         startForegroundNow("Getting her clips ready…", 0, 0);
         if (running) return START_NOT_STICKY;
         running = true;
+        pending = false;
         error = null;
         cancel[0] = false;
         status = "Connecting to GitHub…";
