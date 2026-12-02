@@ -38,8 +38,10 @@ Everything Android-specific lives in this `android/` folder:
    4. **Size**: 100% = the desktop default (0.55 × the 400 px clips, in dp, so the same apparent size).
    5. **Icon**: tap one of the 15 launcher icons (default *Phantomcore Red*). The home screen may reload
       for a moment while the launcher picks it up; some launchers only update after a restart of the launcher.
-   6. **The rest of her clips (downloads by itself)**: only shown when the APK was built with a clip pack
-      (`LILLITH_CLIP_PACK_MB`). The download starts on its own the first time you open the app, from the
+   6. **Her clips and voice (download by themselves)** (or *The rest of her clips* for a partial pack):
+      only shown when the APK was built with a clip pack (`LILLITH_CLIP_PACK_MB`). The published APK is the
+      **slim APK** (`LILLITH_CLIP_PACK_MB=all`, about 20 MB): it carries no clip sheet and no voice model,
+      only `manifest.toml` and the code, and every sheet plus the voice models come in the pack (~1.3 GB). The download starts on its own the first time you open the app, from the
       same public GitHub release (no account, no token). On Android 13+ it first asks to show
       notifications (for the progress notification), and if you're on mobile data it asks once before using
       it (or waits for Wi-Fi). It runs as a foreground service with a
@@ -47,8 +49,9 @@ Everything Android-specific lives in this `android/` folder:
       ~50 MB pieces (`*.part1`, `*.part2`, …) from `github.com/<repo>/releases/download/<tag>/`, resumes a
       dropped piece with HTTP Range, retries with backoff (and waits out a lost connection), checks every
       piece's SHA-256, joins them, checks the joined zip and every file's SHA-256, and unpacks. Setup shows the
-      progress, and **Retry download** if it stops. She plays with the clips she has meanwhile and restarts
-      with all of them when it finishes (once the overlay permission is allowed). Wi-Fi recommended (~1.1 GB).
+      progress, and **Retry download** if it stops. With the slim APK **Start Lillith** waits until the pack is
+      in, then she starts by herself; with a partial pack she plays with the clips she has meanwhile and
+      restarts with all of them when it finishes (once the overlay permission is allowed). Wi-Fi recommended.
    7. **Start Lillith**. The first start unpacks her clips (~450 MB) and her voice models (~400 MB), checking
       each voice file's SHA-256; it needs about 0.9 GB free and takes a little while. If a voice file is missing
       or corrupt, setup says which one and stops.
@@ -136,7 +139,13 @@ The build fails if the models aren't found (set `LILLITH_VOICE_MODELS`); `LILLIT
 With `LILLITH_VOICE_STT=1` add `stt/{silero_vad,tiny.en-encoder.int8,tiny.en-decoder.int8}.onnx`,
 `stt/tiny.en-tokens.txt`: 12 files, 481 MiB.
 
-Size: the APK is about **0.85–0.9 GB** (clips 447 MiB + voice 382 MiB + native libs; +25–40 MB once the ONNX
+Size (slim APK, `LILLITH_CLIP_PACK_MB=all`, what the releases publish): the APK is about **20 MB** (code +
+native libs, stripped) and the pack is about 1.3 GB of ~50 MiB pieces; `build-apk.sh` fails if the slim APK
+bundles any sheet or voice model, is 100 MiB or more, or if the pack misses a page `manifest.toml` names.
+The voice models then reach `filesDir/voice/` through the pack (each file's SHA-256 checked against
+`assets/clippack/files.list`) instead of `AssetInstaller`.
+
+Size with everything inside: the APK is about **0.85–0.9 GB** (clips 447 MiB + voice 382 MiB + native libs; +25–40 MB once the ONNX
 Runtime libs are added; about 0.1 GB more with `LILLITH_VOICE_STT=1`), and the phone needs about the same again for the unpacked copy. Fine for sideloading
 (well under the 4 GB zip limit). Google Play would need Play Asset Delivery (150 MB base limit).
 

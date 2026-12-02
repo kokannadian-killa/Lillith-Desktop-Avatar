@@ -19,8 +19,14 @@ in one piece stays a single zip (backward compatible).
       jiggle_variant / blend from/to target), seasonal first, then the
       largest, until the pack holds at least <pack_mb> MB of sheets.
   clip-pack.py pack <generated_dir> <list> <out.zip> <out.list>
-      Writes the pack zip (stored, paths relative to generated/) and
-      <out.list> ("<sha256>  <path>" per file) for the APK.
+      Writes the pack zip (stored) and <out.list> ("<sha256>  <path>" per
+      file) for the APK. Paths are relative to the app's files dir, so the
+      clips' sheets are under generated/.
+  clip-pack.py packfiles <files.tsv> <out.zip> <out.list>
+      The slim APK (LILLITH_CLIP_PACK_MB=all): packs exactly the files in
+      <files.tsv> ("<source path>\t<path in the pack>" per line; pack paths
+      must start with generated/ or voice/), i.e. every sheet and voice
+      model, so the APK carries none of them.
   clip-pack.py split <zip> <piece_bytes> <pieces.list>
       Cuts <zip> into <zip>.part1, <zip>.part2, ... of at most
       <piece_bytes> each (byte-identical to `split -b`), writes
@@ -98,17 +104,51 @@ def pack(gen, listfile, out_zip, out_list):
     files = []
     for n in names:
         files += files_of(gen, clips[n])
+    write_pack([(os.path.join(gen, rel), "generated/" + rel) for rel in files], out_zip, out_list)
+
+
+PACK_ROOTS = ("generated/", "voice/")
+# fixed timestamp: the same files always give the same pack bytes (and sha256)
+ZIP_TIME = (2026, 1, 1, 0, 0, 0)
+
+
+def write_pack(entries, out_zip, out_list):
+    """entries: [(source path, path in the pack)]; stored zip + sha list."""
+    seen = set()
     with zipfile.ZipFile(out_zip + ".tmp", "w", zipfile.ZIP_STORED, allowZip64=True) as z, \
             open(out_list, "w") as lst:
-        for rel in files:
-            p = os.path.join(gen, rel)
+        for src, rel in entries:
+            if not rel.startswith(PACK_ROOTS) or ".." in rel.split("/") or "\\" in rel:
+                sys.exit(f"clip-pack: bad path in the pack: {rel}")
+            if rel in seen:
+                sys.exit(f"clip-pack: {rel} listed twice")
+            seen.add(rel)
             h = hashlib.sha256()
-            with open(p, "rb") as f:
+            with open(src, "rb") as f:
                 for b in iter(lambda: f.read(1 << 20), b""):
                     h.update(b)
-            z.write(p, rel)
+            info = zipfile.ZipInfo(rel, ZIP_TIME)
+            info.compress_type = zipfile.ZIP_STORED
+            info.external_attr = 0o644 << 16
+            info.file_size = os.path.getsize(src)  # zip64 only for a file that needs it
+            with open(src, "rb") as f, z.open(info, "w") as w:
+                for b in iter(lambda: f.read(1 << 20), b""):
+                    w.write(b)
             lst.write(f"{h.hexdigest()}  {rel}\n")
+    if not seen:
+        sys.exit("clip-pack: nothing to pack")
     os.replace(out_zip + ".tmp", out_zip)
+
+
+def packfiles(tsv, out_zip, out_list):
+    entries = []
+    for line in open(tsv):
+        line = line.rstrip("\n")
+        if not line:
+            continue
+        src, rel = line.split("\t")
+        entries.append((src, rel))
+    write_pack(entries, out_zip, out_list)
 
 
 def sha256_file(path):
@@ -181,6 +221,8 @@ if __name__ == "__main__":
         print("\n".join(select(a[1], int(a[2]))))
     elif len(a) == 5 and a[0] == "pack":
         pack(*a[1:])
+    elif len(a) == 4 and a[0] == "packfiles":
+        packfiles(*a[1:])
     elif len(a) == 4 and a[0] == "split":
         split(a[1], a[2], a[3])
     else:

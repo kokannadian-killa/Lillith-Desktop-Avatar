@@ -27,8 +27,12 @@ import java.util.Properties;
  *       whisper tiny.en + silero VAD for the mic; Kokoro p1 only if the build
  *       asked for it). android/build-apk.sh writes voice/SHA256SUMS; every file
  *       listed there is copied and its SHA-256 checked, and a missing or corrupt
- *       file fails the install with its name. Nothing is ever downloaded.</li>
+ *       file fails the install with its name.</li>
  * </ul>
+ * In the slim APK (build-apk.sh LILLITH_CLIP_PACK_MB=all) the sheets and the
+ * voice models are not in the APK at all: assets/generated holds only
+ * manifest.toml, assets/voice only SHA256SUMS + voice.properties (in_pack=1),
+ * and {@link ClipPack} downloads, checks and unpacks the rest.
  * Local copy only.
  */
 final class AssetInstaller {
@@ -76,8 +80,17 @@ final class AssetInstaller {
         }
     }
 
+    /**
+     * True for the slim APK: the voice models come in the clip pack (ClipPack
+     * checks each one's SHA-256 against files.list), not inside the APK.
+     */
+    static boolean voiceInPack(Context c) {
+        return "1".equals(voiceProps(c).getProperty("in_pack"));
+    }
+
     private static boolean voiceInstalled(Context c) {
         if (!apkHasVoice(c)) return true; // nothing to install
+        if (voiceInPack(c)) return true; // nothing to copy: ClipPack delivers it
         File s = new File(c.getFilesDir(), "voice.stamp");
         return s.isFile() && stamp(c).equals(read(s));
     }
@@ -93,6 +106,7 @@ final class AssetInstaller {
     static boolean clonedVoiceReady(Context c) {
         File p = new File(voiceDir(c), "pocket");
         return voiceInstalled(c) && apkHasVoice(c)
+                && (!voiceInPack(c) || ClipPack.installed(c))
                 && new File(p, "voices/lillith.npy").isFile()
                 && new File(p, "text_conditioner.onnx").isFile()
                 && new File(p, "mimi_decoder.onnx").isFile()

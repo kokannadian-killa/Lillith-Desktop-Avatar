@@ -161,16 +161,22 @@ public final class SetupActivity extends Activity {
 
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
-            col.addView(title("6. The rest of her clips (downloads by itself)", 18));
+            col.addView(title(pack.all ? "6. Her clips and voice (download by themselves)"
+                    : "6. The rest of her clips (downloads by itself)", 18));
             String how = pack.pieces > 0
                     ? (pack.size / 1_000_000 + " MB in " + pack.pieces + " ~50 MB pieces")
                     : (pack.size / 1_000_000 + " MB");
-            col.addView(text(pack.clips + " of her " + pack.totalClips + " clips didn't fit inside the app, "
+            String what = pack.all
+                    ? "Her " + pack.totalClips + " clips" + (AssetInstaller.voiceInPack(this) ? " and her voice" : "")
+                            + " aren't inside the app, which keeps it small, "
+                    : pack.clips + " of her " + pack.totalClips + " clips didn't fit inside the app, ";
+            col.addView(text(what
                     + "so they download by themselves the first time you open Lillith (" + how
                     + ") from the public GitHub release " + pack.tag + ". No sign-in needed. "
                     + "It keeps going with the screen off, picks up where it stopped if the connection "
-                    + "drops, and checks every piece. Wi-Fi recommended. She starts with all her clips "
-                    + "when it's done, and works with the clips she has meanwhile."));
+                    + "drops, and checks every piece. Wi-Fi recommended. "
+                    + (pack.all ? "She starts by herself when it's done."
+                            : "She starts with all her clips when it's done, and works with the clips she has meanwhile.")));
             packStatus = text("");
             col.addView(packStatus);
             packBtn = button("Download her clips", v -> {
@@ -356,8 +362,10 @@ public final class SetupActivity extends Activity {
                         + CrashLog.file(this).getAbsolutePath() + ")."
                 : "Crash log: " + CrashLog.file(this).getAbsolutePath());
         crashShare.setEnabled(haveLog);
-                startBtn.setText(OverlayService.running ? "Hide Lillith" : "Start Lillith");
-        startBtn.setEnabled(overlay && !busy);
+        boolean waitPack = !OverlayService.running && ClipPack.needed(this);
+        startBtn.setText(OverlayService.running ? "Hide Lillith"
+                : waitPack ? "Start Lillith (after her clips download)" : "Start Lillith");
+        startBtn.setEnabled(overlay && !busy && !waitPack);
     }
 
     /** A row of the launcher icons ({@link IconSet}); a tap switches the icon. */
