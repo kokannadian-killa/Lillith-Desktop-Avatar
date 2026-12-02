@@ -616,11 +616,13 @@ mod tests {
         let worn = idle_pool(&m, witch);
         assert!(worn.iter().any(|c| c.starts_with("halloween_")));
         assert!(worn.iter().all(|c| !c.starts_with("xmas_")));
-        // Outfit coverage: today no clip has an `outfit_of` take, so every
-        // base clip is drawn in her base outfit (docs/SEASONS.md lists them).
+        // Outfit coverage: an outfit without `outfit_of` takes draws every
+        // base clip in her base outfit (docs/SEASONS.md lists them); once it
+        // ships `<id>__idle` (xmas has all 24 base loops) idle is no longer a gap.
         for o in seasons.listed() {
             let gaps = clips_without_outfit_take(&m, o);
-            assert!(gaps.contains(&"idle".to_string()), "{}", o.id);
+            let has_idle_take = m.clips.contains_key(&format!("{}__idle", o.id));
+            assert_eq!(gaps.contains(&"idle".to_string()), !has_idle_take, "{}", o.id);
             assert!(gaps.iter().all(|c| !is_seasonal(c, &m)), "{}", o.id);
         }
     }
