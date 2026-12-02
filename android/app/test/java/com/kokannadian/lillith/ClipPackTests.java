@@ -47,7 +47,6 @@ public final class ClipPackTests {
             testPublicUrlAndBackoff();
             testSingleFileInfoProperties();
             testMultiPieceInfoProperties();
-            testSlimPackPaths();
         } finally {
             deleteTree(tmp);
         }
@@ -389,29 +388,5 @@ public final class ClipPackTests {
         if (kids != null) for (File k : kids) deleteTree(k);
         //noinspection ResultOfMethodCallIgnored
         f.delete();
-    }
-
-    /** Slim APK: pack paths are relative to the files dir, under generated/ or voice/ only. */
-    private static void testSlimPackPaths() throws Exception {
-        check("sheet path ok", ClipPack.safe("generated/idle/sheet_0.png"));
-        check("voice path ok", ClipPack.safe("voice/pocket/flow_lm_main.onnx"));
-        check("bare path rejected", !ClipPack.safe("idle/sheet_0.png"));
-        check("other root rejected", !ClipPack.safe("shared_prefs/x.xml"));
-        check("dotdot rejected", !ClipPack.safe("generated/../shared_prefs/x.xml"));
-        check("absolute rejected", !ClipPack.safe("/generated/a.png"));
-        check("double slash rejected", !ClipPack.safe("generated//a.png"));
-        check("dir rejected", !ClipPack.safe("voice/"));
-        Properties p = new Properties();
-        p.setProperty("repo", "kokannadian-killa/Lillith-Desktop-Avatar");
-        p.setProperty("tag", "test-build-deadbeef-android");
-        p.setProperty("asset", "lillith-clip-pack.zip");
-        p.setProperty("size", "100");
-        p.setProperty("sha256", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
-        p.setProperty("clips", "143");
-        p.setProperty("total_clips", "143");
-        p.setProperty("pieces", "27");
-        check("all clips in pack -> slim", new ClipPack.Info(p).all);
-        p.setProperty("clips", "40");
-        check("some clips in pack -> not slim", !new ClipPack.Info(p).all);
     }
 }

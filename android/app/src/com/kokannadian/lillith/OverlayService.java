@@ -133,12 +133,6 @@ public final class OverlayService extends Service implements Choreographer.Frame
             Toast.makeText(this, "Open Lillith setup first (clips not unpacked yet)", Toast.LENGTH_LONG).show();
             return false;
         }
-        if (ClipPack.needed(this)) {
-            // slim APK: her clips aren't inside the app; ClipPackService starts her when they're in
-            Toast.makeText(this, "Her clips are still downloading. She starts by herself when they're in.",
-                    Toast.LENGTH_LONG).show();
-            return false;
-        }
         DisplayMetrics dm = getResources().getDisplayMetrics();
         engine = NativeEngine.nCreate(AssetInstaller.manifest(this).getAbsolutePath(), dm.density,
                 Prefs.size(this), null, System.nanoTime());

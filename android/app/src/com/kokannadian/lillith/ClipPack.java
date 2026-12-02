@@ -35,13 +35,9 @@ import java.util.zip.ZipInputStream;
  * repo's public release download URLs (HTTPS, github.com redirecting to
  * GitHub's asset CDN; no token, no API), resumes each piece with HTTP
  * Range, retries with backoff, checks every piece's SHA-256, joins them,
- * checks the whole zip, and unpacks it into the app's files dir: sheets
- * under generated/ (next to manifest.toml) and, in the slim APK
- * (LILLITH_CLIP_PACK_MB=all), the voice models under voice/. files.list
- * paths are relative to the files dir and must start with one of those.
- * Until then the engine simply leaves missing clips out (engine.rs
- * drop_uninstalled_clips); when the pack holds every clip ({@link
- * Info#all}) she doesn't start until it is in ({@link #needed}).
+ * checks the whole zip, and unpacks into filesDir/generated next to the
+ * bundled clips. Until then the engine simply leaves those clips out
+ * (engine.rs drop_uninstalled_clips).
  *
  * A release that still publishes a single zip (pieces=0 / empty pieces.list)
  * uses the original one-file path. Piece assets are named
@@ -85,8 +81,6 @@ final class ClipPack {
         final String repo, tag, asset, sha256;
         final long size;
         final int clips, totalClips, pieces;
-        /** The slim APK: every clip (and the voice) is in the pack, none inside the app. */
-        final boolean all;
 
         Info(Properties p) throws IOException {
             repo = need(p, "repo");
@@ -102,7 +96,6 @@ final class ClipPack {
                 throw new IOException("bad clippack.properties");
             }
             if (pieces < 0) throw new IOException("bad pieces count");
-            all = clips >= totalClips;
         }
 
         private static String need(Properties p, String k) throws IOException {
@@ -129,19 +122,13 @@ final class ClipPack {
         return new File(c.getFilesDir(), "clippack.stamp");
     }
 
-    /** True when she can't start yet: this is the slim APK and the pack isn't in. */
-    static boolean needed(Context c) {
-        Info i = info(c);
-        return i != null && i.all && !installed(c);
-    }
-
     /** True when this APK needs no pack, or the pack is unpacked and checked. */
     static boolean installed(Context c) {
         Info i = info(c);
         if (i == null) return true;
         if (!i.sha256.equals(readSmall(stampFile(c)))) return false;
         try {
-            File root = c.getFilesDir();
+            File root = new File(c.getFilesDir(), "generated");
             for (String rel : files(c).keySet()) {
                 if (!new File(root, rel).isFile()) return false;
             }
@@ -151,7 +138,7 @@ final class ClipPack {
         }
     }
 
-    /** files.list: path (relative to the files dir: generated/... or voice/...) -> sha256. */
+    /** files.list: path (relative to generated/) -> sha256. */
     private static HashMap<String, String> files(Context c) throws IOException {
         HashMap<String, String> out = new HashMap<>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(
@@ -239,9 +226,8 @@ final class ClipPack {
     }
 
     static boolean safe(String rel) {
-        return (rel.startsWith("generated/") || rel.startsWith("voice/"))
-                && !rel.contains("..") && !rel.contains("\\") && !rel.contains("//")
-                && !rel.endsWith("/") && rel.matches("[A-Za-z0-9._/-]+");
+        return !rel.isEmpty() && !rel.startsWith("/") && !rel.contains("..") && !rel.contains("\\")
+                && rel.matches("[A-Za-z0-9._/-]+");
     }
 
 
@@ -528,7 +514,7 @@ final class ClipPack {
 
     static void unpack(Context c, File zip, HashMap<String, String> want, Progress p, boolean[] cancel)
             throws IOException {
-        File root = c.getFilesDir();
+        File root = new File(c.getFilesDir(), "generated");
         HashMap<String, String> left = new HashMap<>(want);
         byte[] buf = new byte[1 << 16];
         int done = 0;
