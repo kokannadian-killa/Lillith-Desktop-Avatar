@@ -120,6 +120,14 @@ pub struct StatusHook {
     pub react: bool,
 }
 
+impl std::fmt::Debug for StatusHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StatusHook")
+            .field("react", &self.react)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Fewest seconds between two "how's my system" reactions.
 pub const STATUS_ASK_COOLDOWN: Duration = Duration::from_secs(30);
 
