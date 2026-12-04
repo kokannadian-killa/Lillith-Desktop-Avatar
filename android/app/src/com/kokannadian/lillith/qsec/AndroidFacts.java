@@ -52,7 +52,7 @@ public final class AndroidFacts implements DeviceFacts {
     /** Output of a short read-only command; "" on any failure or after 5 s (a hung tool can't hang the scan). */
     private static String exec(String... argv) {
         try {
-            final Process p = new ProcessBuilder(argv).redirectErrorStream(true).start();
+            final Process p = new ProcessBuilder(argv).start(); // stdout only; stderr drained below
             try {
                 p.getOutputStream().close();
             } catch (IOException ignored) {
@@ -71,11 +71,23 @@ public final class AndroidFacts implements DeviceFacts {
             }, "qsec-exec-out");
             t.setDaemon(true);
             t.start();
+            Thread e = new Thread(() -> {
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getErrorStream(), StandardCharsets.UTF_8))) {
+                    while (r.readLine() != null) {
+                        // drain stderr so a warning cannot fill the pipe or enter the reading
+                    }
+                } catch (IOException ignored) {
+                    // process died
+                }
+            }, "qsec-exec-err");
+            e.setDaemon(true);
+            e.start();
             if (!p.waitFor(5, TimeUnit.SECONDS)) {
                 p.destroyForcibly();
                 return "";
             }
             t.join(1000);
+            e.join(500);
             return sb.toString().trim();
         } catch (IOException | InterruptedException | SecurityException e) {
             return "";

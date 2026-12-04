@@ -326,6 +326,27 @@ public final class QsecTests {
             check("refused junk live value is audited as failed", !ja.isEmpty() && ja.get(0).contains("\tfailed\t"));
         }
 
+        // settings target whitelist: ns in {system,secure,global}, key [a-z0-9_]+
+        check("valid settings target accepted", RootRemedy.badSettingsTarget("settings put global adb_enabled 0") == null);
+        check("bad namespace refused", RootRemedy.badSettingsTarget("settings get evil adb_enabled") != null);
+        check("bad key refused", RootRemedy.badSettingsTarget("settings delete secure Bad-Key") != null);
+        {
+            FakeRoot frB = new FakeRoot();
+            RootRemedy rrB = new RootRemedy(new File(tmp, "badns"), frB);
+            RootRemedy.Plan pb = RootRemedy.plan(Fix.root("x", "settings put evil k 1", "settings put evil k {value}", "b"));
+            check("bad settings target refuses before running and is audited",
+                    refused(rrB, pb, RootRemedy.ConfirmToken.fromTap(pb), true) && frB.ran.isEmpty()
+                            && read(rrB.auditFile()).contains("\trefused\t"));
+        }
+        // commas allowed in live values; spaces and quotes still refused
+        check("commas allowed in live settings value",
+                RootRemedy.formatLiveUndo("settings get secure k", "settings put secure k {value}", "a/.B,c/.D")
+                        .equals("settings put secure k 'a/.B,c/.D'"));
+        boolean sp = false, qt = false;
+        try { RootRemedy.formatLiveUndo("settings get secure k", "settings put secure k {value}", "a b"); } catch (IllegalArgumentException e) { sp = true; }
+        try { RootRemedy.formatLiveUndo("settings get secure k", "settings put secure k {value}", "a'b"); } catch (IllegalArgumentException e) { qt = true; }
+        check("spaces and quotes still refused in live values", sp && qt);
+
         System.out.println("QsecTests: " + checks + " checks");
         if (fails > 0) {
             System.err.println("FAIL: " + fails + " assertion(s)");

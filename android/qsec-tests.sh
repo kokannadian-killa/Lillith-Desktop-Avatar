@@ -42,6 +42,8 @@ if grep -lE 'java\.net\.|HttpURLConnection|Socket|URLConnection|okhttp|WebView|I
 # first-scan UI note is wired (SecurityActivity is not in the JVM test set)
 grep -q 'trusts the device as it is now' app/src/com/kokannadian/lillith/qsec/SecurityActivity.java \
   || { echo "SecurityActivity must show the first-scan baseline trust note" >&2; exit 1; }
+# scan reads (AndroidFacts.exec) must not merge stderr into a detector value
+if grep -q 'redirectErrorStream' $Q/AndroidFacts.java; then echo "AndroidFacts.exec merges stderr" >&2; exit 1; fi
 "$JAVA" -cp "$W/cls" com.kokannadian.lillith.qsec.QsecTests
 
 # 4) review tests: the real SuRunner against fake su/settings/dpm scripts (no real root, no network)

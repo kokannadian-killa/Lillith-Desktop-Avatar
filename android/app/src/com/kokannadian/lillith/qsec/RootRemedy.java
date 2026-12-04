@@ -274,6 +274,12 @@ public final class RootRemedy {
             audit("refused", p, "token expired");
             throw new RemedyException("that tap expired; tap Run again");
         }
+        String badTarget = badSettingsTarget(p.command);
+        if (badTarget == null) badTarget = badSettingsTarget(p.liveQuery);
+        if (badTarget != null) {
+            audit("refused", p, badTarget);
+            throw new RemedyException("refusing this fix: " + badTarget);
+        }
         if (!rooted) {
             audit("refused", p, "device not rooted");
             throw new RemedyException("root fixes need a rooted device; use the settings link instead");
@@ -406,6 +412,8 @@ public final class RootRemedy {
             return replaceOnce(undoTemplate, VALUE, mode);
         }
         if (liveQuery != null && liveQuery.startsWith("settings get ")) {
+            String bad = badSettingsTarget(liveQuery);
+            if (bad != null) throw new IllegalArgumentException(bad);
             if (v.equals("null")) {
                 return "settings delete " + liveQuery.substring("settings get ".length());
             }
@@ -439,13 +447,31 @@ public final class RootRemedy {
         return Detector.q(v);
     }
 
-    /** Letters, digits, and the punctuation in component / settings lists; no spaces or shell metacharacters. */
+    /**
+     * Null if {@code cmd} is not a settings command or names a valid target;
+     * otherwise why it is refused. Namespace must be system, secure or global
+     * and the key must match [a-z0-9_]+.
+     */
+    static String badSettingsTarget(String cmd) {
+        if (cmd == null || !cmd.startsWith("settings ")) return null;
+        String[] w = cmd.split(" ", 5);
+        if (w.length < 4 || !(w[1].equals("get") || w[1].equals("put") || w[1].equals("delete"))) {
+            return "malformed settings command";
+        }
+        if (!(w[2].equals("system") || w[2].equals("secure") || w[2].equals("global"))) {
+            return "settings namespace not allowed: " + w[2];
+        }
+        if (!w[3].matches("[a-z0-9_]+")) return "settings key not allowed: " + w[3];
+        return null;
+    }
+
+    /** Letters, digits, and the punctuation in component / settings lists (incl. commas); no spaces, quotes or shell metacharacters. */
     static boolean isSafeSettingsValue(String v) {
         if (v == null) return false;
         for (int i = 0; i < v.length(); i++) {
             char c = v.charAt(i);
             boolean ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
-                    || c == '.' || c == '_' || c == '/' || c == ':' || c == '$' || c == '+' || c == '-';
+                    || c == '.' || c == '_' || c == '/' || c == ':' || c == '$' || c == '+' || c == '-' || c == ',';
             if (!ok) return false;
         }
         return true;

@@ -445,6 +445,19 @@ public final class QsecReviewTests {
                             && rr.planUndoLast() == null);
         }
 
+        // 21. AndroidFacts-style exec: stderr noise does not change a detector reading
+        {
+            // same stdout-only pattern AndroidFacts.exec uses; fake getprop writes noise to stderr
+            Process pr = new ProcessBuilder("sh", "-c", "printf 'green'; echo 'getprop: warning' >&2").start();
+            pr.getErrorStream().close();
+            String out = new String(readAll(pr.getInputStream()), StandardCharsets.UTF_8).trim();
+            pr.waitFor();
+            QsecTests.Fake dev = QsecTests.clean();
+            dev.props.put("ro.boot.verifiedbootstate", out);
+            check("stderr noise does not change a detector reading",
+                    out.equals("green") && Detector.scan(dev, null).isEmpty());
+        }
+
         System.out.println("QsecReviewTests: " + checks + " checks");
         if (fails > 0) {
             System.err.println("FAIL: " + fails + " assertion(s)");
