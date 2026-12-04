@@ -17,7 +17,7 @@
 use anyhow::Result;
 use lillith_core::access::deletion::{DeleteMode, DeletionSignature};
 use lillith_core::card_process::CardText;
-use lillith_core::config::{ChatConfig, MemoryConfig, MindConfig};
+use lillith_core::config::{ChatConfig, MemoryConfig, MindConfig, MonitorConfig};
 use lillith_core::soul_contract::{ContractError, PendingAction, RequestId, SoulContract};
 use lillith_core::Event;
 use lillith_mind::chat::{default_history_path, ChatSession, Outcome, MAX_TOOL_CHAIN};
@@ -231,6 +231,12 @@ fn pump(
             continue;
         }
         closed |= ev.name == "chat.closed";
+        // "How's my system" typed in the bubble plays her diagnostics reaction.
+        let ev = if ev.name == lillith_panel::chat_bubble::SYSTEM_STATUS_EVENT {
+            Event::new("system.status")
+        } else {
+            ev
+        };
         if feed.send(ev).is_err() {
             break;
         }
@@ -544,9 +550,24 @@ pub fn bubble_main(
     demo: bool,
     demo_contract: bool,
     app_server: bool,
+    monitor: MonitorConfig,
 ) -> Result<()> {
     let emit = stdout_emit();
     crate::dream_wiring::register_bubble(emit.clone());
+    // The status line is read on this machine only; the sampler thread
+    // stops when the bubble closes.
+    let sampler = (monitor.enabled && monitor.chat_context)
+        .then(|| lillith_sense::status::StatusSampler::start(monitor.clone()));
+    let status =
+        (monitor.enabled && (monitor.chat_context || monitor.react_diagnostics)).then(|| {
+            lillith_mind::chat::StatusHook {
+                line: match &sampler {
+                    Some(s) => s.reader(),
+                    None => std::sync::Arc::new(|| None::<String>),
+                },
+                react: monitor.react_diagnostics,
+            }
+        });
     let opts = BubbleOptions {
         pos,
         history: if demo { None } else { history_path(&cfg) },
@@ -560,6 +581,7 @@ pub fn bubble_main(
         demo,
         demo_contract,
         app_server,
+        status,
     };
     run_chat_bubble(opts).map_err(|e| anyhow::anyhow!("chat bubble: {e}"))
 }

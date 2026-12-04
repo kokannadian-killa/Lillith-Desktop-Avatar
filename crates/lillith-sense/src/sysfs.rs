@@ -2,7 +2,7 @@
 //! (`/` on a real machine) so tests run against fixture trees instead of
 //! the live system.
 
-use crate::procfs::{self, CpuTimes, MemInfo};
+use crate::procfs::{self, CpuTimes, MemInfo, NetCounters};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -107,6 +107,44 @@ impl Disk {
         }
     }
 }
+
+/// Used / total space of one filesystem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DiskUsage {
+    pub total_bytes: u64,
+    /// Free to an unprivileged user (`f_bavail`).
+    pub avail_bytes: u64,
+}
+
+impl DiskUsage {
+    /// Used percent, like `df` (used / (used + available)).
+    pub fn used_percent(&self) -> f32 {
+        if self.total_bytes == 0 {
+            return 0.0;
+        }
+        let used = self.total_bytes.saturating_sub(self.avail_bytes);
+        (used as f64 / self.total_bytes as f64 * 100.0).clamp(0.0, 100.0) as f32
+    }
+}
+
+/// `hwmon` chip names that report the CPU package / die temperature, best first.
+const CPU_HWMON: [&str; 6] = [
+    "coretemp",
+    "k10temp",
+    "zenpower",
+    "cpu_thermal",
+    "cpu-thermal",
+    "soc_thermal",
+];
+
+/// `thermal_zone*/type` values that are the CPU, used when no hwmon chip is.
+const CPU_ZONES: [&str; 5] = [
+    "x86_pkg_temp",
+    "cpu-thermal",
+    "cpu_thermal",
+    "soc_thermal",
+    "acpitz",
+];
 
 /// Reads the machine below `root`.
 #[derive(Debug, Clone)]
@@ -233,6 +271,73 @@ impl Sys {
         }))
     }
 
+    /// CPU temperature in °C: the hottest sensor of the best CPU `hwmon` chip
+    /// (`coretemp`, `k10temp`, …), else of the CPU `thermal_zone`s. `None` on
+    /// machines that expose neither (most VMs). Millidegrees are converted;
+    /// readings outside −20..150 °C are ignored as bogus.
+    pub fn cpu_temp_c(&self) -> Option<f32> {
+        let milli = |p: &Path| -> Option<f32> {
+            let v = read_trim(p)?.parse::<f32>().ok()? / 1000.0;
+            (-20.0..=150.0).contains(&v).then_some(v)
+        };
+        let hottest = |dir: &Path, prefix: &str, suffix: &str| -> Option<f32> {
+            let rd = fs::read_dir(dir).ok()?;
+            rd.filter_map(|e| e.ok())
+                .filter(|e| {
+                    let n = e.file_name().to_string_lossy().into_owned();
+                    n.starts_with(prefix) && n.ends_with(suffix)
+                })
+                .filter_map(|e| milli(&e.path()))
+                .fold(None, |m: Option<f32>, v| Some(m.map_or(v, |m| m.max(v))))
+        };
+        let chips = sorted_dirs(&self.path("sys/class/hwmon"));
+        for want in CPU_HWMON {
+            for dir in &chips {
+                if read_trim(&dir.join("name")).as_deref() == Some(want) {
+                    if let Some(t) = hottest(dir, "temp", "_input") {
+                        return Some(t);
+                    }
+                }
+            }
+        }
+        for dir in sorted_dirs(&self.path("sys/class/thermal")) {
+            if !file_name(&dir).starts_with("thermal_zone") {
+                continue;
+            }
+            let typ = read_trim(&dir.join("type")).unwrap_or_default();
+            if CPU_ZONES.contains(&typ.as_str()) {
+                if let Some(t) = milli(&dir.join("temp")) {
+                    return Some(t);
+                }
+            }
+        }
+        None
+    }
+
+    /// Bytes received / sent, summed over the physical interfaces in `ifaces`
+    /// (tunnels and bridges would count the same traffic twice). `None` if
+    /// `/proc/net/dev` is unreadable.
+    pub fn net_counters(&self, ifaces: &[Iface]) -> Option<NetCounters> {
+        let rows = procfs::parse_net_dev(&self.read("proc/net/dev")?);
+        let mut sum = NetCounters::default();
+        for (name, c) in rows {
+            if ifaces
+                .iter()
+                .any(|i| i.name == name && i.kind == IfaceKind::Physical)
+            {
+                sum.rx_bytes = sum.rx_bytes.saturating_add(c.rx_bytes);
+                sum.tx_bytes = sum.tx_bytes.saturating_add(c.tx_bytes);
+            }
+        }
+        Some(sum)
+    }
+
+    /// Space on the filesystem holding `rel` (`"/"` = the root filesystem),
+    /// via `statvfs`. `None` if the call fails (or off Unix).
+    pub fn disk_usage(&self, rel: &str) -> Option<DiskUsage> {
+        statvfs_usage(&self.path(rel))
+    }
+
     /// Removable block devices with media: `removable` = 1, or the device
     /// sits on a USB bus (UAS SSDs report removable = 0), and size > 0.
     pub fn removable_disks(&self) -> Vec<Disk> {
@@ -302,6 +407,31 @@ pub fn classify_iface(name: &str, dir: &Path) -> IfaceKind {
     } else {
         IfaceKind::Virtual
     }
+}
+
+#[cfg(unix)]
+fn statvfs_usage(p: &Path) -> Option<DiskUsage> {
+    use std::os::unix::ffi::OsStrExt;
+    let c = std::ffi::CString::new(p.as_os_str().as_bytes()).ok()?;
+    // SAFETY: `c` is a valid NUL-terminated path and `st` is a properly
+    // sized, writable out-parameter; statvfs only reads the path.
+    let st = unsafe {
+        let mut st: libc::statvfs = std::mem::zeroed();
+        if libc::statvfs(c.as_ptr(), &mut st) != 0 {
+            return None;
+        }
+        st
+    };
+    let unit = st.f_frsize as u64;
+    Some(DiskUsage {
+        total_bytes: (st.f_blocks as u64).saturating_mul(unit),
+        avail_bytes: (st.f_bavail as u64).saturating_mul(unit),
+    })
+}
+
+#[cfg(not(unix))]
+fn statvfs_usage(_p: &Path) -> Option<DiskUsage> {
+    None
 }
 
 fn read_trim(p: &Path) -> Option<String> {
@@ -397,6 +527,72 @@ pub(crate) mod tests {
             .write("proc/meminfo", "MemTotal: 1000 kB\nMemAvailable: 500 kB\n")
             .write("proc/loadavg", "0.50 0.40 0.30 1/200 999\n");
         f
+    }
+
+    #[test]
+    fn cpu_temp_prefers_cpu_hwmon_and_takes_the_hottest_sensor() {
+        let f = Fixture::new("temp-hwmon");
+        f.write("sys/class/hwmon/hwmon0/name", "nvme\n")
+            .write("sys/class/hwmon/hwmon0/temp1_input", "99000\n")
+            .write("sys/class/hwmon/hwmon1/name", "coretemp\n")
+            .write("sys/class/hwmon/hwmon1/temp1_input", "54000\n")
+            .write("sys/class/hwmon/hwmon1/temp2_input", "61500\n")
+            .write("sys/class/hwmon/hwmon1/temp2_label", "Core 0\n")
+            .write("sys/class/thermal/thermal_zone0/type", "acpitz\n")
+            .write("sys/class/thermal/thermal_zone0/temp", "40000\n");
+        assert_eq!(f.sys().cpu_temp_c(), Some(61.5));
+    }
+
+    #[test]
+    fn cpu_temp_falls_back_to_thermal_zone_then_none() {
+        let f = Fixture::new("temp-zone");
+        assert_eq!(f.sys().cpu_temp_c(), None, "no sensors");
+        f.write("sys/class/thermal/thermal_zone0/type", "iwlwifi_1\n")
+            .write("sys/class/thermal/thermal_zone0/temp", "70000\n")
+            .write("sys/class/thermal/thermal_zone1/type", "x86_pkg_temp\n")
+            .write("sys/class/thermal/thermal_zone1/temp", "47000\n");
+        assert_eq!(f.sys().cpu_temp_c(), Some(47.0), "wifi zone ignored");
+        f.write("sys/class/thermal/thermal_zone1/temp", "-300000\n");
+        assert_eq!(f.sys().cpu_temp_c(), None, "bogus reading ignored");
+    }
+
+    #[test]
+    fn net_counters_sum_only_physical_interfaces() {
+        let f = laptop("netdev");
+        f.write(
+            "proc/net/dev",
+            "h1\nh2\n    lo: 500 1 0 0 0 0 0 0 500 1 0 0 0 0 0 0\n\
+             wlan0: 1000 1 0 0 0 0 0 0 200 1 0 0 0 0 0 0\n\
+             docker0: 9999 1 0 0 0 0 0 0 9999 1 0 0 0 0 0 0\n",
+        );
+        let sys = f.sys();
+        let c = sys.net_counters(&sys.ifaces()).unwrap();
+        assert_eq!((c.rx_bytes, c.tx_bytes), (1000, 200));
+        assert!(Sys::new(f.root.join("nowhere")).net_counters(&[]).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn disk_usage_reads_statvfs() {
+        let f = Fixture::new("statvfs");
+        let u = f.sys().disk_usage("/").expect("statvfs on a temp dir");
+        assert!(u.total_bytes > 0 && u.avail_bytes <= u.total_bytes);
+        let p = u.used_percent();
+        assert!((0.0..=100.0).contains(&p), "{p}");
+        assert!(f.sys().disk_usage("/no/such/dir").is_none());
+        let half = DiskUsage {
+            total_bytes: 200,
+            avail_bytes: 50,
+        };
+        assert_eq!(half.used_percent(), 75.0);
+        assert_eq!(
+            DiskUsage {
+                total_bytes: 0,
+                avail_bytes: 0
+            }
+            .used_percent(),
+            0.0
+        );
     }
 
     #[test]

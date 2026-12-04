@@ -111,7 +111,14 @@ pub struct BubbleOptions {
     /// app spawns it (and stops it on exit). `false`: the bubble's session
     /// spawns it itself.
     pub app_server: bool,
+    /// Live system status for the prompt and the "how's my system" reaction
+    /// (`[monitor] chat_context` / `react_diagnostics`); `None` = neither.
+    pub status: Option<lillith_mind::chat::StatusHook>,
 }
+
+/// Event the bubble emits when Ko asks how the system is doing (the app
+/// turns it into `system.status`, which plays `event_diagnostics`).
+pub const SYSTEM_STATUS_EVENT: &str = "chat.system_status";
 
 /// Event asking the app to start `[chat.server]`: emitted only after a
 /// clicked Yes on the model-server Soul Contract card (audited `CONFIRM`).
@@ -433,6 +440,7 @@ pub fn new_session(opts: &BubbleOptions) -> ChatSession {
         .with_memory(&opts.memory)
         // The bubble can show the model-server card (previews can't).
         .with_server_card(!opts.demo && opts.screenshot.is_none())
+        .with_status(opts.status.clone())
 }
 
 fn spawn_worker(
@@ -557,6 +565,9 @@ impl Worker {
     fn turn(&mut self, text: &str, follow_up: bool) -> Option<String> {
         if follow_up {
             self.ui(Ui::Begin);
+        }
+        if !follow_up && self.session.system_status_question(text) {
+            (self.emit)(SYSTEM_STATUS_EVENT, None);
         }
         (self.emit)("chat.start", None);
         let mut streamed = false;
@@ -2357,6 +2368,7 @@ mod tests {
             demo: false,
             demo_contract: false,
             app_server: false,
+            status: None,
         };
         let lines = history_lines(&opts);
         assert_eq!(lines.len(), 3);
@@ -2385,6 +2397,7 @@ mod tests {
             demo: false,
             demo_contract: false,
             app_server: false,
+            status: None,
         };
         // Custom prompts are used as written, plus Lily's hard limit line.
         let p = new_session(&opts).system_prompt().to_string();

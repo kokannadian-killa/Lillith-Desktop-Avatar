@@ -46,6 +46,36 @@ pub fn cpu_percent(prev: CpuTimes, cur: CpuTimes) -> Option<f32> {
     Some((dt - di) as f32 / dt as f32 * 100.0)
 }
 
+/// Received / sent byte counters of one interface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct NetCounters {
+    pub rx_bytes: u64,
+    pub tx_bytes: u64,
+}
+
+/// Parses `/proc/net/dev` into `(interface, counters)` rows.
+pub fn parse_net_dev(text: &str) -> Vec<(String, NetCounters)> {
+    text.lines()
+        .filter_map(|l| {
+            let (name, rest) = l.split_once(':')?;
+            let f: Vec<u64> = rest
+                .split_whitespace()
+                .map(|v| v.parse().ok())
+                .collect::<Option<_>>()?;
+            // rx bytes is column 0, tx bytes column 8.
+            (f.len() >= 9).then(|| {
+                (
+                    name.trim().to_string(),
+                    NetCounters {
+                        rx_bytes: f[0],
+                        tx_bytes: f[8],
+                    },
+                )
+            })
+        })
+        .collect()
+}
+
 /// The two `/proc/meminfo` numbers we need, in KiB.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MemInfo {
@@ -167,6 +197,26 @@ intr 114930548 113199788 3 0 5 263 0 4 [...]\n";
         assert_eq!(cpu_percent(a, a), None, "no time passed");
         assert_eq!(parse_stat("intr 1 2 3\n"), None);
         assert_eq!(parse_stat("cpu  a b c d\n"), None);
+    }
+
+    const NET_DEV: &str = "Inter-|   Receive                                                |  Transmit\n \
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n \
+    lo: 1000 10 0 0 0 0 0 0 1000 10 0 0 0 0 0 0\n \
+wlan0: 123456 100 0 0 0 0 0 0 7890 50 0 0 0 0 0 0\n";
+
+    #[test]
+    fn net_dev_rows() {
+        let rows = parse_net_dev(NET_DEV);
+        assert_eq!(rows.len(), 2, "{rows:?}");
+        assert_eq!(rows[1].0, "wlan0");
+        assert_eq!(
+            rows[1].1,
+            NetCounters {
+                rx_bytes: 123456,
+                tx_bytes: 7890
+            }
+        );
+        assert!(parse_net_dev("garbage").is_empty());
     }
 
     const MEMINFO: &str = "MemTotal:        7972236 kB\n\

@@ -57,6 +57,18 @@ source = "sysinfo"
 status = "SPEC"
 
 [[rule]]
+event = "cpu.hot"
+pose = "busy"
+then = "alert"
+line = "I'm burning up in here… give me a second."
+mood = "Alert"
+sfx = "alert"
+priority = 65
+cooldown_s = 120.0
+source = "hwmon / thermal_zone (lillith-sense monitor)"
+status = "SPEC"
+
+[[rule]]
 event = "system.status"
 pose = "diagnostics"
 priority = 40
@@ -614,6 +626,7 @@ status = "PY-missing"
 [rule_clips]
 # Event reaction clips: exact / pose-match links.
 "cpu.high"           = "event_cpu_busy"        # pose busy; CPU chip heating
+"cpu.hot"            = "idle_tease_fan_flustered"  # overheat: she fans herself (existing clip)
 "system.status"      = "event_diagnostics"     # pose diagnostics; monitor ECG
 "battery.low"        = "event_battery_low"     # pose battery_low
 "brightness.changed" = "event_brightness"      # pose brightness

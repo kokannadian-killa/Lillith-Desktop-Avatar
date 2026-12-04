@@ -16,6 +16,7 @@ pub mod knobs;
 pub mod knowledge;
 pub mod quantumsec;
 pub mod sealed;
+pub mod sysstatus;
 
 use crate::store::ConfigStore;
 use lillith_core::menu::MenuPick;
