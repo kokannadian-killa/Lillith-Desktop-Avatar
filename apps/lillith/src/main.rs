@@ -593,6 +593,7 @@ async fn app_main() -> Result<()> {
                 demo,
                 demo_contract,
                 app_server,
+                full.monitor,
             )?;
         }
         Some(Cmd::ServerCard { restart, ref argv }) => {

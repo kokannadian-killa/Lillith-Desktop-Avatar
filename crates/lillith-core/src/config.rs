@@ -174,6 +174,24 @@ pub struct MonitorConfig {
     pub battery_low_percent: f32,
     /// Re-arms at or above this, or as soon as AC is plugged in.
     pub battery_rearm_percent: f32,
+    /// `cpu.hot` (overheat reaction) when the CPU temperature is ≥ this (°C)
+    /// for `cpu_hot_sustain_s`.
+    pub cpu_hot_c: f32,
+    pub cpu_hot_sustain_s: f32,
+    /// Re-arms once the CPU temperature stayed below this (°C) for
+    /// `cpu_hot_sustain_s`.
+    pub cpu_hot_rearm_c: f32,
+    /// Which status reactions play a clip (the readings stay available).
+    /// Overheat → `idle_tease_fan_flustered`.
+    pub react_overheat: bool,
+    /// Low battery → `event_battery_low` (`battery.low`).
+    pub react_battery_low: bool,
+    /// "How's my system" typed in the chat bubble → `event_diagnostics`.
+    pub react_diagnostics: bool,
+    /// Add a one-line status (battery, CPU, temperature, RAM, disk, network)
+    /// to the chat system prompt so she can answer "how's my system". Read on
+    /// this machine only; nothing leaves it.
+    pub chat_context: bool,
     /// `net.lost` / `net.restored` only after the new state held this long.
     pub net_debounce_s: f32,
     /// `brightness.changed` when the backlight moved at least this many points.
@@ -213,6 +231,13 @@ impl Default for MonitorConfig {
             ram_rearm_percent: 80.0,
             battery_low_percent: 15.0,
             battery_rearm_percent: 20.0,
+            cpu_hot_c: 85.0,
+            cpu_hot_sustain_s: 10.0,
+            cpu_hot_rearm_c: 75.0,
+            react_overheat: true,
+            react_battery_low: true,
+            react_diagnostics: true,
+            chat_context: true,
             net_debounce_s: 4.0,
             brightness_min_delta_percent: 2.0,
             usb: true,

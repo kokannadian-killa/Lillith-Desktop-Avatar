@@ -675,6 +675,7 @@ impl SettingsTab for CompanionTab {
         } else {
             picked = self.body(ui, &main, page.as_ref(), shared.time);
         }
+        super::sysstatus::ui(ui, shared);
         if let Some(a) = picked {
             self.pick(a, shared);
         }

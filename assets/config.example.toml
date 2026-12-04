@@ -157,6 +157,15 @@
 # event_cooldown_s = 20.0
 # cpu_high_percent = 72.0
 # cpu_high_sustain_s = 10.0
+# CPU temperature (hwmon / thermal_zone; Linux only): overheat reaction.
+# cpu_hot_c = 85.0
+# cpu_hot_rearm_c = 75.0
+# cpu_hot_sustain_s = 10.0
+# Which status reactions play a clip, and whether chat sees a status line.
+# react_overheat = true       # idle_tease_fan_flustered
+# react_battery_low = true    # event_battery_low
+# react_diagnostics = true    # "how's my system" in chat -> event_diagnostics
+# chat_context = true         # one status line in the chat system prompt (local only)
 # cpu_rearm_percent = 62.0
 # cpu_rearm_sustain_s = 10.0
 # ram_high_percent = 85.0

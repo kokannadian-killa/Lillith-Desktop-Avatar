@@ -103,6 +103,55 @@ pub struct ChatSession {
     /// Clipboard texts she read this session (memory only, never saved):
     /// redacted from what is stored if she echoes them back.
     private_texts: Vec<String>,
+    /// Live system status for the prompt (`[monitor] chat_context`) and the
+    /// "how's my system" reaction. `None`: neither.
+    status: Option<StatusHook>,
+    /// When the last "how's my system" reaction fired (rate limit).
+    last_status_ask: Option<Instant>,
+}
+
+/// Where the chat session gets the one-line system status, and whether a
+/// "how's my system" question also plays her diagnostics reaction.
+#[derive(Clone)]
+pub struct StatusHook {
+    /// The newest status line (`None` until the first reading).
+    pub line: Arc<dyn Fn() -> Option<String> + Send + Sync>,
+    /// Play `event_diagnostics` when Ko asks (`[monitor] react_diagnostics`).
+    pub react: bool,
+}
+
+/// Fewest seconds between two "how's my system" reactions.
+pub const STATUS_ASK_COOLDOWN: Duration = Duration::from_secs(30);
+
+/// Cheap keyword match for "how's my system / battery / CPU" style questions
+/// (whole words only, so "program" or "grammar" never match "ram").
+pub fn asks_system_status(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    let words: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let has = |w: &str| words.contains(&w);
+    if lower.contains("system status") || has("diagnostics") || has("diagnostic") {
+        return true;
+    }
+    let topic = [
+        "system",
+        "computer",
+        "pc",
+        "laptop",
+        "battery",
+        "cpu",
+        "ram",
+        "disk",
+        "storage",
+        "temperature",
+        "temp",
+        "temps",
+        "overheating",
+    ];
+    let ask = ["how", "hows", "status", "check", "doing"];
+    topic.iter().any(|w| has(w)) && (ask.iter().any(|w| has(w)) || lower.contains('?'))
 }
 
 /// Most tool calls chained after one message of Ko's (each tool result is fed
@@ -457,7 +506,34 @@ impl ChatSession {
             pending_forget: None,
             persisted: 0,
             private_texts: Vec::new(),
+            status: None,
+            last_status_ask: None,
         }
+    }
+
+    /// Adds the live system status to the system prompt and enables the
+    /// "how's my system" reaction (see [`ChatSession::system_status_question`]).
+    pub fn with_status(mut self, hook: Option<StatusHook>) -> Self {
+        self.status = hook;
+        self
+    }
+
+    /// `true` when `text` asks how the system is doing, the reaction is on
+    /// and it did not already fire in the last [`STATUS_ASK_COOLDOWN`]; the
+    /// caller then plays `event_diagnostics`.
+    pub fn system_status_question(&mut self, text: &str) -> bool {
+        if !self.status.as_ref().is_some_and(|h| h.react) || !asks_system_status(text) {
+            return false;
+        }
+        let now = Instant::now();
+        if self
+            .last_status_ask
+            .is_some_and(|t| now.duration_since(t) < STATUS_ASK_COOLDOWN)
+        {
+            return false;
+        }
+        self.last_status_ask = Some(now);
+        true
     }
 
     /// Sets (or clears) the shared model lock chat takes before a request.
@@ -623,6 +699,11 @@ impl ChatSession {
         }
         s.push_str("\n\n");
         s.push_str(REFERENCE_RULE);
+        // Live readings (numbers only, built by the monitor), never stored.
+        if let Some(line) = self.status.as_ref().and_then(|h| (h.line)()) {
+            s.push_str("\n\n");
+            s.push_str(line.trim());
+        }
         s
     }
 
@@ -3288,5 +3369,64 @@ mod tests {
             );
         }
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn status_question_keywords() {
+        for q in [
+            "how's my system?",
+            "How is my battery doing",
+            "check my cpu",
+            "run diagnostics",
+            "what's the system status",
+            "is my laptop overheating?",
+            "how are my temps",
+        ] {
+            assert!(asks_system_status(q), "{q}");
+        }
+        for q in [
+            "tell me a story",
+            "how are you today",
+            "I love this program",
+            "good grammar matters",
+            "how's your memory of last night",
+        ] {
+            assert!(!asks_system_status(q), "{q}");
+        }
+    }
+
+    #[test]
+    fn status_hook_extends_the_prompt_and_rate_limits_the_reaction() {
+        let plain = ChatSession::new(&ChatConfig::default(), true);
+        let base = plain.full_system_prompt("hi");
+        let hook = StatusHook {
+            line: Arc::new(|| Some("Current system status: cpu 3%.".to_string())),
+            react: true,
+        };
+        let mut s = ChatSession::new(&ChatConfig::default(), true).with_status(Some(hook));
+        let p = s.full_system_prompt("hi");
+        assert!(p.starts_with(&base), "addendum goes last");
+        assert!(p.ends_with("Current system status: cpu 3%."), "{p}");
+        // No reading yet: the prompt stays byte-identical.
+        let none = StatusHook {
+            line: Arc::new(|| None),
+            react: true,
+        };
+        let s2 = ChatSession::new(&ChatConfig::default(), true).with_status(Some(none));
+        assert_eq!(s2.full_system_prompt("hi"), base);
+        assert!(s.system_status_question("how's my system?"));
+        assert!(
+            !s.system_status_question("how's my system?"),
+            "rate limited"
+        );
+        assert!(!s.system_status_question("tell me a story"));
+        let off = StatusHook {
+            line: Arc::new(|| None),
+            react: false,
+        };
+        let mut s3 = ChatSession::new(&ChatConfig::default(), true).with_status(Some(off));
+        assert!(!s3.system_status_question("how's my system?"), "react off");
+        let mut s4 = ChatSession::new(&ChatConfig::default(), true);
+        assert!(!s4.system_status_question("how's my system?"), "no hook");
     }
 }
