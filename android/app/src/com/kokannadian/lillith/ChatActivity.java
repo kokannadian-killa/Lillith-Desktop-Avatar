@@ -105,7 +105,12 @@ public final class ChatActivity extends Activity {
                 llm = LocalLlm.get(path);
                 if (llm != null) {
                     List<String[]> turns = new ArrayList<>();
-                    turns.add(new String[]{"system", new String(NativeEngine.nSystemPrompt(), StandardCharsets.UTF_8)});
+                    String prompt = new String(NativeEngine.nSystemPrompt(), StandardCharsets.UTF_8);
+                    if (SystemStatusPrefs.enabled(ChatActivity.this)) {
+                        String status = SystemStatusReader.read(ChatActivity.this).chatContext();
+                        if (status != null) prompt = prompt + "\n\n" + status;
+                    }
+                    turns.add(new String[]{"system", prompt});
                     turns.addAll(history);
                     reply = llm.chat(turns, LocalLlm.MAX_TOKENS);
                 }

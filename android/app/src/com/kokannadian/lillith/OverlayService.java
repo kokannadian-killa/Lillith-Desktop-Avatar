@@ -64,6 +64,7 @@ public final class OverlayService extends Service implements Choreographer.Frame
     private final int[] geo = new int[4];
     private Bitmap bitmap;
     private ByteBuffer pixels;
+    private SystemStatusWatch sysStatus;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -159,6 +160,10 @@ public final class OverlayService extends Service implements Choreographer.Frame
         wm.addView(view, lp);
         running = true;
         lastFrameNs = 0;
+        sysStatus = new SystemStatusWatch(this, main, clip -> {
+            if (engine != 0) NativeEngine.nReact(engine, clip);
+        });
+        sysStatus.start();
         Choreographer.getInstance().postFrameCallback(this);
         return true;
     }
@@ -284,6 +289,10 @@ public final class OverlayService extends Service implements Choreographer.Frame
     @Override
     public void onDestroy() {
         running = false;
+        if (sysStatus != null) {
+            sysStatus.stop();
+            sysStatus = null;
+        }
         Choreographer.getInstance().removeFrameCallback(this);
         main.removeCallbacks(hideBubble);
         hideBubble();

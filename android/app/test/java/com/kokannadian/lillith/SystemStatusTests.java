@@ -1,0 +1,130 @@
+package com.kokannadian.lillith;
+
+/**
+ * JVM unit tests for the system-status snapshot text and the pose-reaction
+ * mapper (hysteresis + cooldown). No device, no Android SDK, no network.
+ *
+ *   android/sysstatus-tests.sh
+ */
+public final class SystemStatusTests {
+    private static int fails = 0;
+
+    public static void main(String[] args) {
+        chatContext();
+        batteryLowOncePerDischarge();
+        batteryRearmsOnChargeOrPercent();
+        batteryCooldown();
+        thermalHysteresisAndCooldown();
+        thermalWinsWhenBothEdge();
+        calmDoesNotForceIdle();
+        unknownFieldsAreIgnored();
+        if (fails != 0) {
+            System.err.println(fails + " FAILED");
+            System.exit(1);
+        }
+        System.out.println("ok");
+    }
+
+    private static void chatContext() {
+        eq("battery only",
+                "Current phone status (read on this device only, never sent anywhere): battery 14% discharging.",
+                new SystemStatus(14, false, null).chatContext());
+        eq("charging",
+                "Current phone status (read on this device only, never sent anywhere): battery 80% charging.",
+                new SystemStatus(80, true, null).chatContext());
+        eq("both",
+                "Current phone status (read on this device only, never sent anywhere): battery 14% discharging. thermal severe.",
+                new SystemStatus(14, false, 3).chatContext());
+        eq("thermal only",
+                "Current phone status (read on this device only, never sent anywhere): thermal none.",
+                new SystemStatus(null, null, 0).chatContext());
+        eq("empty", null, new SystemStatus(null, null, null).chatContext());
+        eq("label 4", "critical", SystemStatus.thermalLabel(4));
+        eq("label 6", "shutdown", SystemStatus.thermalLabel(6));
+    }
+
+    private static void batteryLowOncePerDischarge() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 0;
+        eq("high", null, r.step(bat(40, false), 0));
+        eq("fires at 15", SystemStatus.CLIP_BATTERY_LOW, r.step(bat(15, false), 1));
+        eq("stays quiet while low", null, r.step(bat(12, false), 2));
+        eq("quiet while charging", null, r.step(bat(12, true), 3));
+        eq("fires again after unplug", SystemStatus.CLIP_BATTERY_LOW, r.step(bat(12, false), 4));
+        eq("no battery ignored", null, r.step(new SystemStatus(null, null, null), 5));
+    }
+
+    private static void batteryRearmsOnChargeOrPercent() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 0;
+        eq("first low", SystemStatus.CLIP_BATTERY_LOW, r.step(bat(10, false), 0));
+        // Still discharging, mid band (16–19): not re-armed.
+        eq("hysteresis band", null, r.step(bat(18, false), 1));
+        eq("still not re-armed", null, r.step(bat(10, false), 2));
+        // Recover to 20% while discharging re-arms; no event at 20.
+        eq("rearm at 20", null, r.step(bat(20, false), 3));
+        eq("fires after rearm", SystemStatus.CLIP_BATTERY_LOW, r.step(bat(15, false), 4));
+    }
+
+    private static void batteryCooldown() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 20_000;
+        eq("first", SystemStatus.CLIP_BATTERY_LOW, r.step(bat(10, false), 0));
+        r.step(bat(10, true), 1_000); // re-arm
+        eq("cooldown", null, r.step(bat(10, false), 5_000));
+        eq("after cooldown", SystemStatus.CLIP_BATTERY_LOW, r.step(bat(10, false), 20_000));
+    }
+
+    private static void thermalHysteresisAndCooldown() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 20_000;
+        eq("none", null, r.step(heat(0), 0));
+        eq("moderate band", null, r.step(heat(2), 1));
+        eq("severe fires", SystemStatus.CLIP_OVERHEAT, r.step(heat(3), 2));
+        eq("critical still armed-off", null, r.step(heat(4), 3));
+        eq("moderate does not rearm", null, r.step(heat(2), 4));
+        eq("still off", null, r.step(heat(3), 5));
+        eq("light rearms, no fire", null, r.step(heat(1), 6));
+        eq("cooldown holds", null, r.step(heat(3), 7));
+        eq("after cooldown", SystemStatus.CLIP_OVERHEAT, r.step(heat(3), 20_002));
+    }
+
+    private static void thermalWinsWhenBothEdge() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 0;
+        eq("thermal first", SystemStatus.CLIP_OVERHEAT,
+                r.step(new SystemStatus(10, false, 3), 0));
+        eq("battery next sample", SystemStatus.CLIP_BATTERY_LOW,
+                r.step(new SystemStatus(10, false, 3), 1));
+    }
+
+    private static void calmDoesNotForceIdle() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        eq("calm", null, r.step(new SystemStatus(80, true, 0), 0));
+        eq("still calm", null, r.step(new SystemStatus(80, false, 1), 2_000));
+    }
+
+    private static void unknownFieldsAreIgnored() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 0;
+        eq("unknown charge does not fire low", null, r.step(new SystemStatus(5, null, null), 0));
+        eq("unknown thermal ignored", null, r.step(new SystemStatus(80, false, null), 1));
+    }
+
+    private static SystemStatus bat(int pct, boolean charging) {
+        return new SystemStatus(pct, charging, null);
+    }
+
+    private static SystemStatus heat(int t) {
+        return new SystemStatus(80, false, t);
+    }
+
+    private static void eq(String name, Object want, Object got) {
+        if (want == null ? got == null : want.equals(got)) {
+            System.out.println("  ok  " + name);
+            return;
+        }
+        fails++;
+        System.err.println("  FAIL " + name + ": want " + want + " got " + got);
+    }
+}
