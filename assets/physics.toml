@@ -532,6 +532,9 @@ recipe = "knife_tap_strong"
 [events."cpu.high"]
 recipe = "high"
 mood = "Alert"
+[events."cpu.hot"]
+recipe = "medium"
+mood = "Alert"
 [events."ram.high"]
 recipe = "medium"
 mood = "Alert"
