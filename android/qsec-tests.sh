@@ -44,6 +44,22 @@ grep -q 'trusts the device as it is now' app/src/com/kokannadian/lillith/qsec/Se
   || { echo "SecurityActivity must show the first-scan baseline trust note" >&2; exit 1; }
 # scan reads (AndroidFacts.exec) must not merge stderr into a detector value
 if grep -q 'redirectErrorStream' $Q/AndroidFacts.java; then echo "AndroidFacts.exec merges stderr" >&2; exit 1; fi
+# PR19-2 source scan: the consent token is minted only behind the real-touch gate
+SA=$Q/SecurityActivity.java
+n=$(grep -c 'ConfirmToken.fromTap(' "$SA")
+[ "$n" = 1 ] || { echo "SecurityActivity must mint ConfirmToken exactly once (found $n)" >&2; exit 1; }
+grep -q 'realTapOnly(dlg.getButton(AlertDialog.BUTTON_POSITIVE)' "$SA" || { echo "Run button is not behind realTapOnly" >&2; exit 1; }
+grep -q 'realTapOnly(u,' "$SA" || { echo "Undo button is not behind realTapOnly" >&2; exit 1; }
+grep -q 'setFilterTouchesWhenObscured(true)' "$SA" || { echo "no filterTouchesWhenObscured" >&2; exit 1; }
+grep -q 'isFromSource(InputDevice.SOURCE_TOUCHSCREEN)' "$SA" || { echo "no touchscreen source check" >&2; exit 1; }
+grep -q 'OBSCURED_FLAGS = 0x1 | 0x2' "$SA" || { echo "no obscured-flag check" >&2; exit 1; }
+grep -q 'AccessibilityNodeInfo.ACTION_CLICK' "$SA" || { echo "accessibility clicks not refused" >&2; exit 1; }
+grep -q 'setPositiveButton("Run", (d' "$SA" && { echo "Run still mints from the plain dialog listener" >&2; exit 1; }
+grep -q 'protected void onResume' "$SA" || { echo "no rescan in onResume" >&2; exit 1; }
+# PR19-4
+grep -q 'android:dataExtractionRules="@xml/data_extraction_rules"' app/AndroidManifest.xml || { echo "no dataExtractionRules" >&2; exit 1; }
+grep -q 'android:allowBackup="false"' app/AndroidManifest.xml || { echo "allowBackup not false" >&2; exit 1; }
+echo "PR19-2/PR19-4 source scan ok"
 "$JAVA" -cp "$W/cls" com.kokannadian.lillith.qsec.QsecTests
 
 # 4) review tests: the real SuRunner against fake su/settings/dpm scripts (no real root, no network)

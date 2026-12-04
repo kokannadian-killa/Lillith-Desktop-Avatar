@@ -9,7 +9,12 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -47,7 +52,63 @@ public final class SecurityActivity extends Activity {
         list.setPadding(pad, pad, pad, pad);
         sv.addView(list);
         setContentView(sv);
+    }
+
+    /** PR19-1: rescan whenever you come back (e.g. from a Settings link), so fixes never act on a stale scan. */
+    @Override
+    protected void onResume() {
+        super.onResume();
         scan(false);
+    }
+
+    // FLAG_WINDOW_IS_OBSCURED (API 9) and FLAG_WINDOW_IS_PARTIALLY_OBSCURED (API 29) as literals (minSdk 26)
+    static final int OBSCURED_FLAGS = 0x1 | 0x2;
+    /** A real tap must be followed by its click within this window. */
+    static final long REAL_TAP_MS = 1500;
+
+    /** PR19-2: a finger/stylus on a touchscreen, with no window on top of ours. */
+    static boolean isRealTouch(MotionEvent ev) {
+        if ((ev.getFlags() & OBSCURED_FLAGS) != 0) return false;
+        if (!ev.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) return false;
+        int tool = ev.getToolType(0);
+        return tool == MotionEvent.TOOL_TYPE_FINGER || tool == MotionEvent.TOOL_TYPE_STYLUS;
+    }
+
+    /**
+     * PR19-2: {@code action} runs only for a real finger tap. Accessibility
+     * ACTION_CLICK, keyboard/D-pad Enter and performClick() with no real touch
+     * just before are refused; touches through an overlay are filtered.
+     */
+    private void realTapOnly(Button b, Runnable action) {
+        b.setFilterTouchesWhenObscured(true);
+        final long[] lastTouch = {0};
+        b.setOnTouchListener((v, ev) -> {
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN || ev.getActionMasked() == MotionEvent.ACTION_UP) {
+                if (isRealTouch(ev)) {
+                    if (ev.getActionMasked() == MotionEvent.ACTION_UP) lastTouch[0] = SystemClock.uptimeMillis();
+                } else {
+                    lastTouch[0] = 0;
+                    return true; // swallow: no click from an obscured or non-touchscreen event
+                }
+            }
+            return false;
+        });
+        b.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public boolean performAccessibilityAction(View host, int act, Bundle args) {
+                if (act == AccessibilityNodeInfo.ACTION_CLICK || act == AccessibilityNodeInfo.ACTION_LONG_CLICK) return false;
+                return super.performAccessibilityAction(host, act, args);
+            }
+        });
+        b.setOnClickListener(v -> {
+            long t = lastTouch[0];
+            lastTouch[0] = 0;
+            if (t == 0 || SystemClock.uptimeMillis() - t > REAL_TAP_MS) {
+                toast("Root actions need a real finger tap on the screen.");
+                return;
+            }
+            action.run();
+        });
     }
 
     private void header(String status) {
@@ -72,7 +133,20 @@ public final class SecurityActivity extends Activity {
         if (undo != null) {
             Button u = new Button(this);
             u.setText("Undo last root fix");
-            u.setOnClickListener(v -> confirmRoot(undo));
+            realTapOnly(u, () -> {
+                String warn = RootRemedy.downgradeWarning(undo.command);
+                if (warn == null) {
+                    confirmRoot(undo);
+                } else {
+                    // PR19-3: say clearly that this undo lowers security before the Run dialog
+                    new AlertDialog.Builder(this)
+                            .setTitle("This undo lowers security")
+                            .setMessage(warn + "\n\nOnly continue if you are sure.")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Continue", (d, w) -> confirmRoot(undo))
+                            .show();
+                }
+            });
             row.addView(u);
         }
         list.addView(row);
@@ -167,30 +241,34 @@ public final class SecurityActivity extends Activity {
     }
 
     private void confirmRoot(RootRemedy.Plan p) {
-        new AlertDialog.Builder(this)
+        AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle("BLOOD SEAL · " + p.label)
                 .setMessage(p.dialogText())
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Run", (d, w) -> {
-                    RootRemedy.ConfirmToken tok = RootRemedy.ConfirmToken.fromTap(p);
-                    new Thread(() -> {
-                        String msg;
-                        try {
-                            String out = root.apply(p, tok, rooted);
-                            msg = "Done. " + (out.isEmpty() ? "" : out);
-                        } catch (RootRemedy.RemedyException ex) {
-                            msg = ex.getMessage();
-                        } catch (RuntimeException ex) {
-                            msg = "could not run: " + ex;
-                        }
-                        String m = msg;
-                        ui.post(() -> {
-                            toast(m);
-                            scan(false);
-                        });
-                    }, "qsec-root-fix").start();
-                })
-                .show();
+                .setPositiveButton("Run", null)
+                .create();
+        dlg.show();
+        // the token is minted only from a real finger tap on Run (PR19-2)
+        realTapOnly(dlg.getButton(AlertDialog.BUTTON_POSITIVE), () -> {
+            dlg.dismiss();
+            RootRemedy.ConfirmToken tok = RootRemedy.ConfirmToken.fromTap(p);
+            new Thread(() -> {
+                String msg;
+                try {
+                    String out = root.apply(p, tok, rooted);
+                    msg = "Done. " + (out.isEmpty() ? "" : out);
+                } catch (RootRemedy.RemedyException ex) {
+                    msg = ex.getMessage();
+                } catch (RuntimeException ex) {
+                    msg = "could not run: " + ex;
+                }
+                String m = msg;
+                ui.post(() -> {
+                    toast(m);
+                    scan(false);
+                });
+            }, "qsec-root-fix").start();
+        });
     }
 
     private void toast(String m) {

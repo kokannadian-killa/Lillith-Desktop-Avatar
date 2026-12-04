@@ -111,8 +111,9 @@ public final class QsecReviewTests {
             RootRemedy rr = new RootRemedy(new File(tmp, "r2"), new RootRemedy.SuRunner(10));
             RootRemedy.Plan p = RootRemedy.plan(fx);
             rr.apply(p, RootRemedy.ConfirmToken.fromTap(p), true);
-            check("fake su read the live value, then ran the planned command",
-                    lines(new File(state, "su_cmds.log")).equals(Arrays.asList(RootRemedy.liveQueryOf(fx.undo), fx.command)));
+            check("fake su read the live value, then ran live-minus-target",
+                    lines(new File(state, "su_cmds.log")).equals(Arrays.asList(RootRemedy.liveQueryOf(fx.undo),
+                            "settings put secure enabled_accessibility_services 'org.example.notes/org.example.notes.Svc'")));
             check("service removed, the other kept",
                     get("settings.secure.enabled_accessibility_services").equals("org.example.notes/org.example.notes.Svc"));
             RootRemedy.Plan u = rr.planUndoLast();
@@ -430,18 +431,24 @@ public final class QsecReviewTests {
             Fix fx = rootFix(Detector.scan(dev, null), "accessibility", "com.evil", "settings put");
             RootRemedy rr = new RootRemedy(new File(tmp, "r20"), new RootRemedy.SuRunner(10));
             RootRemedy.Plan p = RootRemedy.plan(fx);
-            rr.apply(p, RootRemedy.ConfirmToken.fromTap(p), true);
-            check("apply ran and wrote the new value",
-                    get("settings.secure.enabled_accessibility_services").equals(""));
+            // live list unset (null): the service is already off, so nothing is written (PR19-1)
+            check("live null: fix refused, key left unset, nothing to undo",
+                    refused(rr, p, RootRemedy.ConfirmToken.fromTap(p), true)
+                            && !new File(state, "settings.secure.enabled_accessibility_services").isFile()
+                            && rr.planUndoLast() == null);
+            // the null -> settings delete undo itself, end to end through real su
+            Fix gfx = Fix.root("adb off", "settings put global adb_enabled 0", "settings put global adb_enabled {value}", "adb");
+            RootRemedy.Plan gp = RootRemedy.plan(gfx);
+            rr.apply(gp, RootRemedy.ConfirmToken.fromTap(gp), true);
             RootRemedy.Plan u = rr.planUndoLast();
             check("undo for an unset key is settings delete, not put null",
-                    u != null && u.command.equals("settings delete secure enabled_accessibility_services")
+                    u != null && u.command.equals("settings delete global adb_enabled")
                             && !u.command.contains("null") && !u.command.contains("put"));
             rr.apply(u, RootRemedy.ConfirmToken.fromTap(u), true);
-            RootRemedy.Result after = new RootRemedy.SuRunner(10).run("settings get secure enabled_accessibility_services");
+            RootRemedy.Result after = new RootRemedy.SuRunner(10).run("settings get global adb_enabled");
             check("undo delete leaves the key unset (get prints null)",
                     after.exit == 0 && after.out.equals("null")
-                            && !new File(state, "settings.secure.enabled_accessibility_services").isFile()
+                            && !new File(state, "settings.global.adb_enabled").isFile()
                             && rr.planUndoLast() == null);
         }
 

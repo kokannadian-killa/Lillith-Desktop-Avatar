@@ -102,7 +102,11 @@ public final class RootRemedy {
                 backupLine = "Backup kept first: " + (backup == null ? "(none)" : backup);
                 undoLine = "Undo: " + (undo == null ? "not possible for this action" : "su -c " + Detector.q(undo));
             }
-            return "REAL ROOT COMMAND — review carefully\n\n$ " + commandLine()
+            String warn = isUndo ? downgradeWarning(command) : null;
+            String minus = command != null && command.contains(MINUS)
+                    ? "\n\nThe list is read live when you tap Run, and only this one service is removed from it." : "";
+            return (warn == null ? "" : "WARNING — LOWERS SECURITY: " + warn + "\n\n")
+                    + "REAL ROOT COMMAND — review carefully\n\n$ " + commandLine() + minus
                     + "\n\n" + backupLine + "\n" + undoLine;
         }
     }
@@ -116,6 +120,10 @@ public final class RootRemedy {
 
     /** Placeholder in an undo template, replaced with the live value at Run time. */
     static final String VALUE = "{value}";
+    /** Command placeholder {@code {minus:<service>}}: at Run, the live accessibility list without that service. */
+    static final String MINUS = "{minus:";
+    static final String ACC_PUT = "settings put secure enabled_accessibility_services ";
+    static final String ACC_GET = "settings get secure enabled_accessibility_services";
 
     /** How many applied root fixes can be undone (newest first). */
     public static final int UNDO_HISTORY = 10;
@@ -173,7 +181,8 @@ public final class RootRemedy {
         if (s == null) return false;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c < 0x20 || c == 0x7f || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e)
+            if (c < 0x20 || c == 0x7f || c == 0x85 || c == 0xad || c == 0x61c || c == 0x180e
+                    || c == 0x2028 || c == 0x2029 || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e)
                     || (c >= 0x2066 && c <= 0x2069) || c == 0xfeff) {
                 return true;
             }
@@ -297,15 +306,27 @@ public final class RootRemedy {
         }
         String recordedUndo = p.undo;
         String recordedBackup = p.backup;
+        String runCmd = p.command;
         if (!p.isUndo && p.liveQuery != null && !p.liveQuery.isEmpty()) {
             LiveRead live = readLive(p);
             recordedUndo = live.undo;
             recordedBackup = live.backup;
+            if (p.command.contains(MINUS)) {
+                try {
+                    runCmd = resolveMinus(p.command, p.liveQuery, live.raw);
+                } catch (IllegalArgumentException e) {
+                    audit("refused", p, e.getMessage());
+                    throw new RemedyException("nothing was run: " + e.getMessage());
+                }
+            }
+        } else if (p.command.contains(MINUS)) {
+            audit("refused", p, "list fix without a live read");
+            throw new RemedyException("nothing was run: this fix needs the live list");
         }
         if (!p.isUndo) {
             try {
                 write(new File(dir, "backups/" + p.id + ".txt"),
-                        "label=" + p.label + "\ncommand=" + p.command + "\nbackup=" + recordedBackup
+                        "label=" + p.label + "\ncommand=" + runCmd + "\nbackup=" + recordedBackup
                                 + "\nundo=" + recordedUndo + "\nliveQuery=" + p.liveQuery + "\n");
             } catch (IOException e) {
                 audit("failed", p, "backup not written: " + e);
@@ -314,7 +335,7 @@ public final class RootRemedy {
         }
         Result r;
         try {
-            r = runner.run(p.command);
+            r = runner.run(runCmd);
         } catch (IOException e) {
             audit("failed", p, e.toString());
             throw new RemedyException("could not run: " + e.getMessage());
@@ -423,6 +444,50 @@ public final class RootRemedy {
             return replaceOnce(undoTemplate, VALUE, Detector.q(v));
         }
         throw new IllegalArgumentException("unsupported live query");
+    }
+
+    /**
+     * Resolve {@code settings put secure enabled_accessibility_services {minus:SVC}}
+     * against the LIVE list read at Run: remove only SVC, keep everything else as it is now.
+     * Refuses if SVC is no longer on (things changed: rescan) or the live list is unsafe.
+     */
+    static String resolveMinus(String command, String liveQuery, String liveRaw) {
+        if (!command.startsWith(ACC_PUT + MINUS) || !command.endsWith("}") || !ACC_GET.equals(liveQuery)) {
+            throw new IllegalArgumentException("unsupported list fix");
+        }
+        String svc = command.substring((ACC_PUT + MINUS).length(), command.length() - 1);
+        if (!svc.matches("[A-Za-z0-9._/]+")) throw new IllegalArgumentException("bad service name");
+        String live = liveRaw == null ? "" : liveRaw.trim();
+        if (live.equals("null")) live = "";
+        if (!live.matches("[A-Za-z0-9._/$:]*")) throw new IllegalArgumentException("live list is not a safe value");
+        java.util.List<String> keep = new java.util.ArrayList<>();
+        boolean found = false;
+        for (String x : live.split(":")) {
+            if (x.isEmpty()) continue;
+            if (x.equals(svc)) found = true;
+            else keep.add(x);
+        }
+        if (!found) throw new IllegalArgumentException("that service is already off; things changed, rescan");
+        return ACC_PUT + Detector.q(String.join(":", keep));
+    }
+
+    /**
+     * PR19-3: a plain-words warning if running {@code cmd} (an undo) lowers
+     * security, else null.
+     */
+    public static String downgradeWarning(String cmd) {
+        if (cmd == null) return null;
+        String c = cmd.trim();
+        if (c.equals("setenforce 0")) return "This undo turns SELinux back to Permissive, which removes Android's main wall between apps and the system.";
+        if (c.startsWith("settings put global adb_enabled ") && !c.endsWith(" 0") && !c.endsWith(" '0'")) {
+            return "This undo turns USB debugging back on.";
+        }
+        if (c.startsWith(ACC_PUT)) return "This undo re-enables an accessibility service that was flagged, so it can read your screen and tap for you again.";
+        if (c.startsWith("appops set ") && !c.endsWith(" ignore") && !c.endsWith(" deny")) {
+            return "This undo gives an app back a risky permission (drawing over apps or installing apps).";
+        }
+        if (c.startsWith("pm enable ")) return "This undo turns a flagged app back on.";
+        return null;
     }
 
     /** Visible for tests: turn a live-query result into the token inserted at {@link #VALUE}. */

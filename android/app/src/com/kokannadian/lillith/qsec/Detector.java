@@ -233,10 +233,6 @@ public final class Detector {
             String pkg = svc.contains("/") ? svc.substring(0, svc.indexOf('/')) : svc;
             if (pkg.equals(self)) continue;
             boolean isNew = base != null && !base.accessibility.contains(svc);
-            List<String> rest = new ArrayList<>(services);
-            rest.remove(svc);
-            String restValue = Baseline.join(rest);
-            restValue = restValue.replace(',', ':');
             out.add(new Finding("accessibility", isNew ? Severity.HIGH : Severity.MEDIUM, svc,
                     (isNew ? "New accessibility service: " : "Accessibility service on: ") + pkg,
                     pkg + " can read everything on screen and tap for you, including passwords and one-time codes. "
@@ -244,8 +240,9 @@ public final class Detector {
                             + "This is the most common way Android malware takes over. Turn it off unless it's a tool you rely on.",
                     list(Fix.link("Accessibility settings", Fix.ACCESSIBILITY, null),
                             Fix.link("Uninstall", Fix.DELETE, Fix.pkg(pkg)),
-                            rooted && !svc.isEmpty() && SAFE_LIST.matcher(acc).matches() ? Fix.root("Turn off (root)",
-                                    "settings put secure enabled_accessibility_services " + q(restValue),
+                            rooted && safe(svc) && SAFE_LIST.matcher(acc).matches() ? Fix.root("Turn off (root)",
+                                    // resolved at Run from the LIVE list (live minus this one service), never the scan-time list
+                                    "settings put secure enabled_accessibility_services " + RootRemedy.MINUS + svc + "}",
                                     "settings put secure enabled_accessibility_services {value}",
                                     "enabled_accessibility_services (live value at Run)") : null)));
         }
