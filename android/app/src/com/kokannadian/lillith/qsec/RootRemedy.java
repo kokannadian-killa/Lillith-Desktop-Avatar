@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class RootRemedy {
     /** Runs one command as root. */
     public interface RootRunner {
-        /** Exit code and output of {@code su -c <command>}. */
+        /** Exit code and stdout of {@code su -c <command>} (stderr is not mixed in). */
         Result run(String command) throws IOException;
     }
 
@@ -363,23 +363,18 @@ public final class RootRemedy {
             throw new RemedyException("could not read the current value, so nothing was run (exit "
                     + q.exit + "): " + q.out);
         }
-        String raw = q.out == null ? "" : q.out;
+        String raw = q.out == null ? "" : q.out.trim();
         if (raw.length() > 8192) {
             audit("failed", p, "live value too long");
             throw new RemedyException("the current value was too long to record, so nothing was run");
         }
-        String formatted;
+        String undo;
         try {
-            formatted = formatLive(p.liveQuery, raw);
+            undo = formatLiveUndo(p.liveQuery, p.undo, raw);
         } catch (IllegalArgumentException e) {
             audit("failed", p, "live value refused: " + e.getMessage());
             throw new RemedyException("the current value could not be recorded, so nothing was run: " + e.getMessage());
         }
-        if (p.undo == null || !p.undo.contains(VALUE)) {
-            audit("failed", p, "undo template missing " + VALUE);
-            throw new RemedyException("this fix has no undo template for the live value, so nothing was run");
-        }
-        String undo = replaceOnce(p.undo, VALUE, formatted);
         if (hasHiddenChars(undo) || hasHiddenChars(raw)) {
             audit("failed", p, "live value has hidden characters");
             throw new RemedyException("the current value has hidden characters, so nothing was run");
@@ -388,18 +383,72 @@ public final class RootRemedy {
         return new LiveRead(raw, undo, backup);
     }
 
+    /**
+     * Visible for tests: the exact undo command for a live-query result.
+     * {@code settings get} printing {@code null} (unset) becomes
+     * {@code settings delete <namespace> <key>}, not a put of the string "null".
+     * Multi-line or unsafe output is rejected so it cannot be saved as the undo.
+     */
+    static String formatLiveUndo(String liveQuery, String undoTemplate, String raw) {
+        if (undoTemplate == null || !undoTemplate.contains(VALUE)) {
+            throw new IllegalArgumentException("undo template missing " + VALUE);
+        }
+        String v = raw == null ? "" : raw;
+        if (v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0) {
+            throw new IllegalArgumentException("live value is more than one line");
+        }
+        if (hasHiddenChars(v)) throw new IllegalArgumentException("hidden characters in the current value");
+        if (liveQuery != null && liveQuery.startsWith("appops get ")) {
+            String mode = parseAppopsMode(v);
+            if (!isSafeAppopsMode(mode)) {
+                throw new IllegalArgumentException("unrecognised appops mode: " + mode);
+            }
+            return replaceOnce(undoTemplate, VALUE, mode);
+        }
+        if (liveQuery != null && liveQuery.startsWith("settings get ")) {
+            if (v.equals("null")) {
+                return "settings delete " + liveQuery.substring("settings get ".length());
+            }
+            if (!isSafeSettingsValue(v)) {
+                throw new IllegalArgumentException("live settings value is not a safe single value");
+            }
+            return replaceOnce(undoTemplate, VALUE, Detector.q(v));
+        }
+        throw new IllegalArgumentException("unsupported live query");
+    }
+
     /** Visible for tests: turn a live-query result into the token inserted at {@link #VALUE}. */
     static String formatLive(String liveQuery, String raw) {
+        String v = raw == null ? "" : raw;
+        if (v.indexOf('\n') >= 0 || v.indexOf('\r') >= 0) {
+            throw new IllegalArgumentException("live value is more than one line");
+        }
         if (liveQuery != null && liveQuery.startsWith("appops get ")) {
-            String mode = parseAppopsMode(raw);
+            String mode = parseAppopsMode(v);
             if (!isSafeAppopsMode(mode)) {
                 throw new IllegalArgumentException("unrecognised appops mode: " + mode);
             }
             return mode;
         }
-        String v = raw == null ? "" : raw;
-        if (hasHiddenChars(v)) throw new IllegalArgumentException("hidden characters in the current value");
+        if (liveQuery != null && liveQuery.startsWith("settings get ") && v.equals("null")) {
+            throw new IllegalArgumentException("unset settings keys use settings delete, not a quoted null");
+        }
+        if (hasHiddenChars(v) || !isSafeSettingsValue(v)) {
+            throw new IllegalArgumentException("live settings value is not a safe single value");
+        }
         return Detector.q(v);
+    }
+
+    /** Letters, digits, and the punctuation in component / settings lists; no spaces or shell metacharacters. */
+    static boolean isSafeSettingsValue(String v) {
+        if (v == null) return false;
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            boolean ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+                    || c == '.' || c == '_' || c == '/' || c == ':' || c == '$' || c == '+' || c == '-';
+            if (!ok) return false;
+        }
+        return true;
     }
 
     /** Parse {@code appops get} output; missing / "No operations" → {@code default}. */
@@ -539,9 +588,11 @@ public final class RootRemedy {
 
     /**
      * The real runner: {@code su -c <command>} (argv is exactly {"su","-c",command}).
-     * The time limit also covers a su that prints nothing and waits (e.g. a root
-     * grant prompt nobody answers): output is drained on its own thread, so
-     * {@code waitFor} is what decides. No network.
+     * Stdout is the result; stderr is drained and discarded so a su/Magisk
+     * warning cannot become a live undo value. The time limit also covers a
+     * su that prints nothing and waits (e.g. a root grant prompt nobody
+     * answers): streams are drained on their own threads, so {@code waitFor}
+     * is what decides. No network.
      */
     public static final class SuRunner implements RootRunner {
         private final long timeoutSec;
@@ -556,7 +607,7 @@ public final class RootRemedy {
 
         @Override
         public Result run(String command) throws IOException {
-            Process pr = new ProcessBuilder("su", "-c", command).redirectErrorStream(true).start();
+            Process pr = new ProcessBuilder("su", "-c", command).start();
             try {
                 pr.getOutputStream().close(); // su must not wait for input
             } catch (IOException ignored) {
@@ -576,12 +627,24 @@ public final class RootRemedy {
             }, "qsec-su-out");
             reader.setDaemon(true);
             reader.start();
+            Thread err = new Thread(() -> {
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(proc.getErrorStream(), StandardCharsets.UTF_8))) {
+                    while (r.readLine() != null) {
+                        // drain stderr so a warning cannot fill the pipe or enter the result
+                    }
+                } catch (IOException ignored) {
+                    // process died
+                }
+            }, "qsec-su-err");
+            err.setDaemon(true);
+            err.start();
             try {
                 if (!pr.waitFor(timeoutSec, TimeUnit.SECONDS)) {
                     pr.destroyForcibly();
                     return new Result(124, "timed out after " + timeoutSec + " s");
                 }
                 reader.join(2000);
+                err.join(1000);
             } catch (InterruptedException e) {
                 pr.destroyForcibly();
                 Thread.currentThread().interrupt();

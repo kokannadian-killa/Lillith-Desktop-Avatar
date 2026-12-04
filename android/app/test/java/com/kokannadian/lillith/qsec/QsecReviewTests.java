@@ -375,6 +375,76 @@ public final class QsecReviewTests {
                             && rr.planUndoLast().command.equals("settings put global k1 'old1'"));
         }
 
+
+        // 18. SuRunner keeps stdout only: a warning on stderr is not the live value
+        {
+            reset();
+            put("settings.secure.enabled_accessibility_services",
+                    "org.example.notes/org.example.notes.Svc:com.evil.bank/com.evil.bank.A11y");
+            RootRemedy.Result raw = new RootRemedy.SuRunner(10).run(
+                    "printf '%s' 'org.example.notes/org.example.notes.Svc'; echo 'su: Magisk: warning on stderr' >&2");
+            check("SuRunner result is stdout only, trimmed, no stderr warning",
+                    raw.exit == 0 && raw.out.equals("org.example.notes/org.example.notes.Svc")
+                            && !raw.out.contains("Magisk") && !raw.out.contains("warning"));
+            QsecTests.Fake dev = QsecTests.clean();
+            dev.files.add("/system/xbin/su");
+            dev.accessibility = "org.example.notes/org.example.notes.Svc:com.evil.bank/com.evil.bank.A11y";
+            Fix fx = rootFix(Detector.scan(dev, null), "accessibility", "com.evil", "settings put");
+            RootRemedy rr = new RootRemedy(new File(tmp, "r18"), new RootRemedy.SuRunner(10));
+            RootRemedy.Plan p = RootRemedy.plan(fx);
+            rr.apply(p, RootRemedy.ConfirmToken.fromTap(p), true);
+            String bak = new String(Files.readAllBytes(new File(tmp, "r18/backups/" + p.id + ".txt").toPath()), StandardCharsets.UTF_8);
+            RootRemedy.Plan u = rr.planUndoLast();
+            check("stderr Magisk warning is not saved as the live undo",
+                    u != null && u.command.equals("settings put secure enabled_accessibility_services "
+                            + Detector.q("org.example.notes/org.example.notes.Svc:com.evil.bank/com.evil.bank.A11y"))
+                            && !u.command.contains("Magisk") && !bak.contains("Magisk") && !bak.contains("warning on stderr"));
+        }
+
+        // 19. junk live output is refused: the fix does not run and the reason is audited
+        {
+            reset();
+            put("settings.secure.enabled_accessibility_services", "good" + "\n" + "bad; rm");
+            QsecTests.Fake dev = QsecTests.clean();
+            dev.files.add("/system/xbin/su");
+            dev.accessibility = "com.evil.bank/com.evil.bank.A11y";
+            Fix fx = rootFix(Detector.scan(dev, null), "accessibility", "com.evil", "settings put");
+            RootRemedy rr = new RootRemedy(new File(tmp, "r19"), new RootRemedy.SuRunner(10));
+            RootRemedy.Plan p = RootRemedy.plan(fx);
+            check("junk multi-line live value refuses the fix",
+                    refused(rr, p, RootRemedy.ConfirmToken.fromTap(p), true)
+                            && get("settings.secure.enabled_accessibility_services").equals("good" + "\n" + "bad; rm")
+                            && rr.planUndoLast() == null);
+            List<String> aud = lines(rr.auditFile());
+            check("junk live value is audited as failed, command never applied",
+                    aud.size() == 1 && aud.get(0).contains("\tfailed\t") && !aud.get(0).contains("\tapplied\t"));
+        }
+
+        // 20. settings get null (unset) undoes with settings delete, not put 'null'
+        {
+            reset();
+            // no settings file: fake settings get prints literal null
+            QsecTests.Fake dev = QsecTests.clean();
+            dev.files.add("/system/xbin/su");
+            dev.accessibility = "com.evil.bank/com.evil.bank.A11y";
+            Fix fx = rootFix(Detector.scan(dev, null), "accessibility", "com.evil", "settings put");
+            RootRemedy rr = new RootRemedy(new File(tmp, "r20"), new RootRemedy.SuRunner(10));
+            RootRemedy.Plan p = RootRemedy.plan(fx);
+            rr.apply(p, RootRemedy.ConfirmToken.fromTap(p), true);
+            check("apply ran and wrote the new value",
+                    get("settings.secure.enabled_accessibility_services").equals(""));
+            RootRemedy.Plan u = rr.planUndoLast();
+            check("undo for an unset key is settings delete, not put null",
+                    u != null && u.command.equals("settings delete secure enabled_accessibility_services")
+                            && !u.command.contains("null") && !u.command.contains("put"));
+            rr.apply(u, RootRemedy.ConfirmToken.fromTap(u), true);
+            RootRemedy.Result after = new RootRemedy.SuRunner(10).run("settings get secure enabled_accessibility_services");
+            check("undo delete leaves the key unset (get prints null)",
+                    after.exit == 0 && after.out.equals("null")
+                            && !new File(state, "settings.secure.enabled_accessibility_services").isFile()
+                            && rr.planUndoLast() == null);
+        }
+
         System.out.println("QsecReviewTests: " + checks + " checks");
         if (fails > 0) {
             System.err.println("FAIL: " + fails + " assertion(s)");

@@ -281,6 +281,51 @@ public final class QsecTests {
                     && refused(hist, firstKept, RootRemedy.ConfirmToken.fromTap(firstKept), true));
         }
 
+        // settings get "null" (unset) becomes settings delete, not put 'null'
+        check("formatLiveUndo maps settings null to settings delete",
+                RootRemedy.formatLiveUndo("settings get secure enabled_accessibility_services",
+                        "settings put secure enabled_accessibility_services {value}",
+                        "null").equals("settings delete secure enabled_accessibility_services"));
+        boolean junkMulti = false, junkChars = false, junkNullQuoted = false;
+        try {
+            RootRemedy.formatLiveUndo("settings get secure k", "settings put secure k {value}", "a\nb");
+        } catch (IllegalArgumentException e) { junkMulti = true; }
+        try {
+            RootRemedy.formatLiveUndo("settings get secure k", "settings put secure k {value}", "foo; rm");
+        } catch (IllegalArgumentException e) { junkChars = true; }
+        try {
+            RootRemedy.formatLive("settings get secure k", "null");
+        } catch (IllegalArgumentException e) { junkNullQuoted = true; }
+        check("formatLiveUndo rejects a multi-line live value", junkMulti);
+        check("formatLiveUndo rejects unsafe settings characters", junkChars);
+        check("formatLive does not quote settings null as a value", junkNullQuoted);
+
+        {
+            FakeRoot frN = new FakeRoot();
+            frN.answers.put("settings get secure enabled_accessibility_services", "null");
+            RootRemedy rrN = new RootRemedy(new File(tmp, "null-live"), frN);
+            RootRemedy.Plan pn = RootRemedy.plan(rootFix);
+            rrN.apply(pn, RootRemedy.ConfirmToken.fromTap(pn), true);
+            RootRemedy.Plan un = rrN.planUndoLast();
+            check("apply records settings delete when live get is null",
+                    un != null && un.command.equals("settings delete secure enabled_accessibility_services")
+                            && !un.command.contains("put") && frN.ran.equals(Arrays.asList(
+                                    "settings get secure enabled_accessibility_services", rootFix.command)));
+        }
+        {
+            FakeRoot frJ = new FakeRoot();
+            frJ.answers.put("settings get secure enabled_accessibility_services", "good\nbad");
+            RootRemedy rrJ = new RootRemedy(new File(tmp, "junk-live"), frJ);
+            RootRemedy.Plan pj = RootRemedy.plan(rootFix);
+            check("apply refuses a multi-line live value and does not run the fix",
+                    refused(rrJ, pj, RootRemedy.ConfirmToken.fromTap(pj), true)
+                            && frJ.ran.equals(Collections.singletonList("settings get secure enabled_accessibility_services"))
+                            && rrJ.planUndoLast() == null);
+            // audit the refusal
+            List<String> ja = Files.readAllLines(rrJ.auditFile().toPath(), StandardCharsets.UTF_8);
+            check("refused junk live value is audited as failed", !ja.isEmpty() && ja.get(0).contains("\tfailed\t"));
+        }
+
         System.out.println("QsecTests: " + checks + " checks");
         if (fails > 0) {
             System.err.println("FAIL: " + fails + " assertion(s)");

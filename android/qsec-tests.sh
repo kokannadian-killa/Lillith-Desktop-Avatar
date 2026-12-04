@@ -59,10 +59,20 @@ exec /bin/sh -c "$2"
 SH
 cat > "$FB/settings" <<'SH'
 #!/bin/sh
+# stderr noise must not become the live value (SuRunner reads stdout only)
+echo "su: Magisk: warning on stderr" >&2
 case "$1" in
   put) printf '%s' "$4" > "$FAKE_STATE/settings.$2.$3" ;;
-  get) cat "$FAKE_STATE/settings.$2.$3" 2>/dev/null; exit 0 ;;
+  get)
+    if [ -f "$FAKE_STATE/settings.$2.$3" ]; then
+      cat "$FAKE_STATE/settings.$2.$3"
+    else
+      printf 'null'
+    fi
+    ;;
+  delete) rm -f "$FAKE_STATE/settings.$2.$3" ;;
 esac
+exit 0
 SH
 cat > "$FB/appops" <<'SH'
 #!/bin/sh
@@ -73,6 +83,7 @@ case "$1" in
     printf '%s' "$4" > "$FAKE_STATE/appops.$2.$3"
     ;;
   get)
+    echo "su: Magisk: warning on stderr" >&2
     mode=$(cat "$FAKE_STATE/appops.$2.$3" 2>/dev/null || true)
     [ -n "$mode" ] || mode=default
     printf '%s: %s\n' "$3" "$mode"
