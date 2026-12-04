@@ -26,10 +26,11 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A11 | LOW | Build supply chain | `android/build-apk.sh:264` | open |
 | A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | open |
 | A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | open |
+| A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | open |
 | A14 | INFO | Unmaintained crates | paste, rustybuzz, ttf-parser, zbus_names, zvariant(_derive) | watch |
 | A15 | INFO | Android permissions | `android/app/AndroidManifest.xml` | OK |
 
-Counts: **HIGH 1 · MEDIUM 6 · LOW 6 · INFO 2** (15 findings).
+Counts: **HIGH 1 · MEDIUM 6 · LOW 7 · INFO 2** (16 findings).
 
 ## Findings
 
@@ -131,6 +132,12 @@ per-session token checked on every frame (`admin_proto.rs`). **Fix:** add
 Lillith doesn't start the engine today. **Fix:** any launcher added later must
 bind it to 127.0.0.1 (or firewall it), with a test like `iso/guest-check.py:181`.
 
+### A16 LOW: the APK's "network code only in ClipPack" check doesn't look in sub-packages
+`build-apk.sh:331-332` greps `app/src/com/kokannadian/lillith/*.java` only, so
+files under `qsec/` (PR #19) or any later sub-package aren't checked.
+**Fix:** use `grep -rlE ... --include='*.java' app/src` and keep the ClipPack
+exemption by path.
+
 ### A14 INFO: unmaintained crates
 paste 1.0.15, rustybuzz 0.14.1, ttf-parser 0.20/0.21/0.25, zbus_names 4.3.1,
 zvariant(_derive) 5.9.2 are flagged unmaintained, with no fixed release. They
@@ -154,7 +161,7 @@ and the reason is documented in the manifest comment.
   environment, not argv, and audit lines mask it. Tests:
   `crates/lillith-setup/tests/first_run.rs:66-73`, `launch.rs:355-363`;
   ISO check `iso/guest-check.py:181`.
-- **lillith-py API** (`tools/lillith-py/lillith_py/bots/api.py:260-275`):
+- **lillith-py API** (`tools/lillith-py/lillith_py/bots/api.py:100-110,260-263`):
   refuses non-loopback bind, a 0600 token is required (`hmac.compare_digest`),
   Host and Origin are checked against loopback.
 - **Share socket** (`lillith-learn/src/share.rs`): 0700 folder, 0600 socket,
@@ -171,8 +178,9 @@ and the reason is documented in the manifest comment.
   click, and a permanent delete needs the typed `DELETE N ITEMS` phrase for that
   exact manifest. Windows elevation is a single UAC launch with a per-session
   token on an owner-only pipe.
-- **Clipboard:** password-manager-marked clips are read only through a clicked
-  card and wrapped as private spans that are redacted from logs and recaps.
+- **Clipboard:** reading it is a look action. Text a password manager marked as
+  secret needs a card first, and clipboard text is never saved to chat
+  history, memory or logs (`crates/lillith-mind/src/capabilities.rs:134`).
 
 ## Fix PRs
 
