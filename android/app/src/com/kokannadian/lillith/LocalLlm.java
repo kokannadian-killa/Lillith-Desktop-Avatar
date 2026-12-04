@@ -52,6 +52,7 @@ final class LocalLlm {
     private static LocalLlm instance;
     private static String instancePath;
     private static volatile long current; // handle being used by chat(), for stop()
+    private static volatile boolean stopAsked;
 
     private final long handle;
     private final ChatTemplate.Style style;
@@ -126,6 +127,7 @@ final class LocalLlm {
 
     /** Stops the reply in progress (any thread). */
     static void stop() {
+        stopAsked = true;
         long h = current;
         if (h != 0) nStop(h);
     }
@@ -154,6 +156,7 @@ final class LocalLlm {
         final StringBuilder out = new StringBuilder();
         final ChatTemplate.Utf8Stream utf8 = new ChatTemplate.Utf8Stream();
         final boolean[] stopped = {false};
+        stopAsked = false;
         current = handle;
         int rc;
         try {
@@ -168,6 +171,7 @@ final class LocalLlm {
             current = 0;
         }
         out.append(utf8.flush());
+        if (stopAsked) stopped[0] = true;
         String text = out.toString().trim();
         switch (rc) {
             case 0:
