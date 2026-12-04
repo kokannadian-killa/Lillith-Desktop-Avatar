@@ -370,6 +370,12 @@ public final class QsecTests {
         }
         check("plain ASCII command not flagged", !RootRemedy.hasHiddenChars("settings put global adb_enabled 0"));
 
+        // PR19-7: no secure lock screen -> root actions refused with a set-up message
+        check("no lock screen: root action refused", RootRemedy.lockScreenRefusal(false) != null
+                && RootRemedy.lockScreenRefusal(false).contains("screen lock")
+                && RootRemedy.lockScreenRefusal(false).contains("Scanning still works"));
+        check("secure lock screen: proceeds to the credential prompt", RootRemedy.lockScreenRefusal(true) == null);
+
         // settings target whitelist: ns in {system,secure,global}, key [a-z0-9_]+
         check("valid settings target accepted", RootRemedy.badSettingsTarget("settings put global adb_enabled 0") == null);
         check("bad namespace refused", RootRemedy.badSettingsTarget("settings get evil adb_enabled") != null);

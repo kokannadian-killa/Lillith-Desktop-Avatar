@@ -490,6 +490,15 @@ public final class RootRemedy {
         return null;
     }
 
+    /** Message shown when root actions need a screen lock (PR19-7). */
+    public static final String NEED_LOCK_SCREEN = "Root fixes need a secure screen lock (PIN, pattern or password) so only you can confirm them. "
+            + "Set one in Settings > Security > Screen lock, then try again. Scanning still works without one.";
+
+    /** PR19-7: null if root actions may proceed to the credential prompt, else the refusal message. */
+    public static String lockScreenRefusal(boolean deviceSecure) {
+        return deviceSecure ? null : NEED_LOCK_SCREEN;
+    }
+
     /** Visible for tests: turn a live-query result into the token inserted at {@link #VALUE}. */
     static String formatLive(String liveQuery, String raw) {
         String v = raw == null ? "" : raw;

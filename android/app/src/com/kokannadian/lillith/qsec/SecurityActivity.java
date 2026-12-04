@@ -9,6 +9,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.app.KeyguardManager;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.Build;
+import android.os.CancellationSignal;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.InputDevice;
@@ -248,27 +253,93 @@ public final class SecurityActivity extends Activity {
                 .setPositiveButton("Run", null)
                 .create();
         dlg.show();
-        // the token is minted only from a real finger tap on Run (PR19-2)
+        // PR19-2: a real finger tap on Run, then PR19-7: your screen-lock credential
         realTapOnly(dlg.getButton(AlertDialog.BUTTON_POSITIVE), () -> {
             dlg.dismiss();
-            RootRemedy.ConfirmToken tok = RootRemedy.ConfirmToken.fromTap(p);
-            new Thread(() -> {
-                String msg;
-                try {
-                    String out = root.apply(p, tok, rooted);
-                    msg = "Done. " + (out.isEmpty() ? "" : out);
-                } catch (RootRemedy.RemedyException ex) {
-                    msg = ex.getMessage();
-                } catch (RuntimeException ex) {
-                    msg = "could not run: " + ex;
-                }
-                String m = msg;
-                ui.post(() -> {
-                    toast(m);
-                    scan(false);
-                });
-            }, "qsec-root-fix").start();
+            requireCredential(p);
         });
+    }
+
+    static final int REQ_CONFIRM_CREDENTIAL = 0x51C;
+    /** The plan waiting for the API 26-29 confirm-credential screen to return. */
+    private RootRemedy.Plan pendingCredentialPlan;
+
+    /**
+     * PR19-7: an accessibility app can inject a finger tap (dispatchGesture),
+     * but it cannot enter your PIN/pattern/password or pass a strong biometric.
+     * So no root action (fix or undo) gets a token until the device credential
+     * is confirmed. With no secure lock screen, root actions are refused.
+     */
+    private void requireCredential(RootRemedy.Plan p) {
+        KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        String refusal = RootRemedy.lockScreenRefusal(km != null && km.isDeviceSecure());
+        if (refusal != null) {
+            toast(refusal);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            BiometricPrompt prompt = new BiometricPrompt.Builder(this)
+                    .setTitle("Confirm root action")
+                    .setDescription(p.label)
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
+                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                    .build();
+            prompt.authenticate(new CancellationSignal(), getMainExecutor(),
+                    new BiometricPrompt.AuthenticationCallback() {
+                        @Override
+                        public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
+                            onCredentialConfirmed(p);
+                        }
+
+                        @Override
+                        public void onAuthenticationError(int code, CharSequence msg) {
+                            toast("Not confirmed, nothing was run: " + msg);
+                        }
+                    });
+        } else {
+            Intent i = km.createConfirmDeviceCredentialIntent("Confirm root action", p.label);
+            if (i == null) {
+                toast(RootRemedy.lockScreenRefusal(false));
+                return;
+            }
+            pendingCredentialPlan = p;
+            startActivityForResult(i, REQ_CONFIRM_CREDENTIAL);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_CONFIRM_CREDENTIAL) return;
+        RootRemedy.Plan p = pendingCredentialPlan;
+        pendingCredentialPlan = null;
+        if (p == null) return;
+        if (res == RESULT_OK) {
+            onCredentialConfirmed(p);
+        } else {
+            toast("Not confirmed, nothing was run.");
+        }
+    }
+
+    /** PR19-7: the ONLY place a consent token is minted; called only from the two auth-success paths. */
+    private void onCredentialConfirmed(RootRemedy.Plan p) {
+        RootRemedy.ConfirmToken tok = RootRemedy.ConfirmToken.fromTap(p);
+        new Thread(() -> {
+            String msg;
+            try {
+                String out = root.apply(p, tok, rooted);
+                msg = "Done. " + (out.isEmpty() ? "" : out);
+            } catch (RootRemedy.RemedyException ex) {
+                msg = ex.getMessage();
+            } catch (RuntimeException ex) {
+                msg = "could not run: " + ex;
+            }
+            String m = msg;
+            ui.post(() -> {
+                toast(m);
+                scan(false);
+            });
+        }, "qsec-root-fix").start();
     }
 
     private void toast(String m) {

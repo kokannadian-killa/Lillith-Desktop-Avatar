@@ -60,6 +60,19 @@ grep -q 'protected void onResume' "$SA" || { echo "no rescan in onResume" >&2; e
 grep -q 'android:dataExtractionRules="@xml/data_extraction_rules"' app/AndroidManifest.xml || { echo "no dataExtractionRules" >&2; exit 1; }
 grep -q 'android:allowBackup="false"' app/AndroidManifest.xml || { echo "allowBackup not false" >&2; exit 1; }
 echo "PR19-2/PR19-4 source scan ok"
+# PR19-7 source scan: token minted only after device-credential success
+grep -n 'ConfirmToken.fromTap(' "$SA" | grep -q . || exit 1
+awk '/private void onCredentialConfirmed\(/{f=1} f&&/ConfirmToken.fromTap\(/{ok=1} f&&/^    }$/{f=0} END{exit !ok}' "$SA" || { echo "fromTap is not inside onCredentialConfirmed" >&2; exit 1; }
+c=$(grep -c 'onCredentialConfirmed(p)' "$SA")
+[ "$c" = 2 ] || { echo "onCredentialConfirmed must be called only from the 2 auth-success paths (found $c)" >&2; exit 1; }
+awk '/onAuthenticationSucceeded\(/{f=1} f&&/onCredentialConfirmed\(p\)/{ok=1} f&&/}/{f=0} END{exit !ok}' "$SA" || { echo "BiometricPrompt success does not mint" >&2; exit 1; }
+grep -B2 'onCredentialConfirmed(p);' "$SA" | grep -q 'res == RESULT_OK' || { echo "keyguard path not gated on RESULT_OK" >&2; exit 1; }
+grep -q 'BIOMETRIC_STRONG' "$SA" && grep -q 'Authenticators.DEVICE_CREDENTIAL' "$SA" || { echo "BiometricPrompt authenticators wrong" >&2; exit 1; }
+grep -q 'createConfirmDeviceCredentialIntent' "$SA" || { echo "no API 26-29 keyguard confirm" >&2; exit 1; }
+grep -q 'RootRemedy.lockScreenRefusal(km != null && km.isDeviceSecure())' "$SA" || { echo "no lock-screen refusal" >&2; exit 1; }
+grep -q 'requireCredential(p);' "$SA" || { echo "Run does not require the credential" >&2; exit 1; }
+grep -q 'android.permission.USE_BIOMETRIC' app/AndroidManifest.xml || { echo "USE_BIOMETRIC missing" >&2; exit 1; }
+echo "PR19-7 source scan ok"
 "$JAVA" -cp "$W/cls" com.kokannadian.lillith.qsec.QsecTests
 
 # 4) review tests: the real SuRunner against fake su/settings/dpm scripts (no real root, no network)
