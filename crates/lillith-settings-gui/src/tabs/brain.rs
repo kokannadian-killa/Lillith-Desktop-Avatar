@@ -10,8 +10,10 @@ use lillith_core::soul_contract::{
     MODEL_SERVER_KIND, OLLAMA_CREATE_KIND, OLLAMA_CREATE_UNGATED_TAG, SETTINGS_UNGATED_TAG,
 };
 use lillith_quantumsec::consent::AwakeningState;
+use lillith_setup::catalog::{self, CatalogModel};
 use lillith_setup::check::{self, ServerHealth};
 use lillith_setup::config::{self as llm, Backend, LlmConfig};
+use lillith_setup::download::{self, DownloadControl, Progress};
 use lillith_setup::modelfile::{
     lily_modelfile, Instruction, LilyParams, Modelfile, LILY_SYSTEM_PROMPT,
 };
@@ -121,6 +123,19 @@ pub struct BrainTab {
     create_result: Option<Result<String, String>>,
     server: Option<std::process::Child>,
     server_note: Option<String>,
+    // one-click model download (the only internet access; on click only)
+    dl: Option<DownloadJob>,
+    dl_note: Option<Result<String, String>>,
+    /// Start llama-server on the new model when the download finishes.
+    dl_autostart: bool,
+}
+
+/// A running one-click download.
+struct DownloadJob {
+    model: CatalogModel,
+    ctl: DownloadControl,
+    progress: std::sync::Arc<std::sync::Mutex<Progress>>,
+    task: Task<Result<PathBuf, String>>,
 }
 
 fn params_of(m: &Modelfile) -> Vec<(String, String)> {
@@ -198,6 +213,9 @@ impl BrainTab {
             create_result: None,
             server: None,
             server_note: None,
+            dl: None,
+            dl_note: None,
+            dl_autostart: true,
         };
         t.set_modelfile(mf, false);
         t.manual_path = t.cfg.gguf_path.clone();
@@ -301,6 +319,211 @@ impl BrainTab {
         }
         self.scan = Some(scan::spawn_scan(self.scan_options()));
         self.scan_status = "scanning…".into();
+    }
+
+    /// Starts the one-click download of `m` into
+    /// [`paths::models_download_dir`] (only ever called from a click).
+    fn start_download(&mut self, ctx: &egui::Context, m: CatalogModel) {
+        if self.dl.is_some() {
+            return;
+        }
+        let Some(dir) = paths::models_download_dir() else {
+            self.dl_note = Some(Err("no home folder to save the model in".into()));
+            return;
+        };
+        let job = download::Job::for_model(&m, &dir);
+        let ctl = DownloadControl::new();
+        let progress = std::sync::Arc::new(std::sync::Mutex::new(Progress {
+            phase: download::Phase::Starting,
+            done: job.resume_offset(),
+            total: m.size,
+            bytes_per_sec: 0,
+        }));
+        let (ctl2, prog2, ctx2) = (ctl.clone(), progress.clone(), ctx.clone());
+        let task = Task::spawn(ctx, "gguf-download", move || {
+            download::download(
+                &job,
+                &download::DownloadOptions::default(),
+                &ctl2,
+                &mut |p| {
+                    if let Ok(mut g) = prog2.lock() {
+                        *g = p.clone();
+                    }
+                    ctx2.request_repaint();
+                },
+            )
+            .map_err(|e| e.to_string())
+        });
+        self.dl_note = None;
+        self.dl = Some(DownloadJob {
+            model: m,
+            ctl,
+            progress,
+            task,
+        });
+    }
+
+    /// A finished download: make it the active model, save, and (if
+    /// ticked) start llama-server on it, loopback only.
+    fn finish_download(&mut self, m: &CatalogModel, path: &Path, shared: &mut Shared) {
+        match ModelInfo::from_path(path, scan::ModelSource::File) {
+            Ok(info) => {
+                self.cfg.backend = Backend::LlamaServer;
+                self.apply_model(&info);
+                match SettingsTab::save(self, shared) {
+                    Ok(()) => {
+                        self.dl_note = Some(Ok(format!(
+                            "{} downloaded and checked (sha256) → {}; it is now Lily's model",
+                            m.name,
+                            path.display()
+                        )));
+                        if self.dl_autostart {
+                            if let Some(mut c) = self.server.take() {
+                                let _ = c.kill();
+                                let _ = c.wait();
+                            }
+                            self.start_llama_server();
+                        }
+                    }
+                    Err(e) => {
+                        self.dl_note = Some(Err(format!(
+                            "downloaded to {}, but saving the config failed: {e}",
+                            path.display()
+                        )))
+                    }
+                }
+                self.start_scan();
+            }
+            Err(e) => self.dl_note = Some(Err(format!("{}: {e}", path.display()))),
+        }
+    }
+
+    /// Starts llama-server for the current config (127.0.0.1 only, the same
+    /// audited, window-tied launch as the "Start llama-server" button).
+    fn start_llama_server(&mut self) {
+        match launch::llama_server_command(&self.cfg, None) {
+            Ok(c) => self.start_llama_server_with(&c),
+            Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
+        }
+    }
+
+    fn start_llama_server_with(&mut self, c: &launch::LaunchCommand) {
+        audit_settings_start(lillith_core::config::audit_log_path(), c);
+        let mut cmd = c.to_command();
+        cmd.stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        // Tied to this window (dies with it, crash included) and killed by
+        // a stop (Ctrl-C / Stop all / kill switch, from any Lillith
+        // process): gaps S-3 / S-4.
+        match lillith_core::access::owned::spawn_tied(cmd, true) {
+            Ok(child) => {
+                self.server_note = Some(format!(
+                    "started (pid {}) — model load can take a minute",
+                    child.id()
+                ));
+                self.server = Some(child);
+            }
+            Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
+        }
+    }
+
+    /// GET_A_MODEL: one-click download, or "I already have one".
+    fn download_ui(&mut self, ui: &mut egui::Ui, _shared: &mut Shared) {
+        let dir = paths::models_download_dir();
+        let sub = dir
+            .as_ref()
+            .map(|d| format!("one click · saved to {}", d.display()))
+            .unwrap_or_else(|| "one click".into());
+        chrome::section(ui, "GET_A_MODEL", Some(&sub), |ui| {
+            if let Some(job) = &self.dl {
+                let p = job.progress.lock().map(|g| g.clone()).ok();
+                ui.label(
+                    RichText::new(format!("↓ {}", job.model.name))
+                        .strong()
+                        .color(c32(pal::TEXT)),
+                );
+                if let Some(p) = &p {
+                    ui.add(egui::ProgressBar::new(p.fraction()).text(p.describe()));
+                }
+                ui.horizontal(|ui| {
+                    if job.ctl.is_paused() {
+                        if chrome::stone_button(ui, "▶ Resume").clicked() {
+                            job.ctl.resume();
+                        }
+                    } else if chrome::stone_button(ui, "‖ Pause").clicked() {
+                        job.ctl.pause();
+                    }
+                    if chrome::stone_button(ui, "✕ Cancel").clicked() {
+                        job.ctl.cancel();
+                    }
+                    chrome::hint(
+                        ui,
+                        "closing the window keeps what arrived; Download again resumes",
+                    );
+                });
+            } else {
+                let ram = scan::total_ram_bytes();
+                let mut clicked = None;
+                for m in catalog::CATALOG {
+                    let on_disk = dir
+                        .as_ref()
+                        .map(|d| download::Job::for_model(&m, d).resume_offset())
+                        .unwrap_or(0);
+                    let label = if on_disk > 0 {
+                        format!(
+                            "↓ Resume {} · {} ({:.0}% on disk)",
+                            m.name,
+                            m.size_label(),
+                            on_disk as f64 * 100.0 / m.size as f64
+                        )
+                    } else {
+                        format!("↓ Download {} · {}", m.name, m.size_label())
+                    };
+                    ui.horizontal_wrapped(|ui| {
+                        if chrome::stone_button(ui, &label).clicked() {
+                            clicked = Some(m);
+                        }
+                        let mut why = m.blurb.to_string();
+                        if !lillith_setup::pick::fits(m.size, ram) {
+                            why.push_str(" · may not fit this computer's RAM");
+                        }
+                        chrome::hint(ui, &why);
+                    });
+                }
+                ui.checkbox(
+                    &mut self.dl_autostart,
+                    "when done: make it Lily's model and start llama-server (127.0.0.1:8080)",
+                );
+                if let Some(m) = clicked {
+                    self.start_download(ui.ctx(), m);
+                }
+            }
+            chrome::hint(
+                ui,
+                "Pinned Dolphin GGUF from huggingface.co, sha256-checked. Anonymous: no account, \
+                 token, cookies or telemetry, and nothing is fetched until you click. Chat itself \
+                 never leaves this computer.",
+            );
+            chrome::hint(
+                ui,
+                "I already have one: Browse… or ⟳ Rescan below (bundle/models, ~/AI/models, \
+                 ~/models, ~/.biotekengine/models, …).",
+            );
+            match &self.dl_note {
+                Some(Ok(n)) => {
+                    ui.label(RichText::new(format!("✔ {n}")).small().color(c32(pal::OK)));
+                }
+                Some(Err(e)) => {
+                    ui.label(
+                        RichText::new(format!("⚠ {e}"))
+                            .small()
+                            .color(c32(pal::BLOOD_SHEEN)),
+                    );
+                }
+                None => {}
+            }
+        });
     }
 
     fn pick_model(&mut self, i: usize) {
@@ -753,6 +976,7 @@ impl BrainTab {
     fn pick_model_ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
         let wide = ui.available_width() > 760.0;
         let left = |ui: &mut egui::Ui, this: &mut Self, shared: &mut Shared| {
+            this.download_ui(ui, shared);
             let n = this.report.as_ref().map(|r| r.models.len()).unwrap_or(0);
             let ram = scan::total_ram_bytes()
                 .map(|b| format!(" · RAM {:.0} GB", b as f64 / 1e9))
@@ -1191,27 +1415,7 @@ impl BrainTab {
                                     self.server_note = Some("stopped".into());
                                 }
                             } else if chrome::stone_button(ui, "▶ Start llama-server").clicked() {
-                                audit_settings_start(lillith_core::config::audit_log_path(), c);
-                                let mut cmd = c.to_command();
-                                cmd.stdin(std::process::Stdio::null())
-                                    .stdout(std::process::Stdio::null())
-                                    .stderr(std::process::Stdio::null());
-                                // Tied to this window (dies with it, crash
-                                // included) and killed by a stop (Ctrl-C /
-                                // Stop all / kill switch, from any Lillith
-                                // process): gaps S-3 / S-4.
-                                match lillith_core::access::owned::spawn_tied(cmd, true) {
-                                    Ok(child) => {
-                                        self.server_note = Some(format!(
-                                            "started (pid {}) — model load can take a minute",
-                                            child.id()
-                                        ));
-                                        self.server = Some(child);
-                                    }
-                                    Err(e) => {
-                                        self.server_note = Some(format!("couldn't start: {e}"))
-                                    }
-                                }
+                                self.start_llama_server_with(c);
                             }
                             if let Some(n) = &self.server_note {
                                 chrome::hint(ui, n);
@@ -1518,6 +1722,21 @@ impl SettingsTab for BrainTab {
             if let Some(r) = t.poll() {
                 self.create = None;
                 self.create_result = Some(r);
+            }
+        }
+        if let Some(job) = &mut self.dl {
+            if let Some(r) = job.task.poll() {
+                let m = job.model;
+                self.dl = None;
+                match r {
+                    Ok(p) => {
+                        self.finish_download(&m, &p, shared);
+                        shared.toast(format!("{} ready", m.name), pal::OK);
+                    }
+                    Err(e) => self.dl_note = Some(Err(e)),
+                }
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(250));
             }
         }
     }

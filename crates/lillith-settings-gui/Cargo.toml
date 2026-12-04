@@ -22,7 +22,8 @@ file-dialog = ["dep:rfd"]
 [dependencies]
 lillith-core.workspace = true
 lillith-anim.workspace = true
-lillith-setup.workspace = true
+# `download`: the Brain tab's one-click model download (click only).
+lillith-setup = { workspace = true, features = ["download"] }
 # Bots tab: the live dream-learning status and its per-item Forget.
 lillith-learn.workspace = true
 lillith-theme = { workspace = true, features = ["egui"] }

@@ -146,6 +146,10 @@ pub fn default_dirs() -> Vec<PathBuf> {
         v.push(h.join("models"));
         v.push(h.join(".biotekengine").join("models"));
     }
+    // Windows: %LOCALAPPDATA%\Lillith\models (the download folder).
+    if let Some(w) = paths::windows_models_dir() {
+        v.push(w);
+    }
     if let Some(d) = paths::data_home() {
         v.push(d.join("lillith").join("models"));
     }

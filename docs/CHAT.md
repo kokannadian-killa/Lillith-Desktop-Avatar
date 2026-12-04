@@ -2,7 +2,8 @@
 
 Click Lillith and a small chat bubble opens beside her. She answers through a
 **local** [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` running a
-GGUF model. Nothing leaves your machine. While her reply streams in, she plays her
+GGUF model. Chat never leaves your machine: no filter or moderation layer sits
+between you and the model either. While her reply streams in, she plays her
 speaking animation (`talk_loop` / `talk_loop_flirty`), and her lips follow the text
 as it arrives.
 
@@ -31,7 +32,32 @@ You can also build it from source: `cmake -B build && cmake --build build --conf
 
 ## 2. Get a GGUF model
 
-Any instruct/chat GGUF works. Q4_K_M quantizations are a good size/quality trade-off:
+**One click (recommended):** Settings → **Brain** → **Pick model** →
+**↓ Download Dolphin 3.0 Llama 3.2 3B (Q4_K_M) · 2.0 GB**, or the optional
+**Dolphin 3.0 Llama 3.1 8B (Q4_K_M) · 4.9 GB**. Terminal:
+`lillith setup --download` (`--download 8b` for the 8B). Both are the
+uncensored Dolphin 3.0 fine-tunes, pinned to one Hugging Face commit and
+checked against their sha256 (`crates/lillith-setup/src/catalog.rs`; the
+exact files are listed in INSTALL.md). The download:
+
+- only starts on that click (never automatically), is anonymous (generic
+  User-Agent; no account, token, cookies or telemetry), https only, and
+  only to `huggingface.co` / its `*.hf.co` CDN, checked on every redirect;
+- comes in 4 MiB `Range` pieces into `<file>.part` with backoff retries and
+  Pause / Resume / Cancel, so a flaky line resumes instead of restarting;
+  free space is checked first, and the sha256 is checked before the file is
+  renamed into place;
+- saves to `~/AI/models/` (Windows `%LOCALAPPDATA%\Lillith\models\`), then
+  makes it the active model and starts `llama-server` on 127.0.0.1:8080 with
+  `--jinja -c 4096 -t <physical cores>`. From then on chat is fully offline.
+
+It is the only internet access in the chat stack (`crates/lillith-setup/src/download.rs`;
+`crates/lillith-setup/tests/egress_audit.rs` fails the build if any other
+file grows network code). The endpoint check still refuses any
+non-loopback `server_url` / `endpoint`.
+
+**Bring your own:** any instruct/chat GGUF works; put it in `~/AI/models/`
+or `~/models/` and Rescan. Q4_K_M quantizations are a good size/quality trade-off:
 
 | Model | Size | Notes |
 |-------|------|-------|
