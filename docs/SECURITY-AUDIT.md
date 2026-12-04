@@ -13,7 +13,7 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 
 | # | Sev | Area | Where | Status |
 |---|---|---|---|---|
-| A1 | HIGH | Confirm-token binding | `crates/lillith-quantumsec/src/lockdown.rs:70,112,136,166-174` | fix PR |
+| A1 | HIGH | Confirm-token binding | `crates/lillith-quantumsec/src/lockdown.rs:70,112,136,166-174` | fix proposed, awaiting file approval |
 | A2 | MEDIUM | Secrets at rest | `crates/lillith-settings-gui/src/store.rs:262` | open |
 | A3 | MEDIUM | Secrets at rest | `crates/lillith-mind/src/chat.rs:1566` | open |
 | A4 | MEDIUM | IPC (voice socket) | `crates/lillith-voice/src/daemon.rs:470`, `tools/lillith-voice/lillith_voice/core.py:59-60` | open |
@@ -182,6 +182,9 @@ and the reason is documented in the manifest comment.
   secret needs a card first, and clipboard text is never saved to chat
   history, memory or logs (`crates/lillith-mind/src/capabilities.rs:134`).
 
-## Fix PRs
+## Proposed fixes awaiting approval
 
-- A1: `fix/qsec-consent-token-binding` (see the PR linked from this doc's PR).
+- **A1 (HIGH)**: the fix would touch only these files:
+  - `crates/lillith-quantumsec/src/lockdown.rs`: bind the token to the proposal, make deserialized tokens inert, add a nonce to the id, add tests
+  - `crates/lillith-quantumsec/src/consent.rs`: `approve` issues the bound token (one line)
+  - `crates/lillith-quantumsec/src/units.rs`: its test issues the bound token (one line)
