@@ -2598,10 +2598,14 @@ dependencies = [
 name = "lillith-setup"
 version = "0.0.1"
 dependencies = [
+ "libc",
+ "ring",
+ "rustls",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "toml_edit 0.22.27",
+ "webpki-roots",
  "windows-sys 0.59.0",
 ]
 

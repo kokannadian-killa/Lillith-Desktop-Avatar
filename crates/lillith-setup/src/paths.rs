@@ -44,6 +44,43 @@ fn base_dir_from(
         .or_else(|| home.map(|h| h.join(fallback)))
 }
 
+/// Where the one-click download saves models: `%LOCALAPPDATA%\Lillith\models`
+/// on Windows, `~/AI/models` elsewhere (both are scanned).
+pub fn models_download_dir() -> Option<PathBuf> {
+    models_download_dir_from(
+        std::env::var_os("LOCALAPPDATA").map(PathBuf::from),
+        home_dir(),
+        cfg!(windows),
+    )
+}
+
+/// [`models_download_dir`] from explicit values (testable on every OS).
+pub fn models_download_dir_from(
+    local_app_data: Option<PathBuf>,
+    home: Option<PathBuf>,
+    windows: bool,
+) -> Option<PathBuf> {
+    if windows {
+        if let Some(l) = local_app_data.filter(|p| p.is_absolute()) {
+            return Some(l.join("Lillith").join("models"));
+        }
+    }
+    home.map(|h| h.join("AI").join("models"))
+}
+
+/// `%LOCALAPPDATA%\Lillith\models` on Windows (scanned after the
+/// `~/...` folders); `None` elsewhere.
+pub fn windows_models_dir() -> Option<PathBuf> {
+    if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .map(|l| l.join("Lillith").join("models"))
+    } else {
+        None
+    }
+}
+
 /// `$XDG_CONFIG_HOME`, else `~/.config`.
 pub fn config_home() -> Option<PathBuf> {
     xdg("XDG_CONFIG_HOME", ".config")
@@ -90,6 +127,25 @@ mod tests {
     fn abs(p: &str) -> PathBuf {
         // Absolute on the OS running the tests.
         std::env::temp_dir().join(p)
+    }
+
+    #[test]
+    fn model_download_dir_per_os() {
+        let la = Some(abs("la"));
+        let home = Some(abs("home"));
+        assert_eq!(
+            models_download_dir_from(la.clone(), home.clone(), true),
+            Some(abs("la").join("Lillith").join("models"))
+        );
+        assert_eq!(
+            models_download_dir_from(la, home.clone(), false),
+            Some(abs("home").join("AI").join("models"))
+        );
+        assert_eq!(
+            models_download_dir_from(Some(PathBuf::from("rel")), home, true),
+            Some(abs("home").join("AI").join("models"))
+        );
+        assert_eq!(models_download_dir_from(None, None, true), None);
     }
 
     #[test]

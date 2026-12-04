@@ -198,7 +198,8 @@ enum Cmd {
     /// First-run setup (the Windows installer runs this): point Lily's
     /// brain at a GGUF model and llama-server on this computer. Writes
     /// `[llm]` plus `[chat]` / `[chat.server]` (loopback 127.0.0.1 only;
-    /// nothing is downloaded). Creates config.toml if missing.
+    /// nothing is downloaded unless you pass `--download`). Creates
+    /// config.toml if missing.
     Setup {
         /// The `.gguf` model file on this computer.
         #[arg(long)]
@@ -215,6 +216,20 @@ enum Cmd {
         /// warns if it is too big for RAM).
         #[arg(long, conflicts_with = "gguf")]
         auto_gguf: bool,
+        /// Download a pinned model and use it: `3b` (default; Dolphin 3.0
+        /// Llama 3.2 3B Q4_K_M, 2.0 GB) or `8b` (Dolphin 3.0 Llama 3.1 8B
+        /// Q4_K_M, 4.9 GB). From huggingface.co into ~/AI/models
+        /// (Windows: %LOCALAPPDATA%\Lillith\models); anonymous, resumable
+        /// (run it again after a dropped connection), sha256-checked. The
+        /// only internet access Lillith's chat setup ever makes.
+        #[arg(
+            long,
+            value_name = "MODEL",
+            num_args = 0..=1,
+            default_missing_value = "3b",
+            conflicts_with_all = ["gguf", "auto_gguf"]
+        )]
+        download: Option<String>,
     },
     /// Choose Lillith's app icon: saves `icon = "<id>"` to config.toml and
     /// applies it (Linux: menu entry + desktop shortcut theme icon;
@@ -603,6 +618,7 @@ async fn app_main() -> Result<()> {
             ref llama_server,
             ctx_size,
             auto_gguf,
+            ref download,
         }) => {
             // An install step (first-run setup): no lonely poses meanwhile.
             let _ui = lillith_core::system_ui::SystemUi::enter_shared("install");
@@ -611,7 +627,9 @@ async fn app_main() -> Result<()> {
                 .clone()
                 .or_else(Config::default_path)
                 .ok_or_else(|| anyhow::anyhow!("no config directory; pass --config"))?;
-            let picked = if auto_gguf {
+            let picked = if let Some(id) = download {
+                Some(download_model(id)?)
+            } else if auto_gguf {
                 auto_pick_gguf(&path)
             } else {
                 None
@@ -879,6 +897,49 @@ fn auto_pick_gguf(config: &std::path::Path) -> Option<PathBuf> {
             None
         }
     }
+}
+
+/// `setup --download <id>`: fetches the pinned catalog model (blocking,
+/// progress on the terminal). Ctrl-C keeps the `.part`; rerun to resume.
+fn download_model(id: &str) -> Result<PathBuf> {
+    use lillith_setup::{catalog, download, paths};
+    let m = catalog::find(id).ok_or_else(|| {
+        anyhow::anyhow!(
+            "unknown model `{id}`; choose one of: {}",
+            catalog::CATALOG
+                .iter()
+                .map(|m| format!("{} ({})", m.id, m.name))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    })?;
+    let dir = paths::models_download_dir()
+        .ok_or_else(|| anyhow::anyhow!("no home folder to save the model in"))?;
+    let job = download::Job::for_model(m, &dir);
+    println!(
+        "downloading {} ({}) from huggingface.co/{} @ {}\n  -> {}",
+        m.name,
+        m.size_label(),
+        m.repo,
+        &m.revision[..12],
+        job.dest.display()
+    );
+    let mut last = std::time::Instant::now() - std::time::Duration::from_secs(10);
+    let mut last_phase = None;
+    let out = download::download(
+        &job,
+        &download::DownloadOptions::default(),
+        &download::DownloadControl::new(),
+        &mut |p| {
+            let changed = last_phase.as_ref() != Some(&std::mem::discriminant(&p.phase));
+            if changed || last.elapsed() >= std::time::Duration::from_secs(3) {
+                last = std::time::Instant::now();
+                last_phase = Some(std::mem::discriminant(&p.phase));
+                println!("  {}", p.describe());
+            }
+        },
+    )?;
+    Ok(out)
 }
 
 fn setup(

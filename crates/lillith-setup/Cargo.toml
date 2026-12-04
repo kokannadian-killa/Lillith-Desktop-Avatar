@@ -9,11 +9,27 @@ repository.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[features]
+# One-click model download from Hugging Face (`download` module): the only
+# internet access in Lillith's chat stack, started only by a click. The
+# desktop GUI and the `lillith` binary turn it on; Android and the plain
+# library build without it (no TLS, no network beyond loopback).
+download = ["dep:rustls", "dep:webpki-roots", "dep:ring", "dep:libc"]
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 toml_edit = "0.22"
+# `download` only: pure-Rust TLS (ring provider, already in the lock through
+# reqwest / lillith-learn), Mozilla roots compiled in, sha256 from ring.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+webpki-roots = { version = "1", optional = true }
+ring = { version = "0.17", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+# `download` only: statvfs for the free-space check.
+libc = { version = "0.2", optional = true }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_System_SystemInformation"] }
+windows-sys = { version = "0.59", features = ["Win32_System_SystemInformation", "Win32_Storage_FileSystem"] }

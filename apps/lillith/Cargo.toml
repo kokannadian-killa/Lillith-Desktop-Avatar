@@ -53,7 +53,8 @@ lillith-memory.workspace = true
 lillith-learn.workspace = true
 lillith-quantumsec.workspace = true
 # `lillith setup` (first-run model choice; loopback-only config writer).
-lillith-setup.workspace = true
+# `download`: `lillith setup --download` (explicit, one pinned GGUF).
+lillith-setup = { workspace = true, features = ["download"] }
 # `voice`: the speech worker + subprocess TTS engines (piper / espeak-ng /
 # spd-say); no system libraries at build time, engines optional at runtime.
 lillith-voice = { workspace = true, features = ["voice"] }
