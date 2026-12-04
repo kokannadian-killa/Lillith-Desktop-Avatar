@@ -10,26 +10,35 @@ authors.workspace = true
 publish.workspace = true
 
 [features]
-# One-click model download from Hugging Face (`download` module): the only
-# internet access in Lillith's chat stack, started only by a click. The
-# desktop GUI and the `lillith` binary turn it on; Android and the plain
-# library build without it (no TLS, no network beyond loopback).
-download = ["dep:rustls", "dep:webpki-roots", "dep:ring", "dep:libc"]
+# Dev-only: lets the integration tests point the downloader at a plain
+# http://127.0.0.1:<port> fake model host. Enabled only through the
+# self dev-dependency below (tests/egress_audit.rs checks nothing else
+# turns it on).
+test-loopback = []
 
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 toml_edit = "0.22"
-# `download` only: pure-Rust TLS (ring provider, already in the lock through
-# reqwest / lillith-learn), Mozilla roots compiled in, sha256 from ring.
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
-webpki-roots = { version = "1", optional = true }
-ring = { version = "0.17", optional = true }
 
-[target.'cfg(unix)'.dependencies]
+# The one-click model download (`download` module, desktop only; never
+# built for Android): pure-Rust TLS (ring provider, already in the lock
+# through reqwest / lillith-learn), Mozilla roots compiled in, sha256 from
+# ring. The only internet access in Lillith's chat stack, click-only.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+ring = "0.17"
+
+[target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
 # `download` only: statvfs for the free-space check.
-libc = { version = "0.2", optional = true }
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_System_SystemInformation", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+# Integration tests (tests/gguf_download_harness.rs) drive the real
+# downloader against the loopback fake GGUF host.
+lillith-setup = { path = ".", features = ["test-loopback"] }

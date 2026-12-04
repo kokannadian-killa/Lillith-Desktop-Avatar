@@ -31,9 +31,7 @@ bash ~/Downloads/Lillith-main-linux/install.sh
 ```
 
 It finds your model at `~/AI/models/dolphin3.0-llama3.2-3b-q4_k_m.gguf`, then
-`~/models/*.gguf` (the model is never in the zip; no model yet? press
-**Download model** in Settings → Brain, or run `lillith setup --download`:
-one pinned, sha256-checked Dolphin GGUF from Hugging Face, only on your click).
+`~/models/*.gguf` (the model is never in the zip and never downloaded).
 
 **From GitHub's Code ▸ Download ZIP instead** (source only): the same
 `bash …/install.sh` works from any folder. It downloads her art if the zip only has

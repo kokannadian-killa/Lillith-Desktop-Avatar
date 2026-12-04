@@ -2599,6 +2599,7 @@ name = "lillith-setup"
 version = "0.0.1"
 dependencies = [
  "libc",
+ "lillith-setup",
  "ring",
  "rustls",
  "serde",

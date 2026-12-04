@@ -513,6 +513,10 @@ fn new_session(
     if let Some(p) = config_path {
         session = session.with_config_file(&cfg.system_prompt, p);
     }
+    // A Save in the Brain tab's Modelfile editor reaches this chat live.
+    if let Some(p) = lillith_setup::modelfile_editor::active_modelfile_path() {
+        session = session.with_active_profile(p);
+    }
     session.with_mind(mind).with_memory(memory)
 }
 

@@ -38,12 +38,8 @@ or it idles out (the safeword doesn't close it). Set UAC to
 
 Lillith animates and reacts without any model. To **chat** with her, she
 uses a GGUF model run by llama.cpp's `llama-server` **on your PC**. She
-only ever talks to `127.0.0.1`. The installer downloads nothing, and chat
-text is never sent anywhere. The one optional download is the model itself,
-when you click **Download model** in the Brain tab (or run
-`lillith.exe setup --download`): a pinned Dolphin 3.0 GGUF from
-huggingface.co, saved to `%LOCALAPPDATA%\Lillith\models\`, resumable and
-sha256-checked, with no account, token, cookies or telemetry.
+only ever talks to `127.0.0.1`. Nothing is downloaded by the installer or
+the app, and nothing is sent anywhere.
 
 You provide two things:
 
@@ -52,8 +48,7 @@ You provide two things:
   whole folder, because the DLLs must stay next to `llama-server.exe`.
   Good places are `%LOCALAPPDATA%\Programs\llama.cpp\` or `C:\llama.cpp\`,
   since Lillith looks there automatically.
-- **A `.gguf` model file**: one you already have, or the one-click
-  download above (Dolphin 3.0 Llama 3.2 3B Q4_K_M, 2.0 GB; optional 8B).
+- **A `.gguf` model file** that you already have.
 
 On the installer's **"Lily's brain"** page, browse to both and click
 Next. You can also skip the page and do it later in one of two ways:
