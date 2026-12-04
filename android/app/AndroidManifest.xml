@@ -4,6 +4,9 @@
   - SYSTEM_ALERT_WINDOW: float over other apps (granted by the user in setup).
   - FOREGROUND_SERVICE (+ SPECIAL_USE on Android 14): keep the overlay alive.
   - POST_NOTIFICATIONS: the required "Lillith is on screen" notification.
+  - QUERY_ALL_PACKAGES: QuantumSec security scan (qsec/SecurityActivity) must
+    see every installed app to find device admins, overlay / install-unknown
+    grants, root-manager apps and new apps. Read on the phone only; no network.
   NO INTERNET permission: the chat model is llama.cpp in-process (JNI), not a
   server, so not even a loopback socket is needed. Without INTERNET the OS
   refuses every socket, which enforces the "fully local" rule.
@@ -29,6 +32,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:name=".LillithApp"
@@ -36,6 +41,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:extractNativeLibs="true"
         android:largeHeap="true"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -269,6 +275,12 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
+
+        <!-- QuantumSec security scan + fixes (settings links; root fixes only after a tap on Run). -->
+        <activity
+            android:name=".qsec.SecurityActivity"
+            android:exported="false"
+            android:label="QuantumSec Security" />
 
         <service
             android:name=".OverlayService"
