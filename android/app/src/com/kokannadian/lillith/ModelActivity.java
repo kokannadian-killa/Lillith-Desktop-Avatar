@@ -22,8 +22,9 @@ import java.util.Locale;
 
 /**
  * Chat model screen (from setup step 3 and chat's Model button): download
- * Dolphin 3.0 3B (small default) or 8B (8 GB+ RAM), switch between them, or
- * pick a GGUF already on the phone. Downloads start only when the user taps
+ * the abliterated Dolphin 3.0 8B (recommended with 8 GB+ RAM), the standard
+ * Dolphin 3.0 8B, or the 3B (small phones); switch between them, edit the
+ * model file, or pick a GGUF already on the phone. Downloads start only when the user taps
  * Download; they are anonymous HTTPS from Hugging Face ({@link ModelDownload})
  * and never carry chat text.
  */
@@ -86,6 +87,10 @@ public final class ModelActivity extends Activity {
             row.addView(delete[i]);
             col.addView(row);
         }
+        col.addView(title("Model file", 17));
+        col.addView(text("Her persona and settings (temperature, top_p, top_k, repeat penalty, context, "
+                + "threads, max tokens), used with whichever model is active."));
+        col.addView(button("Edit model file…", v -> startActivity(new Intent(this, ModelfileActivity.class))));
         col.addView(title("Already have one?", 17));
         col.addView(button("Pick a GGUF I already have…", v -> startActivity(
                 new Intent(this, SetupActivity.class).putExtra(SetupActivity.EXTRA_PICK_MODEL, true))));
@@ -109,7 +114,7 @@ public final class ModelActivity extends Activity {
 
     static ModelDownload.Model recommended(long totalRam) {
         // "8 GB" phones report ~7.2-7.7 GB total (the kernel keeps some): count them as 8 GB.
-        return totalRam >= (13L << 29) ? ModelDownload.LARGE : ModelDownload.SMALL;
+        return totalRam >= (13L << 29) ? ModelDownload.ABLITERATED : ModelDownload.SMALL;
     }
 
     private boolean canDownload() {
@@ -173,6 +178,8 @@ public final class ModelActivity extends Activity {
         refresh();
         ui.removeCallbacks(poll);
         ui.postDelayed(poll, 300);
+        // while it downloads: the editable model file pops up (Save keeps it for this model)
+        startActivity(new Intent(this, ModelfileActivity.class).putExtra(ModelfileActivity.EXTRA_FROM, m.file));
     }
 
     private TextView status(ModelDownload.Model m) {

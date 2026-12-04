@@ -43,7 +43,8 @@
         <activity
             android:name=".SetupActivity"
             android:exported="true"
-            android:launchMode="singleTask" />
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density" />
 
         <!-- Launcher entries: one per icon, exactly one enabled (Settings >
              Icon in SetupActivity switches them with setComponentEnabledSetting). -->
@@ -248,6 +249,7 @@
         <activity
             android:name=".ChatActivity"
             android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
             android:windowSoftInputMode="adjustResize"
             android:label="Chat with Lily" />
 
@@ -255,6 +257,12 @@
             android:name=".ModelActivity"
             android:exported="false"
             android:label="Lily's chat model" />
+
+        <activity
+            android:name=".ModelfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:label="Lily's model file" />
 
         <activity
             android:name=".MenuActivity"

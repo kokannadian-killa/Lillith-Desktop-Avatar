@@ -311,7 +311,8 @@ echo "==> 5/7 Java shell (javac + d8)"
 # android.net, no ClipPack / ModelDownload / ModelService from the chat path.
 chat_net=$(cd "$HERE/app/src/com/kokannadian/lillith" &&
   grep -lE 'java\.net\.|android\.net\.|HttpURLConnection|okhttp|Socket|ClipPack|ModelDownload|ModelService' \
-    ChatActivity.java LocalLlm.java ChatTemplate.java || true)
+    ChatActivity.java LocalLlm.java ChatTemplate.java ModelConfig.java LlmConfig.java ModelfileActivity.java \
+    LillithApp.java || true)
 [ -z "$chat_net" ] || { echo "chat code references the network or the downloader: $chat_net" >&2; exit 1; }
 ! grep -qE '#include <(sys/socket|netdb|netinet/[a-z]+|arpa/inet)\.h>|curl' "$HERE/llm/lillith_llm.c" ||
   { echo "lillith_llm.c includes network headers" >&2; exit 1; }

@@ -35,6 +35,9 @@ public final class ModelChatTests {
             testTemplates();
             testUtf8Stream();
             testSizing();
+            testModelConfig(tmp);
+            testGgufName();
+            testQaHarness(tmp);
         } finally {
             ClipPack.deleteTree(tmp);
         }
@@ -65,6 +68,11 @@ public final class ModelChatTests {
         check("large is the 8B Q4_0", ModelDownload.LARGE.file.equals("Dolphin3.0-Llama3.1-8B-Q4_0.gguf")
                 && ModelDownload.LARGE.size == 4_661_223_296L);
         check("byId", ModelDownload.byId("dolphin3-8b-q4_0") == ModelDownload.LARGE && ModelDownload.byId("x") == null);
+        check("abliterated 8B pinned", ModelDownload.ABLITERATED.file.equals("Dolphin3.0-Llama3.1-8B-abliterated.Q4_K_M.gguf")
+                && ModelDownload.ABLITERATED.size == 4_920_746_784L
+                && ModelDownload.ABLITERATED.repo.equals("mradermacher/Dolphin3.0-Llama3.1-8B-abliterated-GGUF"));
+        check("abliterated listed first (recommended default)", ModelDownload.ALL[0] == ModelDownload.ABLITERATED
+                && ModelDownload.ALL.length == 3);
     }
 
     private static void testHostAllowList() throws Exception {
@@ -94,6 +102,7 @@ public final class ModelChatTests {
     private static void testDownloadResumeBadHashAndRedirects(File tmp) throws Exception {
         byte[] payload = new byte[400_000];
         for (int i = 0; i < payload.length; i++) payload[i] = (byte) (i * 7 + 3);
+        System.arraycopy(new byte[]{'G', 'G', 'U', 'F', 3, 0, 0, 0}, 0, payload, 0, 8); // GGUF v3 magic
         String sha = shaHex(payload);
         AtomicInteger rangeHits = new AtomicInteger();
         AtomicInteger hits = new AtomicInteger();
@@ -281,6 +290,147 @@ public final class ModelChatTests {
         out.append(s.flush());
         check("whole text", out.toString().equals("a😈é"));
         check("complete len ascii", ChatTemplate.Utf8Stream.completeLength("abc".getBytes(StandardCharsets.UTF_8)) == 3);
+    }
+
+    private static void testModelConfig(File tmp) throws Exception {
+        String persona = "You are Lily.\n- " + ModelConfig.HARD_LIMIT_RULE;
+        ModelConfig d = ModelConfig.defaults(persona, "m.gguf");
+        check("defaults valid", d.problems().isEmpty());
+        check("defaults = desktop sampling", d.temperature == 0.95f && d.topP == 0.95f && d.repeatPenalty == 1.1f
+                && d.maxTokens == 160 && d.ctx == 0 && d.threads == 0 && d.topK == 40);
+        ModelConfig back = ModelConfig.parse(d.toText());
+        check("round trip", back.toText().equals(d.toText()) && back.system.equals(persona) && back.from.equals("m.gguf"));
+        String raw = "# x\nFROM a.gguf\nPARAMETER temperature 1.2\nPARAMETER top_k 0\nPARAMETER num_ctx 2048\n"
+                + "SYSTEM \"\"\"line one\nline \"two\"\n\"\"\"\n";
+        ModelConfig r = ModelConfig.parse(raw);
+        check("raw parse", r.temperature == 1.2f && r.topK == 0 && r.ctx == 2048 && r.system.equals("line one\nline \"two\"\n"));
+        String[] bad = {"PARAMETER temperature hot\nSYSTEM x", "PARAMETER mirostat 2\nSYSTEM x", "FOO bar\nSYSTEM x",
+                "SYSTEM \"\"\"never closed", "PARAMETER top_p 0.9"};
+        for (String b : bad) {
+            try {
+                ModelConfig.parse(b);
+                check("parse rejects: " + b.split("\n")[0], false);
+            } catch (ModelConfig.ParseError e) {
+                check("parse rejects: " + b.split("\n")[0] + " (" + e.getMessage() + ")", true);
+            }
+        }
+        ModelConfig v = d.copy();
+        v.temperature = 3f; v.topP = 0f; v.topK = -1; v.repeatPenalty = 0.5f; v.ctx = 100; v.threads = 99; v.maxTokens = 5;
+        check("validation catches all 7", v.problems().size() >= 7);
+        ModelConfig tight = d.copy();
+        tight.ctx = 512; tight.maxTokens = 400;
+        check("max tokens must fit ctx", !tight.problems().isEmpty());
+        ModelConfig e = d.copy();
+        e.system = "   ";
+        check("empty persona invalid", !e.problems().isEmpty());
+        check("hard limit appended", ModelConfig.withHardLimit("Be mean.").endsWith("\n- " + ModelConfig.HARD_LIMIT_RULE));
+        check("hard limit not doubled", ModelConfig.withHardLimit(persona).equals(persona));
+        File rs = new File("../crates/lillith-setup/src/modelfile.rs");
+        if (rs.isFile()) {
+            String src = new String(Files.readAllBytes(rs.toPath()), StandardCharsets.UTF_8);
+            java.util.regex.Matcher hm = java.util.regex.Pattern.compile("HARD_LIMIT_RULE: &str = \"([^\"]+)\"").matcher(src);
+            check("hard limit = desktop HARD_LIMIT_RULE word for word", hm.find() && hm.group(1).equals(ModelConfig.HARD_LIMIT_RULE));
+            check("default persona carries the hard limit", src.contains("- " + ModelConfig.HARD_LIMIT_RULE));
+        } else {
+            check("modelfile.rs found for the hard-limit check", false);
+        }
+        File dir = new File(tmp, "cfg");
+        ModelConfig s = d.copy();
+        s.system = "Custom persona without the rule";
+        s.temperature = 0.7f;
+        s.save(dir);
+        ModelConfig l = ModelConfig.load(dir);
+        check("saved to active.modelfile", new File(dir, "active.modelfile").isFile() && l != null && l.temperature == 0.7f);
+        check("saved persona keeps the hard limit", l != null && l.system.contains(ModelConfig.HARD_LIMIT_RULE));
+        ModelConfig inv = d.copy();
+        inv.topP = 5f;
+        try {
+            inv.save(dir);
+            check("invalid save refused", false);
+        } catch (IOException ex) {
+            check("invalid save refused", ModelConfig.load(dir).temperature == 0.7f);
+        }
+        Files.write(new File(dir, "active.modelfile").toPath(), "garbage".getBytes(StandardCharsets.UTF_8));
+        check("corrupt file -> null (defaults)", ModelConfig.load(dir) == null);
+        check("auto ctx/threads", d.effectiveCtx(ModelDownload.ABLITERATED.size, 11_200_000_000L) == 4096
+                && d.effectiveThreads(8) == 5);
+        ModelConfig fixed = d.copy();
+        fixed.ctx = 3072; fixed.threads = 4;
+        check("explicit ctx/threads", fixed.effectiveCtx(1, 1) == 3072 && fixed.effectiveThreads(8) == 4);
+    }
+
+    private static void testGgufName() {
+        check("plain name", "foo.gguf".equals(ModelConfig.ggufName("foo.gguf")));
+        check("foo.gguf (1)", "foo-1.gguf".equals(ModelConfig.ggufName("foo.gguf (1)")));
+        check("foo (2).gguf", "foo-2.gguf".equals(ModelConfig.ggufName("foo (2).gguf")));
+        check("upper case", "Foo.gguf".equals(ModelConfig.ggufName("Foo.GGUF")));
+        check("spaces sanitized", "my_model.gguf".equals(ModelConfig.ggufName("my model.gguf")));
+        check("not gguf", ModelConfig.ggufName("foo.bin") == null && ModelConfig.ggufName(".gguf") == null
+                && ModelConfig.ggufName(null) == null);
+        check("path tricks sanitized", !ModelConfig.ggufName("../../x.gguf").contains("/"));
+    }
+
+    /**
+     * QA's loopback fake model host (crates/lillith-setup/examples/gguf_test_server.rs):
+     * run when GGUF_TEST_SERVER points at the built binary.
+     */
+    private static void testQaHarness(File tmp) throws Exception {
+        String bin = System.getenv("GGUF_TEST_SERVER");
+        if (bin == null || bin.isEmpty()) {
+            System.out.println("  skip QA harness (set GGUF_TEST_SERVER to the gguf_test_server binary)");
+            return;
+        }
+        Process p = new ProcessBuilder(bin, "3000000", "--drop-next", "2@700000").redirectErrorStream(true).start();
+        try {
+            String line = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(),
+                    StandardCharsets.UTF_8)).readLine();
+            java.util.regex.Matcher pm = java.util.regex.Pattern.compile("\"port\":(\\d+).*\"size\":(\\d+).*\"sha256\":\"([0-9a-f]{64})\"")
+                    .matcher(line == null ? "" : line);
+            check("QA server started", pm.find());
+            String base = "http://127.0.0.1:" + pm.group(1);
+            long size = Long.parseLong(pm.group(2));
+            String sha = pm.group(3);
+            ClipPack.testAllowLoopback = true;
+            ClipPack.readTimeoutMs = 3000;
+            boolean[] cancel = {false};
+            ClipPack.Progress quiet = (w, d, t) -> { };
+            File dir = new File(tmp, "qa");
+            String rev = "0123456789abcdef0123456789abcdef01234567";
+            ModelDownload.Model good = new ModelDownload.Model("qa", "QA", "o/m", rev, "model.gguf", size, sha, 4, "qa");
+            good.fixedUrl = base + "/model.gguf";
+            File got = ModelDownload.download(dir, good, Long.MAX_VALUE, quiet, cancel);
+            check("QA: download through 2 scripted drops", got.length() == size);
+            check("QA: verified", ModelDownload.isGguf(got));
+            check("delete", got.delete());
+            ModelDownload.Model viaRedirect = new ModelDownload.Model("qr", "QR", "o/m", rev, "r.gguf", size, sha, 4, "qa");
+            viaRedirect.fixedUrl = base + "/redirect";
+            check("QA: redirect to the same loopback host ok",
+                    ModelDownload.download(dir, viaRedirect, Long.MAX_VALUE, quiet, cancel).length() == size);
+            String[][] fatal = {{"/corrupt.gguf", "SHA-256"}, {"/notgguf.gguf", ""}, {"/redirect-offsite", "unexpected download host"}};
+            for (String[] f : fatal) {
+                ModelDownload.Model m = new ModelDownload.Model("qf", "QF", "o/m", rev, "f.gguf", size, sha, 4, "qa");
+                m.fixedUrl = base + f[0];
+                try {
+                    ModelDownload.download(dir, m, Long.MAX_VALUE, quiet, cancel);
+                    check("QA: " + f[0] + " refused", false);
+                } catch (IOException e) {
+                    check("QA: " + f[0] + " refused (" + e.getMessage() + ")", ClipPack.isFatal(e)
+                            && e.getMessage().contains(f[1]) && !ModelDownload.file(dir, m).exists());
+                }
+            }
+            ModelDownload.Model huge = new ModelDownload.Model("qh", "QH", "o/m", rev, "h.gguf", 1L << 40, sha, 4, "qa");
+            huge.fixedUrl = base + "/huge.gguf";
+            try {
+                ModelDownload.download(dir, huge, dir.getUsableSpace(), quiet, cancel);
+                check("QA: huge refused", false);
+            } catch (IOException e) {
+                check("QA: huge refused before download", ClipPack.isFatal(e) && e.getMessage().contains("free storage"));
+            }
+        } finally {
+            ClipPack.testAllowLoopback = false;
+            ClipPack.readTimeoutMs = 60_000;
+            p.destroy();
+        }
     }
 
     private static void testSizing() {

@@ -57,6 +57,11 @@ public final class SetupActivity extends Activity {
     private TextView iconStatus;
     private ImageButton[] iconBtns;
     private boolean busy;
+    /**
+     * A GGUF import is copying (process-wide, so a recreated window can't start
+     * a second one; the copy finishes and is saved even if setup is closed).
+     */
+    private static volatile boolean importing;
     private TextView packStatus;
     private Button packBtn, packCancel;
     /** Ko paused the clip download in this process: don't auto-start it again until he taps Download. */
@@ -108,8 +113,9 @@ public final class SetupActivity extends Activity {
         col.addView(title("3. Local chat model", 18));
         col.addView(text("Lily chats with a GGUF model that runs with llama.cpp right here on the phone, "
                 + "fully offline: nothing you say leaves the phone. Tap Download a model to get "
-                + ModelDownload.SMALL.name + " (2.0 GB, any phone) or " + ModelDownload.LARGE.name
-                + " (4.7 GB, phones with 8 GB+ RAM such as the S23 Ultra); it only downloads when you tap. "
+                + ModelDownload.ABLITERATED.name + " (4.9 GB, recommended on phones with 8 GB+ RAM such as "
+                + "the S23 Ultra), the standard Dolphin 8B, or the 3B (2.0 GB, any phone); it only downloads "
+                + "when you tap, and you can edit her model file while it downloads. "
                 + "Or pick a .gguf you already copied onto the phone."));
         modelStatus = text("");
         col.addView(modelStatus);
@@ -221,6 +227,16 @@ public final class SetupActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // singleTask: "Pick a GGUF I already have" from the model screen lands here
+        if (intent != null && intent.getBooleanExtra(EXTRA_PICK_MODEL, false) && pickBtn != null) {
+            pickBtn.post(pickBtn::performClick);
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         maybeAutoStartPack();
@@ -312,8 +328,9 @@ public final class SetupActivity extends Activity {
                     : ". Heads-up: that looks like a stock (censored) model, which may refuse or "
                     + "soften Lily. " + PHONE_MODEL_NAME + " is the pick.")
                 : "No model yet: she'll still play, just no chat.");
-        removeBtn.setEnabled(hasModel && !busy);
-        pickBtn.setEnabled(!busy);
+        removeBtn.setEnabled(hasModel && !busy && !importing);
+        pickBtn.setEnabled(!busy && !importing);
+        if (importing && !busy) modelStatus.setText("Still copying the model in the background…");
         sizeLabel.setText(String.format("%d%% of the desktop default size", Math.round(Prefs.size(this) * 100)));
         String icon = Prefs.icon(this);
         iconStatus.setText("Launcher icon: " + iconName(icon)
@@ -528,7 +545,8 @@ public final class SetupActivity extends Activity {
      * and a crash-log entry instead of closing the app.
      */
     private void importModel(Uri uri) {
-        if (busy) return;
+        if (busy || importing) return;
+        importing = true;
         busy = true;
         progress.setVisibility(View.VISIBLE);
         progress.setMax(1000);
@@ -546,16 +564,16 @@ public final class SetupActivity extends Activity {
                     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (Throwable ignored) {
                 }
-                String name = displayName(uri);
-                if (name == null || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".gguf")) {
-                    throw new java.io.IOException("that isn't a .gguf file (" + name + ")");
+                String name = ModelConfig.ggufName(displayName(uri));
+                if (name == null) {
+                    throw new java.io.IOException("that isn't a .gguf file (" + displayName(uri) + ")");
                 }
                 long total = size(uri);
                 File dir = new File(getFilesDir(), "models");
                 //noinspection ResultOfMethodCallIgnored
                 dir.mkdirs();
                 if (!dir.isDirectory()) throw new java.io.IOException("can't create " + dir);
-                String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+                String safe = name; // already sanitized by ggufName
                 done = new File(dir, safe);
                 part = new File(dir, safe + ".part");
                 //noinspection ResultOfMethodCallIgnored
@@ -599,8 +617,14 @@ public final class SetupActivity extends Activity {
                     os.flush();
                     if (os instanceof FileOutputStream) ((FileOutputStream) os).getFD().sync();
                 }
+                // Providers may report no size or a wrong one: the GGUF itself decides. Its header
+                // and every tensor must fit in what was copied (a short copy fails here).
                 if (total > 0 && copied != total) {
-                    throw new java.io.IOException("copy stopped early (" + copied + " of " + total + " bytes)");
+                    android.util.Log.w("lillith_setup", "provider said " + total + " bytes, copied " + copied);
+                }
+                String bad = LocalLlm.check(part.getAbsolutePath());
+                if (bad != null) {
+                    throw new java.io.IOException("the copied file isn't a complete GGUF (" + bad + ")");
                 }
                 //noinspection ResultOfMethodCallIgnored
                 done.delete();
@@ -611,22 +635,25 @@ public final class SetupActivity extends Activity {
                     part.delete();
                 done = null;
             }
+            if (err == null && done != null) {
+                // saved here, not on the UI thread: it sticks even if setup was closed or rotated meanwhile
+                String old = Prefs.modelPath(this);
+                // replace an earlier picked copy; a downloaded model stays (switch back in Model)
+                if (old != null && !old.equals(done.getAbsolutePath())
+                        && new File(old).getParentFile() != null
+                        && new File(old).getParentFile().equals(new File(getFilesDir(), "models")))
+                    //noinspection ResultOfMethodCallIgnored
+                    new File(old).delete();
+                Prefs.get(this).edit().putString(Prefs.KEY_MODEL, done.getAbsolutePath())
+                        .remove(Prefs.KEY_MODEL_LOADING).commit();
+            }
+            importing = false;
             final String fe = err;
-            final File out = done;
             runOnUiThread(() -> {
                 try {
                     busy = false;
+                    if (isDestroyed()) return;
                     progress.setVisibility(View.GONE);
-                    if (fe == null && out != null) {
-                        String old = Prefs.modelPath(this);
-                        // replace an earlier picked copy; a downloaded model stays (switch back in Model)
-                        if (old != null && !old.equals(out.getAbsolutePath())
-                                && new File(old).getParentFile() != null
-                                && new File(old).getParentFile().equals(new File(getFilesDir(), "models")))
-                            //noinspection ResultOfMethodCallIgnored
-                            new File(old).delete();
-                        Prefs.get(this).edit().putString(Prefs.KEY_MODEL, out.getAbsolutePath()).apply();
-                    }
                     safeRefresh();
                     if (fe != null) {
                         modelStatus.setText("Copy failed: " + fe);

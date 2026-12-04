@@ -11,6 +11,8 @@
 // NewStringUTF can't carry 4-byte UTF-8 such as emoji). nStop() aborts the
 // prompt pass or the reply from any thread.
 #include <jni.h>
+#include <inttypes.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -18,6 +20,7 @@
 #include <android/log.h>
 
 #include "llama.h"
+#include "ggml.h"
 
 #define TAG "LillithLLM"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
@@ -40,6 +43,213 @@ static void quiet_log(enum ggml_log_level level, const char *text, void *ud) {
     if (level >= GGML_LOG_LEVEL_WARN) __android_log_print(ANDROID_LOG_WARN, TAG, "%s", text);
 }
 
+// ---- GGUF preflight -------------------------------------------------------
+// Walks the GGUF header (magic, version, every key/value, every tensor info)
+// with bounds checks against the real file size, so a truncated or corrupt
+// file gets a clear message here instead of aborting inside llama.cpp.
+typedef struct {
+    FILE *f;
+    uint64_t size, pos;
+    char err[160];
+} Rd;
+
+static bool rd(Rd *r, void *dst, uint64_t n) {
+    if (r->err[0]) return false;
+    if (n > r->size - r->pos || r->pos > r->size) {
+        snprintf(r->err, sizeof r->err, "the file ends early (truncated download?) at byte %" PRIu64, r->pos);
+        return false;
+    }
+    if (n && fread(dst, 1, (size_t)n, r->f) != n) {
+        snprintf(r->err, sizeof r->err, "read error at byte %" PRIu64, r->pos);
+        return false;
+    }
+    r->pos += n;
+    return true;
+}
+
+static bool skip(Rd *r, uint64_t n) {
+    if (r->err[0]) return false;
+    if (n > r->size - r->pos) {
+        snprintf(r->err, sizeof r->err, "the file ends early (truncated download?) at byte %" PRIu64, r->pos);
+        return false;
+    }
+    if (fseeko(r->f, (off_t)(r->pos + n), SEEK_SET) != 0) {
+        snprintf(r->err, sizeof r->err, "seek error at byte %" PRIu64, r->pos);
+        return false;
+    }
+    r->pos += n;
+    return true;
+}
+
+static bool rd_u32(Rd *r, uint32_t *v) { return rd(r, v, 4); }
+static bool rd_u64(Rd *r, uint64_t *v) { return rd(r, v, 8); }
+
+// string: u64 length + bytes. Keeps up to cap-1 bytes in out (if given).
+static bool rd_str(Rd *r, char *out, size_t cap) {
+    uint64_t n;
+    if (!rd_u64(r, &n)) return false;
+    if (n > (64u << 20)) {
+        snprintf(r->err, sizeof r->err, "a header string is impossibly long (%" PRIu64 " bytes)", n);
+        return false;
+    }
+    if (out && cap) {
+        uint64_t keep = n < cap - 1 ? n : cap - 1;
+        if (!rd(r, out, keep)) return false;
+        out[keep] = 0;
+        return skip(r, n - keep);
+    }
+    return skip(r, n);
+}
+
+static int scalar_size(uint32_t t) {
+    switch (t) {
+        case 0: case 1: case 7: return 1;   // u8 i8 bool
+        case 2: case 3: return 2;           // u16 i16
+        case 4: case 5: case 6: return 4;   // u32 i32 f32
+        case 10: case 11: case 12: return 8; // u64 i64 f64
+        default: return 0;
+    }
+}
+
+static bool skip_value(Rd *r, uint32_t t, uint32_t *u32_out) {
+    if (t == 8) return rd_str(r, NULL, 0);
+    if (t == 9) {
+        uint32_t et;
+        uint64_t n;
+        if (!rd_u32(r, &et) || !rd_u64(r, &n)) return false;
+        if (et == 9) {
+            snprintf(r->err, sizeof r->err, "nested arrays in the header");
+            return false;
+        }
+        if (n > (1ull << 28)) {
+            snprintf(r->err, sizeof r->err, "a header array is impossibly long");
+            return false;
+        }
+        if (et == 8) {
+            for (uint64_t i = 0; i < n; i++)
+                if (!rd_str(r, NULL, 0)) return false;
+            return true;
+        }
+        int es = scalar_size(et);
+        if (!es) {
+            snprintf(r->err, sizeof r->err, "unknown header array type %u", et);
+            return false;
+        }
+        return skip(r, n * (uint64_t)es);
+    }
+    int sz = scalar_size(t);
+    if (!sz) {
+        snprintf(r->err, sizeof r->err, "unknown header value type %u", t);
+        return false;
+    }
+    if (u32_out && t == 4) return rd_u32(r, u32_out);
+    return skip(r, (uint64_t)sz);
+}
+
+// NULL when the file looks like a loadable GGUF; otherwise a short reason.
+static const char *gguf_preflight(const char *path, char *buf, size_t cap) {
+    Rd r = {0};
+    r.f = fopen(path, "rb");
+    if (!r.f) {
+        snprintf(buf, cap, "can't open the file");
+        return buf;
+    }
+    if (fseeko(r.f, 0, SEEK_END) == 0) r.size = (uint64_t)ftello(r.f);
+    fseeko(r.f, 0, SEEK_SET);
+    char magic[4];
+    uint32_t version = 0;
+    uint64_t n_tensors = 0, n_kv = 0;
+    uint32_t alignment = 32;
+    if (!rd(&r, magic, 4)) goto out;
+    if (memcmp(magic, "GGUF", 4) != 0) {
+        snprintf(r.err, sizeof r.err, "not a GGUF file (bad magic)");
+        goto out;
+    }
+    if (!rd_u32(&r, &version)) goto out;
+    if (version != 2 && version != 3) {
+        snprintf(r.err, sizeof r.err, "unsupported GGUF version %u (need 2 or 3)", version);
+        goto out;
+    }
+    if (!rd_u64(&r, &n_tensors) || !rd_u64(&r, &n_kv)) goto out;
+    if (n_tensors == 0 || n_tensors > 100000 || n_kv > 100000) {
+        snprintf(r.err, sizeof r.err, "implausible header (%" PRIu64 " tensors, %" PRIu64 " keys)", n_tensors, n_kv);
+        goto out;
+    }
+    for (uint64_t i = 0; i < n_kv; i++) {
+        char key[96];
+        uint32_t t;
+        if (!rd_str(&r, key, sizeof key) || !rd_u32(&r, &t)) goto out;
+        uint32_t v = 0;
+        bool is_align = strcmp(key, "general.alignment") == 0;
+        if (!skip_value(&r, t, is_align ? &v : NULL)) goto out;
+        if (is_align && t == 4) {
+            if (v == 0 || (v & (v - 1)) != 0 || v > 65536) {
+                snprintf(r.err, sizeof r.err, "bad general.alignment %u", v);
+                goto out;
+            }
+            alignment = v;
+        }
+    }
+    // tensor infos: remember each (offset, byte size); check after we know where data starts
+    uint64_t max_end = 0;
+    for (uint64_t i = 0; i < n_tensors; i++) {
+        uint32_t nd, type;
+        uint64_t ne[4] = {1, 1, 1, 1}, off;
+        if (!rd_str(&r, NULL, 0) || !rd_u32(&r, &nd)) goto out;
+        if (nd == 0 || nd > 4) {
+            snprintf(r.err, sizeof r.err, "tensor %" PRIu64 " has %u dimensions", i, nd);
+            goto out;
+        }
+        for (uint32_t d = 0; d < nd; d++)
+            if (!rd_u64(&r, &ne[d])) goto out;
+        if (!rd_u32(&r, &type) || !rd_u64(&r, &off)) goto out;
+        if (type >= GGML_TYPE_COUNT || ggml_type_size((enum ggml_type)type) == 0 ||
+            ggml_blck_size((enum ggml_type)type) <= 0) {
+            snprintf(r.err, sizeof r.err, "tensor %" PRIu64 " has unknown type %u", i, type);
+            goto out;
+        }
+        int64_t blk = ggml_blck_size((enum ggml_type)type);
+        if (ne[0] % (uint64_t)blk != 0 || off % alignment != 0) {
+            snprintf(r.err, sizeof r.err, "tensor %" PRIu64 " is misaligned", i);
+            goto out;
+        }
+        uint64_t bytes, tmp;
+        if (__builtin_mul_overflow(ne[0] / (uint64_t)blk, (uint64_t)ggml_type_size((enum ggml_type)type), &bytes) ||
+            __builtin_mul_overflow(bytes, ne[1], &tmp) || __builtin_mul_overflow(tmp, ne[2], &bytes) ||
+            __builtin_mul_overflow(bytes, ne[3], &tmp) || __builtin_add_overflow(off, tmp, &bytes)) {
+            snprintf(r.err, sizeof r.err, "tensor %" PRIu64 " size overflows", i);
+            goto out;
+        }
+        if (bytes > max_end) max_end = bytes;
+    }
+    {
+        uint64_t data = (r.pos + alignment - 1) / alignment * alignment;
+        if (data > r.size || max_end > r.size - data) {
+            snprintf(r.err, sizeof r.err,
+                     "the file is incomplete: tensors need %" PRIu64 " bytes, the file has %" PRIu64,
+                     data + max_end, r.size);
+        }
+    }
+out:
+    fclose(r.f);
+    if (!r.err[0]) return NULL;
+    snprintf(buf, cap, "%s", r.err);
+    return buf;
+}
+
+// null if `path` is a loadable GGUF, else why not (shown to the user).
+JNIEXPORT jstring JNICALL
+Java_com_kokannadian_lillith_LocalLlm_nCheck(JNIEnv *env, jclass cls, jstring jpath) {
+    (void)cls;
+    if (!jpath) return (*env)->NewStringUTF(env, "no file");
+    const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    if (!path) return (*env)->NewStringUTF(env, "out of memory");
+    char buf[192];
+    const char *err = gguf_preflight(path, buf, sizeof buf);
+    (*env)->ReleaseStringUTFChars(env, jpath, path);
+    return err ? (*env)->NewStringUTF(env, err) : NULL;
+}
+
 JNIEXPORT jlong JNICALL
 Java_com_kokannadian_lillith_LocalLlm_nLoad(JNIEnv *env, jclass cls, jstring jpath, jint n_ctx,
                                             jint n_threads) {
@@ -50,7 +260,15 @@ Java_com_kokannadian_lillith_LocalLlm_nLoad(JNIEnv *env, jclass cls, jstring jpa
         llama_backend_init();
         inited = 1;
     }
+    if (!jpath) return 0;
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    if (!path) return 0;
+    char why[192];
+    if (gguf_preflight(path, why, sizeof why)) {
+        LOGE("refusing to load: %s", why);
+        (*env)->ReleaseStringUTFChars(env, jpath, path);
+        return 0;
+    }
     struct llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;
     struct llama_model *model = llama_model_load_from_file(path, mp);
@@ -143,7 +361,7 @@ static llama_token *tokenize(const struct llama_vocab *vocab, const char *text, 
 JNIEXPORT jint JNICALL
 Java_com_kokannadian_lillith_LocalLlm_nChat(JNIEnv *env, jclass cls, jlong h, jbyteArray jprompt,
                                             jbyteArray jsys, jint max_tokens, jfloat temp, jfloat top_p,
-                                            jint seed, jobject sink) {
+                                            jint top_k, jfloat repeat_penalty, jint seed, jobject sink) {
     (void)cls;
     Llm *l = (Llm *)(intptr_t)h;
     if (!l || !jprompt || !sink) return 3;
@@ -209,9 +427,13 @@ Java_com_kokannadian_lillith_LocalLlm_nChat(JNIEnv *env, jclass cls, jlong h, jb
     free(toks);
 
     struct llama_sampler *smpl = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    // Same sampling as the desktop Modelfile (lillith-setup LILY_*): repeat
-    // penalty 1.1 over 256 tokens, top_p 0.95, min_p 0.1, temperature 0.95.
-    llama_sampler_chain_add(smpl, llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 256, 1.1f, 0.0f, 0.0f));
+    // The active model file's sampling (defaults = the desktop Modelfile,
+    // lillith-setup LILY_*): repeat penalty over 256 tokens, top_k, top_p,
+    // min_p 0.1, temperature.
+    llama_sampler_chain_add(smpl, llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 256,
+                                                               repeat_penalty >= 1.0f ? repeat_penalty : 1.1f,
+                                                               0.0f, 0.0f));
+    if (top_k > 0) llama_sampler_chain_add(smpl, llama_sampler_init_top_k(top_k));
     llama_sampler_chain_add(smpl, llama_sampler_init_top_p(top_p > 0 ? top_p : 0.95f, 1));
     llama_sampler_chain_add(smpl, llama_sampler_init_min_p(0.1f, 1));
     llama_sampler_chain_add(smpl, llama_sampler_init_temp(temp > 0 ? temp : 0.95f));

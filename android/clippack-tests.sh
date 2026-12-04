@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # JVM unit tests for the Android downloaders and chat formatting (no device, no Gradle,
-# no network beyond loopback):
+# no network beyond loopback). GGUF_TEST_SERVER=<built gguf_test_server example> also runs
+# the downloader against QA's Rust fake model host (drops, corrupt, not-GGUF, offsite, huge):
 #   piece list parsing, resume of a partial piece, checksum mismatch rejection,
 #   real clip layout unpacked to disk (sub-folders, retries over a broken tree, zip-slip),
 #   successful join, and the legacy single-file clippack.properties path;
@@ -38,7 +39,9 @@ JAVA
 "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$W/cls:$PLATFORM_JAR" -d "$W/cls" \
   app/src/com/kokannadian/lillith/ClipPack.java app/src/com/kokannadian/lillith/AssetInstaller.java \
   app/src/com/kokannadian/lillith/ModelDownload.java app/src/com/kokannadian/lillith/ChatTemplate.java \
-  app/src/com/kokannadian/lillith/LlmConfig.java \
+  app/src/com/kokannadian/lillith/LlmConfig.java app/src/com/kokannadian/lillith/ModelConfig.java \
+  app/src/com/kokannadian/lillith/Prefs.java app/src/com/kokannadian/lillith/IconSet.java \
+  app/src/com/kokannadian/lillith/NativeEngine.java \
   app/test/java/com/kokannadian/lillith/ClipPackTests.java \
   app/test/java/com/kokannadian/lillith/ModelChatTests.java
 "$JAVA" -cp "$W/cls:$PLATFORM_JAR" com.kokannadian.lillith.ClipPackTests

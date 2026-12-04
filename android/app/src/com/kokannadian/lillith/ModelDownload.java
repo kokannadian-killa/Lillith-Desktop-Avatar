@@ -36,6 +36,8 @@ final class ModelDownload {
         final long size;
         /** Total RAM (GB) it wants; below this setup suggests the smaller one. */
         final int minRamGb;
+        /** Full URL instead of the Hugging Face one (tests only). */
+        String fixedUrl;
 
         Model(String id, String name, String repo, String revision, String file, long size, String sha256,
               int minRamGb, String note) {
@@ -51,6 +53,7 @@ final class ModelDownload {
         }
 
         String url() {
+            if (fixedUrl != null) return fixedUrl;
             return origin + repo + "/resolve/" + revision + "/" + file;
         }
     }
@@ -69,8 +72,20 @@ final class ModelDownload {
             "dphn/Dolphin3.0-Llama3.1-8B-GGUF", "c1300a3fc6a553826e193d3046099668ab4cbac9",
             "Dolphin3.0-Llama3.1-8B-Q4_0.gguf", 4_661_223_296L,
             "56d0c669d970ae38ef2ff7b9d7588ef32783b9bd0484b413dc5dd866b739b058", 8,
-            "smarter; recommended for phones with 8 GB of RAM or more (S23 Ultra)");
-    static final Model[] ALL = {SMALL, LARGE};
+            "standard Dolphin; for phones with 8 GB of RAM or more");
+    /**
+     * The recommended default: huihui-ai's abliterated Dolphin 3.0 Llama 3.1
+     * 8B (refusal direction removed), quantized by mradermacher (Q4_K_M; the
+     * repo has no Q4_0). No abliterated Dolphin 3.0 3B exists on the Hub
+     * (searched 2026-12-04), so small phones get the standard 3B.
+     */
+    static final Model ABLITERATED = new Model("dolphin3-8b-abliterated-q4km",
+            "Dolphin 3.0 Llama 3.1 8B abliterated (Q4_K_M)",
+            "mradermacher/Dolphin3.0-Llama3.1-8B-abliterated-GGUF", "a58298bb7ca5393024d1844e97cc5e078bb002c1",
+            "Dolphin3.0-Llama3.1-8B-abliterated.Q4_K_M.gguf", 4_920_746_784L,
+            "66068764f4a5dcd25619357bd24f656509edb6371f5735c1b0df406280119c6a", 8,
+            "abliterated (no refusals); recommended for phones with 8 GB of RAM or more (S23 Ultra)");
+    static final Model[] ALL = {ABLITERATED, LARGE, SMALL};
 
     /**
      * Exact hosts a model download may touch, HTTPS only: huggingface.co, and
@@ -93,6 +108,23 @@ final class ModelDownload {
 
     private ModelDownload() {}
 
+    /** "GGUF" magic + version 2 or 3. */
+    static boolean isGguf(File f) {
+        byte[] h = new byte[8];
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            int n = 0;
+            while (n < 8) {
+                int r = in.read(h, n, 8 - n);
+                if (r < 0) return false;
+                n += r;
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        int ver = (h[4] & 0xff) | (h[5] & 0xff) << 8 | (h[6] & 0xff) << 16 | (h[7] & 0xff) << 24;
+        return h[0] == 'G' && h[1] == 'G' && h[2] == 'U' && h[3] == 'F' && (ver == 2 || ver == 3);
+    }
+
     static Model byId(String id) {
         for (Model m : ALL) if (m.id.equals(id)) return m;
         return null;
@@ -100,8 +132,7 @@ final class ModelDownload {
 
     /** filesDir-external models/ (visible in a file manager); internal files dir if no external storage. */
     static File dir(Context c) {
-        File ext = c.getExternalFilesDir(null);
-        return new File(ext != null ? ext : c.getFilesDir(), "models");
+        return ModelConfig.modelsDir(c);
     }
 
     static File file(File dir, Model m) {
@@ -160,6 +191,11 @@ final class ModelDownload {
             Log.e(TAG, m.file + " sha256 " + got + " != " + m.sha256);
             throw new ClipPack.Fatal("the downloaded file is corrupt (SHA-256 mismatch), so it was deleted. "
                     + "Tap Download to fetch it again.");
+        }
+        if (!isGguf(part)) {
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            throw new ClipPack.Fatal("the download isn't a GGUF model file, so it was deleted.");
         }
         if (done.exists() && !done.delete()) throw new IOException("can't replace " + done);
         if (!part.renameTo(done)) throw new IOException("can't rename " + part + " to " + done);

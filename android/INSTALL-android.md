@@ -29,8 +29,16 @@ Everything Android-specific lives in this `android/` folder:
    2. **Notification** (Android 13+): allow it. Android requires a small "Lillith is on screen" notification
       while she's out. It also has **Chat** and **Hide** buttons.
    3. **Local chat model**: tap **Download a model…** (also behind chat's **Model** button) and pick one:
-      - **Dolphin 3.0 Llama 3.2 3B Q4_K_M** (2.02 GB, any phone with 6 GB+ RAM), the small default;
-      - **Dolphin 3.0 Llama 3.1 8B Q4_0** (4.66 GB, recommended with 8 GB+ RAM, e.g. the S23 Ultra).
+      - **Dolphin 3.0 Llama 3.1 8B abliterated Q4_K_M** (4.92 GB, the recommended default with 8 GB+ RAM,
+        e.g. the S23 Ultra; huihui-ai's abliteration, GGUF by mradermacher);
+      - **Dolphin 3.0 Llama 3.1 8B Q4_0** (4.66 GB, standard Dolphin, 8 GB+ RAM);
+      - **Dolphin 3.0 Llama 3.2 3B Q4_K_M** (2.02 GB, any phone with 6 GB+ RAM; no abliterated 3B exists).
+
+      When a download starts, her **model file** pops up so you can edit it while it downloads: persona,
+      temperature, top_p, top_k, repeat penalty, context size, threads and max tokens (or the raw Modelfile
+      text), with **Reset to default**. It's saved as `models/active.modelfile`, used on every start, and
+      editable later from chat's **Settings** (a context/threads change reloads the model). Her hard limit
+      (adults only) is always kept in the persona.
 
       It downloads only when you tap, as a foreground download with **Pause**, resume after drops or restarts,
       a free-space check first, a question before using mobile data, and a full SHA-256 check before it is used.
