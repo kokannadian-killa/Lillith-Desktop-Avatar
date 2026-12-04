@@ -500,29 +500,238 @@ fn shipped_local_url_refuses_every_non_loopback_target() {
     assert!(LocalUrl::parse("http://127.0.0.1:8080", 8080).is_ok());
 }
 
-// ---------------------------------------- pending on unmerged code (ignored)
+// ------------------------------------- the real downloader (lillith_setup::download)
 
-const PENDING: &str =
-    "pending feat/desktop-gguf-download (Arch/Windows) or feat/android-gguf-chat: \
-swap support::ref_client::download for the real downloader and drop #[ignore]";
+use lillith_setup::download::{
+    self as real, DownloadControl, DownloadError, DownloadOptions, HostPolicy, Job,
+};
+
+fn real_opts(s: &GgufServer, piece: u64) -> DownloadOptions {
+    DownloadOptions {
+        piece_size: piece,
+        max_failures: 8,
+        backoff_base: Duration::from_millis(5),
+        backoff_max: Duration::from_millis(20),
+        connect_timeout: Duration::from_secs(3),
+        read_timeout: Duration::from_secs(5),
+        policy: HostPolicy::loopback_for_tests(s.port()),
+    }
+}
+
+fn real_job(s: &GgufServer, path: &str, dir: &std::path::Path, name: &str) -> Job {
+    Job {
+        url: s.url(path),
+        size: s.len(),
+        sha256: s.sha256().to_string(),
+        dest: dir.join(name),
+    }
+}
+
+fn run(job: &Job, opts: &DownloadOptions) -> Result<PathBuf, DownloadError> {
+    real::download(job, opts, &DownloadControl::new(), &mut |_| {})
+}
 
 #[test]
-#[ignore = "pending feat/desktop-gguf-download: swap support::ref_client::download for the real downloader and drop #[ignore]"]
 fn real_downloader_resumes_after_drop_and_verifies_hash() {
-    let _ = PENDING;
-    // Same scenario as resume_after_repeated_drops_yields_identical_file, against the real API:
-    // GgufServer::start(..); s.drop_next(3, 40_000); real::download(url, dest, sha) ...
-    unimplemented!("{PENDING}");
+    let s = GgufServer::start(SIZE);
+    s.drop_next(3, 40_000);
+    let dir = tmp("real-resume");
+    // One piece covers the file, so every retry is a resume mid-stream.
+    let out = run(
+        &real_job(&s, PATH_GOOD, &dir, "m.gguf"),
+        &real_opts(&s, 1 << 20),
+    )
+    .unwrap();
+    assert_eq!(fs::read(&out).unwrap(), s.file().bytes);
+    assert!(gguf::is_gguf(&out));
+    assert!(!dir.join("m.gguf.part").exists(), "part renamed away");
+    let gets = s.gets(PATH_GOOD);
+    assert_eq!(gets.len(), 4, "3 dropped + 1 completing");
+    for (g, from) in gets.iter().zip([0, 40_000, 80_000, 120_000]) {
+        let r = g.range.as_deref().unwrap_or_default();
+        assert!(r.starts_with(&format!("bytes={from}-")), "{r}");
+    }
+    assert_eq!(
+        gets.iter().map(|g| g.sent).sum::<u64>(),
+        SIZE as u64,
+        "no byte re-sent"
+    );
+    s.assert_anonymous();
+
+    // A leftover .part from an earlier run is continued, not restarted.
+    let s2 = GgufServer::start(SIZE);
+    let dir2 = tmp("real-leftover");
+    fs::write(dir2.join("m.gguf.part"), &s2.file().bytes[..100_000]).unwrap();
+    run(
+        &real_job(&s2, PATH_GOOD, &dir2, "m.gguf"),
+        &real_opts(&s2, 64 * 1024),
+    )
+    .unwrap();
+    assert_eq!(fs::read(dir2.join("m.gguf")).unwrap(), s2.file().bytes);
+    let first = s2.gets(PATH_GOOD)[0].range.clone().unwrap_or_default();
+    assert!(first.starts_with("bytes=100000-"), "{first}");
+
+    // Same length, one byte flipped: refused, nothing kept.
+    let e = run(
+        &real_job(&s, PATH_CORRUPT, &dir, "bad.gguf"),
+        &real_opts(&s, 1 << 20),
+    )
+    .unwrap_err();
+    assert!(matches!(e, DownloadError::ShaMismatch { .. }), "{e}");
+    assert!(!dir.join("bad.gguf").exists() && !dir.join("bad.gguf.part").exists());
+
+    // Gives up on a dead link but keeps the bytes for the next click.
+    // (A drop that still delivers bytes counts as progress and resets the
+    // failure count, so a link that keeps cutting out still finishes.)
+    let s3 = GgufServer::start(SIZE);
+    let dir3 = tmp("real-giveup");
+    fs::write(dir3.join("m.gguf.part"), &s3.file().bytes[..50_000]).unwrap();
+    s3.drop_always(0);
+    let mut o = real_opts(&s3, 1 << 20);
+    o.max_failures = 2;
+    let job3 = real_job(&s3, PATH_GOOD, &dir3, "m.gguf");
+    let e = run(&job3, &o).unwrap_err();
+    assert!(
+        matches!(e, DownloadError::GaveUp { attempts: 2, .. }),
+        "{e}"
+    );
+    assert_eq!(job3.resume_offset(), 50_000, "the bytes on disk are kept");
+    assert_eq!(s3.gets(PATH_GOOD).len(), 3);
+    s3.stop_dropping();
+    s3.clear_log();
+    run(&job3, &real_opts(&s3, 1 << 20)).unwrap();
+    assert_eq!(fs::read(&job3.dest).unwrap(), s3.file().bytes);
+    let r = s3.gets(PATH_GOOD)[0].range.clone().unwrap_or_default();
+    assert!(r.starts_with("bytes=50000-"), "{r}");
 }
 
 #[test]
-#[ignore = "pending feat/desktop-gguf-download: allow-list is huggingface.co (+ CDN) only; the harness host needs a test-only override like ClipPack.testAllowLoopback"]
 fn real_downloader_allow_list_and_free_space_and_anonymity() {
-    unimplemented!("{PENDING}");
+    let s = GgufServer::start(SIZE);
+    let dir = tmp("real-allow");
+    let opts = real_opts(&s, 64 * 1024);
+    // The production policy (huggingface.co + CDN, https) refuses the
+    // harness before connecting.
+    let prod = DownloadOptions {
+        policy: HostPolicy::huggingface(),
+        ..opts.clone()
+    };
+    let e = run(&real_job(&s, PATH_GOOD, &dir, "m.gguf"), &prod).unwrap_err();
+    assert!(matches!(e, DownloadError::Blocked { .. }), "{e}");
+    assert!(s.requests().is_empty(), "server must not even be contacted");
+    // Hostname / port / user-info / scheme tricks.
+    for bad in [
+        format!("http://localhost:{}{PATH_GOOD}", s.port()),
+        format!("http://127.0.0.2:{}{PATH_GOOD}", s.port()),
+        format!("http://127.0.0.1:{}{PATH_GOOD}", s.port().wrapping_add(1)),
+        format!("http://127.0.0.1:{}@evil.example{PATH_GOOD}", s.port()),
+        format!("http://user:pw@127.0.0.1:{}{PATH_GOOD}", s.port()),
+        format!("ftp://127.0.0.1:{}{PATH_GOOD}", s.port()),
+        OFFSITE_URL.to_string(),
+    ] {
+        let j = Job {
+            url: bad.clone(),
+            ..real_job(&s, PATH_GOOD, &dir, "m.gguf")
+        };
+        let e = run(&j, &opts).unwrap_err();
+        assert!(matches!(e, DownloadError::Blocked { .. }), "{bad}: {e}");
+    }
+    assert!(s.requests().is_empty());
+
+    // Redirects: on-host is followed, off-host refused unconnected.
+    run(&real_job(&s, PATH_REDIRECT, &dir, "ok.gguf"), &opts).unwrap();
+    assert_eq!(fs::read(dir.join("ok.gguf")).unwrap(), s.file().bytes);
+    s.clear_log();
+    let e = run(
+        &real_job(&s, PATH_REDIRECT_OFFSITE, &dir, "bad.gguf"),
+        &opts,
+    )
+    .unwrap_err();
+    assert!(
+        matches!(&e, DownloadError::Blocked { url, .. } if url.contains("203.0.113.9")),
+        "{e}"
+    );
+    assert!(!dir.join("bad.gguf").exists());
+    assert!(s.requests().iter().all(|r| r.path == PATH_REDIRECT_OFFSITE));
+
+    // Free space: a 1 TiB model is refused before any request.
+    s.clear_log();
+    let huge = Job {
+        size: 1 << 40,
+        ..real_job(&s, PATH_HUGE, &dir, "h.gguf")
+    };
+    if real::free_space(&dir).is_some_and(|f| f < 1 << 40) {
+        let e = run(&huge, &opts).unwrap_err();
+        assert!(matches!(e, DownloadError::NoSpace { .. }), "{e}");
+        assert!(s.requests().is_empty(), "refused before any request");
+        assert!(!dir.join("h.gguf.part").exists());
+    }
+
+    // Anonymous across drops and a redirect.
+    let s2 = GgufServer::start(SIZE);
+    s2.drop_next(2, 30_000);
+    let dir2 = tmp("real-anon");
+    run(
+        &real_job(&s2, PATH_REDIRECT, &dir2, "m.gguf"),
+        &real_opts(&s2, 64 * 1024),
+    )
+    .unwrap();
+    assert!(s2.requests().len() >= 4);
+    s2.assert_anonymous();
 }
 
+/// The downloader is a plain function: nothing in the workspace calls it
+/// except the Brain tab's click handler (plus tests).
 #[test]
-#[ignore = "UI-level: a download must start only from an explicit click; cover in the GUI/Android layer, not here"]
 fn download_never_starts_without_an_explicit_click() {
-    unimplemented!("{PENDING}");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut hits = Vec::new();
+    fn walk(d: &std::path::Path, out: &mut Vec<(String, String)>) {
+        for e in fs::read_dir(d).into_iter().flatten().flatten() {
+            let p = e.path();
+            let n = e.file_name().to_string_lossy().into_owned();
+            if p.is_dir() && n != "target" && !n.starts_with('.') {
+                walk(&p, out);
+            } else if n.ends_with(".rs") {
+                let t = fs::read_to_string(&p).unwrap_or_default();
+                if t.contains("download::download(") {
+                    out.push((p.to_string_lossy().replace('\\', "/"), t));
+                }
+            }
+        }
+    }
+    for d in ["crates", "apps", "android/rust", "tools"] {
+        walk(&root.join(d), &mut hits);
+    }
+    let mut callers: Vec<&str> = hits
+        .iter()
+        .map(|(p, _)| p.as_str())
+        .filter(|p| !p.contains("/tests/"))
+        .collect();
+    callers.sort();
+    assert_eq!(callers.len(), 1, "{callers:#?}");
+    assert!(callers[0].ends_with("crates/lillith-settings-gui/src/tabs/brain.rs"));
+    // GUI: `start_download` runs the download and is only called from the
+    // button's `clicked` result.
+    let brain = &hits
+        .iter()
+        .find(|(p, _)| p.ends_with("tabs/brain.rs"))
+        .unwrap()
+        .1;
+    let calls: Vec<usize> = brain
+        .match_indices("self.start_download(")
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(calls.len(), 1, "one call site");
+    let guard = brain[..calls[0]]
+        .rfind("if let Some(m) = clicked")
+        .expect("guarded by the button click");
+    assert!(
+        calls[0] - guard < 120,
+        "the click guard is right above the call"
+    );
+    for (at, _) in brain.match_indices("clicked = Some(") {
+        let button = brain[..at].rfind(".clicked()").expect("a button click");
+        assert!(at - button < 200, "`clicked` is only set by a button press");
+    }
 }

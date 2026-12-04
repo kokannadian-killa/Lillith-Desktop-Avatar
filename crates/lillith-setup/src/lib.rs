@@ -7,25 +7,20 @@
 //!
 //! ## Local-only guarantee
 //!
-//! Lillith's brain runs on this computer and your chats never leave it.
-//! This crate enforces that in code:
+//! Lillith's brain runs on this computer and your data never leaves the
+//! local disk. This crate enforces that in code:
 //!
-//! * The chat path's network I/O is a tiny std-only HTTP client ([`http`])
-//!   used for health / model-list probes and the test chat, and it accepts
-//!   only a [`local::LocalUrl`]: `127.0.0.0/8`, `::1` or `localhost`
-//!   (mapped to 127.0.0.1 without DNS).
+//! * The only network I/O is a tiny std-only HTTP GET client ([`http`]) used
+//!   for health / model-list probes, and it accepts only a [`local::LocalUrl`]:
+//!   `127.0.0.0/8`, `::1` or `localhost` (mapped to 127.0.0.1 without DNS).
 //! * `server_url` / `ollama_host` are validated as loopback when the config
 //!   is read and when it is written ([`config::LlmConfig::validate`]); a
 //!   remote host is a clear error, never silently used.
-//! * The **one** exception is the opt-in model download (`download`
-//!   module, cargo feature `download`): it runs only when the user clicks
-//!   "Download model", fetches one of the pinned [`catalog`] files from
-//!   Hugging Face over https (host allow-list checked on every redirect),
-//!   anonymously (no token, cookies or telemetry), and sends no chat text.
-//!   No update checks, no telemetry, no `ollama pull`.
-//!   [`launch::ollama_create`] refuses a Modelfile whose `FROM` / `ADAPTER`
-//!   is not an existing local file (a registry name would make Ollama
-//!   download it) and pins `OLLAMA_HOST` to loopback for the child process.
+//! * No HTTP library dependency, no TLS, no telemetry, no update checks, no
+//!   model downloads, no `ollama pull`. [`launch::ollama_create`] refuses a
+//!   Modelfile whose `FROM` / `ADAPTER` is not an existing local file (a
+//!   registry name would make Ollama download it) and pins `OLLAMA_HOST` to
+//!   loopback for the child process.
 //! * The llama-server launch line always binds to the loopback host.
 //!
 //! ## Flow
@@ -45,11 +40,10 @@
 pub mod audit;
 pub mod biotek;
 pub mod bundle;
-pub mod catalog;
 pub mod check;
 pub mod config;
 pub mod detect;
-#[cfg(feature = "download")]
+#[cfg(not(target_os = "android"))]
 pub mod download;
 pub mod extra_args;
 pub mod gguf;
@@ -58,6 +52,7 @@ pub mod http;
 pub mod launch;
 pub mod local;
 pub mod modelfile;
+pub mod modelfile_editor;
 pub mod paths;
 pub mod pick;
 pub mod proc;

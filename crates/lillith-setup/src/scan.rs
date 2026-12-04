@@ -222,10 +222,6 @@ pub fn default_scan_dirs_with(bundled: &[PathBuf]) -> Vec<PathBuf> {
             v.push(h.join(d));
         }
     }
-    // Windows: where the one-click download saves models.
-    if let Some(w) = paths::windows_models_dir() {
-        v.push(w);
-    }
     if let Some(c) = paths::cache_home() {
         v.push(c.join("llama.cpp"));
         v.push(c.join("huggingface/hub"));
@@ -623,12 +619,7 @@ pub const UNCENSORED_KEYWORDS: &[&str] =
 /// Whether `m` is an uncensored / abliterated fine-tune, judged from the file
 /// name and the GGUF `general.name`.
 pub fn is_uncensored(m: &ModelInfo) -> bool {
-    is_uncensored_name(&format!("{} {}", m.name, m.file_name))
-}
-
-/// [`is_uncensored`] for a bare name (file name, catalog entry).
-pub fn is_uncensored_name(name: &str) -> bool {
-    let n = name.to_ascii_lowercase();
+    let n = format!("{} {}", m.name, m.file_name).to_ascii_lowercase();
     UNCENSORED_KEYWORDS.iter().any(|k| n.contains(k))
 }
 
@@ -645,8 +636,7 @@ pub struct ModelHint {
 
 /// If [`PREFERRED_3B_FILE`] is not among `models` and this host wants a 3B
 /// model (or nothing found is recommended), the exact file name to get and
-/// the folder to put it in. Nothing is downloaded unless the user clicks
-/// "Download model" ([`crate::catalog::DEFAULT`]).
+/// the folder to put it in. The wizard never downloads it.
 pub fn preferred_model_hint(models: &[ModelInfo], host: &HostInfo) -> Option<ModelHint> {
     if models
         .iter()
@@ -672,7 +662,7 @@ pub fn preferred_model_hint(models: &[ModelInfo], host: &HostInfo) -> Option<Mod
     Some(ModelHint {
         file_name: PREFERRED_3B_FILE.into(),
         message: format!(
-            "{PREFERRED_3B_NAME} {why}. Click \"Download model\" in Settings → Brain (or run `lillith setup --download 3b`), or put {PREFERRED_3B_FILE} in ~/models/ ({}) and rescan. Nothing is downloaded until you click.",
+            "{PREFERRED_3B_NAME} {why}. Get {PREFERRED_3B_FILE} and put it in ~/models/ ({}), then rescan. Lillith never downloads models.",
             dir.display()
         ),
         dir,
@@ -946,8 +936,7 @@ mod tests {
             h.message
         );
         assert!(h.message.contains("~/models/"), "{}", h.message);
-        assert!(h.message.contains("Download model"), "{}", h.message);
-        assert!(h.message.contains("until you click"), "{}", h.message);
+        assert!(h.message.contains("never downloads"));
         // ~/models is scanned by default.
         if let Some(home) = paths::home_dir() {
             assert!(default_scan_dirs().contains(&home.join("models")));

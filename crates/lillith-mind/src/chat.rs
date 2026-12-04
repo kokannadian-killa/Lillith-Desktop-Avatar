@@ -57,6 +57,9 @@ pub struct ChatSession {
     retry_backoff: Vec<Duration>,
     system_prompt: String,
     opts: ChatOptions,
+    /// `active.modelfile`, re-read before each message when it changed
+    /// (sampling + persona; see [`ChatSession::with_active_profile`]).
+    profile: Option<ProfileWatch>,
     history_turns: usize,
     history: Vec<Message>,
     save_path: Option<PathBuf>,
@@ -397,6 +400,131 @@ impl Drop for ChatSession {
     }
 }
 
+// ---- the active model profile (`active.modelfile`) -----------------------
+//
+// Written by the Brain tab's Modelfile editor
+// (`lillith_setup::modelfile_editor`). The app applies it to `[chat]` /
+// `[chat.server]` when it reads its config ([`apply_active_profile`]), so a
+// start reloads the saved model + Modelfile; a session follows the file
+// ([`ChatSession::with_active_profile`]) so a Save reaches an open chat.
+// Nothing here touches the network; the endpoint stays loopback-checked.
+
+use lillith_setup::modelfile_editor::{self as active, ActiveProfile};
+
+/// Points `cfg` at profile `p` (`physical_cores` for `threads = 0`):
+/// `[chat.server]` model_path, ctx_size, threads, `--jinja` in extra_args
+/// (a stale `--chat-template <name>` pair is dropped), `binary` from the
+/// bundle / `PATH` when empty; `[chat]` temperature, max_tokens and the
+/// persona (empty = built-in; a custom one keeps the hard limit, re-checked
+/// by [`persona::resolve_system_prompt`]). top_p / top_k / repeat_penalty
+/// are per-request and come from the session's profile watch.
+pub fn apply_profile(cfg: &mut ChatConfig, p: &ActiveProfile, physical_cores: u32) {
+    if !p.gguf.trim().is_empty() {
+        cfg.server.model_path = p.gguf.trim().to_string();
+    }
+    cfg.server.ctx_size = p.ctx;
+    cfg.server.threads = p.threads_for(physical_cores);
+    let mut args = vec!["--jinja".to_string()];
+    let mut it = cfg.server.extra_args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--jinja" | "--no-jinja" => {}
+            "--chat-template" => {
+                it.next();
+            }
+            _ => args.push(a.clone()),
+        }
+    }
+    cfg.server.extra_args = args;
+    if cfg.server.binary.trim().is_empty() {
+        let found = lillith_setup::bundle::find_llama_server().or_else(|| {
+            let b = lillith_setup::launch::resolve_program("llama-server");
+            b.is_file().then_some(b)
+        });
+        if let Some(b) = found {
+            cfg.server.binary = b.display().to_string();
+        }
+    }
+    cfg.temperature = p.temperature;
+    cfg.max_tokens = p.max_tokens;
+    cfg.system_prompt = profile_system(p);
+}
+
+/// `[chat] system_prompt` for `p` (empty = the built-in persona).
+fn profile_system(p: &ActiveProfile) -> String {
+    if p.is_builtin_persona() {
+        String::new()
+    } else {
+        p.effective_system()
+    }
+}
+
+/// Request sampling for profile `p`.
+fn profile_options(p: &ActiveProfile) -> ChatOptions {
+    ChatOptions {
+        temperature: p.temperature,
+        max_tokens: p.max_tokens.max(1),
+        top_p: p.top_p,
+        top_k: p.top_k,
+        repeat_penalty: p.repeat_penalty,
+        ..ChatOptions::default()
+    }
+}
+
+/// Applies the saved active profile (valid, model on disk) to `cfg` and
+/// returns its path; an invalid file is logged and ignored.
+pub fn apply_active_profile(cfg: &mut ChatConfig) -> Option<PathBuf> {
+    match active::load_active() {
+        Ok(Some((path, p))) => {
+            apply_profile(cfg, &p, lillith_setup::host::physical_cores());
+            tracing::info!(profile = %path.display(), model = %p.gguf, ctx = p.ctx,
+                "active model profile loaded");
+            Some(path)
+        }
+        Ok(None) => None,
+        Err(e) => {
+            tracing::warn!("active model profile ignored: {e}");
+            None
+        }
+    }
+}
+
+/// Watches `active.modelfile` (mtime) for a running session.
+#[derive(Debug, Clone)]
+pub struct ProfileWatch {
+    path: PathBuf,
+    seen: Option<std::time::SystemTime>,
+}
+
+impl ProfileWatch {
+    /// Starts unseen, so the first [`Self::changed`] returns the file.
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self {
+            path: path.into(),
+            seen: None,
+        }
+    }
+
+    /// The profile if the file changed since the last call and is valid.
+    pub fn changed(&mut self) -> Option<ActiveProfile> {
+        let now = std::fs::metadata(&self.path)
+            .and_then(|m| m.modified())
+            .ok();
+        if now.is_none() || now == self.seen {
+            return None;
+        }
+        self.seen = now;
+        match active::load(&self.path) {
+            Ok(Some(p)) if p.validate().is_empty() => Some(p),
+            Ok(_) => None,
+            Err(e) => {
+                tracing::warn!("{}: {e}", self.path.display());
+                None
+            }
+        }
+    }
+}
+
 impl ChatSession {
     /// Session for `cfg`. `offline` (= `--no-llm`) answers every message
     /// with [`persona::OFFLINE_LINE`] without touching the network.
@@ -437,6 +565,7 @@ impl ChatSession {
                 max_tokens: cfg.max_tokens.max(1),
                 ..ChatOptions::default()
             },
+            profile: None,
             history_turns: cfg.history_turns,
             history: Vec::new(),
             save_path: None,
@@ -817,6 +946,29 @@ impl ChatSession {
         self
     }
 
+    /// Follows the active model profile at `path`: when the Brain tab saves
+    /// it, the next message uses its sampling and persona (no restart).
+    pub fn with_active_profile(mut self, path: impl Into<PathBuf>) -> Self {
+        self.profile = Some(ProfileWatch::new(path));
+        self.refresh_profile();
+        self
+    }
+
+    /// Re-reads the active profile if it changed (see
+    /// [`Self::with_active_profile`]).
+    pub fn refresh_profile(&mut self) -> bool {
+        let Some(p) = self.profile.as_mut().and_then(|w| w.changed()) else {
+            return false;
+        };
+        self.opts = profile_options(&p);
+        self.system_prompt = persona::resolve_system_prompt(
+            &profile_system(&p),
+            persona::default_llm_system_prompt().as_deref(),
+        );
+        tracing::info!("active model profile reloaded (sampling + persona)");
+        true
+    }
+
     /// Loads (if present) and keeps saving the history at `path`.
     pub fn with_history_file(mut self, path: impl Into<PathBuf>) -> Self {
         let path = path.into();
@@ -876,6 +1028,7 @@ impl ChatSession {
     /// streamed too, as one in-character line, and are not stored in the
     /// history (so the next try resends the same context).
     pub async fn send<F: FnMut(&str)>(&mut self, user: &str, mut on_token: F) -> Outcome {
+        self.refresh_profile();
         if lillith_core::access::kill_switch::is_safeword(user) {
             // The safeword stops her talking and drops anything still waiting
             // for Ko (plan / skill / forget / model-server card). It no longer
@@ -1587,6 +1740,104 @@ pub fn default_history_path() -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    // ---- active model profile ----
+    mod profile {
+        use super::super::*;
+        use lillith_setup::modelfile::HARD_LIMIT_RULE;
+
+        fn profile() -> ActiveProfile {
+            ActiveProfile {
+                temperature: 0.7,
+                top_p: 0.9,
+                top_k: 50,
+                repeat_penalty: 1.2,
+                ctx: 8192,
+                threads: 0,
+                max_tokens: 300,
+                ..ActiveProfile::for_model("/m/x.gguf")
+            }
+        }
+
+        #[test]
+        fn applies_model_server_args_and_reply_settings() {
+            let mut c = ChatConfig::default();
+            c.server.binary = "/opt/llama-server".into();
+            c.server.extra_args = vec![
+                "--chat-template".into(),
+                "chatml".into(),
+                "--mlock".into(),
+                "--jinja".into(),
+            ];
+            apply_profile(&mut c, &profile(), 2);
+            assert_eq!(c.server.model_path, "/m/x.gguf");
+            assert_eq!(c.server.ctx_size, 8192);
+            assert_eq!(c.server.threads, 2, "0 = physical cores");
+            assert_eq!(c.server.extra_args, vec!["--jinja", "--mlock"]);
+            assert_eq!(c.server.binary, "/opt/llama-server", "kept");
+            assert_eq!((c.temperature, c.max_tokens), (0.7, 300));
+            assert_eq!(c.system_prompt, "", "built-in persona");
+            assert_eq!(
+                c.endpoint,
+                ChatConfig::default().endpoint,
+                "endpoint untouched"
+            );
+            let o = profile_options(&profile());
+            assert_eq!((o.top_p, o.top_k, o.repeat_penalty), (0.9, 50, 1.2));
+        }
+
+        #[test]
+        fn custom_persona_keeps_the_hard_limit() {
+            let p = ActiveProfile {
+                system: "You are Lily, terse.".into(),
+                ..profile()
+            };
+            let s = profile_system(&p);
+            assert!(s.starts_with("You are Lily, terse.") && s.contains(HARD_LIMIT_RULE));
+            assert!(persona::resolve_system_prompt(&s, None).contains(HARD_LIMIT_RULE));
+            assert!(persona::resolve_system_prompt("", None).contains(HARD_LIMIT_RULE));
+        }
+
+        #[test]
+        fn sampling_defaults_match_lily() {
+            use lillith_setup::modelfile as m;
+            let o = ChatOptions::default();
+            let p = ActiveProfile::default();
+            let c = ChatConfig::default();
+            assert_eq!(
+                (o.top_p, o.top_k, o.repeat_penalty),
+                (m::LILY_TOP_P, active::LILY_TOP_K, m::LILY_REPEAT_PENALTY)
+            );
+            assert_eq!(
+                (p.top_p, p.top_k, p.repeat_penalty),
+                (o.top_p, o.top_k, o.repeat_penalty)
+            );
+            assert_eq!((p.temperature, p.max_tokens), (c.temperature, c.max_tokens));
+        }
+
+        #[test]
+        fn a_session_follows_saves_and_skips_invalid_files() {
+            let d =
+                std::env::temp_dir().join(format!("lillith-profile-watch-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&d);
+            let f = d.join("active.modelfile");
+            let mut s = ChatSession::new(&ChatConfig::default(), true).with_active_profile(&f);
+            assert!(!s.refresh_profile(), "no file yet");
+            active::save(&f, &profile()).unwrap();
+            assert!(s.refresh_profile());
+            assert_eq!((s.opts.top_k, s.opts.max_tokens), (50, 300));
+            assert!(!s.refresh_profile(), "unchanged");
+            std::fs::write(&f, "PARAMETER temperature 9\n").unwrap();
+            let later = std::time::SystemTime::now() + std::time::Duration::from_secs(5);
+            let _ = std::fs::File::options()
+                .write(true)
+                .open(&f)
+                .and_then(|h| h.set_modified(later));
+            assert!(!s.refresh_profile(), "invalid profile ignored");
+            assert_eq!(s.opts.top_k, 50, "last good profile kept");
+            let _ = std::fs::remove_dir_all(&d);
+        }
+    }
+
     use super::*;
 
     /// What the plan card's APPROVE click hands over in the UI (tests only).

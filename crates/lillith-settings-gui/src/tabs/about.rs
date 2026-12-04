@@ -43,9 +43,8 @@ impl SettingsTab for AboutTab {
         chrome::section(ui, "LOCAL_ONLY_PACT", Some("no telemetry"), |ui| {
             for line in [
                 "Lily's brain runs on this computer. Chats and models never leave the disk.",
-                "Chat only ever talks to loopback (127.0.0.1 / ::1 / localhost) — remote hosts are refused.",
-                "No telemetry, no update checks. The one download is the model you click \"Download model\" for (huggingface.co, anonymous, sha256-checked).",
-                "llama-server / ollama only start when you click.",
+                "Only loopback (127.0.0.1 / ::1 / localhost) is ever contacted — remote hosts are refused.",
+                "No telemetry, no update checks, no downloads. llama-server / ollama only start when you click.",
             ] {
                 ui.label(RichText::new(format!("†  {line}")).color(c32(pal::TEXT)));
             }
