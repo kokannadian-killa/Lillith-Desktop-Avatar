@@ -88,7 +88,7 @@ impl ConsentLog {
 
     /// Record an approval for `proposal` and issue a [`ConsentToken`].
     pub fn approve(&self, proposal: &LockdownProposal) -> io::Result<ConsentToken> {
-        let token = ConsentToken::issue(&proposal.id);
+        let token = ConsentToken::issue_for(proposal);
         let rec = ConsentRecord {
             unix: now_unix(),
             ts: format_utc(SystemTime::now()),
