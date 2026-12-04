@@ -1,0 +1,290 @@
+package com.kokannadian.lillith.qsec;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * JVM tests for QuantumSec on Android with a fake device (no phone, no root,
+ * no network): every detector, the baseline round trip, deep-link fixes,
+ * root fixes gated on a tap token + rooted device, backup, audit and undo.
+ *
+ *   android/qsec-tests.sh
+ */
+public final class QsecTests {
+    private static int fails = 0;
+    private static int checks = 0;
+
+    static final class Fake implements DeviceFacts {
+        final Set<String> files = new HashSet<>();
+        final Map<String, String> props = new HashMap<>();
+        final Map<String, String> text = new HashMap<>();
+        final Map<String, String> globals = new HashMap<>();
+        String selinux = "Enforcing";
+        List<String> admins = new ArrayList<>();
+        String accessibility = "";
+        List<AppInfo> apps = new ArrayList<>();
+
+        public boolean exists(String p) { return files.contains(p); }
+        public String prop(String k) { String v = props.get(k); return v == null ? "" : v; }
+        public String read(String p) { return text.get(p); }
+        public String selinux() { return selinux; }
+        public String global(String k) { String v = globals.get(k); return v == null ? "" : v; }
+        public List<String> deviceAdmins() { return admins; }
+        public String enabledAccessibility() { return accessibility; }
+        public List<AppInfo> apps() { return apps; }
+        public String selfPackage() { return "com.kokannadian.lillith"; }
+    }
+
+    static final class FakeRoot implements RootRemedy.RootRunner {
+        final List<String> ran = new ArrayList<>();
+        int exit = 0;
+        public RootRemedy.Result run(String c) { ran.add(c); return new RootRemedy.Result(exit, "ok"); }
+    }
+
+    static Fake clean() {
+        Fake f = new Fake();
+        f.props.put("ro.secure", "1");
+        f.props.put("ro.debuggable", "0");
+        f.props.put("ro.build.tags", "release-keys");
+        f.props.put("ro.boot.verifiedbootstate", "green");
+        f.props.put("ro.boot.flash.locked", "1");
+        f.text.put("/proc/mounts", "/dev/block/dm-0 / ext4 ro,seclabel,relatime 0 0\n/dev/block/dm-1 /vendor ext4 ro,seclabel 0 0\n/dev/block/sda1 /data f2fs rw,nosuid 0 0\n");
+        f.globals.put("adb_enabled", "0");
+        f.apps.add(new DeviceFacts.AppInfo("com.android.settings", "Settings", true, 1, Collections.<String>emptyList(), false, false));
+        f.apps.add(new DeviceFacts.AppInfo("org.example.notes", "Notes", false, 10, Collections.<String>emptyList(), false, false));
+        f.apps.add(new DeviceFacts.AppInfo("com.kokannadian.lillith", "Lillith", false, 10, Collections.<String>emptyList(), true, false));
+        return f;
+    }
+
+    static boolean has(List<Finding> l, String kind, Severity s) {
+        for (Finding x : l) if (x.kind.equals(kind) && (s == null || x.severity == s)) return true;
+        return false;
+    }
+
+    static Finding get(List<Finding> l, String kind) {
+        for (Finding x : l) if (x.kind.equals(kind)) return x;
+        return null;
+    }
+
+    static Fix fix(Finding f, Fix.Kind k) {
+        for (Fix x : f.fixes) if (x.kind == k) return x;
+        return null;
+    }
+
+    public static void main(String[] a) throws Exception {
+        File tmp = Files.createTempDirectory("qsec-tests").toFile();
+
+        // clean device: no findings at all (own overlay is skipped)
+        Fake f = clean();
+        check("clean device has no findings", Detector.scan(f, null).isEmpty());
+        check("clean device not rooted", !Detector.rooted(f));
+
+        // root / system invasion signs
+        Fake r = clean();
+        r.files.add("/system/xbin/su");
+        r.files.add("/data/adb/magisk");
+        r.files.add("/data/adb/ksu");
+        r.props.put("ro.secure", "0");
+        r.props.put("ro.debuggable", "1");
+        r.props.put("ro.build.tags", "test-keys");
+        r.props.put("ro.boot.verifiedbootstate", "orange");
+        r.props.put("ro.boot.veritymode", "disabled");
+        r.text.put("/proc/mounts", "/dev/block/dm-0 / ext4 rw,seclabel 0 0\nmagisk /system/bin tmpfs rw 0 0\n");
+        r.selinux = "Permissive";
+        r.globals.put("adb_enabled", "1");
+        r.apps.add(new DeviceFacts.AppInfo("com.topjohnwu.magisk", "Magisk", false, 10, Collections.<String>emptyList(), false, false));
+        List<Finding> rs = Detector.scan(r, null);
+        check("rooted detected", Detector.rooted(r));
+        check("su binary CRITICAL", has(rs, "su_binary", Severity.CRITICAL));
+        check("magisk traces", has(rs, "magisk", Severity.HIGH));
+        check("kernelsu traces", has(rs, "kernelsu", Severity.HIGH));
+        check("root manager app", has(rs, "root_app", Severity.HIGH));
+        check("ro.secure=0 CRITICAL", has(rs, "ro_secure", Severity.CRITICAL));
+        check("ro.debuggable HIGH", has(rs, "ro_debuggable", Severity.HIGH));
+        check("test-keys MEDIUM", has(rs, "test_keys", Severity.MEDIUM));
+        check("bootloader unlocked", has(rs, "bootloader", Severity.HIGH));
+        check("verity disabled", has(rs, "verity", Severity.HIGH));
+        check("system mounted rw", has(rs, "system_rw", Severity.HIGH));
+        check("selinux permissive CRITICAL", has(rs, "selinux", Severity.CRITICAL));
+        check("adb enabled", has(rs, "adb", Severity.MEDIUM));
+        check("sorted worst first", rs.get(0).severity == Severity.CRITICAL);
+        check("every finding explains itself", allExplained(rs));
+        check("selinux offers a root fix on rooted device", fix(get(rs, "selinux"), Fix.Kind.ROOT) != null);
+        Fake red = clean();
+        red.props.put("ro.boot.verifiedbootstate", "red");
+        check("verified boot red CRITICAL", has(Detector.scan(red, null), "verified_boot", Severity.CRITICAL));
+
+        // grants vs baseline
+        Fake g = clean();
+        g.admins.add("org.example.notes/.Admin");
+        g.accessibility = "org.example.notes/org.example.notes.Svc";
+        Baseline base = Baseline.capture(g, 100);
+        File bf = new File(tmp, "hd/baseline.properties");
+        base.save(bf);
+        Baseline loaded = Baseline.load(bf);
+        check("baseline round trip", loaded != null && loaded.admins.equals(base.admins)
+                && loaded.apps.equals(base.apps) && loaded.accessibility.equals(base.accessibility) && loaded.created == 100);
+        List<Finding> gs = Detector.scan(g, loaded);
+        check("known admin MEDIUM", has(gs, "device_admin", Severity.MEDIUM));
+        check("known accessibility MEDIUM", has(gs, "accessibility", Severity.MEDIUM));
+        check("no root fixes when not rooted", noRootFixes(gs));
+        g.admins.add("com.evil.bank/.Admin");
+        g.accessibility = "org.example.notes/org.example.notes.Svc:com.evil.bank/com.evil.bank.A11y";
+        g.apps.add(new DeviceFacts.AppInfo("com.evil.bank", "Bank Update", false, 200,
+                Arrays.asList("android.permission.READ_SMS", "android.permission.RECEIVE_SMS"), true, true));
+        g.apps.add(new DeviceFacts.AppInfo("org.example.old", "Old", false, 50,
+                Arrays.asList("android.permission.CAMERA"), false, false));
+        List<Finding> gs2 = Detector.scan(g, loaded);
+        check("new admin HIGH", has(gs2, "device_admin", Severity.HIGH));
+        check("new accessibility HIGH", has(gs2, "accessibility", Severity.HIGH));
+        check("new overlay MEDIUM", has(gs2, "overlay", Severity.MEDIUM));
+        check("new install-unknown HIGH", has(gs2, "install_unknown", Severity.HIGH));
+        check("new app with SMS perms MEDIUM", has(gs2, "new_app", Severity.MEDIUM));
+        check("app installed before baseline isn't 'new'", !subject(gs2, "new_app", "org.example.old"));
+        check("own overlay skipped", !subject(gs2, "overlay", "com.kokannadian.lillith"));
+        Finding acc = null;
+        for (Finding x : gs2) if (x.kind.equals("accessibility") && x.subject.startsWith("com.evil")) acc = x;
+        Fix accLink = acc == null ? null : fix(acc, Fix.Kind.DEEP_LINK);
+        check("accessibility deep link", accLink != null && Fix.ACCESSIBILITY.equals(accLink.action));
+        Finding ov = get(gs2, "overlay");
+        check("overlay deep link carries the package", ov != null && Fix.OVERLAY.equals(fix(ov, Fix.Kind.DEEP_LINK).action)
+                && "package:com.evil.bank".equals(fix(ov, Fix.Kind.DEEP_LINK).data));
+        Finding iu = get(gs2, "install_unknown");
+        check("install-unknown deep link", iu != null && Fix.UNKNOWN_SOURCES.equals(fix(iu, Fix.Kind.DEEP_LINK).action));
+        Finding ad = null;
+        for (Finding x : gs2) if (x.kind.equals("device_admin") && x.severity == Severity.HIGH) ad = x;
+        check("admin offers uninstall link", ad != null && hasAction(ad, Fix.DELETE));
+        // a permission gained after the baseline by a known app
+        Fake gp = clean();
+        Baseline b2 = Baseline.capture(gp, 100);
+        gp.apps.set(1, new DeviceFacts.AppInfo("org.example.notes", "Notes", false, 10,
+                Arrays.asList("android.permission.RECORD_AUDIO"), false, false));
+        check("new sensitive permission", has(Detector.scan(gp, b2), "new_permission", Severity.MEDIUM));
+
+        // root fixes: only on a rooted device, only with a tap token
+        g.files.add("/system/xbin/su");
+        List<Finding> gr = Detector.scan(g, loaded);
+        Finding accR = null;
+        for (Finding x : gr) if (x.kind.equals("accessibility") && x.subject.startsWith("com.evil")) accR = x;
+        Fix rootFix = fix(accR, Fix.Kind.ROOT);
+        check("rooted: accessibility root fix offered", rootFix != null);
+        check("root fix removes only that service",
+                rootFix.command.equals("settings put secure enabled_accessibility_services 'org.example.notes/org.example.notes.Svc'"));
+        check("root fix undo restores the old value", rootFix.undo.contains("com.evil.bank/com.evil.bank.A11y"));
+
+        FakeRoot fr = new FakeRoot();
+        File hd = new File(tmp, "hd");
+        RootRemedy rr = new RootRemedy(hd, fr);
+        RootRemedy.Plan p = RootRemedy.plan(rootFix);
+        check("dialog shows the exact command", p.dialogText().contains("$ su -c 'settings put secure enabled_accessibility_services"));
+        check("dialog shows backup and undo", p.dialogText().contains("Backup kept first") && p.dialogText().contains("Undo: su -c"));
+        check("no remedy without a confirm token", refused(rr, p, null, true) && fr.ran.isEmpty());
+        RootRemedy.Plan other = RootRemedy.plan(Fix.root("x", "setenforce 1", "setenforce 0", "b"));
+        check("token for another plan refused", refused(rr, p, RootRemedy.ConfirmToken.fromTap(other), true) && fr.ran.isEmpty());
+        check("not rooted refused even with a tap", refused(rr, p, RootRemedy.ConfirmToken.fromTap(p), false) && fr.ran.isEmpty());
+        RootRemedy.ConfirmToken tok = RootRemedy.ConfirmToken.fromTap(p);
+        rr.apply(p, tok, true);
+        check("ran exactly the shown command", fr.ran.equals(Collections.singletonList(rootFix.command)));
+        check("token is single use", refused(rr, p, tok, true) && fr.ran.size() == 1);
+        File backup = new File(hd, "backups/" + p.id + ".txt");
+        check("backup written before run", backup.isFile()
+                && read(backup).contains("enabled_accessibility_services was org.example.notes"));
+        RootRemedy.Plan undo = rr.planUndoLast();
+        check("undo plan is the recorded undo", undo != null && undo.command.equals(rootFix.undo));
+        check("undo also needs a token", refused(rr, undo, null, true) && fr.ran.size() == 1);
+        rr.apply(undo, RootRemedy.ConfirmToken.fromTap(undo), true);
+        check("undo ran", fr.ran.size() == 2 && fr.ran.get(1).equals(rootFix.undo));
+        check("nothing left to undo", rr.planUndoLast() == null);
+        // a fix with no undo (remove admin) leaves nothing to undo
+        Fix rm = Fix.root("Remove admin (root)", "dpm remove-active-admin --user 0 com.evil.bank/.Admin", null, "admin was active");
+        RootRemedy.Plan rmp = RootRemedy.plan(rm);
+        rr.apply(rmp, RootRemedy.ConfirmToken.fromTap(rmp), true);
+        check("non-undoable fix leaves no undo", rr.planUndoLast() == null);
+        fr.exit = 1;
+        RootRemedy.Plan fp = RootRemedy.plan(Fix.root("Disable app (root)", "pm disable-user --user 0 com.evil.bank", "pm enable --user 0 com.evil.bank", "enabled"));
+        check("failed command reported", refused(rr, fp, RootRemedy.ConfirmToken.fromTap(fp), true));
+        List<String> audit = Files.readAllLines(rr.auditFile().toPath(), StandardCharsets.UTF_8);
+        check("audit append-only, one line per attempt", audit.size() == 9);
+        check("audit records refused/applied/undone/failed", count(audit, "\trefused\t") == 5
+                && count(audit, "\tapplied\t") == 2 && count(audit, "\tundone\t") == 1 && count(audit, "\tfailed\t") == 1);
+        check("audit carries the exact command line", audit.get(5).contains("su -c 'settings put secure"));
+        check("disable-app root fix offered for the new app", hasCommand(gr, "pm disable-user --user 0 com.evil.bank"));
+        check("unsafe package names never reach a command", noUnsafe(gr));
+
+        System.out.println("QsecTests: " + checks + " checks");
+        if (fails > 0) {
+            System.err.println("FAIL: " + fails + " assertion(s)");
+            System.exit(1);
+        }
+        System.out.println("QsecTests: all passed");
+    }
+
+    static boolean allExplained(List<Finding> l) {
+        for (Finding x : l) if (x.explain.length() < 40 || x.fixes.isEmpty()) return false;
+        return true;
+    }
+
+    static boolean noRootFixes(List<Finding> l) {
+        for (Finding x : l) if (fix(x, Fix.Kind.ROOT) != null) return false;
+        return true;
+    }
+
+    static boolean subject(List<Finding> l, String kind, String s) {
+        for (Finding x : l) if (x.kind.equals(kind) && x.subject.equals(s)) return true;
+        return false;
+    }
+
+    static boolean hasAction(Finding f, String action) {
+        for (Fix x : f.fixes) if (action.equals(x.action)) return true;
+        return false;
+    }
+
+    static boolean hasCommand(List<Finding> l, String c) {
+        for (Finding f : l) for (Fix x : f.fixes) if (c.equals(x.command)) return true;
+        return false;
+    }
+
+    static boolean noUnsafe(List<Finding> l) {
+        for (Finding f : l) for (Fix x : f.fixes) if (x.command != null && (x.command.contains(";") || x.command.contains("&&") || x.command.contains("`"))) return false;
+        return true;
+    }
+
+    static boolean refused(RootRemedy rr, RootRemedy.Plan p, RootRemedy.ConfirmToken t, boolean rooted) {
+        try {
+            rr.apply(p, t, rooted);
+            return false;
+        } catch (RootRemedy.RemedyException e) {
+            return true;
+        }
+    }
+
+    static int count(List<String> l, String s) {
+        int n = 0;
+        for (String x : l) if (x.contains(s)) n++;
+        return n;
+    }
+
+    static String read(File f) throws IOException {
+        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+    }
+
+    static void check(String name, boolean ok) {
+        checks++;
+        if (ok) {
+            System.out.println("  ok   " + name);
+        } else {
+            System.out.println("  FAIL " + name);
+            fails++;
+        }
+    }
+}

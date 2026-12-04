@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# JVM tests for QuantumSec on Android (qsec/): detectors, baseline, deep-link
+# and root fixes (tap token, rooted gate, backup, audit, undo) against a fake
+# device. Also compiles the Android-only classes (AndroidFacts,
+# SecurityActivity, MenuActivity) against android.jar. No device, no network.
+#
+#   JAVA_HOME=... ANDROID_HOME=... android/qsec-tests.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+ROOT=$(cd .. && pwd)
+JAVAC=${JAVA_HOME:+$JAVA_HOME/bin/}javac
+JAVA=${JAVA_HOME:+$JAVA_HOME/bin/}java
+PLATFORM_JAR=${PLATFORM_JAR:-}
+if [ -z "$PLATFORM_JAR" ]; then
+  for c in "${ANDROID_HOME:-}/platforms/android-34/android.jar" \
+           "$ROOT/../lillith/android-toolchain/sdk/platforms/android-34/android.jar" \
+           /workspace/lillith/android-toolchain/sdk/platforms/android-34/android.jar; do
+    [ -n "${c:-}" ] && [ -f "$c" ] && { PLATFORM_JAR=$c; break; }
+  done
+fi
+[ -n "$PLATFORM_JAR" ] || { echo "need android.jar (PLATFORM_JAR or ANDROID_HOME)" >&2; exit 2; }
+W=$(mktemp -d)
+trap 'rm -rf "$W"' EXIT
+Q=app/src/com/kokannadian/lillith/qsec
+# 1) the qsec package compiles against android.jar; with ORT_AAR (the voice
+#    runtime build-apk.sh uses) the whole app incl. the menu entry compiles too.
+if [ -n "${ORT_AAR:-}" ] && [ -f "$ORT_AAR" ]; then
+  mkdir -p "$W/ort" && (cd "$W/ort" && unzip -q -o "$ORT_AAR" classes.jar)
+  "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$PLATFORM_JAR:$W/ort/classes.jar" -d "$W/all" \
+    $(find app/src -name '*.java')
+  echo "compiled the whole app (with qsec) against android.jar"
+else
+  "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$PLATFORM_JAR" -d "$W/all" $Q/*.java
+  echo "compiled qsec/ against android.jar (set ORT_AAR to compile the whole app)"
+fi
+# 2) the platform-neutral core runs on the JVM against the fake device
+"$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -d "$W/cls" \
+  $Q/Severity.java $Q/Fix.java $Q/Finding.java $Q/DeviceFacts.java $Q/Baseline.java $Q/Detector.java $Q/RootRemedy.java \
+  app/test/java/com/kokannadian/lillith/qsec/QsecTests.java
+# 3) the core must not touch the network
+if grep -lE 'java\.net\.|HttpURLConnection|Socket' $Q/*.java; then echo "network code in qsec/" >&2; exit 1; fi
+"$JAVA" -cp "$W/cls" com.kokannadian.lillith.qsec.QsecTests
