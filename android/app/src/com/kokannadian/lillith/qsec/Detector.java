@@ -42,7 +42,8 @@ public final class Detector {
         "android.permission.BODY_SENSORS", "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_EXTERNAL_STORAGE"));
 
-    private static final Pattern SAFE = Pattern.compile("[A-Za-z0-9._/$]+");
+    // No `$`: these values are pasted unquoted into a root shell command, where `$Inner` would expand.
+    private static final Pattern SAFE = Pattern.compile("[A-Za-z0-9._/]+");
     private static final Pattern SAFE_LIST = Pattern.compile("[A-Za-z0-9._/$:]*");
 
     /** Splits {@code enabled_accessibility_services} (colon-separated components). */
@@ -243,7 +244,7 @@ public final class Detector {
                             + "This is the most common way Android malware takes over. Turn it off unless it's a tool you rely on.",
                     list(Fix.link("Accessibility settings", Fix.ACCESSIBILITY, null),
                             Fix.link("Uninstall", Fix.DELETE, Fix.pkg(pkg)),
-                            rooted && safe(svc) && SAFE_LIST.matcher(acc).matches() ? Fix.root("Turn off (root)",
+                            rooted && !svc.isEmpty() && SAFE_LIST.matcher(acc).matches() ? Fix.root("Turn off (root)",
                                     "settings put secure enabled_accessibility_services " + q(restValue),
                                     "settings put secure enabled_accessibility_services " + q(acc),
                                     "enabled_accessibility_services was " + acc) : null)));

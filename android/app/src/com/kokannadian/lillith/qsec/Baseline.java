@@ -62,9 +62,11 @@ public final class Baseline {
         p.setProperty("overlay", join(overlay));
         p.setProperty("installUnknown", join(installUnknown));
         for (String k : perms.stringPropertyNames()) p.setProperty("perm." + k, perms.getProperty(k));
-        try (OutputStream o = new FileOutputStream(file)) {
+        File tmp = new File(file.getPath() + ".tmp"); // write whole, then rename: no torn baseline
+        try (OutputStream o = new FileOutputStream(tmp)) {
             p.store(o, "QuantumSec Android baseline (local only)");
         }
+        if (!tmp.renameTo(file) && !(file.delete() && tmp.renameTo(file))) throw new IOException("can't replace " + file);
     }
 
     /** Saved baseline, or null. */
@@ -73,8 +75,8 @@ public final class Baseline {
         Properties p = new Properties();
         try (InputStream in = new FileInputStream(file)) {
             p.load(in);
-        } catch (IOException e) {
-            return null;
+        } catch (IOException | IllegalArgumentException e) {
+            return null; // unreadable or malformed (e.g. a malformed unicode escape from a torn write): start over
         }
         long created;
         try {

@@ -36,7 +36,33 @@ fi
 # 2) the platform-neutral core runs on the JVM against the fake device
 "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -d "$W/cls" \
   $Q/Severity.java $Q/Fix.java $Q/Finding.java $Q/DeviceFacts.java $Q/Baseline.java $Q/Detector.java $Q/RootRemedy.java \
-  app/test/java/com/kokannadian/lillith/qsec/QsecTests.java
+  app/test/java/com/kokannadian/lillith/qsec/QsecTests.java app/test/java/com/kokannadian/lillith/qsec/QsecReviewTests.java
 # 3) the core must not touch the network
-if grep -lE 'java\.net\.|HttpURLConnection|Socket' $Q/*.java; then echo "network code in qsec/" >&2; exit 1; fi
+if grep -lE 'java\.net\.|HttpURLConnection|Socket|URLConnection|okhttp|WebView|InetAddress|DnsResolver|ConnectivityManager' $Q/*.java; then echo "network code in qsec/" >&2; exit 1; fi
 "$JAVA" -cp "$W/cls" com.kokannadian.lillith.qsec.QsecTests
+
+# 4) review tests: the real SuRunner against fake su/settings/dpm scripts (no real root, no network)
+FB="$W/fakebin"; ST="$W/state"; mkdir -p "$FB" "$ST"
+cat > "$FB/su" <<'SH'
+#!/bin/sh
+# fake su: only `su -c <cmd>`; mode file: hang | deny | (empty = run <cmd> in sh)
+[ "$1" = "-c" ] && [ $# -eq 2 ] || { echo "fake su: unexpected argv" >&2; exit 2; }
+printf '%s\n' "$2" >> "$FAKE_STATE/su_cmds.log"
+case "$(cat "$FAKE_STATE/su_mode" 2>/dev/null)" in
+  hang) sleep 30; exit 0 ;;
+  deny) echo "su: Permission denied" >&2; exit 1 ;;
+esac
+exec /bin/sh -c "$2"
+SH
+cat > "$FB/settings" <<'SH'
+#!/bin/sh
+case "$1" in
+  put) printf '%s' "$4" > "$FAKE_STATE/settings.$2.$3" ;;
+  get) cat "$FAKE_STATE/settings.$2.$3" 2>/dev/null ;;
+esac
+SH
+for t in dpm pm appops setenforce; do
+  printf '#!/bin/sh\nprintf "%%s\\n" "$@" >> "$FAKE_STATE/%s.args"\n' "$t" > "$FB/$t"
+done
+chmod +x "$FB"/*
+PATH="$FB:$PATH" FAKE_STATE="$ST" "$JAVA" -cp "$W/cls" com.kokannadian.lillith.qsec.QsecReviewTests

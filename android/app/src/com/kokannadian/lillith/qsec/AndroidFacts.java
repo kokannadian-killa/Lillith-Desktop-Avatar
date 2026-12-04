@@ -49,15 +49,33 @@ public final class AndroidFacts implements DeviceFacts {
         }
     }
 
+    /** Output of a short read-only command; "" on any failure or after 5 s (a hung tool can't hang the scan). */
     private static String exec(String... argv) {
         try {
-            Process p = new ProcessBuilder(argv).redirectErrorStream(true).start();
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                String l;
-                while ((l = r.readLine()) != null && sb.length() < 4096) sb.append(l).append('\n');
+            final Process p = new ProcessBuilder(argv).redirectErrorStream(true).start();
+            try {
+                p.getOutputStream().close();
+            } catch (IOException ignored) {
+                // already closed
             }
-            if (!p.waitFor(5, TimeUnit.SECONDS)) p.destroy();
+            final StringBuffer sb = new StringBuffer();
+            Thread t = new Thread(() -> {
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                    String l;
+                    while ((l = r.readLine()) != null) {
+                        if (sb.length() < 4096) sb.append(l).append('\n');
+                    }
+                } catch (IOException ignored) {
+                    // process died
+                }
+            }, "qsec-exec-out");
+            t.setDaemon(true);
+            t.start();
+            if (!p.waitFor(5, TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                return "";
+            }
+            t.join(1000);
             return sb.toString().trim();
         } catch (IOException | InterruptedException | SecurityException e) {
             return "";

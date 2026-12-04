@@ -80,20 +80,28 @@ public final class SecurityActivity extends Activity {
     private void scan(boolean rebaseline) {
         header("Scanning…");
         new Thread(() -> {
-            DeviceFacts f = new AndroidFacts(this);
-            File bf = new File(dir, "baseline.properties");
-            Baseline base = rebaseline ? null : Baseline.load(bf);
-            boolean first = base == null;
-            List<Finding> found = Detector.scan(f, base);
-            if (first) {
-                try {
-                    Baseline.capture(f, System.currentTimeMillis()).save(bf);
-                } catch (IOException ignored) {
-                    // shown as "baseline not saved" below
+            try {
+                DeviceFacts f = new AndroidFacts(this);
+                File bf = new File(dir, "baseline.properties");
+                Baseline base = rebaseline ? null : Baseline.load(bf);
+                boolean first = base == null;
+                List<Finding> found = Detector.scan(f, base);
+                if (first) {
+                    try {
+                        Baseline.capture(f, System.currentTimeMillis()).save(bf);
+                    } catch (IOException ignored) {
+                        // shown as "baseline not saved" below
+                    }
                 }
+                boolean r = Detector.rooted(f);
+                ui.post(() -> show(found, first, r, bf.isFile()));
+            } catch (Throwable e) {
+                // an odd device (null package info, a dead system service) must not take the whole app down
+                String m = String.valueOf(e);
+                ui.post(() -> {
+                    header("The scan could not finish: " + m);
+                });
             }
-            boolean r = Detector.rooted(f);
-            ui.post(() -> show(found, first, r, bf.isFile()));
         }, "qsec-scan").start();
     }
 
@@ -166,6 +174,8 @@ public final class SecurityActivity extends Activity {
                             msg = "Done. " + (out.isEmpty() ? "" : out);
                         } catch (RootRemedy.RemedyException ex) {
                             msg = ex.getMessage();
+                        } catch (RuntimeException ex) {
+                            msg = "could not run: " + ex;
                         }
                         String m = msg;
                         ui.post(() -> {

@@ -8,7 +8,10 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Optional root-tier remedies. A remedy runs only when
@@ -56,7 +59,8 @@ public final class RootRemedy {
         public final String command;
         public final String undo;
         public final String backup;
-        public final long fingerprint;
+        /** SHA-256 over every field of the plan (hex). */
+        public final String fingerprint;
         final boolean isUndo;
 
         Plan(String label, String command, String undo, String backup, boolean isUndo) {
@@ -65,10 +69,8 @@ public final class RootRemedy {
             this.undo = undo;
             this.backup = backup;
             this.isUndo = isUndo;
-            long h = 1125899906842597L;
-            for (char c : (label + "\u0000" + command + "\u0000" + undo).toCharArray()) h = 31 * h + c;
-            this.fingerprint = h;
-            this.id = "rr-" + Long.toHexString(h & 0xffffffffffffL);
+            this.fingerprint = fingerprintOf(label, command, undo, backup, isUndo);
+            this.id = "rr-" + fingerprint.substring(0, 12);
         }
 
         /** The exact command line run (shown on the dialog). */
@@ -84,19 +86,64 @@ public final class RootRemedy {
         }
     }
 
-    /** Proof of your tap on Run for exactly one plan. Single use. */
-    public static final class ConfirmToken {
-        final long fingerprint;
-        boolean used;
+    /** How long a tap on Run stays valid. */
+    static final long TOKEN_TTL_MS = 120_000;
 
-        private ConfirmToken(long fingerprint) {
+    static long clockMs() {
+        return System.currentTimeMillis();
+    }
+
+    /** SHA-256 of every field, length-prefixed so fields can't run into each other. */
+    static String fingerprintOf(String label, String command, String undo, String backup, boolean isUndo) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            String[] parts = {isUndo ? "undo" : "apply", label, command, undo, backup};
+            for (String x : parts) {
+                byte[] b = x == null ? null : x.getBytes(StandardCharsets.UTF_8);
+                md.update((b == null ? "-1:" : b.length + ":").getBytes(StandardCharsets.UTF_8));
+                if (b != null) md.update(b);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (byte v : md.digest()) sb.append(String.format("%02x", v));
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Proof of your tap on Run for exactly one plan. Single use, expires. */
+    public static final class ConfirmToken {
+        final String fingerprint;
+        final long mintedAt;
+        private final AtomicBoolean used = new AtomicBoolean();
+
+        private ConfirmToken(String fingerprint, long mintedAt) {
             this.fingerprint = fingerprint;
+            this.mintedAt = mintedAt;
         }
 
         /** Call only from the dialog's Run button click handler. */
         public static ConfirmToken fromTap(Plan p) {
-            return new ConfirmToken(p.fingerprint);
+            return new ConfirmToken(p.fingerprint, clockMs());
         }
+
+        /** Tests: a tap that happened at {@code atMs}. */
+        static ConfirmToken fromTap(Plan p, long atMs) {
+            return new ConfirmToken(p.fingerprint, atMs);
+        }
+    }
+
+    /** True if {@code s} has anything that makes the dialog text differ from the bytes run. */
+    static boolean hasHiddenChars(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < 0x20 || c == 0x7f || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e)
+                    || (c >= 0x2066 && c <= 0x2069) || c == 0xfeff) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private final File dir;
@@ -110,6 +157,10 @@ public final class RootRemedy {
     /** Plan for a ROOT fix. */
     public static Plan plan(Fix f) throws RemedyException {
         if (f.kind != Fix.Kind.ROOT || f.command == null) throw new RemedyException("not a root fix");
+        if (hasHiddenChars(f.label) || hasHiddenChars(f.command) || hasHiddenChars(f.undo) || hasHiddenChars(f.backup)) {
+            // what the dialog shows must be exactly what runs: no newlines, controls or bidi tricks
+            throw new RemedyException("refusing a command with hidden or control characters");
+        }
         return new Plan(f.label, f.command, f.undo, f.backup, false);
     }
 
@@ -120,6 +171,7 @@ public final class RootRemedy {
         try {
             String[] l = new String(Files.readAllBytes(last.toPath()), StandardCharsets.UTF_8).split("\n", 2);
             if (l.length < 2 || l[1].trim().isEmpty()) return null;
+            if (hasHiddenChars(l[0]) || hasHiddenChars(l[1].trim())) return null;
             return new Plan("Undo: " + l[0], l[1].trim(), null, "(undo of " + l[0] + ")", true);
         } catch (IOException e) {
             return null;
@@ -149,63 +201,129 @@ public final class RootRemedy {
         }
     }
 
-    /** Runs {@code p} only with a matching, unused token on a rooted device. */
-    public String apply(Plan p, ConfirmToken tok, boolean rooted) throws RemedyException {
+    /**
+     * Runs {@code p} only with a matching, unused, unexpired token on a rooted
+     * device. Serialized, so a double tap can't run it twice at once. An undo
+     * plan runs only while it is still the recorded undo (no replay).
+     */
+    public synchronized String apply(Plan p, ConfirmToken tok, boolean rooted) throws RemedyException {
         if (tok == null) {
             audit("refused", p, "no confirm token");
             throw new RemedyException("this fix needs your tap on Run first");
         }
-        if (tok.used || tok.fingerprint != p.fingerprint) {
-            audit("refused", p, "token for another plan or already used");
+        if (!tok.fingerprint.equals(p.fingerprint)) {
+            audit("refused", p, "token for another plan");
             throw new RemedyException("that tap was for a different fix");
+        }
+        long age = clockMs() - tok.mintedAt;
+        if (age < 0 || age > TOKEN_TTL_MS) {
+            audit("refused", p, "token expired");
+            throw new RemedyException("that tap expired; tap Run again");
         }
         if (!rooted) {
             audit("refused", p, "device not rooted");
             throw new RemedyException("root fixes need a rooted device; use the settings link instead");
         }
-        tok.used = true;
-        try {
-            if (!p.isUndo) {
+        if (p.isUndo) {
+            Plan recorded = planUndoLast();
+            if (recorded == null || !recorded.command.equals(p.command)) {
+                audit("refused", p, "nothing to undo (already undone or replaced)");
+                throw new RemedyException("there is nothing left to undo for that fix");
+            }
+        }
+        if (!tok.used.compareAndSet(false, true)) {
+            audit("refused", p, "token already used");
+            throw new RemedyException("that tap was already used");
+        }
+        if (!p.isUndo) {
+            try {
                 write(new File(dir, "backups/" + p.id + ".txt"),
                         "label=" + p.label + "\ncommand=" + p.command + "\nbackup=" + p.backup + "\nundo=" + p.undo + "\n");
+            } catch (IOException e) {
+                audit("failed", p, "backup not written: " + e);
+                throw new RemedyException("no backup could be written, so nothing was run: " + e.getMessage());
             }
-            Result r = runner.run(p.command);
-            if (r.exit != 0) {
-                audit("failed", p, "exit " + r.exit + ": " + r.out);
-                throw new RemedyException("the command failed (exit " + r.exit + "): " + r.out);
-            }
-            File last = new File(dir, "undo-last.txt");
-            if (p.isUndo) {
-                if (!last.renameTo(new File(dir, "undo-done-" + p.id + ".txt"))) last.delete();
-                audit("undone", p, r.out);
-            } else {
-                write(last, p.label + "\n" + (p.undo == null ? "" : p.undo));
-                audit("applied", p, r.out);
-            }
-            return r.out;
+        }
+        Result r;
+        try {
+            r = runner.run(p.command);
         } catch (IOException e) {
             audit("failed", p, e.toString());
             throw new RemedyException("could not run: " + e.getMessage());
+        } catch (RuntimeException e) {
+            audit("failed", p, e.toString());
+            throw new RemedyException("could not run: " + e);
         }
+        if (r.exit != 0) {
+            audit("failed", p, "exit " + r.exit + ": " + r.out);
+            throw new RemedyException("the command failed (exit " + r.exit + "): " + r.out);
+        }
+        String note = "";
+        File last = new File(dir, "undo-last.txt");
+        try {
+            if (p.isUndo) {
+                if (!last.renameTo(new File(dir, "undo-done-" + p.id + ".txt")) && !last.delete()) {
+                    throw new IOException("can't clear " + last);
+                }
+            } else {
+                write(last, p.label + "\n" + (p.undo == null ? "" : p.undo));
+            }
+        } catch (IOException e) {
+            // the command DID run: say so, and point at the backup that holds the undo
+            note = "\n(The change was made, but the undo record could not be saved: " + e.getMessage()
+                    + (p.isUndo ? "" : "; the undo command is in backups/" + p.id + ".txt") + ")";
+        }
+        audit(p.isUndo ? "undone" : "applied", p, r.out + note);
+        return r.out + note;
     }
 
-    /** The real runner: {@code su -c <command>} with a 30 s limit, no network. */
+    /**
+     * The real runner: {@code su -c <command>} (argv is exactly {"su","-c",command}).
+     * The time limit also covers a su that prints nothing and waits (e.g. a root
+     * grant prompt nobody answers): output is drained on its own thread, so
+     * {@code waitFor} is what decides. No network.
+     */
     public static final class SuRunner implements RootRunner {
+        private final long timeoutSec;
+
+        public SuRunner() {
+            this(30);
+        }
+
+        SuRunner(long timeoutSec) {
+            this.timeoutSec = timeoutSec;
+        }
+
         @Override
         public Result run(String command) throws IOException {
             Process pr = new ProcessBuilder("su", "-c", command).redirectErrorStream(true).start();
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(pr.getInputStream(), StandardCharsets.UTF_8))) {
-                String l;
-                while ((l = r.readLine()) != null && sb.length() < 16384) sb.append(l).append('\n');
-            }
             try {
-                if (!pr.waitFor(30, TimeUnit.SECONDS)) {
-                    pr.destroy();
-                    return new Result(124, "timed out");
+                pr.getOutputStream().close(); // su must not wait for input
+            } catch (IOException ignored) {
+                // already closed
+            }
+            final StringBuffer sb = new StringBuffer();
+            final Process proc = pr;
+            Thread reader = new Thread(() -> {
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
+                    String l;
+                    while ((l = r.readLine()) != null) {
+                        if (sb.length() < 16384) sb.append(l).append('\n'); // keep draining past the cap
+                    }
+                } catch (IOException ignored) {
+                    // process died
                 }
+            }, "qsec-su-out");
+            reader.setDaemon(true);
+            reader.start();
+            try {
+                if (!pr.waitFor(timeoutSec, TimeUnit.SECONDS)) {
+                    pr.destroyForcibly();
+                    return new Result(124, "timed out after " + timeoutSec + " s");
+                }
+                reader.join(2000);
             } catch (InterruptedException e) {
-                pr.destroy();
+                pr.destroyForcibly();
                 Thread.currentThread().interrupt();
                 return new Result(130, "interrupted");
             }
