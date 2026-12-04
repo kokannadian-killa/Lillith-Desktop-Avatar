@@ -18,6 +18,7 @@ public final class SystemStatusTests {
         thermalWinsWhenBothEdge();
         calmDoesNotForceIdle();
         unknownFieldsAreIgnored();
+        askMatchesAndRateLimits();
         if (fails != 0) {
             System.err.println(fails + " FAILED");
             System.exit(1);
@@ -27,18 +28,24 @@ public final class SystemStatusTests {
 
     private static void chatContext() {
         eq("battery only",
-                "Current phone status (read on this device only, never sent anywhere): battery 14% discharging.",
+                "Current phone status (read on this device only, never sent anywhere): battery 14% discharging. thermal unknown.",
                 new SystemStatus(14, false, null).chatContext());
         eq("charging",
-                "Current phone status (read on this device only, never sent anywhere): battery 80% charging.",
+                "Current phone status (read on this device only, never sent anywhere): battery 80% charging. thermal unknown.",
                 new SystemStatus(80, true, null).chatContext());
         eq("both",
                 "Current phone status (read on this device only, never sent anywhere): battery 14% discharging. thermal severe.",
                 new SystemStatus(14, false, 3).chatContext());
         eq("thermal only",
-                "Current phone status (read on this device only, never sent anywhere): thermal none.",
+                "Current phone status (read on this device only, never sent anywhere): battery unknown. thermal none.",
                 new SystemStatus(null, null, 0).chatContext());
-        eq("empty", null, new SystemStatus(null, null, null).chatContext());
+        eq("API<29 thermal unknown",
+                "Current phone status (read on this device only, never sent anywhere): battery 50% charging. thermal unknown.",
+                new SystemStatus(50, true, null).chatContext());
+        eq("all unknown",
+                "Current phone status (read on this device only, never sent anywhere): battery unknown. thermal unknown.",
+                new SystemStatus(null, null, null).chatContext());
+        eq("overheat clip", "idle_tease_fan_flustered", SystemStatus.CLIP_OVERHEAT);
         eq("label 4", "critical", SystemStatus.thermalLabel(4));
         eq("label 6", "shutdown", SystemStatus.thermalLabel(6));
     }
@@ -109,6 +116,21 @@ public final class SystemStatusTests {
         r.cooldownMs = 0;
         eq("unknown charge does not fire low", null, r.step(new SystemStatus(5, null, null), 0));
         eq("unknown thermal ignored", null, r.step(new SystemStatus(80, false, null), 1));
+    }
+
+    private static void askMatchesAndRateLimits() {
+        eq("how's my system", true, SystemStatusAsk.matches("Hey, how's my system doing?"));
+        eq("battery check", true, SystemStatusAsk.matches("check my battery"));
+        eq("diagnostics", true, SystemStatusAsk.matches("run diagnostics"));
+        eq("phone hot?", true, SystemStatusAsk.matches("is my phone overheating?"));
+        eq("chitchat", false, SystemStatusAsk.matches("tell me a story"));
+        eq("how are you", false, SystemStatusAsk.matches("how are you today"));
+        eq("null", false, SystemStatusAsk.matches(null));
+        SystemStatusAsk a = new SystemStatusAsk();
+        eq("first ask plays", SystemStatus.CLIP_DIAGNOSTICS, a.clipFor("how's my system", 0));
+        eq("rate limited", null, a.clipFor("how's my system", 5_000));
+        eq("non-match", null, a.clipFor("hello", 60_000));
+        eq("after cooldown", SystemStatus.CLIP_DIAGNOSTICS, a.clipFor("system status", 30_000));
     }
 
     private static SystemStatus bat(int pct, boolean charging) {

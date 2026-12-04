@@ -14,5 +14,6 @@ mkdir -p "$W/cls"
 "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -d "$W/cls" \
   app/src/com/kokannadian/lillith/SystemStatus.java \
   app/src/com/kokannadian/lillith/SystemStatusReactor.java \
+  app/src/com/kokannadian/lillith/SystemStatusAsk.java \
   app/test/java/com/kokannadian/lillith/SystemStatusTests.java
 "$JAVA" -cp "$W/cls" com.kokannadian.lillith.SystemStatusTests

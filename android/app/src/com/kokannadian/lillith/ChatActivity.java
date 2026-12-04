@@ -28,6 +28,7 @@ public final class ChatActivity extends Activity {
     private EditText input;
     private Button send;
     private boolean thinking;
+    private final SystemStatusAsk statusAsk = new SystemStatusAsk();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -91,6 +92,14 @@ public final class ChatActivity extends Activity {
         }
         input.setText("");
         append("user", text);
+        if (SystemStatusPrefs.enabled(this) && OverlayService.running) {
+            String clip = statusAsk.clipFor(text, android.os.SystemClock.elapsedRealtime());
+            if (clip != null) {
+                startService(new Intent(this, OverlayService.class)
+                        .setAction(OverlayService.ACTION_REACT)
+                        .putExtra(OverlayService.EXTRA_CLIP, clip));
+            }
+        }
         history.add(new String[]{"user", text});
         while (history.size() > MAX_TURNS) history.remove(0);
         thinking = true;

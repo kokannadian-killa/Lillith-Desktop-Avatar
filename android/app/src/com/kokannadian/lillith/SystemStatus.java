@@ -31,11 +31,10 @@ final class SystemStatus {
 
     /** Existing clip for low battery ({@code assets/generated/manifest.toml}). */
     static final String CLIP_BATTERY_LOW = "event_battery_low";
-    /**
-     * No dedicated overheated clip exists; {@code event_cpu_busy} is the
-     * catalog's "CPU chip heating, sweat" reaction.
-     */
-    static final String CLIP_OVERHEAT = "event_cpu_busy";
+    /** No dedicated overheated clip exists; the lead picked this existing one. */
+    static final String CLIP_OVERHEAT = "idle_tease_fan_flustered";
+    /** Played when Ko asks how the system is doing (see {@link SystemStatusAsk}). */
+    static final String CLIP_DIAGNOSTICS = "event_diagnostics";
 
     SystemStatus(Integer batteryPercent, Boolean charging, Integer thermalStatus) {
         this.batteryPercent = batteryPercent;
@@ -43,26 +42,23 @@ final class SystemStatus {
         this.thermalStatus = thermalStatus;
     }
 
-    /** A short block to append to the on-device chat system prompt, or {@code null}. */
+    /**
+     * A short block to append to the on-device chat system prompt. Fields the
+     * platform does not report (thermal on API &lt; 29) read as "unknown".
+     */
     String chatContext() {
-        String battery = batteryLine();
-        String thermal = thermalLine();
-        if (battery == null && thermal == null) return null;
-        StringBuilder sb = new StringBuilder(
-                "Current phone status (read on this device only, never sent anywhere):");
-        if (battery != null) sb.append(' ').append(battery).append('.');
-        if (thermal != null) sb.append(' ').append(thermal).append('.');
-        return sb.toString();
+        return "Current phone status (read on this device only, never sent anywhere): "
+                + batteryLine() + ". " + thermalLine() + ".";
     }
 
     private String batteryLine() {
-        if (batteryPercent == null) return null;
+        if (batteryPercent == null) return "battery unknown";
         String state = charging == null ? "" : charging ? " charging" : " discharging";
         return "battery " + batteryPercent + "%" + state;
     }
 
     private String thermalLine() {
-        if (thermalStatus == null) return null;
+        if (thermalStatus == null) return "thermal unknown";
         return "thermal " + thermalLabel(thermalStatus);
     }
 
