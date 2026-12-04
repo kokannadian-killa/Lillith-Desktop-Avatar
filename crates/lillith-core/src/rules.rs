@@ -484,8 +484,8 @@ mod tests {
     #[test]
     fn counts_and_aliases() {
         let rs = RuleSet::bundled();
-        assert_eq!(rs.rules.len(), 58);
-        assert_eq!(MAPPED.len(), 58);
+        assert_eq!(rs.rules.len(), 59);
+        assert_eq!(MAPPED.len(), 59);
         assert_eq!(UNMAPPED.len(), 0);
         assert_eq!(rs.rules_without_clip().count(), 0);
         assert_eq!(KNOWN_EVENT_CLIPS.len(), 44);
