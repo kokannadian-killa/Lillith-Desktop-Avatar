@@ -1,0 +1,179 @@
+# Lillith security audit (2026-12-04)
+
+Scope: `kokannadian-killa/Lillith-Desktop-Avatar` at main `c273b170`, plus the
+Android root-fix path in PR #19 (`feat/qsec-android-defense` @ `25da70c9`).
+Method: a manual read of the areas below, and `cargo audit` 0.23.0 run offline
+against RustSec advisory-db `8dd68b7` (2026-12-04) on `Cargo.lock`, 629
+crates.
+
+Severity: **HIGH** = breaks a safety rule (consent gate, loopback-only,
+no secret disclosure) in a way that's reachable today. **MEDIUM** = a real
+weakness that needs extra conditions (another local user, a later code
+change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action needed.
+
+| # | Sev | Area | Where | Status |
+|---|---|---|---|---|
+| A1 | HIGH | Confirm-token binding | `crates/lillith-quantumsec/src/lockdown.rs:70,112,136,166-174` | fix PR |
+| A2 | MEDIUM | Secrets at rest | `crates/lillith-settings-gui/src/store.rs:262` | open |
+| A3 | MEDIUM | Secrets at rest | `crates/lillith-mind/src/chat.rs:1566` | open |
+| A4 | MEDIUM | IPC (voice socket) | `crates/lillith-voice/src/daemon.rs:470`, `tools/lillith-voice/lillith_voice/core.py:59-60` | open |
+| A5 | MEDIUM | Dependencies (TLS trust) | `Cargo.lock`: rustls-webpki 0.103.15, webpki-roots 1.0.9 | open |
+| A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | open |
+| A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | open, fix on #19 branch |
+| A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | open |
+| A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | open |
+| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | open |
+| A11 | LOW | Build supply chain | `android/build-apk.sh:264` | open |
+| A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | open |
+| A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | open |
+| A14 | INFO | Unmaintained crates | paste, rustybuzz, ttf-parser, zbus_names, zvariant(_derive) | watch |
+| A15 | INFO | Android permissions | `android/app/AndroidManifest.xml` | OK |
+
+Counts: **HIGH 1 · MEDIUM 6 · LOW 6 · INFO 2** (15 findings).
+
+## Findings
+
+### A1 HIGH: the QuantumSec consent token is bound to an id, not to the commands
+`lockdown.rs:70` makes ids as `lockdown-<unix seconds>`. `ConsentToken`
+(`:112`) derives `Deserialize` with every field settable, including
+`consumed`. `matches` (`:136`) and `execute_with_token` (`:170`) compare only
+`proposal_id`. Effect: a token sealed for one proposal also runs any other
+proposal with the same id, such as one built in the same second, or the
+same proposal with its `commands` edited after the click. Any code holding
+JSON can also mint an unconsumed token. These are real `sh -c` commands on
+the host (`:182-187`), so the blood-seal "exact command" guarantee doesn't hold.
+**Fix:** bind the token to a fingerprint of `(id, commands, local_simulation,
+proposal_only)` and check it on execute. Make deserialized tokens arrive
+already consumed (`#[serde(skip_deserializing)]` on a private fingerprint
+plus `consumed` defaulting to true), so a token can't be minted from JSON.
+Add a random nonce to new proposal ids.
+
+### A2 MEDIUM: config.toml (holds `[chat] api_key`) is written with default permissions
+`store.rs:262` writes the settings file with `std::fs::write` (the umask
+decides; usually 0644), and the temp file too. `api_key` lives in that file
+(`crates/lillith-core/src/config.rs:303`). Another local account can read the
+llama-server key if the home folder isn't 0700. **Fix:** create the temp file
+0600 (`OpenOptionsExt::mode`) before the rename, and tighten an existing file.
+
+### A3 MEDIUM: chat history is written with default permissions
+`chat.rs:1566` (`write_json`) writes `chat_history.json` the same way. It holds
+whole conversations and anything Lillith read from the clipboard or files.
+**Fix:** as for A2. Every other log already uses `access::private_append`
+(0600).
+
+### A4 MEDIUM: voice socket falls back to a predictable /tmp path without an ownership check
+Without `$XDG_RUNTIME_DIR`, the Rust client (`daemon.rs:470`) connects to
+`/tmp/lillith-voice-<uid>/voiced.sock`. The Python daemon creates that folder
+with `os.makedirs(mode=0o700, exist_ok=True)` (`core.py:59-60`), which keeps an
+existing folder as is. Another local user can pre-create the folder, then
+read everything Lillith speaks or feed back fake audio. **Fix:** in both, refuse
+a socket folder that isn't owned by the current uid or that is
+group/world-accessible (`lstat`, not following symlinks), and say why.
+
+### A5 MEDIUM: TLS trust advisories (rustls-webpki, webpki-roots)
+RUSTSEC-2026-0382 (rustls-webpki 0.103.15 may accept distrusted
+intermediates; fixed in ≥0.103.16) and RUSTSEC-2026-0381 (webpki-roots 1.0.9
+trusts distrusted emSign intermediates; fixed in ≥1.0.10). They come in through
+`reqwest` (rustls). Lillith's own LLM traffic is loopback http, so the exposure
+is any https fetch done through reqwest. **Fix:** `cargo update -p
+rustls-webpki -p webpki-roots` (semver-compatible).
+
+### A6 MEDIUM: bundled SQLite CVE (libsqlite3-sys)
+RUSTSEC-2026-0459 (CVE-2026-119375, C SQLite) affects libsqlite3-sys 0.30.1,
+which `rusqlite 0.32` with `bundled` (memory, learn) pulls in. It's fixed in
+libsqlite3-sys ≥0.39, which needs a rusqlite major bump. The databases are
+local and Lillith-written, so the exploit needs a crafted DB or query.
+**Fix:** bump `rusqlite` in the workspace `Cargo.toml` to the release that pins
+libsqlite3-sys ≥0.39, then run the full gate.
+
+### A7 MEDIUM (#19): the root "turn off accessibility service" fix writes a value computed at scan time
+`Detector.java:246` builds `settings put secure enabled_accessibility_services
+'<others>'` from the list seen during the scan. If the list changed between
+the scan and the tap on Run, the command silently turns off services enabled
+since then (or turns back on removed ones). **Fix:** before running, re-read
+the live value and refuse ("things changed, rescan") when it differs from the
+value the plan was built from. The plan's backup already records that value.
+
+### A8 LOW (#19): `ConfirmToken.fromTap` can be called from anywhere
+`RootRemedy.java:97` is public, like `ClickConfirm::pointer_clicked` on the
+desktop, so the guarantee comes from the code convention, not the type. **Fix:** make it
+package-private and create it only inside the dialog helper in the same
+package (SecurityActivity already is), plus a test that nothing else calls it.
+
+### A9 LOW: settings "▶ Start llama-server" launches without a Soul Contract card
+`brain.rs:1193-1194` starts the server on a single click. The exact command
+is shown in the code block just above, and the launch is audited as
+`SETTINGS_UNGATED`. It's loopback-only (bind host forced to 127.0.0.1, extra
+args allowlisted), so the impact is low, but it's the one launch path that isn't
+a dialog. **Fix:** route it through the blood-seal / contract popup (same text),
+keeping the audit tag.
+
+### A10 LOW: DoS and unsound advisories
+time 0.3.45 (RUSTSEC-2026-0009, stack exhaustion; fixed ≥0.3.47), url 2.5.8
+(RUSTSEC-2026-0592; fixed ≥2.5.9), memmap2 0.8.0 (RUSTSEC-2026-0186 unsound;
+fixed ≥0.9.11, comes in through font crates), rustix 1.1.5 (RUSTSEC-2026-0486
+unsound; fixed ≥1.1.6). **Fix:** `cargo update -p time -p url -p rustix`;
+memmap2 follows its parent crates.
+
+### A11 LOW: the Android build clones llama.cpp by tag
+`build-apk.sh:264` runs `git clone --branch $LLAMA_CPP_TAG` (b11829). Tags can be
+moved. The ORT AAR is sha256-pinned (`:286`), but llama.cpp isn't. **Fix:** pin
+the commit sha for b11829 and check `git rev-parse HEAD` after the clone.
+
+### A12 LOW: the Windows admin pipe is created without FILE_FLAG_FIRST_PIPE_INSTANCE
+`admin_broker.rs:355-364`. It's mitigated by a random 16-byte name, max 1
+instance, an owner-only SDDL, `PIPE_REJECT_REMOTE_CLIENTS` and the
+per-session token checked on every frame (`admin_proto.rs`). **Fix:** add
+`FILE_FLAG_FIRST_PIPE_INSTANCE` so a pre-created pipe makes the launch fail.
+
+### A13 LOW: the upstream Biotek Engine WebSocket binds 0.0.0.0
+`biotek.rs:214` documents that upstream port 8765 binds every interface.
+Lillith doesn't start the engine today. **Fix:** any launcher added later must
+bind it to 127.0.0.1 (or firewall it), with a test like `iso/guest-check.py:181`.
+
+### A14 INFO: unmaintained crates
+paste 1.0.15, rustybuzz 0.14.1, ttf-parser 0.20/0.21/0.25, zbus_names 4.3.1,
+zvariant(_derive) 5.9.2 are flagged unmaintained, with no fixed release. They
+come in through the GUI, font and D-Bus stacks. Watch for replacements when
+egui/zbus upgrade.
+
+### A15 INFO: Android manifest
+No INTERNET permission (the clip-pack build adds it only for
+`ClipPack.java`, and `build-apk.sh:332-334` rejects network code anywhere
+else). `allowBackup="false"`. The exported components are the launcher
+activity and its icon aliases only, and they take no intent data; the
+overlay service is `exported="false"`. PR #19 adds `QUERY_ALL_PACKAGES`,
+which the security scan needs to see other apps. It's read on the phone only,
+and the reason is documented in the manifest comment.
+
+## Checked and OK
+
+- **LLM on loopback only:** `lillith-mind/src/server.rs` `bind_host`
+  forces 127.0.0.1 and `display_argv` gives non-loopback endpoints no card.
+  `check_extra_args` (allowlist) refuses `--host`. The API key goes through the
+  environment, not argv, and audit lines mask it. Tests:
+  `crates/lillith-setup/tests/first_run.rs:66-73`, `launch.rs:355-363`;
+  ISO check `iso/guest-check.py:181`.
+- **lillith-py API** (`tools/lillith-py/lillith_py/bots/api.py:260-275`):
+  refuses non-loopback bind, a 0600 token is required (`hmac.compare_digest`),
+  Host and Origin are checked against loopback.
+- **Share socket** (`lillith-learn/src/share.rs`): 0700 folder, 0600 socket,
+  replaces only a stale socket.
+- **Downloaders:** `ClipPack.java` checks repo and asset names, refuses
+  redirects off the allow-list (`instanceFollowRedirects=false`), checks
+  SHA-256 per piece and for the whole pack, and blocks zip-slip with a
+  canonical-path check (`:229-250`). `install.ps1:210-215` and
+  `linux/fetch-art.py` check each LFS object's sha256. The ORT AAR is
+  sha256-pinned.
+- **Privileged paths:** a kill is bound to the kernel start time (no pid reuse);
+  every command / `pkexec` / elevated run is a clicked plan item bound to the
+  plan fingerprint (`PlanApproval` + `ClickConfirm`). Deletes go to the Trash by
+  click, and a permanent delete needs the typed `DELETE N ITEMS` phrase for that
+  exact manifest. Windows elevation is a single UAC launch with a per-session
+  token on an owner-only pipe.
+- **Clipboard:** password-manager-marked clips are read only through a clicked
+  card and wrapped as private spans that are redacted from logs and recaps.
+
+## Fix PRs
+
+- A1: `fix/qsec-consent-token-binding` (see the PR linked from this doc's PR).
