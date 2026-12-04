@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -24,8 +26,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Before running, the previous value and the undo command are written to
  * {@code backups/<id>.txt}; every attempt (refused, applied, failed, undone)
  * is appended to {@code audit.log}, which is never rewritten. The last
- * applied remedy can be undone (again with a tap on its own dialog).
- * Nothing is uninstalled or deleted here.
+ * ten applied remedies can be undone (newest first), each again with a
+ * tap on its own dialog. Accessibility and appops undos restore the value
+ * read via {@code su} at Run time, not a scan-time guess (including
+ * {@code default}). Nothing is uninstalled or deleted here.
  */
 public final class RootRemedy {
     /** Runs one command as root. */
@@ -59,17 +63,24 @@ public final class RootRemedy {
         public final String command;
         public final String undo;
         public final String backup;
+        /** Command that reads the live previous value at Run time, or null. */
+        public final String liveQuery;
         /** SHA-256 over every field of the plan (hex). */
         public final String fingerprint;
         final boolean isUndo;
 
         Plan(String label, String command, String undo, String backup, boolean isUndo) {
+            this(label, command, undo, backup, null, isUndo);
+        }
+
+        Plan(String label, String command, String undo, String backup, String liveQuery, boolean isUndo) {
             this.label = label;
             this.command = command;
             this.undo = undo;
             this.backup = backup;
+            this.liveQuery = liveQuery;
             this.isUndo = isUndo;
-            this.fingerprint = fingerprintOf(label, command, undo, backup, isUndo);
+            this.fingerprint = fingerprintOf(label, command, undo, backup, liveQuery, isUndo);
             this.id = "rr-" + fingerprint.substring(0, 12);
         }
 
@@ -80,9 +91,19 @@ public final class RootRemedy {
 
         /** Dialog text: exact command, backup, undo. */
         public String dialogText() {
+            String backupLine;
+            String undoLine;
+            if (liveQuery != null && !liveQuery.isEmpty()) {
+                backupLine = "Backup kept first: the current value is read when you tap Run via su -c "
+                        + Detector.q(liveQuery)
+                        + " and recorded exactly (including default).";
+                undoLine = "Undo: will restore that live value exactly, not the value from the last scan.";
+            } else {
+                backupLine = "Backup kept first: " + (backup == null ? "(none)" : backup);
+                undoLine = "Undo: " + (undo == null ? "not possible for this action" : "su -c " + Detector.q(undo));
+            }
             return "REAL ROOT COMMAND — review carefully\n\n$ " + commandLine()
-                    + "\n\nBackup kept first: " + (backup == null ? "(none)" : backup)
-                    + "\nUndo: " + (undo == null ? "not possible for this action" : "su -c " + Detector.q(undo));
+                    + "\n\n" + backupLine + "\n" + undoLine;
         }
     }
 
@@ -93,11 +114,21 @@ public final class RootRemedy {
         return System.currentTimeMillis();
     }
 
+    /** Placeholder in an undo template, replaced with the live value at Run time. */
+    static final String VALUE = "{value}";
+
+    /** How many applied root fixes can be undone (newest first). */
+    public static final int UNDO_HISTORY = 10;
+
     /** SHA-256 of every field, length-prefixed so fields can't run into each other. */
     static String fingerprintOf(String label, String command, String undo, String backup, boolean isUndo) {
+        return fingerprintOf(label, command, undo, backup, null, isUndo);
+    }
+
+    static String fingerprintOf(String label, String command, String undo, String backup, String liveQuery, boolean isUndo) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
-            String[] parts = {isUndo ? "undo" : "apply", label, command, undo, backup};
+            String[] parts = {isUndo ? "undo" : "apply", label, command, undo, backup, liveQuery};
             for (String x : parts) {
                 byte[] b = x == null ? null : x.getBytes(StandardCharsets.UTF_8);
                 md.update((b == null ? "-1:" : b.length + ":").getBytes(StandardCharsets.UTF_8));
@@ -122,8 +153,12 @@ public final class RootRemedy {
             this.mintedAt = mintedAt;
         }
 
-        /** Call only from the dialog's Run button click handler. */
-        public static ConfirmToken fromTap(Plan p) {
+        /**
+         * Call only from the dialog's Run button click handler
+         * ({@code SecurityActivity.confirmRoot}). Package-private so only
+         * this package (the tap dialog and its tests) can mint a token.
+         */
+        static ConfirmToken fromTap(Plan p) {
             return new ConfirmToken(p.fingerprint, clockMs());
         }
 
@@ -157,25 +192,44 @@ public final class RootRemedy {
     /** Plan for a ROOT fix. */
     public static Plan plan(Fix f) throws RemedyException {
         if (f.kind != Fix.Kind.ROOT || f.command == null) throw new RemedyException("not a root fix");
-        if (hasHiddenChars(f.label) || hasHiddenChars(f.command) || hasHiddenChars(f.undo) || hasHiddenChars(f.backup)) {
+        String liveQuery = liveQueryOf(f.undo);
+        if (hasHiddenChars(f.label) || hasHiddenChars(f.command) || hasHiddenChars(f.undo)
+                || hasHiddenChars(f.backup) || hasHiddenChars(liveQuery)) {
             // what the dialog shows must be exactly what runs: no newlines, controls or bidi tricks
             throw new RemedyException("refusing a command with hidden or control characters");
         }
-        return new Plan(f.label, f.command, f.undo, f.backup, false);
+        return new Plan(f.label, f.command, f.undo, f.backup, liveQuery, false);
     }
 
-    /** Plan that undoes the last applied fix, or null. */
-    public Plan planUndoLast() {
-        File last = new File(dir, "undo-last.txt");
-        if (!last.isFile()) return null;
-        try {
-            String[] l = new String(Files.readAllBytes(last.toPath()), StandardCharsets.UTF_8).split("\n", 2);
-            if (l.length < 2 || l[1].trim().isEmpty()) return null;
-            if (hasHiddenChars(l[0]) || hasHiddenChars(l[1].trim())) return null;
-            return new Plan("Undo: " + l[0], l[1].trim(), null, "(undo of " + l[0] + ")", true);
-        } catch (IOException e) {
-            return null;
+    /**
+     * From an undo template ending in {@link #VALUE}, the {@code su} command
+     * that reads the live value at Run time. Null if this fix has a fixed undo.
+     */
+    static String liveQueryOf(String undo) {
+        if (undo == null || !undo.contains(VALUE)) return null;
+        String suffix = " " + VALUE;
+        if (undo.startsWith("settings put ") && undo.endsWith(suffix)) {
+            return "settings get " + undo.substring("settings put ".length(), undo.length() - suffix.length());
         }
+        if (undo.startsWith("appops set ") && undo.endsWith(suffix)) {
+            return "appops get " + undo.substring("appops set ".length(), undo.length() - suffix.length());
+        }
+        return null;
+    }
+
+    /** How many recorded root fixes can still be undone. */
+    public int undoCount() {
+        return loadStack().size();
+    }
+
+    /** Plan that undoes the most recent recorded fix, or null. */
+    public Plan planUndoLast() {
+        List<UndoEntry> stack = loadStack();
+        if (stack.isEmpty()) return null;
+        UndoEntry e = stack.get(stack.size() - 1);
+        if (e.command.isEmpty()) return null;
+        if (hasHiddenChars(e.label) || hasHiddenChars(e.command)) return null;
+        return new Plan("Undo: " + e.label, e.command, null, "(undo of " + e.label + ")", true);
     }
 
     public File auditFile() {
@@ -235,10 +289,18 @@ public final class RootRemedy {
             audit("refused", p, "token already used");
             throw new RemedyException("that tap was already used");
         }
+        String recordedUndo = p.undo;
+        String recordedBackup = p.backup;
+        if (!p.isUndo && p.liveQuery != null && !p.liveQuery.isEmpty()) {
+            LiveRead live = readLive(p);
+            recordedUndo = live.undo;
+            recordedBackup = live.backup;
+        }
         if (!p.isUndo) {
             try {
                 write(new File(dir, "backups/" + p.id + ".txt"),
-                        "label=" + p.label + "\ncommand=" + p.command + "\nbackup=" + p.backup + "\nundo=" + p.undo + "\n");
+                        "label=" + p.label + "\ncommand=" + p.command + "\nbackup=" + recordedBackup
+                                + "\nundo=" + recordedUndo + "\nliveQuery=" + p.liveQuery + "\n");
             } catch (IOException e) {
                 audit("failed", p, "backup not written: " + e);
                 throw new RemedyException("no backup could be written, so nothing was run: " + e.getMessage());
@@ -259,14 +321,11 @@ public final class RootRemedy {
             throw new RemedyException("the command failed (exit " + r.exit + "): " + r.out);
         }
         String note = "";
-        File last = new File(dir, "undo-last.txt");
         try {
             if (p.isUndo) {
-                if (!last.renameTo(new File(dir, "undo-done-" + p.id + ".txt")) && !last.delete()) {
-                    throw new IOException("can't clear " + last);
-                }
-            } else {
-                write(last, p.label + "\n" + (p.undo == null ? "" : p.undo));
+                popStack(p);
+            } else if (recordedUndo != null && !recordedUndo.trim().isEmpty()) {
+                pushStack(p.label, recordedUndo);
             }
         } catch (IOException e) {
             // the command DID run: say so, and point at the backup that holds the undo
@@ -275,6 +334,207 @@ public final class RootRemedy {
         }
         audit(p.isUndo ? "undone" : "applied", p, r.out + note);
         return r.out + note;
+    }
+
+    private static final class LiveRead {
+        final String raw;
+        final String undo;
+        final String backup;
+        LiveRead(String raw, String undo, String backup) {
+            this.raw = raw;
+            this.undo = undo;
+            this.backup = backup;
+        }
+    }
+
+    private LiveRead readLive(Plan p) throws RemedyException {
+        Result q;
+        try {
+            q = runner.run(p.liveQuery);
+        } catch (IOException e) {
+            audit("failed", p, "live read: " + e);
+            throw new RemedyException("could not read the current value, so nothing was run: " + e.getMessage());
+        } catch (RuntimeException e) {
+            audit("failed", p, "live read: " + e);
+            throw new RemedyException("could not read the current value, so nothing was run: " + e);
+        }
+        if (q.exit != 0) {
+            audit("failed", p, "live read exit " + q.exit + ": " + q.out);
+            throw new RemedyException("could not read the current value, so nothing was run (exit "
+                    + q.exit + "): " + q.out);
+        }
+        String raw = q.out == null ? "" : q.out;
+        if (raw.length() > 8192) {
+            audit("failed", p, "live value too long");
+            throw new RemedyException("the current value was too long to record, so nothing was run");
+        }
+        String formatted;
+        try {
+            formatted = formatLive(p.liveQuery, raw);
+        } catch (IllegalArgumentException e) {
+            audit("failed", p, "live value refused: " + e.getMessage());
+            throw new RemedyException("the current value could not be recorded, so nothing was run: " + e.getMessage());
+        }
+        if (p.undo == null || !p.undo.contains(VALUE)) {
+            audit("failed", p, "undo template missing " + VALUE);
+            throw new RemedyException("this fix has no undo template for the live value, so nothing was run");
+        }
+        String undo = replaceOnce(p.undo, VALUE, formatted);
+        if (hasHiddenChars(undo) || hasHiddenChars(raw)) {
+            audit("failed", p, "live value has hidden characters");
+            throw new RemedyException("the current value has hidden characters, so nothing was run");
+        }
+        String backup = p.backup == null ? ("live value was " + raw) : (p.backup + ": " + raw);
+        return new LiveRead(raw, undo, backup);
+    }
+
+    /** Visible for tests: turn a live-query result into the token inserted at {@link #VALUE}. */
+    static String formatLive(String liveQuery, String raw) {
+        if (liveQuery != null && liveQuery.startsWith("appops get ")) {
+            String mode = parseAppopsMode(raw);
+            if (!isSafeAppopsMode(mode)) {
+                throw new IllegalArgumentException("unrecognised appops mode: " + mode);
+            }
+            return mode;
+        }
+        String v = raw == null ? "" : raw;
+        if (hasHiddenChars(v)) throw new IllegalArgumentException("hidden characters in the current value");
+        return Detector.q(v);
+    }
+
+    /** Parse {@code appops get} output; missing / "No operations" → {@code default}. */
+    static String parseAppopsMode(String raw) {
+        if (raw == null) return "default";
+        String text = raw.replace("\r", "").trim();
+        if (text.isEmpty() || text.toLowerCase().contains("no operations")) return "default";
+        String mode = null;
+        for (String line : text.split("\n")) {
+            int semi = line.indexOf(';');
+            String cut = semi >= 0 ? line.substring(0, semi) : line;
+            int c = cut.lastIndexOf(':');
+            if (c < 0) continue;
+            String rest = cut.substring(c + 1).trim();
+            if (rest.isEmpty()) continue;
+            int sp = indexOfModeEnd(rest);
+            if (sp > 0) rest = rest.substring(0, sp);
+            if (!rest.isEmpty()) mode = rest;
+        }
+        if (mode == null) {
+            String t = text.trim();
+            if (t.indexOf(' ') < 0 && t.indexOf(':') < 0 && t.indexOf(';') < 0) mode = t;
+        }
+        return mode == null ? "default" : mode;
+    }
+
+    private static int indexOfModeEnd(String rest) {
+        for (int i = 0; i < rest.length(); i++) {
+            char c = rest.charAt(i);
+            if (!(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '_') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    static boolean isSafeAppopsMode(String mode) {
+        if (mode == null || mode.isEmpty() || mode.length() > 32) return false;
+        for (int i = 0; i < mode.length(); i++) {
+            char c = mode.charAt(i);
+            if (!(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '_') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static String replaceOnce(String template, String needle, String replacement) {
+        int i = template.indexOf(needle);
+        if (i < 0) return template;
+        return template.substring(0, i) + replacement + template.substring(i + needle.length());
+    }
+
+    private static final class UndoEntry {
+        final String label;
+        final String command;
+        UndoEntry(String label, String command) {
+            this.label = label;
+            this.command = command;
+        }
+    }
+
+    private File historyFile() { return new File(dir, "undo-history.txt"); }
+    private File lastFile() { return new File(dir, "undo-last.txt"); }
+
+    private List<UndoEntry> loadStack() {
+        List<UndoEntry> out = new ArrayList<>();
+        File hist = historyFile();
+        File last = lastFile();
+        try {
+            if (hist.isFile()) {
+                String text = new String(Files.readAllBytes(hist.toPath()), StandardCharsets.UTF_8);
+                String[] lines = text.split("\n", -1);
+                // trailing empty line from a final newline is ignored
+                int n = lines.length;
+                if (n > 0 && lines[n - 1].isEmpty()) n--;
+                for (int i = 0; i + 1 < n; i += 2) {
+                    String label = lines[i];
+                    String command = lines[i + 1];
+                    if (command == null || command.trim().isEmpty()) continue;
+                    if (hasHiddenChars(label) || hasHiddenChars(command)) continue;
+                    out.add(new UndoEntry(label, command));
+                }
+            } else if (last.isFile()) {
+                String[] l = new String(Files.readAllBytes(last.toPath()), StandardCharsets.UTF_8).split("\n", 2);
+                if (l.length >= 2 && !l[1].trim().isEmpty()
+                        && !hasHiddenChars(l[0]) && !hasHiddenChars(l[1].trim())) {
+                    out.add(new UndoEntry(l[0], l[1].trim()));
+                }
+            }
+        } catch (IOException e) {
+            return new ArrayList<>();
+        }
+        return out;
+    }
+
+    private void saveStack(List<UndoEntry> stack) throws IOException {
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("mkdir " + dir);
+        StringBuilder sb = new StringBuilder();
+        for (UndoEntry e : stack) {
+            sb.append(e.label).append('\n').append(e.command).append('\n');
+        }
+        File hist = historyFile();
+        File tmp = new File(hist.getPath() + ".tmp");
+        write(tmp, sb.toString());
+        if (!tmp.renameTo(hist)) {
+            write(hist, sb.toString());
+            tmp.delete();
+        }
+        File last = lastFile();
+        if (stack.isEmpty()) {
+            File done = new File(dir, "undo-done-cleared.txt");
+            if (last.isFile() && !last.renameTo(done)) last.delete();
+            // leave an empty history file so we don't re-import a stale undo-last
+        } else {
+            UndoEntry top = stack.get(stack.size() - 1);
+            write(last, top.label + "\n" + top.command);
+        }
+    }
+
+    private void pushStack(String label, String command) throws IOException {
+        List<UndoEntry> stack = loadStack();
+        stack.add(new UndoEntry(label, command));
+        while (stack.size() > UNDO_HISTORY) stack.remove(0);
+        saveStack(stack);
+    }
+
+    private void popStack(Plan p) throws IOException {
+        List<UndoEntry> stack = loadStack();
+        if (stack.isEmpty() || !stack.get(stack.size() - 1).command.equals(p.command)) {
+            throw new IOException("undo stack no longer has that fix");
+        }
+        UndoEntry e = stack.remove(stack.size() - 1);
+        saveStack(stack);
+        write(new File(dir, "undo-done-" + p.id + ".txt"), e.label + "\n" + e.command);
     }
 
     /**

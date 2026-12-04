@@ -246,8 +246,8 @@ public final class Detector {
                             Fix.link("Uninstall", Fix.DELETE, Fix.pkg(pkg)),
                             rooted && !svc.isEmpty() && SAFE_LIST.matcher(acc).matches() ? Fix.root("Turn off (root)",
                                     "settings put secure enabled_accessibility_services " + q(restValue),
-                                    "settings put secure enabled_accessibility_services " + q(acc),
-                                    "enabled_accessibility_services was " + acc) : null)));
+                                    "settings put secure enabled_accessibility_services {value}",
+                                    "enabled_accessibility_services (live value at Run)") : null)));
         }
         long baselineTime = base == null ? Long.MAX_VALUE : base.created;
         for (DeviceFacts.AppInfo a : f.apps()) {
@@ -263,8 +263,8 @@ public final class Detector {
                         list(Fix.link("Revoke overlay", Fix.OVERLAY, Fix.pkg(a.pkg)),
                                 rooted && safe(a.pkg) ? Fix.root("Revoke overlay (root)",
                                         "appops set " + a.pkg + " SYSTEM_ALERT_WINDOW ignore",
-                                        "appops set " + a.pkg + " SYSTEM_ALERT_WINDOW allow",
-                                        "SYSTEM_ALERT_WINDOW was allow") : null)));
+                                        "appops set " + a.pkg + " SYSTEM_ALERT_WINDOW {value}",
+                                        "SYSTEM_ALERT_WINDOW (live mode at Run)") : null)));
             }
             if (a.installUnknown && !a.system) {
                 boolean isNew = base != null && !base.installUnknown.contains(a.pkg);
@@ -276,8 +276,8 @@ public final class Detector {
                         list(Fix.link("Revoke install permission", Fix.UNKNOWN_SOURCES, Fix.pkg(a.pkg)),
                                 rooted && safe(a.pkg) ? Fix.root("Revoke install permission (root)",
                                         "appops set " + a.pkg + " REQUEST_INSTALL_PACKAGES ignore",
-                                        "appops set " + a.pkg + " REQUEST_INSTALL_PACKAGES allow",
-                                        "REQUEST_INSTALL_PACKAGES was allow") : null)));
+                                        "appops set " + a.pkg + " REQUEST_INSTALL_PACKAGES {value}",
+                                        "REQUEST_INSTALL_PACKAGES (live mode at Run)") : null)));
             }
             if (a.system) continue;
             List<String> sensitive = new ArrayList<>();

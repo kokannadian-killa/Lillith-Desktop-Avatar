@@ -111,8 +111,8 @@ public final class QsecReviewTests {
             RootRemedy rr = new RootRemedy(new File(tmp, "r2"), new RootRemedy.SuRunner(10));
             RootRemedy.Plan p = RootRemedy.plan(fx);
             rr.apply(p, RootRemedy.ConfirmToken.fromTap(p), true);
-            check("fake su received exactly the planned command",
-                    lines(new File(state, "su_cmds.log")).equals(Collections.singletonList(fx.command)));
+            check("fake su read the live value, then ran the planned command",
+                    lines(new File(state, "su_cmds.log")).equals(Arrays.asList(RootRemedy.liveQueryOf(fx.undo), fx.command)));
             check("service removed, the other kept",
                     get("settings.secure.enabled_accessibility_services").equals("org.example.notes/org.example.notes.Svc"));
             RootRemedy.Plan u = rr.planUndoLast();
@@ -274,6 +274,105 @@ public final class QsecReviewTests {
             RootRemedy rr = new RootRemedy(notADir, fr);
             RootRemedy.Plan p = plan("L", "setenforce 1", "setenforce 0", "b");
             check("no backup, no run", refused(rr, p, RootRemedy.ConfirmToken.fromTap(p), true) && fr.ran.isEmpty());
+        }
+
+
+        // 14. undo restores the value read at Run time, not the scan-time list
+        {
+            reset();
+            String scan = "com.evil.bank/com.evil.bank.A11y:org.example.notes/org.example.notes.Svc";
+            String live = "com.later/.Y:com.evil.bank/com.evil.bank.A11y:org.example.notes/org.example.notes.Svc";
+            put("settings.secure.enabled_accessibility_services", live);
+            QsecTests.Fake dev = QsecTests.clean();
+            dev.files.add("/system/xbin/su");
+            dev.accessibility = scan;
+            Fix fx = rootFix(Detector.scan(dev, null), "accessibility", "com.evil", "settings put");
+            RootRemedy rr = new RootRemedy(new File(tmp, "r14"), new RootRemedy.SuRunner(10));
+            RootRemedy.Plan p = RootRemedy.plan(fx);
+            rr.apply(p, RootRemedy.ConfirmToken.fromTap(p), true);
+            RootRemedy.Plan u = rr.planUndoLast();
+            String want = "settings put secure enabled_accessibility_services " + Detector.q(live);
+            check("undo command is settings put of the exact live value, not the scan-time list",
+                    u != null && u.command.equals(want));
+            rr.apply(u, RootRemedy.ConfirmToken.fromTap(u), true);
+            check("undo restores the live pre-change value byte for byte",
+                    get("settings.secure.enabled_accessibility_services").equals(live));
+        }
+
+        // 15. appops: live mode 'default' (not hardcoded 'allow') round-trips through undo
+        {
+            reset();
+            put("appops.com.evil.bank.SYSTEM_ALERT_WINDOW", "default");
+            QsecTests.Fake dev = QsecTests.clean();
+            dev.files.add("/system/xbin/su");
+            dev.apps.add(new DeviceFacts.AppInfo("com.evil.bank", "Bank Update", false, 200,
+                    Collections.<String>emptyList(), true, true));
+            List<Finding> found = Detector.scan(dev, null);
+            Fix ov = rootFix(found, "overlay", "com.evil", "appops set");
+            Fix inst = rootFix(found, "install_unknown", "com.evil", "appops set");
+            check("overlay undo is a live-mode template, not hardcoded allow",
+                    ov != null && ov.undo.equals("appops set com.evil.bank SYSTEM_ALERT_WINDOW {value}")
+                            && RootRemedy.liveQueryOf(ov.undo).equals("appops get com.evil.bank SYSTEM_ALERT_WINDOW"));
+            check("install-unknown undo is a live-mode template, not hardcoded allow",
+                    inst != null && inst.undo.equals("appops set com.evil.bank REQUEST_INSTALL_PACKAGES {value}")
+                            && RootRemedy.liveQueryOf(inst.undo).equals("appops get com.evil.bank REQUEST_INSTALL_PACKAGES"));
+            RootRemedy rr = new RootRemedy(new File(tmp, "r15"), new RootRemedy.SuRunner(10));
+            RootRemedy.Plan p = RootRemedy.plan(ov);
+            rr.apply(p, RootRemedy.ConfirmToken.fromTap(p), true);
+            check("overlay set to ignore", get("appops.com.evil.bank.SYSTEM_ALERT_WINDOW").equals("ignore"));
+            RootRemedy.Plan u = rr.planUndoLast();
+            check("overlay undo restores default, not allow",
+                    u != null && u.command.equals("appops set com.evil.bank SYSTEM_ALERT_WINDOW default"));
+            rr.apply(u, RootRemedy.ConfirmToken.fromTap(u), true);
+            check("overlay mode is default again", get("appops.com.evil.bank.SYSTEM_ALERT_WINDOW").equals("default"));
+
+            put("appops.com.evil.bank.REQUEST_INSTALL_PACKAGES", "default");
+            RootRemedy.Plan p2 = RootRemedy.plan(inst);
+            rr.apply(p2, RootRemedy.ConfirmToken.fromTap(p2), true);
+            RootRemedy.Plan u2 = rr.planUndoLast();
+            check("install-unknown undo restores default, not allow",
+                    u2 != null && u2.command.equals("appops set com.evil.bank REQUEST_INSTALL_PACKAGES default"));
+            rr.apply(u2, RootRemedy.ConfirmToken.fromTap(u2), true);
+            check("install-unknown mode is default again",
+                    get("appops.com.evil.bank.REQUEST_INSTALL_PACKAGES").equals("default"));
+        }
+
+        // 16. appops parse: real formats, including default / empty / "No operations"
+        {
+            check("parse appops 'OP: default'", RootRemedy.parseAppopsMode("SYSTEM_ALERT_WINDOW: default").equals("default"));
+            check("parse appops 'OP: allow; time=...'",
+                    RootRemedy.parseAppopsMode("SYSTEM_ALERT_WINDOW: allow; time=+5m0s0ms ago").equals("allow"));
+            check("parse appops Uid mode line",
+                    RootRemedy.parseAppopsMode("Uid mode: SYSTEM_ALERT_WINDOW: ignore").equals("ignore"));
+            check("parse appops empty -> default", RootRemedy.parseAppopsMode("").equals("default"));
+            check("parse appops no operations -> default", RootRemedy.parseAppopsMode("No operations.").equals("default"));
+            check("formatLive quotes a settings value",
+                    RootRemedy.formatLive("settings get secure enabled_accessibility_services", "a:b").equals("'a:b'"));
+        }
+
+        // 17. last-N history through the real su runner, each undo restores its own live value
+        {
+            reset();
+            RootRemedy rr = new RootRemedy(new File(tmp, "r17"), new RootRemedy.SuRunner(10));
+            for (int i = 1; i <= 3; i++) {
+                put("settings.global.k" + i, "old" + i);
+                RootRemedy.Plan hp = RootRemedy.plan(Fix.root("fix-" + i,
+                        "settings put global k" + i + " new" + i,
+                        "settings put global k" + i + " {value}",
+                        "k" + i));
+                rr.apply(hp, RootRemedy.ConfirmToken.fromTap(hp), true);
+            }
+            check("three undoable fixes in history", rr.undoCount() == 3);
+            RootRemedy.Plan u3 = rr.planUndoLast();
+            rr.apply(u3, RootRemedy.ConfirmToken.fromTap(u3), true);
+            check("undo 3 restores its own live value; 1 and 2 still undoable",
+                    get("settings.global.k3").equals("old3") && rr.undoCount() == 2
+                            && get("settings.global.k2").equals("new2") && get("settings.global.k1").equals("new1"));
+            RootRemedy.Plan u2 = rr.planUndoLast();
+            rr.apply(u2, RootRemedy.ConfirmToken.fromTap(u2), true);
+            check("undo 2 next, then 1 remains with its live value",
+                    get("settings.global.k2").equals("old2") && rr.undoCount() == 1
+                            && rr.planUndoLast().command.equals("settings put global k1 'old1'"));
         }
 
         System.out.println("QsecReviewTests: " + checks + " checks");

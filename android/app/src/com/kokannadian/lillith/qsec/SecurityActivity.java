@@ -24,7 +24,8 @@ import java.util.List;
  * grants, explain each in plain words, and offer fixes. Settings links only
  * open the right screen (you make the change there). Root fixes appear only
  * on a rooted phone and run only after you tap Run on a dialog showing the
- * exact command; each keeps a backup and an audit line. No network.
+ * exact command; each keeps a backup and an audit line. The first scan's
+ * baseline trusts the device as it is now. No network.
  */
 public final class SecurityActivity extends Activity {
     private LinearLayout list;
@@ -119,6 +120,11 @@ public final class SecurityActivity extends Activity {
         header((first ? (saved ? "Baseline created now. " : "Baseline not saved. ") : "")
                 + (rooted ? "Root detected: root fixes are offered (each asks first). " : "")
                 + found.size() + " finding(s).");
+        if (first) {
+            TextView note = new TextView(this);
+            note.setText("The first scan's baseline trusts the device as it is now: whatever is already installed and granted is treated as the starting point, not as a new change. Review these findings carefully. Use Reset baseline only after you have removed anything you do not want kept as normal.");
+            list.addView(note);
+        }
         for (Finding f : found) {
             TextView t = new TextView(this);
             t.setText("[" + f.severity + "] " + f.title);

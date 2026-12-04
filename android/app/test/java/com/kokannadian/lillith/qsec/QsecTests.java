@@ -47,8 +47,14 @@ public final class QsecTests {
 
     static final class FakeRoot implements RootRemedy.RootRunner {
         final List<String> ran = new ArrayList<>();
+        final Map<String, String> answers = new HashMap<>();
         int exit = 0;
-        public RootRemedy.Result run(String c) { ran.add(c); return new RootRemedy.Result(exit, "ok"); }
+        String out = "ok";
+        public RootRemedy.Result run(String c) {
+            ran.add(c);
+            if (answers.containsKey(c)) return new RootRemedy.Result(0, answers.get(c));
+            return new RootRemedy.Result(exit, out);
+        }
     }
 
     static Fake clean() {
@@ -180,30 +186,41 @@ public final class QsecTests {
         check("rooted: accessibility root fix offered", rootFix != null);
         check("root fix removes only that service",
                 rootFix.command.equals("settings put secure enabled_accessibility_services 'org.example.notes/org.example.notes.Svc'"));
-        check("root fix undo restores the old value", rootFix.undo.contains("com.evil.bank/com.evil.bank.A11y"));
+        check("root fix undo is a live-value template, not the scan-time list",
+                rootFix.undo.equals("settings put secure enabled_accessibility_services {value}")
+                        && RootRemedy.liveQueryOf(rootFix.undo).equals("settings get secure enabled_accessibility_services")
+                        && !rootFix.undo.contains("com.evil.bank"));
 
         FakeRoot fr = new FakeRoot();
         File hd = new File(tmp, "hd");
         RootRemedy rr = new RootRemedy(hd, fr);
+        // live value at Run differs from the scan-time list (a service was added in between)
+        String liveAcc = "org.example.notes/org.example.notes.Svc:com.evil.bank/com.evil.bank.A11y:com.later/.X";
+        String liveQuery = "settings get secure enabled_accessibility_services";
+        fr.answers.put(liveQuery, liveAcc);
         RootRemedy.Plan p = RootRemedy.plan(rootFix);
         check("dialog shows the exact command", p.dialogText().contains("$ su -c 'settings put secure enabled_accessibility_services"));
-        check("dialog shows backup and undo", p.dialogText().contains("Backup kept first") && p.dialogText().contains("Undo: su -c"));
+        check("dialog says undo uses the live value, not the scan", p.dialogText().contains("Backup kept first")
+                && p.dialogText().contains("live value exactly") && p.dialogText().contains(liveQuery));
         check("no remedy without a confirm token", refused(rr, p, null, true) && fr.ran.isEmpty());
         RootRemedy.Plan other = RootRemedy.plan(Fix.root("x", "setenforce 1", "setenforce 0", "b"));
         check("token for another plan refused", refused(rr, p, RootRemedy.ConfirmToken.fromTap(other), true) && fr.ran.isEmpty());
         check("not rooted refused even with a tap", refused(rr, p, RootRemedy.ConfirmToken.fromTap(p), false) && fr.ran.isEmpty());
         RootRemedy.ConfirmToken tok = RootRemedy.ConfirmToken.fromTap(p);
         rr.apply(p, tok, true);
-        check("ran exactly the shown command", fr.ran.equals(Collections.singletonList(rootFix.command)));
-        check("token is single use", refused(rr, p, tok, true) && fr.ran.size() == 1);
+        check("read the live value, then ran exactly the shown command",
+                fr.ran.equals(Arrays.asList(liveQuery, rootFix.command)));
+        check("token is single use", refused(rr, p, tok, true) && fr.ran.size() == 2);
         File backup = new File(hd, "backups/" + p.id + ".txt");
-        check("backup written before run", backup.isFile()
-                && read(backup).contains("enabled_accessibility_services was org.example.notes"));
+        String liveUndo = "settings put secure enabled_accessibility_services " + Detector.q(liveAcc);
+        check("backup records the live value, not the scan-time list", backup.isFile()
+                && read(backup).contains(liveAcc) && read(backup).contains("undo=" + liveUndo)
+                && read(backup).contains("com.later/.X"));
         RootRemedy.Plan undo = rr.planUndoLast();
-        check("undo plan is the recorded undo", undo != null && undo.command.equals(rootFix.undo));
-        check("undo also needs a token", refused(rr, undo, null, true) && fr.ran.size() == 1);
+        check("undo plan restores the live value", undo != null && undo.command.equals(liveUndo));
+        check("undo also needs a token", refused(rr, undo, null, true) && fr.ran.size() == 2);
         rr.apply(undo, RootRemedy.ConfirmToken.fromTap(undo), true);
-        check("undo ran", fr.ran.size() == 2 && fr.ran.get(1).equals(rootFix.undo));
+        check("undo ran the live-value command", fr.ran.size() == 3 && fr.ran.get(2).equals(liveUndo));
         check("nothing left to undo", rr.planUndoLast() == null);
         // a fix with no undo (remove admin) leaves nothing to undo
         Fix rm = Fix.root("Remove admin (root)", "dpm remove-active-admin --user 0 com.evil.bank/.Admin", null, "admin was active");
@@ -220,6 +237,49 @@ public final class QsecTests {
         check("audit carries the exact command line", audit.get(5).contains("su -c 'settings put secure"));
         check("disable-app root fix offered for the new app", hasCommand(gr, "pm disable-user --user 0 com.evil.bank"));
         check("unsafe package names never reach a command", noUnsafe(gr));
+
+        // ConfirmToken.fromTap is package-private (only the tap dialog / this package)
+        try {
+            java.lang.reflect.Method m = RootRemedy.ConfirmToken.class.getDeclaredMethod("fromTap", RootRemedy.Plan.class);
+            int mod = m.getModifiers();
+            check("fromTap is package-private, not public",
+                    !java.lang.reflect.Modifier.isPublic(mod)
+                            && !java.lang.reflect.Modifier.isPrivate(mod)
+                            && !java.lang.reflect.Modifier.isProtected(mod)
+                            && java.lang.reflect.Modifier.isStatic(mod));
+        } catch (NoSuchMethodException e) {
+            check("fromTap is package-private, not public", false);
+        }
+
+        // last-10 undo history (newest first); an 11th fix drops the oldest
+        {
+            FakeRoot frH = new FakeRoot();
+            RootRemedy hist = new RootRemedy(new File(tmp, "hist"), frH);
+            RootRemedy.Plan firstKept = null;
+            for (int i = 1; i <= 11; i++) {
+                RootRemedy.Plan hp = RootRemedy.plan(Fix.root("fix-" + i, "settings put global k" + i + " 1",
+                        "settings put global k" + i + " 0", "k" + i + " was 0"));
+                hist.apply(hp, RootRemedy.ConfirmToken.fromTap(hp), true);
+                if (i == 2) firstKept = hist.planUndoLast(); // becomes the oldest kept after 11
+            }
+            check("history caps at 10", hist.undoCount() == 10);
+            RootRemedy.Plan top = hist.planUndoLast();
+            check("newest fix is on top of the history", top != null && top.command.equals("settings put global k11 0"));
+            List<String> undone = new ArrayList<>();
+            for (int i = 0; i < 10; i++) {
+                RootRemedy.Plan u = hist.planUndoLast();
+                if (u == null) break;
+                undone.add(u.command);
+                hist.apply(u, RootRemedy.ConfirmToken.fromTap(u), true);
+            }
+            check("ten undos run newest to oldest kept",
+                    undone.size() == 10
+                            && undone.get(0).equals("settings put global k11 0")
+                            && undone.get(9).equals("settings put global k2 0"));
+            check("the dropped first fix cannot be undone", hist.planUndoLast() == null
+                    && firstKept != null
+                    && refused(hist, firstKept, RootRemedy.ConfirmToken.fromTap(firstKept), true));
+        }
 
         System.out.println("QsecTests: " + checks + " checks");
         if (fails > 0) {

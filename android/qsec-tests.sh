@@ -39,6 +39,9 @@ fi
   app/test/java/com/kokannadian/lillith/qsec/QsecTests.java app/test/java/com/kokannadian/lillith/qsec/QsecReviewTests.java
 # 3) the core must not touch the network
 if grep -lE 'java\.net\.|HttpURLConnection|Socket|URLConnection|okhttp|WebView|InetAddress|DnsResolver|ConnectivityManager' $Q/*.java; then echo "network code in qsec/" >&2; exit 1; fi
+# first-scan UI note is wired (SecurityActivity is not in the JVM test set)
+grep -q 'trusts the device as it is now' app/src/com/kokannadian/lillith/qsec/SecurityActivity.java \
+  || { echo "SecurityActivity must show the first-scan baseline trust note" >&2; exit 1; }
 "$JAVA" -cp "$W/cls" com.kokannadian.lillith.qsec.QsecTests
 
 # 4) review tests: the real SuRunner against fake su/settings/dpm scripts (no real root, no network)
@@ -58,10 +61,26 @@ cat > "$FB/settings" <<'SH'
 #!/bin/sh
 case "$1" in
   put) printf '%s' "$4" > "$FAKE_STATE/settings.$2.$3" ;;
-  get) cat "$FAKE_STATE/settings.$2.$3" 2>/dev/null ;;
+  get) cat "$FAKE_STATE/settings.$2.$3" 2>/dev/null; exit 0 ;;
 esac
 SH
-for t in dpm pm appops setenforce; do
+cat > "$FB/appops" <<'SH'
+#!/bin/sh
+# appops set <pkg> <op> <mode>  /  appops get <pkg> <op>
+printf '%s\n' "$@" >> "$FAKE_STATE/appops.args"
+case "$1" in
+  set)
+    printf '%s' "$4" > "$FAKE_STATE/appops.$2.$3"
+    ;;
+  get)
+    mode=$(cat "$FAKE_STATE/appops.$2.$3" 2>/dev/null || true)
+    [ -n "$mode" ] || mode=default
+    printf '%s: %s\n' "$3" "$mode"
+    ;;
+esac
+exit 0
+SH
+for t in dpm pm setenforce; do
   printf '#!/bin/sh\nprintf "%%s\\n" "$@" >> "$FAKE_STATE/%s.args"\n' "$t" > "$FB/$t"
 done
 chmod +x "$FB"/*
