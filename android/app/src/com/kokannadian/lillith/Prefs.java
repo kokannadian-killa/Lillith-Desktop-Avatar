@@ -12,6 +12,14 @@ final class Prefs {
     static final String KEY_PIN_OFFERED = "pin_shortcut_offered";
     /** Launcher icon id ({@link IconSet#IDS}); unset = {@link IconSet#DEFAULT}. */
     static final String KEY_ICON = "icon";
+    /**
+     * Set while the chat model is being loaded, cleared when the load returns.
+     * Still set at the next start = the process died loading it (out of memory),
+     * so chat doesn't auto-load it again and suggests the smaller model.
+     */
+    static final String KEY_MODEL_LOADING = "model_loading";
+    /** The user agreed to download the chat model over mobile data. */
+    static final String KEY_MODEL_MOBILE_OK = "model_mobile_data_ok";
 
     private Prefs() {}
 

@@ -59,6 +59,8 @@ final class ClipPack {
     static volatile boolean testAllowLoopback;
     /** Socket read timeout; a stalled connection is dropped and resumed (tests shorten it). */
     static volatile int readTimeoutMs = 60_000;
+    /** Generic, app-free User-Agent for every download (nothing identifies the app or the user). */
+    static final String USER_AGENT = "Mozilla/5.0";
 
     interface Progress {
         void onProgress(String what, long done, long total);
@@ -442,12 +444,24 @@ final class ClipPack {
         if (!tmp.renameTo(dest)) throw new IOException("can't rename " + tmp);
     }
 
+    /** Which hosts a download may touch (every redirect hop is checked). */
+    interface Hosts {
+        boolean allows(String host);
+    }
+
+    /** The clip pack: github.com and GitHub's release-asset CDN only. */
+    static final Hosts GITHUB = h -> h.equals("github.com") || h.endsWith(".githubusercontent.com");
+
     /** Only HTTPS to github.com and GitHub's asset CDN (plus loopback in tests). */
     static boolean hostOk(URL u) {
+        return hostOk(u, GITHUB);
+    }
+
+    /** Only HTTPS to a host {@code hosts} allows (plus plain-HTTP loopback in tests). */
+    static boolean hostOk(URL u, Hosts hosts) {
         String host = u.getHost().toLowerCase(Locale.US);
         if (testAllowLoopback && "http".equals(u.getProtocol()) && "127.0.0.1".equals(host)) return true;
-        return "https".equals(u.getProtocol())
-                && (host.equals("github.com") || host.endsWith(".githubusercontent.com"));
+        return "https".equals(u.getProtocol()) && u.getUserInfo() == null && hosts.allows(host);
     }
 
     /**
@@ -455,10 +469,10 @@ final class ClipPack {
      * every hop is checked by {@link #hostOk}; {@code have > 0} asks for the
      * rest with a Range header. Returns the connected final response.
      */
-    private static HttpURLConnection get(String url, long have) throws IOException {
+    private static HttpURLConnection get(String url, long have, Hosts hosts) throws IOException {
         for (int hop = 0; hop < 6; hop++) {
             URL u = new URL(url);
-            if (!hostOk(u)) throw new Fatal("unexpected download host " + u.getHost());
+            if (!hostOk(u, hosts)) throw new Fatal("unexpected download host " + u.getHost());
             HttpURLConnection h = open(url);
             if (have > 0) h.setRequestProperty("Range", "bytes=" + have + "-");
             int code = h.getResponseCode();
@@ -481,6 +495,16 @@ final class ClipPack {
      */
     static void fetch(String url, long size, File dest, Progress p, boolean[] cancel, String label)
             throws IOException {
+        fetch(url, size, dest, p, cancel, label, GITHUB);
+    }
+
+    /**
+     * {@link #fetch} for any public HTTPS file whose every hop {@code hosts}
+     * allows. Each try starts again from {@code url}, so an expired signed
+     * CDN link (Hugging Face's last ~1 h) is simply fetched fresh.
+     */
+    static void fetch(String url, long size, File dest, Progress p, boolean[] cancel, String label,
+                      Hosts hosts) throws IOException {
         IOException last = null;
         int fails = 0;
         byte[] buf = new byte[1 << 16];
@@ -496,7 +520,7 @@ final class ClipPack {
             if (fails >= TRIES) throw last;
             HttpURLConnection h = null;
             try {
-                h = get(url, have);
+                h = get(url, have, hosts);
                 int code = h.getResponseCode();
                 boolean append;
                 if (code == 206 && have > 0) {
@@ -513,7 +537,7 @@ final class ClipPack {
                     dest.delete();
                     throw new IOException("resume refused (416); starting the piece over");
                 } else if (code == 404 || code == 410) {
-                    throw new Fatal("the release file is missing (" + code + "): " + url);
+                    throw new Fatal("the file is missing on the server (" + code + "): " + url);
                 } else {
                     throw new IOException("download answered " + code);
                 }
@@ -621,7 +645,8 @@ final class ClipPack {
         h.setConnectTimeout(20_000);
         h.setReadTimeout(readTimeoutMs);
         h.setUseCaches(false);
-        h.setRequestProperty("User-Agent", "Lillith-Android");
+        // anonymous: a generic agent, no token, no cookies (no CookieHandler is ever installed)
+        h.setRequestProperty("User-Agent", USER_AGENT);
         // byte offsets must match the file on the release (Range resume), so never gzip
         h.setRequestProperty("Accept-Encoding", "identity");
         return h;

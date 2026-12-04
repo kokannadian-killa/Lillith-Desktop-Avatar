@@ -12,7 +12,11 @@
   FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK and ACCESS_NETWORK_STATE, the last
   only to ask before using mobile data) at build time, used ONLY by
   ClipPackService/ClipPack.java for the one-time clip download that starts by
-  itself on first launch from the public GitHub release.
+  itself on first launch from the public GitHub release, and by
+  ModelService/ModelDownload (through ClipPack.fetch) for the optional chat
+  model download from Hugging Face, which starts only when the user taps
+  Download. Chat itself (ChatActivity, LocalLlm, liblillith_llm.so) has no
+  network code at all; build-apk.sh checks that.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.kokannadian.lillith"
@@ -248,6 +252,11 @@
             android:label="Chat with Lily" />
 
         <activity
+            android:name=".ModelActivity"
+            android:exported="false"
+            android:label="Lily's chat model" />
+
+        <activity
             android:name=".MenuActivity"
             android:exported="false"
             android:excludeFromRecents="true"
@@ -264,6 +273,11 @@
         <!-- One-time clip-pack download (clip-pack builds only; never started otherwise). -->
         <service
             android:name=".ClipPackService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- Chat-model download, only when the user taps Download (needs a build with INTERNET). -->
+        <service
+            android:name=".ModelService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
     </application>

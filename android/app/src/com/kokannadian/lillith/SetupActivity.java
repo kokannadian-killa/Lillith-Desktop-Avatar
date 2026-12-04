@@ -42,6 +42,8 @@ import java.io.OutputStream;
  */
 public final class SetupActivity extends Activity {
     private static final int REQ_PICK_MODEL = 10;
+    /** Intent extra: open the GGUF file picker straight away (from {@link ModelActivity}). */
+    static final String EXTRA_PICK_MODEL = "pick_model";
     private static final int REQ_NOTIFY = 11;
     /** Ko's phone pick (S23 Ultra): uncensored Dolphin, Q4_0 (fastest quant on ARM). */
     static final String PHONE_MODEL_FILE = "dolphin3.0-llama3.1-8b-q4_0.gguf";
@@ -103,15 +105,15 @@ public final class SetupActivity extends Activity {
         });
         col.addView(notifyBtn);
 
-        col.addView(title("3. Local chat model (optional)", 18));
-        col.addView(text("Pick a .gguf model you copied onto this phone (USB, file manager). "
-                + "Lily runs it with llama.cpp right here on the device. The model is never "
-                + "downloaded and chat never leaves the phone. "
-                + "Recommended: " + PHONE_MODEL_NAME + " (" + PHONE_MODEL_FILE + ", about 4.7 GB; "
-                + "uncensored, needs a 12 GB phone such as the S23 Ultra). "
-                + "On an 8 GB phone pick a 3B Dolphin at Q4 instead."));
+        col.addView(title("3. Local chat model", 18));
+        col.addView(text("Lily chats with a GGUF model that runs with llama.cpp right here on the phone, "
+                + "fully offline: nothing you say leaves the phone. Tap Download a model to get "
+                + ModelDownload.SMALL.name + " (2.0 GB, any phone) or " + ModelDownload.LARGE.name
+                + " (4.7 GB, phones with 8 GB+ RAM such as the S23 Ultra); it only downloads when you tap. "
+                + "Or pick a .gguf you already copied onto the phone."));
         modelStatus = text("");
         col.addView(modelStatus);
+        col.addView(button("Download a model…", v -> startActivity(new Intent(this, ModelActivity.class))));
         pickBtn = button("Pick GGUF file…", v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -213,6 +215,9 @@ public final class SetupActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
         setContentView(sv);
+        if (b == null && getIntent() != null && getIntent().getBooleanExtra(EXTRA_PICK_MODEL, false)) {
+            pickBtn.post(pickBtn::performClick);
+        }
     }
 
     @Override
@@ -614,7 +619,11 @@ public final class SetupActivity extends Activity {
                     progress.setVisibility(View.GONE);
                     if (fe == null && out != null) {
                         String old = Prefs.modelPath(this);
-                        if (old != null && !old.equals(out.getAbsolutePath())) //noinspection ResultOfMethodCallIgnored
+                        // replace an earlier picked copy; a downloaded model stays (switch back in Model)
+                        if (old != null && !old.equals(out.getAbsolutePath())
+                                && new File(old).getParentFile() != null
+                                && new File(old).getParentFile().equals(new File(getFilesDir(), "models")))
+                            //noinspection ResultOfMethodCallIgnored
                             new File(old).delete();
                         Prefs.get(this).edit().putString(Prefs.KEY_MODEL, out.getAbsolutePath()).apply();
                     }

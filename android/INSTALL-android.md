@@ -28,12 +28,16 @@ Everything Android-specific lives in this `android/` folder:
    1. **Float over other apps**: tap the button, find Lillith, turn on *Allow display over other apps*, come back.
    2. **Notification** (Android 13+): allow it. Android requires a small "Lillith is on screen" notification
       while she's out. It also has **Chat** and **Hide** buttons.
-   3. **Local chat model (optional)**: first copy a `.gguf` file onto the phone yourself (USB, file manager).
-      Tap **Pick GGUF file…** and choose it. It's copied into Lillith's private storage, which needs free space
-      equal to the file size (plus 200 MB; setup checks first). **Recommended on the S23 Ultra:
-      Dolphin 3.0 Llama 3.1 8B Q4_0** (`dolphin3.0-llama3.1-8b-q4_0.gguf`, ~4.7 GB, uncensored; Q4_0 is the
-      fastest quant on ARM). On an 8 GB phone use a 3B Dolphin at Q4 instead. Setup warns when the picked file
-      looks like a stock (censored) instruct model, which can refuse or soften her.
+   3. **Local chat model**: tap **Download a model…** (also behind chat's **Model** button) and pick one:
+      - **Dolphin 3.0 Llama 3.2 3B Q4_K_M** (2.02 GB, any phone with 6 GB+ RAM), the small default;
+      - **Dolphin 3.0 Llama 3.1 8B Q4_0** (4.66 GB, recommended with 8 GB+ RAM, e.g. the S23 Ultra).
+
+      It downloads only when you tap, as a foreground download with **Pause**, resume after drops or restarts,
+      a free-space check first, a question before using mobile data, and a full SHA-256 check before it is used.
+      It is an anonymous HTTPS download from Hugging Face (pinned commit, no account, no token, no cookies,
+      generic User-Agent; only `huggingface.co` and the HF CDN hosts are allowed). Models are saved in
+      `Android/data/com.kokannadian.lillith/files/models/`. Once it's in, chat loads it by itself on every start
+      and runs fully offline. Or tap **Pick GGUF file…** to use a `.gguf` you already copied onto the phone.
       You can skip this: she still plays, she just can't chat.
    4. **Size**: 100% = the desktop default (0.55 × the 400 px clips, in dp, so the same apparent size).
    5. **Icon**: tap one of the 15 launcher icons (default *Phantomcore Red*). The home screen may reload
@@ -86,7 +90,12 @@ dialog instead of closing the app.
   Chat, voice and everything else never open a socket.
 - The chat model is llama.cpp **inside the app process** (JNI). There is no server, not even on loopback,
   which is why INTERNET isn't needed.
-- No model downloads, no telemetry, no analytics, no update checks. The only model is the GGUF you pick.
+- The optional chat-model download (setup step 3 / chat's **Model** button) runs only when you tap it,
+  through the same downloader (`ModelDownload` -> `ClipPack.fetch`) with a Hugging Face host allow-list.
+  Chat (`ChatActivity`, `LocalLlm`, `liblillith_llm.so`) has no network code at all, and `build-apk.sh`
+  fails the build if any appears there (including socket imports in the native library). No telemetry,
+  no analytics, no update checks. The app has no content filter or refusal layer: the persona prompt
+  (adults only, "red" hushes her) is the only rule set.
 - `allowBackup="false"`: chats and the model aren't sent to Google backup.
 
 ## Build it yourself
