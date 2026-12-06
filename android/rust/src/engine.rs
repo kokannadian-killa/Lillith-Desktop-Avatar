@@ -159,6 +159,12 @@ pub fn drop_uninstalled_clips(manifest: &mut Manifest, installed: impl Fn(&str) 
     before - manifest.clips.len()
 }
 
+/// On Android the zoom-in close-ups (`cleavage_zoom`) and the sultry
+/// `allure` poses come up this many times per idle round, against once for
+/// a neutral take ([`AnimatorConfig::boosted_take_weight`]). Tune here.
+/// Event clips (status, diagnostics, chat reactions) are not affected.
+pub const BOOSTED_TAKE_WEIGHT: u32 = 3;
+
 impl Engine {
     pub fn load(opts: EngineOptions) -> Result<Self, String> {
         let manifest = Manifest::load(&opts.manifest).map_err(|e| e.to_string())?;
@@ -200,6 +206,7 @@ impl Engine {
             talk_speed: cfg.anim.talk_speed,
             smooth_frames: cfg.anim.smooth_frames,
             crossfade: cfg.anim.crossfade,
+            boosted_take_weight: BOOSTED_TAKE_WEIGHT,
             ..AnimatorConfig::default()
         };
         let anim = Animator::new(manifest, anim_cfg).map_err(|e| e.to_string())?;
