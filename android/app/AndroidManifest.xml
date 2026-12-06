@@ -7,19 +7,18 @@
   - QUERY_ALL_PACKAGES: QuantumSec security scan (qsec/SecurityActivity) must
     see every installed app to find device admins, overlay / install-unknown
     grants, root-manager apps and new apps. Read on the phone only; no network.
-  NO INTERNET permission: the chat model is llama.cpp in-process (JNI), not a
-  server, so not even a loopback socket is needed. Without INTERNET the OS
-  refuses every socket, which enforces the "fully local" rule.
-  The one exception: a clip-pack build (build-apk.sh LILLITH_CLIP_PACK_MB, for
-  when every clip won't fit in an uploadable APK) adds INTERNET (plus
-  FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK and ACCESS_NETWORK_STATE, the last
-  only to ask before using mobile data) at build time, used ONLY by
-  ClipPackService/ClipPack.java for the one-time clip download that starts by
-  itself on first launch from the public GitHub release, and by
-  ModelService/ModelDownload (through ClipPack.fetch) for the optional chat
-  model download from Hugging Face, which starts only when the user taps
-  Download. Chat itself (ChatActivity, LocalLlm, liblillith_llm.so) has no
-  network code at all; build-apk.sh checks that.
+  INTERNET is not declared in this source manifest. The chat model is
+  llama.cpp in-process (JNI), not a server, so chat itself never opens a
+  socket. ChatActivity, LocalLlm and liblillith_llm.so have no network code;
+  build-apk.sh fails the build if any appears there.
+  A clip-pack build (build-apk.sh LILLITH_CLIP_PACK_MB, used when every clip
+  won't fit in an uploadable APK) adds INTERNET at build time, plus
+  FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK and ACCESS_NETWORK_STATE (the last
+  only to ask before using mobile data). Those are used ONLY by
+  ClipPackService/ClipPack.java for the one-time clip download from the public
+  GitHub release, and by ModelService/ModelDownload (through ClipPack.fetch)
+  for the optional chat-model download from Hugging Face, which starts only
+  when the user taps Download.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.kokannadian.lillith"
