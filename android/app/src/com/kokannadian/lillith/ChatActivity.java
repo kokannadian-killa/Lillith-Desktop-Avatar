@@ -47,6 +47,7 @@ public final class ChatActivity extends Activity {
     private EditText input;
     private Button send;
     private final StringBuilder transcript = new StringBuilder();
+    private final SystemStatusAsk statusAsk = new SystemStatusAsk();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -178,6 +179,14 @@ public final class ChatActivity extends Activity {
         partial = "";
         input.setText("");
         append("user", text);
+        if (SystemStatusPrefs.enabled(this) && OverlayService.running) {
+            String clip = statusAsk.clipFor(text, android.os.SystemClock.elapsedRealtime());
+            if (clip != null) {
+                startService(new Intent(this, OverlayService.class)
+                        .setAction(OverlayService.ACTION_REACT)
+                        .putExtra(OverlayService.EXTRA_CLIP, clip));
+            }
+        }
         final List<String[]> turns = new ArrayList<>();
         synchronized (history) {
             history.add(new String[]{"user", text});
@@ -194,7 +203,12 @@ public final class ChatActivity extends Activity {
             try {
                 ModelConfig cfg = ModelConfig.active(app);
                 LocalLlm llm = LocalLlm.get(app, path, cfg);
-                turns.add(0, new String[]{"system", cfg.system});
+                String prompt = cfg.system;
+                if (SystemStatusPrefs.enabled(app)) {
+                    String status = SystemStatusReader.read(app).chatContext();
+                    if (status != null) prompt = prompt + "\n\n" + status;
+                }
+                turns.add(0, new String[]{"system", prompt});
                 reply = llm.chat(turns, cfg, soFar -> {
                     long now = SystemClock.uptimeMillis();
                     if (now - lastUi[0] >= 60) { // ~16 UI updates a second at most

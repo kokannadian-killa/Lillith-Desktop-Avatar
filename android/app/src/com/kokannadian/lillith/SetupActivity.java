@@ -199,7 +199,8 @@ public final class SetupActivity extends Activity {
             col.addView(packCancel);
         }
 
-        col.addView(title(pack != null ? "7. Go" : "6. Go", 18));
+        int go = SystemStatusSettings.addSection(this, col, pack != null ? 7 : 6);
+        col.addView(title(go + ". Go", 18));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setVisibility(View.GONE);
         col.addView(progress);
