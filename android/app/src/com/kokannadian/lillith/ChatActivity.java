@@ -14,6 +14,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.kokannadian.lillith.chat.ChatHistoryUi;
+import com.kokannadian.lillith.chat.ChatStore;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +35,7 @@ import java.util.List;
  * history are process-wide, so a reply always lands in the live window (or
  * just in the history if chat was closed) and can't be sent twice.
  */
-public final class ChatActivity extends Activity {
+public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     private static final int MAX_TURNS = 12;
     private static final List<String[]> history = new ArrayList<>();
     /** A reply is being generated (process-wide: survives the window going away). */
@@ -41,6 +44,8 @@ public final class ChatActivity extends Activity {
     private static ChatActivity live;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static String partial;
+    /** The prompt window has been filled from the saved chat (once per process). */
+    private static boolean seeded;
 
     private TextView log, modelLine;
     private ScrollView scroll;
@@ -72,6 +77,7 @@ public final class ChatActivity extends Activity {
         model.setOnClickListener(v -> startActivity(new Intent(this, ModelActivity.class)));
         top.addView(model);
         col.addView(top);
+        col.addView(ChatHistoryUi.bar(this, this));
         log = new TextView(this);
         log.setTextSize(16);
         log.setTextIsSelectable(true);
@@ -96,9 +102,7 @@ public final class ChatActivity extends Activity {
         row.addView(send);
         col.addView(row);
         setContentView(col);
-        synchronized (history) {
-            for (String[] t : history) append(t[0], t[1]);
-        }
+        onChatSwitched(ChatHistoryUi.store(this).current()); // last conversation comes back on open
         if (thinking && partial != null) showPartial(partial);
         send.setText(thinking ? "Stop" : "Send");
     }
@@ -139,6 +143,37 @@ public final class ChatActivity extends Activity {
         }
     }
 
+    /** Chat history: show this saved chat and make its last turns the prompt window. */
+    @Override
+    public void onChatSwitched(ChatStore.Chat now) {
+        if (!seeded || !thinking) {
+            seeded = true;
+            synchronized (history) {
+                history.clear();
+                int from = Math.max(0, now.messages.size() - MAX_TURNS);
+                for (ChatStore.Message m : now.messages.subList(from, now.messages.size())) {
+                    history.add(new String[]{m.role, m.text});
+                }
+            }
+        }
+        transcript.setLength(0);
+        for (ChatStore.Message m : now.messages) {
+            transcript.append("user".equals(m.role) ? "You: " : "Lily: ").append(m.text).append("\n\n");
+        }
+        log.setText(transcript);
+        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    @Override
+    public boolean busy() {
+        return thinking;
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (!ChatHistoryUi.onResult(this, req, res, data)) super.onActivityResult(req, res, data);
+    }
+
     private void showModelLine(String path) {
         modelLine.setText(new File(path).getName() + (LocalLlm.loaded(path) ? " · ready, offline"
                 : LocalLlm.loading ? " · waking up…" : ""));
@@ -175,6 +210,7 @@ public final class ChatActivity extends Activity {
             append("lily", "No model yet. Tap Model to download one or pick a .gguf file.");
             return;
         }
+        final Context app0 = getApplicationContext();
         thinking = true;
         partial = "";
         input.setText("");
@@ -190,6 +226,7 @@ public final class ChatActivity extends Activity {
         final List<String[]> turns = new ArrayList<>();
         synchronized (history) {
             history.add(new String[]{"user", text});
+            saveTurn(app0, "user", text);
             while (history.size() > MAX_TURNS) history.remove(0);
             turns.addAll(history);
         }
@@ -232,12 +269,22 @@ public final class ChatActivity extends Activity {
             if (reply != null && !(reply.failed && text2.isEmpty())) {
                 synchronized (history) {
                     history.add(new String[]{"assistant", text2.isEmpty() ? "…" : text2});
+                    saveTurn(app, "assistant", text2.isEmpty() ? "…" : text2);
                 }
             }
             final LocalLlm.Reply rp = reply;
             final String fail = failure;
             MAIN.post(() -> finishReply(app, rp, fail, voiceTicket));
         }, "lillith-chat").start();
+    }
+
+    /** Saved to the phone before generation starts / as soon as the reply is done. A disk error never blocks chat. */
+    private static void saveTurn(Context app, String role, String text) {
+        try {
+            ChatHistoryUi.store(app).append(role, text);
+        } catch (java.io.IOException e) {
+            CrashLog.caught(app, "chat-history", e);
+        }
     }
 
     /** UI thread. Works with or without a chat window on screen. */
