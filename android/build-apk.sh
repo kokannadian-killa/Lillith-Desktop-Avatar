@@ -309,10 +309,12 @@ stage_assets
 echo "==> 5/7 Java shell (javac + d8)"
 # Chat code never reaches the network or the downloader (any build): no java.net, no
 # android.net, no ClipPack / ModelDownload / ModelService from the chat path.
+# android.net.Uri is the Storage Access Framework document URI used to export
+# a chat to a folder the user picks. It is not a socket and is allowed.
 chat_net=$(cd "$HERE/app/src/com/kokannadian/lillith" &&
-  grep -lE 'java\.net\.|android\.net\.|HttpURLConnection|okhttp|Socket|ClipPack|ModelDownload|ModelService' \
+  grep -nE 'java\.net\.|android\.net\.|HttpURLConnection|okhttp|Socket|ClipPack|ModelDownload|ModelService' \
     ChatActivity.java LocalLlm.java ChatTemplate.java ModelConfig.java LlmConfig.java ModelfileActivity.java \
-    LillithApp.java chat/*.java || true)
+    LillithApp.java chat/*.java   | grep -vE 'android\.net\.Uri' || true)
 [ -z "$chat_net" ] || { echo "chat code references the network or the downloader: $chat_net" >&2; exit 1; }
 ! grep -qE '#include <(sys/socket|netdb|netinet/[a-z]+|arpa/inet)\.h>|curl' "$HERE/llm/lillith_llm.c" ||
   { echo "lillith_llm.c includes network headers" >&2; exit 1; }
