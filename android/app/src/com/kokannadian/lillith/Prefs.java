@@ -21,6 +21,9 @@ final class Prefs {
     /** The user agreed to download the chat model over mobile data. */
     static final String KEY_MODEL_MOBILE_OK = "model_mobile_data_ok";
 
+    /** Clip she is pinned to (settings "Pick a clip"); unset = automatic, sexy-weighted. */
+    static final String KEY_PINNED_CLIP = "pinned_clip";
+
     private Prefs() {}
 
     static SharedPreferences get(Context c) {
@@ -43,5 +46,11 @@ final class Prefs {
     /** Size multiplier on top of the desktop default scale (1.0 = default). */
     static float size(Context c) {
         return get(c).getFloat(KEY_SIZE, 1.0f);
+    }
+
+    /** The pinned clip name, or null for automatic. */
+    static String pinnedClip(Context c) {
+        String n = get(c).getString(KEY_PINNED_CLIP, null);
+        return n == null || n.isEmpty() ? null : n;
     }
 }

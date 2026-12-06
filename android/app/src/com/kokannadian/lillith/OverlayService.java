@@ -45,6 +45,8 @@ public final class OverlayService extends Service implements Choreographer.Frame
     static final String ACTION_STOP = "com.kokannadian.lillith.STOP";
     static final String ACTION_SAY = "com.kokannadian.lillith.SAY";
     static final String ACTION_REACT = "com.kokannadian.lillith.REACT";
+    /** Re-read the pinned clip from {@link Prefs} (settings "Pick a clip"). */
+    static final String ACTION_PIN = "com.kokannadian.lillith.PIN";
     static final String EXTRA_TEXT = "text";
     static final String EXTRA_CLIP = "clip";
     private static final String CHANNEL = "overlay";
@@ -98,6 +100,8 @@ public final class OverlayService extends Service implements Choreographer.Frame
         } else if (ACTION_REACT.equals(action)) {
             String clip = intent.getStringExtra(EXTRA_CLIP);
             if (clip != null) NativeEngine.nReact(engine, clip);
+        } else if (ACTION_PIN.equals(action)) {
+            NativeEngine.nSetPinned(engine, Prefs.pinnedClip(this));
         }
         return START_STICKY;
     }
@@ -142,6 +146,8 @@ public final class OverlayService extends Service implements Choreographer.Frame
             Toast.makeText(this, "Lillith couldn't load her clips", Toast.LENGTH_LONG).show();
             return false;
         }
+        publishClipNames();
+        NativeEngine.nSetPinned(engine, Prefs.pinnedClip(this));
         wm = getSystemService(WindowManager.class);
         pushScreen();
         NativeEngine.nTick(engine, 0f);
@@ -166,6 +172,18 @@ public final class OverlayService extends Service implements Choreographer.Frame
         sysStatus.start();
         Choreographer.getInstance().postFrameCallback(this);
         return true;
+    }
+
+    /** Writes the clips she can play now for the settings "Pick a clip" list. */
+    private void publishClipNames() {
+        byte[] names = NativeEngine.nClipNames(engine);
+        if (names == null) return;
+        try (java.io.FileOutputStream out =
+                     new java.io.FileOutputStream(new java.io.File(getFilesDir(), ClipChoice.NAMES_FILE))) {
+            out.write(names);
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "couldn't write the clip list", e);
+        }
     }
 
     /** Usable screen in px: full display minus the navigation bar at the bottom. */

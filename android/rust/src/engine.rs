@@ -107,6 +107,10 @@ pub struct Engine {
     left: f32,
     top: f32,
     fall: Option<Fall>,
+    /// Clip the user pinned in settings: she holds it as her base pose
+    /// (looping) and the brain's own pose/walk choices are ignored until
+    /// it is cleared. Event reactions still play over it.
+    pinned: Option<String>,
     press: Option<Press>,
     key: Option<RenderKey>,
     says: VecDeque<String>,
@@ -236,6 +240,7 @@ impl Engine {
             left: 0.0,
             top: 0.0,
             fall: None,
+            pinned: None,
             press: None,
             key: None,
             says: VecDeque::new(),
@@ -322,6 +327,7 @@ impl Engine {
             self.anim.overlay_clip().is_some() || self.anim.queued() > 0 || self.fall.is_some();
         let a = self.brain.tick(dt, busy);
         self.apply(a);
+        self.hold_pinned();
         self.anim.tick(dt);
         let dx = self.anim.take_root_motion() * self.scale;
         let a = self.brain.root_motion(dx);
@@ -356,8 +362,30 @@ impl Engine {
         self.fall = Some(Fall::new(self.top));
     }
 
+    /// Keeps the pinned clip (if any) as the base pose.
+    fn hold_pinned(&mut self) {
+        let Some(p) = self.pinned.clone() else {
+            return;
+        };
+        if self.anim.base() != p {
+            let _ = self.anim.set_base(&p, false);
+        }
+    }
+
     fn apply(&mut self, actions: Vec<Action>) {
+        let pinned = self.pinned.is_some();
         for a in actions {
+            if pinned
+                && matches!(
+                    a,
+                    Action::SetBase { .. }
+                        | Action::Stand
+                        | Action::Walk { .. }
+                        | Action::MoveTo { .. }
+                )
+            {
+                continue;
+            }
             match a {
                 Action::React { clip, priority } => {
                     if self.anim.has_clip(&clip) {
@@ -567,6 +595,30 @@ impl Engine {
     /// Plays a reaction clip by name (menu picks, chat replies).
     pub fn react(&mut self, clip: &str) -> bool {
         self.anim.has_clip(clip) && self.anim.react(clip, 60).is_ok()
+    }
+
+    /// Every clip she can play right now (installed ones only), sorted.
+    pub fn clip_names(&self) -> Vec<String> {
+        self.anim.clip_names().map(str::to_string).collect()
+    }
+
+    /// Pins `clip` as her looping base pose, or `None` to go back to the
+    /// automatic (sexy-weighted) idle cycle. An unknown clip also goes back
+    /// to automatic and returns `false`.
+    pub fn set_pinned(&mut self, clip: Option<&str>) -> bool {
+        match clip {
+            Some(c) if self.anim.has_clip(c) => {
+                self.pinned = Some(c.to_string());
+                self.hold_pinned();
+                true
+            }
+            other => {
+                if self.pinned.take().is_some() {
+                    self.anim.stand();
+                }
+                other.is_none()
+            }
+        }
     }
 
     pub fn base(&self) -> &str {

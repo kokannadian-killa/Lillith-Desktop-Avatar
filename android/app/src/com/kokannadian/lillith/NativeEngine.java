@@ -24,6 +24,10 @@ final class NativeEngine {
     static native int nTakeRequests(long h);
     static native byte[] nTakeSay(long h);
     static native boolean nReact(long h, String clip);
+    /** Pins one clip as her looping pose; null/"" = automatic. False for an unknown name. */
+    static native boolean nSetPinned(long h, String clip);
+    /** The clips she can play now, one name per line (UTF-8). */
+    static native byte[] nClipNames(long h);
     static native byte[] nSystemPrompt();
     /** Rust panic hook: appends panics (with a timestamp) to {@code path}, see {@link CrashLog}. */
     static native void nInstallCrashLog(String path);

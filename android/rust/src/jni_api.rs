@@ -233,6 +233,34 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nReact(
     })
 }
 
+/// Pins one clip as her looping pose; a null/empty/unknown name goes back
+/// to the automatic idle cycle (false for an unknown name).
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nSetPinned(
+    env: *mut JNIEnv,
+    _: jclass,
+    h: jlong,
+    clip: jstring,
+) -> jboolean {
+    crate::crash::guard(JNI_FALSE, || {
+        let name = rust_string(env, clip).filter(|c| !c.is_empty());
+        b(engine(h).is_some_and(|mut e| e.set_pinned(name.as_deref())))
+    })
+}
+
+/// The clips she can play now, one name per line (UTF-8).
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nClipNames(
+    env: *mut JNIEnv,
+    _: jclass,
+    h: jlong,
+) -> jbyteArray {
+    crate::crash::guard(std::ptr::null_mut(), || match engine(h) {
+        Some(e) => byte_array(env, e.clip_names().join("\n").as_bytes()),
+        None => std::ptr::null_mut(),
+    })
+}
+
 /// Installs the panic hook that appends to the app's shared crash log
 /// (`CrashLog.java`). Called once from `LillithApp.onCreate`.
 #[no_mangle]

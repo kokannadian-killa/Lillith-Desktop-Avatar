@@ -24,6 +24,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -166,6 +167,12 @@ public final class SetupActivity extends Activity {
         iconStatus = text("");
         col.addView(iconStatus);
         col.addView(iconPicker(dp));
+
+        col.addView(title("Pick a clip", 18));
+        pickStatus = text("");
+        col.addView(pickStatus);
+        col.addView(button("Choose her clip...", v -> showClipPicker()));
+        updatePickStatus();
 
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
@@ -739,6 +746,52 @@ public final class SetupActivity extends Activity {
         t.setText(s);
         t.setTextSize(15);
         return t;
+    }
+
+    private TextView pickStatus;
+
+    private void updatePickStatus() {
+        String pinned = Prefs.pinnedClip(this);
+        pickStatus.setText(pinned == null
+                ? "Automatic: she picks, with her sexy clips coming up most."
+                : "She keeps playing: " + ClipChoice.pretty(pinned) + " (pick Automatic to let her choose again).");
+    }
+
+    private void showClipPicker() {
+        java.util.List<String> poses = new java.util.ArrayList<>();
+        File f = new File(getFilesDir(), ClipChoice.NAMES_FILE);
+        if (f.isFile()) {
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                poses = ClipChoice.poses(new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException ignored) {
+            }
+        }
+        if (poses.isEmpty()) {
+            Toast.makeText(this, "Start Lillith once first, so her clip list is ready", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final java.util.List<String> names = poses;
+        String[] items = new String[names.size() + 1];
+        items[0] = "Automatic (sexy-weighted)";
+        for (int i = 0; i < names.size(); i++) items[i + 1] = ClipChoice.pretty(names.get(i));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Pick a clip")
+                .setItems(items, (d, which) -> {
+                    android.content.SharedPreferences.Editor e = Prefs.get(this).edit();
+                    if (which == 0) e.remove(Prefs.KEY_PINNED_CLIP);
+                    else e.putString(Prefs.KEY_PINNED_CLIP, names.get(which - 1));
+                    e.apply();
+                    if (OverlayService.running) {
+                        startService(new Intent(this, OverlayService.class).setAction(OverlayService.ACTION_PIN));
+                    }
+                    updatePickStatus();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private Button button(String s, View.OnClickListener l) {

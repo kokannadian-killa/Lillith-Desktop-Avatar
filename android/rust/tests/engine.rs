@@ -198,3 +198,22 @@ fn missing_pack_clips_are_left_out_until_installed() {
     e.set_screen(SCREEN.0, SCREEN.1);
     assert!(run(&mut e, 2.0) > 0);
 }
+
+#[test]
+fn pinned_clip_holds_until_automatic_is_picked() {
+    let mut e = engine(2.0);
+    run(&mut e, 0.5);
+    assert!(e.clip_names().iter().any(|c| c == "hip_sway"));
+    assert!(e.set_pinned(Some("hip_sway")));
+    // Past the brain's usual idle/walk changes: she is still on the pin.
+    for _ in 0..30 {
+        run(&mut e, 4.0);
+        assert_eq!(e.base(), "hip_sway");
+    }
+    // An unknown name goes back to automatic and says so.
+    assert!(!e.set_pinned(Some("no_such_clip")));
+    assert_ne!(e.base(), "hip_sway");
+    assert!(e.set_pinned(Some("hip_sway")));
+    assert!(e.set_pinned(None));
+    assert_ne!(e.base(), "hip_sway");
+}
