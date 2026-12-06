@@ -8,8 +8,8 @@ import android.widget.ListView;
 
 /** Long-press menu (the desktop right-click menu, trimmed for a phone). */
 public final class MenuActivity extends Activity {
-    private static final String[] ITEMS = {"Chat with Lily", "Blow a kiss", "Wave", "Dance", "Settings", "Hide Lillith"};
-    private static final String[] CLIPS = {null, "blow_kiss", "wave", "sway_dance", null, null};
+    private static final String[] ITEMS = {"Chat with Lily", "Blow a kiss", "Wave", "Dance", "Settings", "Hide Lillith", "Security (QuantumSec)"};
+    private static final String[] CLIPS = {null, "blow_kiss", "wave", "sway_dance", null, null, null};
 
     @Override
     protected void onCreate(Bundle b) {
@@ -22,6 +22,8 @@ public final class MenuActivity extends Activity {
                 startActivity(new Intent(this, ChatActivity.class));
             } else if (pos == 4) {
                 startActivity(new Intent(this, SetupActivity.class));
+            } else if (pos == 6) {
+                startActivity(new Intent(this, com.kokannadian.lillith.qsec.SecurityActivity.class));
             } else if (pos == 5) {
                 startService(new Intent(this, OverlayService.class).setAction(OverlayService.ACTION_STOP));
             } else {
