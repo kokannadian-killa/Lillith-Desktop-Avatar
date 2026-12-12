@@ -1,0 +1,301 @@
+{
+  "name": "summer__walk_right",
+  "placeholder": false,
+  "frame_count": 14,
+  "frame_width": 400,
+  "frame_height": 400,
+  "canvas_w": 400,
+  "canvas_h": 400,
+  "layout": "horizontal_strip",
+  "sheet": "summer__walk_right_sheet.png",
+  "frames_dir": "frames/",
+  "fps": 12.0,
+  "loop": true,
+  "baseline_y": 392,
+  "anchor": [
+    200,
+    392
+  ],
+  "style": "canonical_ko (thigh-highs + shorts)",
+  "source": "grok-imagine-video",
+  "scale": 0.6353,
+  "body_anchor_x": 200,
+  "facing": "right",
+  "source_files": [
+    "../../source/video/summer__walk_right/summer__walk_right_v3_a.mp4"
+  ],
+  "source_frame_range": {
+    "first": 9,
+    "last": 35,
+    "step": null,
+    "frames": [
+      9,
+      11,
+      13,
+      15,
+      17,
+      19,
+      21,
+      23,
+      25,
+      27,
+      29,
+      31,
+      33,
+      35
+    ],
+    "video_fps": 24,
+    "note": "1-based ffmpeg frame numbers; explicit list (even-time resample)"
+  },
+  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = source still) + generated_v2/_tools/build_clip.py",
+  "keying": "white flood-fill key + enclosed-hole removal (size/purity or isnet-anime matte) + matte trim (_tools/key_white.py)",
+  "centering": "body_trend",
+  "baseline_snap": "per_frame",
+  "body_point_src_x": [
+    632.0,
+    630.8,
+    630.2,
+    632.8,
+    636.2,
+    637.4,
+    636.0,
+    632.0,
+    626.0,
+    630.2,
+    630.5,
+    633.0,
+    632.2,
+    631.8
+  ],
+  "horn_fix": {
+    "ref_horn_px": 703,
+    "ref_hue_median": 275.4,
+    "mean_hue_shift_deg_per_frame": [
+      -0.1,
+      -0.0,
+      0.0,
+      -0.5,
+      -1.2,
+      -1.3,
+      -2.1,
+      -1.9,
+      -1.2,
+      -0.1,
+      -1.1,
+      -0.5,
+      -1.1,
+      -1.3
+    ]
+  },
+  "baked_secondary_motion": [
+    "full_body_bounce",
+    "hip_sway",
+    "pigtails",
+    "tail",
+    "chest_follow"
+  ],
+  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+  "notes": "summer outfit take of walk_right (outfit_of): same move redrawn in the summer outfit, Grok Imagine I2V from an summer edit of walk_right's source still, frames picked to match walk_right's pose phase/timing (tools/video-pipeline/outfit_locomotion.py); drawn in place of the source clip while the outfit is worn.",
+  "canvas_compliant": true,
+  "bbox_per_frame": [
+    [
+      116,
+      253,
+      0,
+      392
+    ],
+    [
+      114,
+      272,
+      0,
+      392
+    ],
+    [
+      113,
+      301,
+      0,
+      392
+    ],
+    [
+      115,
+      299,
+      0,
+      391
+    ],
+    [
+      109,
+      281,
+      0,
+      392
+    ],
+    [
+      108,
+      262,
+      0,
+      392
+    ],
+    [
+      123,
+      245,
+      0,
+      392
+    ],
+    [
+      119,
+      255,
+      0,
+      392
+    ],
+    [
+      116,
+      266,
+      0,
+      392
+    ],
+    [
+      114,
+      291,
+      0,
+      392
+    ],
+    [
+      114,
+      297,
+      0,
+      392
+    ],
+    [
+      117,
+      282,
+      0,
+      392
+    ],
+    [
+      120,
+      272,
+      0,
+      392
+    ],
+    [
+      120,
+      258,
+      0,
+      392
+    ]
+  ],
+  "matte_version": "matte_v2.1",
+  "matte_tool": "generated_v2/_matte_v2/matte_v2.py",
+  "matte_note": "isnet-anime soft matte + backdrop-plate projection alpha in the edge band (hair/fishnet), minimal-alpha unmix for glow, flow-compensated temporal median of edge alpha (t-2..t+2 video frames), colour decontamination against the backdrop + interior colour fallback, edge lightness clamp (no white halo), premultiplied area downscale, placement registered to the v2 frame, horn_fix as build_clip. Replaces key_white.key_combined.",
+  "matte_ab_of": "generated_v2/summer__walk_right/",
+  "matte_placement": {
+    "per_frame_offset_xy_regerr": [
+      [
+        -202,
+        -37,
+        0.104
+      ],
+      [
+        -202,
+        -39,
+        0.0698
+      ],
+      [
+        -202,
+        -40,
+        0.0236
+      ],
+      [
+        -202,
+        -39,
+        0.0238
+      ],
+      [
+        -202,
+        -40,
+        0.0213
+      ],
+      [
+        -202,
+        -40,
+        0.0231
+      ],
+      [
+        -202,
+        -39,
+        0.0461
+      ],
+      [
+        -202,
+        -38,
+        0.046
+      ],
+      [
+        -202,
+        -38,
+        0.0277
+      ],
+      [
+        -201,
+        -38,
+        0.028
+      ],
+      [
+        -201,
+        -40,
+        0.0272
+      ],
+      [
+        -201,
+        -41,
+        0.0268
+      ],
+      [
+        -201,
+        -42,
+        0.0248
+      ],
+      [
+        -201,
+        -39,
+        0.0679
+      ]
+    ],
+    "note": "integer canvas offset registered to the v2 frame alpha"
+  },
+  "video": {
+    "file": "summer__walk_right.mp4",
+    "layout": "alpha_side_by_side",
+    "codec": "h264 high yuv420p full-range bt709",
+    "crf": 16,
+    "edge_bleed_px": 0,
+    "width": 800,
+    "height": 400,
+    "frame_count": 14,
+    "fps": 12.0,
+    "bytes": 194798,
+    "quality": {
+      "edge_mae": 2.161,
+      "edge_p99": 16.0,
+      "halo_dark": 0.029,
+      "halo_light": -0.081,
+      "alpha_mae": 0.0773
+    },
+    "tool": "tools/video-pipeline/pack_mp4.py"
+  },
+  "matte_clean": {
+    "version": 6,
+    "tool": "tools/matte-clean/matte_clean.py",
+    "sheet_sha256": "c067bf0a659fce87c1315aec7ce06da85740c82773ac5e0f27a0e9383b9f5b33",
+    "source_sha256": "a54e41647e357328c19293707c829171366a5acaa4cdbc74c8b8dddebfe1e38d"
+  },
+  "tags": [
+    "baked_motion",
+    "seasonal",
+    "outfit:summer",
+    "season:summer",
+    "outfit_of:walk_right"
+  ],
+  "season": "summer",
+  "outfit": "summer",
+  "outfit_of": "walk_right"
+}

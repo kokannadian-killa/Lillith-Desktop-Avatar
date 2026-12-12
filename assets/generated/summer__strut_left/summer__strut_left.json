@@ -1,0 +1,232 @@
+{
+  "name": "summer__strut_left",
+  "placeholder": false,
+  "frame_count": 9,
+  "frame_width": 400,
+  "frame_height": 400,
+  "canvas_w": 400,
+  "canvas_h": 400,
+  "layout": "horizontal_strip",
+  "sheet": "summer__strut_left_sheet.png",
+  "frames_dir": "frames/",
+  "fps": 12.0,
+  "loop": true,
+  "baseline_y": 392,
+  "anchor": [
+    200,
+    392
+  ],
+  "style": "canonical_ko (thigh-highs + shorts)",
+  "source": "grok-imagine-video",
+  "scale": 0.6318,
+  "body_anchor_x": 200,
+  "facing": "left",
+  "source_files": [
+    "../../source/video/summer__strut_left/summer__strut_left_v3_a.mp4"
+  ],
+  "source_frame_range": {
+    "first": 53,
+    "last": 66,
+    "step": null,
+    "frames": [
+      53,
+      55,
+      56,
+      58,
+      60,
+      61,
+      63,
+      65,
+      66
+    ],
+    "video_fps": 24,
+    "note": "1-based ffmpeg frame numbers; explicit list (even-time resample)"
+  },
+  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = source still) + generated_v2/_tools/build_clip.py",
+  "keying": "white flood-fill key + enclosed-hole removal (size/purity or isnet-anime matte) + matte trim (_tools/key_white.py)",
+  "centering": "body_trend",
+  "baseline_snap": "per_frame",
+  "body_point_src_x": [
+    628.8,
+    626.4,
+    625.8,
+    626.6,
+    628.8,
+    629.8,
+    631.0,
+    629.6,
+    628.8
+  ],
+  "horn_fix": {
+    "ref_horn_px": 662,
+    "ref_hue_median": 267.6,
+    "mean_hue_shift_deg_per_frame": [
+      -3.4,
+      -5.2,
+      -2.1,
+      -4.9,
+      -2.3,
+      -5.1,
+      -4.0,
+      -4.5,
+      -3.4
+    ]
+  },
+  "baked_secondary_motion": [
+    "full_body_bounce",
+    "hip_sway",
+    "pigtails",
+    "tail",
+    "chest_follow"
+  ],
+  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+  "notes": "summer outfit take of strut_left (outfit_of): same move redrawn in the summer outfit, Grok Imagine I2V from an summer edit of strut_left's source still, frames picked to match strut_left's pose phase/timing (tools/video-pipeline/outfit_locomotion.py); drawn in place of the source clip while the outfit is worn. Horizontal mirror of summer__strut_right (x' = 399 - x).",
+  "canvas_compliant": true,
+  "bbox_per_frame": [
+    [
+      145,
+      287,
+      15,
+      392
+    ],
+    [
+      111,
+      259,
+      9,
+      392
+    ],
+    [
+      107,
+      273,
+      10,
+      392
+    ],
+    [
+      100,
+      302,
+      13,
+      392
+    ],
+    [
+      96,
+      294,
+      18,
+      392
+    ],
+    [
+      96,
+      285,
+      18,
+      392
+    ],
+    [
+      100,
+      266,
+      16,
+      392
+    ],
+    [
+      117,
+      260,
+      7,
+      386
+    ],
+    [
+      107,
+      244,
+      12,
+      392
+    ]
+  ],
+  "matte_version": "matte_v2.1",
+  "matte_tool": "generated_v2/_matte_v2/matte_v2.py",
+  "matte_note": "isnet-anime soft matte + backdrop-plate projection alpha in the edge band (hair/fishnet), minimal-alpha unmix for glow, flow-compensated temporal median of edge alpha (t-2..t+2 video frames), colour decontamination against the backdrop + interior colour fallback, edge lightness clamp (no white halo), premultiplied area downscale, placement registered to the v2 frame, horn_fix as build_clip. Replaces key_white.key_combined.",
+  "matte_ab_of": "generated_v2/summer__strut_left/",
+  "matte_placement": {
+    "per_frame_offset_xy_regerr": [
+      [
+        -166,
+        -44,
+        1.1943
+      ],
+      [
+        -196,
+        -50,
+        0.0325
+      ],
+      [
+        -197,
+        -50,
+        0.0363
+      ],
+      [
+        -197,
+        -50,
+        0.0338
+      ],
+      [
+        -197,
+        -48,
+        0.0326
+      ],
+      [
+        -197,
+        -48,
+        0.029
+      ],
+      [
+        -197,
+        -49,
+        0.0467
+      ],
+      [
+        -186,
+        -55,
+        0.6562
+      ],
+      [
+        -198,
+        -49,
+        0.0374
+      ]
+    ],
+    "note": "integer canvas offset registered to the v2 frame alpha"
+  },
+  "video": {
+    "file": "summer__strut_left.mp4",
+    "layout": "alpha_side_by_side",
+    "codec": "h264 high yuv420p full-range bt709",
+    "crf": 16,
+    "edge_bleed_px": 0,
+    "width": 800,
+    "height": 400,
+    "frame_count": 9,
+    "fps": 12.0,
+    "bytes": 111841,
+    "quality": {
+      "edge_mae": 2.144,
+      "edge_p99": 15.0,
+      "halo_dark": 0.026,
+      "halo_light": -0.096,
+      "alpha_mae": 0.0731
+    },
+    "tool": "tools/video-pipeline/pack_mp4.py"
+  },
+  "matte_clean": {
+    "version": 6,
+    "tool": "tools/matte-clean/matte_clean.py",
+    "sheet_sha256": "1b686abb0cd4dbf56fcfca16867399ce147bbb748c3e08a2afc8da4f2a06676a",
+    "source_sha256": "5ce68ac5da108d7c0030141249f9d535ab14848a3b4a4a5fbac3f0fb1411ba87"
+  },
+  "tags": [
+    "baked_motion",
+    "seasonal",
+    "outfit:summer",
+    "season:summer",
+    "outfit_of:strut_left"
+  ],
+  "season": "summer",
+  "outfit": "summer",
+  "outfit_of": "strut_left",
+  "mirrored_from": "summer__strut_right"
+}
