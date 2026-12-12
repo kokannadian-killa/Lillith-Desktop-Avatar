@@ -5659,8 +5659,10 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
 
         // The save failed, then the old file is re-read: still her outfit.
         assert!(c.outfit_unsaved);
-        let mut stale = Config::default();
-        stale.seasonal_outfit = "off".into();
+        let stale = Config {
+            seasonal_outfit: "off".into(),
+            ..Default::default()
+        };
         c.apply_config(&stale);
         assert_eq!(c.outfit_setting(), "halloween");
         assert_eq!(worn(&c), witch);
@@ -5672,8 +5674,10 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
         assert!(!c.outfit_unsaved);
         assert_eq!(Config::load(&good).unwrap().seasonal_outfit, "halloween");
         // Saved: now a real change from outside (Settings) is followed.
-        let mut ext = Config::default();
-        ext.seasonal_outfit = "off".into();
+        let ext = Config {
+            seasonal_outfit: "off".into(),
+            ..Default::default()
+        };
         c.apply_config(&ext);
         assert_eq!(worn(&c), None);
         assert!(!c.stage.animator().outfit_locked());

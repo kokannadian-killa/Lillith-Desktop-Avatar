@@ -952,6 +952,7 @@ mod tests {
         };
         #[cfg(not(feature = "text"))]
         {
+            let _ = path;
             panic!(
                 "LILLITH_MENU_SHOT requires: cargo test -p lillith-overlay --features text …                  (without `text` the harness draws blades/arrows only; production enables text)"
             );
