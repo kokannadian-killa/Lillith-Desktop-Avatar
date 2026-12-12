@@ -1123,7 +1123,16 @@ pub fn models_download_dir_from(
     windows: bool,
 ) -> Option<PathBuf> {
     if windows {
-        if let Some(l) = local_app_data.filter(|p| p.is_absolute()) {
+        // is_absolute alone depends on the host OS; accept a Windows drive
+        // (C:\...) or UNC (\\...) path when the caller says Windows.
+        let abs = |p: &PathBuf| {
+            let t = p.to_string_lossy();
+            let b = t.as_bytes();
+            p.is_absolute()
+                || (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\')
+                || t.starts_with("\\\\")
+        };
+        if let Some(l) = local_app_data.filter(abs) {
             return Some(l.join("Lillith").join("models"));
         }
     }
@@ -1316,7 +1325,9 @@ pub mod catalog {
         fn catalog_entries_are_valid_and_unique() {
             for m in &CATALOG {
                 assert!(problems(m).is_empty(), "{:?}", problems(m));
-                assert!(super::HostPolicy::huggingface().check(&m.url()).is_ok());
+                assert!(crate::download::HostPolicy::huggingface()
+                    .check(&m.url())
+                    .is_ok());
             }
             for (i, a) in CATALOG.iter().enumerate() {
                 for b in &CATALOG[i + 1..] {
