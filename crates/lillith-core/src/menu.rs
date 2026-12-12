@@ -311,7 +311,21 @@ impl MenuExtras {
             },
             Some(OUTFIT_OFF) => "Off".into(),
             Some(n) => self.outfits[n as usize - 2].label.clone(),
-            None => "Off".into(),
+            // A picked outfit this animation set has no clips for: it is
+            // still her choice (it comes back with its art), not "Off".
+            None => self
+                .missing_outfit()
+                .map_or_else(|| "Off".into(), |id| format!("{id} (not in this set)")),
+        }
+    }
+
+    /// The hand-picked outfit id the menu has no entry for (its clips are
+    /// not in the loaded animation set), if any.
+    pub fn missing_outfit(&self) -> Option<String> {
+        use crate::seasons::OutfitSetting;
+        match OutfitSetting::parse(&self.outfit) {
+            OutfitSetting::Manual(id) if self.outfit_index().is_none() => Some(id),
+            _ => None,
         }
     }
 }
@@ -756,6 +770,19 @@ fn outfit_page(x: &MenuExtras) -> Menu {
     ];
     if !x.outfits.is_empty() {
         items.push(MenuItem::Separator);
+    }
+    // The saved pick stays visible (checked, not selectable) when its art
+    // is not in this set; picking anything else changes it.
+    if let Some(id) = x.missing_outfit() {
+        if x.outfits.is_empty() {
+            items.push(MenuItem::Separator);
+        }
+        items.push(MenuItem::Leaf {
+            label: format!("{id} (not in this set)"),
+            action: MenuAction::MenuBack,
+            check: Check::Radio(true),
+            enabled: false,
+        });
     }
     for (i, o) in x.outfits.iter().enumerate().take(usize::from(u8::MAX) - 2) {
         let n = i as u8 + 2;
@@ -1638,6 +1665,22 @@ mod tests {
         assert!(outfit_radios(&build_menu(&state(&b).with_extras(unknown)))
             .iter()
             .all(|r| !r.1));
+        // A saved pick whose clips are not in this set is still her choice:
+        // named in the menu and checked, not shown as "Off".
+        let missing = MenuExtras {
+            outfit: "pirate".into(),
+            outfit_page: true,
+            ..extras()
+        };
+        assert_eq!(missing.missing_outfit().as_deref(), Some("pirate"));
+        assert_eq!(missing.outfit_summary(), "pirate (not in this set)");
+        let page = build_menu(&state(&b).with_extras(missing));
+        let kept = page.leaves().into_iter().any(|(_, it)| {
+            matches!(it, MenuItem::Leaf { label, check: Check::Radio(true), enabled: false, .. }
+                if label == "pirate (not in this set)")
+        });
+        assert!(kept, "the saved pick stays visible");
+        assert_eq!(extras().missing_outfit(), None);
         // Wire: auto/off are actions, ids go by name.
         assert_eq!(
             action_line(MenuAction::Outfit(0)),

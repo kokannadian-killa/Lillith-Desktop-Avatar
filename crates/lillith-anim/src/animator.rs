@@ -241,6 +241,17 @@ pub const VARIANT_OF_TAG: &str = "variant_of:";
 /// a take keep her base outfit (see docs/SEASONS.md, "Outfit coverage").
 pub const OUTFIT_OF_TAG: &str = "outfit_of:";
 
+/// Moves whose outfit take is the first choice for a locked outfit's
+/// stand-in ([`Animator::outfit_standin`]).
+const STANDIN_BASES: &[&str] = &[
+    "idle",
+    "idle_a",
+    "idle_b",
+    "hip_sway_slow",
+    "hip_sway",
+    "seduce_blow_kiss_screen",
+];
+
 /// Highest clip severity drawn as an idle take while
 /// [`Animator::set_idle_calm`] is on (a system interaction such as a Soul
 /// Contract card, or the safeword hush): flirty / sultry at most.
@@ -627,6 +638,12 @@ pub struct Animator {
     outfit: Option<String>,
     /// [`outfit_variant_map`] of the manifest.
     outfit_variants: BTreeMap<String, BTreeMap<String, String>>,
+    /// The outfit was chosen by hand ([`Animator::set_outfit_locked`]): no
+    /// clip is drawn in base-outfit art while it is worn.
+    outfit_locked: bool,
+    /// Locked outfit's stand-in for clips it has no take of
+    /// ([`Animator::outfit_standin`]).
+    outfit_standin: Option<String>,
     /// Per base with variants: the take drawn now and its age.
     takes: BTreeMap<String, VariantTake>,
     /// xorshift state for the variant pick (seeded from `cfg.seed`).
@@ -774,6 +791,8 @@ impl Animator {
             variant_bags: BTreeMap::new(),
             outfit: None,
             outfit_variants: outfit_variant_map(&manifest),
+            outfit_locked: false,
+            outfit_standin: None,
             takes: BTreeMap::new(),
             variant_rng: cfg.seed | 1,
             pinned_base_frame: None,
@@ -1120,15 +1139,35 @@ impl Animator {
 
     /// Wears seasonal outfit `id` (`None` = base outfit): from now on every
     /// clip with an `outfit_of` take for it ([`OUTFIT_OF_TAG`]) is drawn as
-    /// that take. Clips without one keep the base outfit.
+    /// that take. Clips without one keep the base outfit, unless the outfit
+    /// is locked ([`Animator::set_outfit_locked`]).
     pub fn set_outfit(&mut self, id: Option<&str>) {
         let id = id.map(str::to_string);
         if id != self.outfit {
             self.outfit = id;
-            self.base_player = self.base_player_for_drawn();
-            self.pinned_base_frame = None;
-            self.sync_spring_mask();
+            self.outfit_changed();
         }
+    }
+
+    /// The worn outfit was picked by hand (`seasonal_outfit = "<id>"`): it
+    /// stays her outfit for *every* clip. A clip without an `outfit_of` take
+    /// is drawn as the outfit's stand-in ([`Animator::outfit_standin`])
+    /// instead of in base-outfit art. Locomotion cycles are the exception
+    /// (their root motion and footfalls come from the art). Nothing is
+    /// locked while no outfit is worn.
+    pub fn set_outfit_locked(&mut self, locked: bool) {
+        if locked != self.outfit_locked {
+            self.outfit_locked = locked;
+            self.outfit_changed();
+        }
+    }
+
+    /// Outfit or lock changed: pick the stand-in and redraw the base.
+    fn outfit_changed(&mut self) {
+        self.outfit_standin = self.pick_outfit_standin();
+        self.base_player = self.base_player_for_drawn();
+        self.pinned_base_frame = None;
+        self.sync_spring_mask();
     }
 
     /// The outfit worn ([`Animator::set_outfit`]).
@@ -1136,13 +1175,75 @@ impl Animator {
         self.outfit.as_deref()
     }
 
-    /// The worn outfit's take of `name`, if it has one.
+    /// A worn outfit is locked ([`Animator::set_outfit_locked`]).
+    pub fn outfit_locked(&self) -> bool {
+        self.outfit_locked && self.outfit.is_some()
+    }
+
+    /// The locked outfit's stand-in: the take drawn for a clip the outfit
+    /// has no take of. Preference: its take of a base idle, a hip sway or a
+    /// blown kiss, else its calmest take that is not a face / chest zoom.
+    /// `None` unless the outfit is locked and has a take at all (a clip is
+    /// then drawn in base art: there is nothing else of hers in it).
+    pub fn outfit_standin(&self) -> Option<&str> {
+        self.outfit_standin.as_deref()
+    }
+
+    fn pick_outfit_standin(&self) -> Option<String> {
+        if !self.outfit_locked {
+            return None;
+        }
+        let takes = self.outfit_variants.get(self.outfit.as_deref()?)?;
+        for base in STANDIN_BASES {
+            if let Some(t) = takes.get(*base) {
+                return Some(t.clone());
+            }
+        }
+        let zoom = |n: &str| {
+            self.manifest.clips[n]
+                .tags
+                .iter()
+                .any(|t| t.ends_with("zoom"))
+        };
+        takes
+            .values()
+            .min_by_key(|n| {
+                (
+                    zoom(n),
+                    self.manifest.clips[n.as_str()].severity,
+                    n.as_str(),
+                )
+            })
+            .cloned()
+    }
+
+    /// Clip `c` is one of the worn outfit's own (tagged `outfit:<id>`, its
+    /// takes included): already drawn in its art.
+    fn in_worn_outfit(&self, c: &Clip) -> bool {
+        self.outfit.as_deref().is_some_and(|o| {
+            c.tags
+                .iter()
+                .any(|t| t.strip_prefix("outfit:").map(str::trim) == Some(o))
+        })
+    }
+
+    /// The worn outfit's take of `name`, if it has one; while the outfit is
+    /// locked also its stand-in for a clip it has no take of.
     pub fn outfit_take(&self, name: &str) -> Option<&str> {
-        self.outfit
-            .as_ref()
-            .and_then(|o| self.outfit_variants.get(o))
-            .and_then(|m| m.get(name))
-            .map(String::as_str)
+        let o = self.outfit.as_deref()?;
+        if let Some(t) = self.outfit_variants.get(o).and_then(|m| m.get(name)) {
+            return Some(t);
+        }
+        let standin = self.outfit_standin.as_deref()?;
+        let clip = self.manifest.clips.get(name)?;
+        if let Some(src) = clip.jiggle_of.as_deref() {
+            // A baked-jiggle sibling follows the clean clip it belongs to.
+            return self.outfit_take(src);
+        }
+        let keeps_art = self.in_worn_outfit(clip)
+            || is_locomotion_cycle(name)
+            || name.starts_with("stalk_prowl_");
+        (!keeps_art).then_some(standin)
     }
 
     /// Play-once mode: a variant pass ended, back to the clean base.
@@ -3934,6 +4035,140 @@ mod tests {
         assert_eq!(a.current().clip_name, "idle", "xmas has no idle take");
         assert_eq!(a.drawn_clip("wave"), "xmas_wave");
         a.set_outfit(None);
+        assert_eq!(a.drawn_clip("wave"), "wave");
+        assert_eq!(a.current().clip_name, "idle");
+    }
+
+    /// Manifest for the locked-outfit tests: base clips, a walk, a baked
+    /// sibling, and outfits with different amounts of art.
+    fn lock_set() -> Manifest {
+        let mut s = String::new();
+        let mut clip = |name: &str, extra: &str, tags: &str| {
+            s += &format!(
+                "[clips.{name}]\npage = \"{name}.png\"\nfps = 10.0\nmode = \"loop\"\n{extra}tags = [{tags}]\nframes = [{{ x = 0, y = 0, w = 400, h = 400, anchor = [200, 392] }}, {{ x = 400, y = 0, w = 400, h = 400, anchor = [200, 392] }}]\n"
+            );
+        };
+        for n in [
+            "idle",
+            "blink_wink",
+            "wave",
+            "blow_kiss",
+            "dance",
+            "walk_right",
+            "hip_sway_slow",
+            "seduce_lip_bite_glance",
+        ] {
+            clip(n, "", "");
+        }
+        clip(
+            "wave_jiggle",
+            "jiggle_of = \"wave\"\njiggle_baked = true\n",
+            "",
+        );
+        let take = |id: &str, of: &str| {
+            format!("\"seasonal\", \"outfit:{id}\", \"outfit_of:{of}\", \"season:{id}\"")
+        };
+        clip(
+            "halloween__hip_sway_slow",
+            "",
+            &take("halloween", "hip_sway_slow"),
+        );
+        clip(
+            "halloween__seduce_lip_bite_glance",
+            "",
+            &(take("halloween", "seduce_lip_bite_glance") + ", \"face_zoom\""),
+        );
+        clip(
+            "bare__seduce_lip_bite_glance",
+            "",
+            &(take("bare", "seduce_lip_bite_glance") + ", \"face_zoom\""),
+        );
+        for (n, id) in [
+            ("halloween_hat_tip_wink", "halloween"),
+            ("xmas_bow_wink", "xmas"),
+            ("empty_own_clip", "empty"),
+        ] {
+            clip(
+                n,
+                "",
+                &format!("\"seasonal\", \"outfit:{id}\", \"season:{id}\""),
+            );
+        }
+        Manifest::from_toml_str(&s).expect("lock set")
+    }
+
+    #[test]
+    fn locked_outfit_is_never_swapped_for_base_art() {
+        let mut a = Animator::new(lock_set(), quiet()).unwrap();
+        a.set_outfit(Some("halloween"));
+        // Not locked (auto by date): clips without a take keep base art.
+        assert_eq!(a.outfit_standin(), None);
+        assert!(!a.outfit_locked());
+        assert_eq!(a.drawn_clip("wave"), "wave");
+        assert_eq!(a.current().clip_name, "idle");
+
+        a.set_outfit_locked(true);
+        assert!(a.outfit_locked());
+        // The calm sway take is the stand-in, not the face zoom.
+        let st = "halloween__hip_sway_slow";
+        assert_eq!(a.outfit_standin(), Some(st));
+        assert_eq!(a.current().clip_name, st, "base loop (no idle take)");
+        for base_art in ["wave", "blow_kiss", "dance", "idle", "xmas_bow_wink"] {
+            assert_eq!(a.drawn_clip(base_art), st, "{base_art}");
+        }
+        // A real take wins over the stand-in; own clips stay as they are.
+        assert_eq!(
+            a.drawn_clip("seduce_lip_bite_glance"),
+            "halloween__seduce_lip_bite_glance"
+        );
+        assert_eq!(
+            a.drawn_clip("halloween_hat_tip_wink"),
+            "halloween_hat_tip_wink"
+        );
+        assert_eq!(a.drawn_clip(st), st);
+        // The baked sibling of a clip follows the clean clip.
+        assert_eq!(a.drawn_clip("wave_jiggle"), st);
+        // A walk keeps its art: root motion and footfalls come from it.
+        assert_eq!(a.drawn_clip("walk_right"), "walk_right");
+        // Reactions, blinks and the return to the base stay in the outfit.
+        a.react("dance", 50).unwrap();
+        assert_eq!(a.current().clip_name, st, "reaction");
+        for _ in 0..240 {
+            a.tick(1.0 / 60.0);
+            assert!(
+                a.current().clip_name.starts_with("halloween"),
+                "{}",
+                a.current().clip_name
+            );
+        }
+        a.blink();
+        assert_eq!(a.current().clip_name, st, "no base-art blink");
+        // Unknown clips are not an error here.
+        assert_eq!(a.drawn_clip("no_such_clip"), "no_such_clip");
+
+        // Another outfit with only a face zoom: still its stand-in.
+        a.set_outfit(Some("bare"));
+        assert_eq!(a.outfit_standin(), Some("bare__seduce_lip_bite_glance"));
+        assert_eq!(a.drawn_clip("wave"), "bare__seduce_lip_bite_glance");
+        // An outfit with no take at all (or an unknown id): nothing of hers
+        // to draw, so base art, and nothing panics or sticks.
+        for id in ["empty", "ghost"] {
+            a.set_outfit(Some(id));
+            assert_eq!(a.outfit_standin(), None, "{id}");
+            assert_eq!(a.drawn_clip("wave"), "wave", "{id}");
+            a.react("wave", 50).unwrap();
+            for _ in 0..120 {
+                a.tick(1.0 / 60.0);
+            }
+        }
+        // Un-locking or taking the outfit off restores base art.
+        a.set_outfit(Some("halloween"));
+        assert_eq!(a.drawn_clip("wave"), st);
+        a.set_outfit_locked(false);
+        assert_eq!(a.drawn_clip("wave"), "wave");
+        a.set_outfit_locked(true);
+        a.set_outfit(None);
+        assert!(!a.outfit_locked());
         assert_eq!(a.drawn_clip("wave"), "wave");
         assert_eq!(a.current().clip_name, "idle");
     }

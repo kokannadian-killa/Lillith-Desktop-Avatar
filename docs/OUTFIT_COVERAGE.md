@@ -2,8 +2,8 @@
 
 Seasonal outfits (`assets/seasons.toml`) are add-only: each one ships 4 clips of its own, and every other clip is
 drawn in her base outfit. A manual pick (`seasonal_outfit = "<id>"`, right-click ▸ Avatar ▸ Outfit) stays on until Ko
-changes it: across restarts, Show off, the date auto-pick, pose picks and config reloads. What it can not do yet is
-change clips that have no art in that outfit.
+changes it: across restarts, Show off, the date auto-pick, pose picks and config reloads. Clips that have no art in that
+outfit yet are drawn as the outfit's stand-in instead of base art (see "A chosen outfit is locked" below).
 
 ## How an outfit reaches every animation
 
@@ -13,6 +13,24 @@ While `<id>` is worn the animator draws it in place of `<clip>` everywhere: as t
 a reaction, a pose pick or Show off (`Animator::set_outfit`, `animator::OUTFIT_OF_TAG`). It is not a pose of its own (never
 listed in the menu or picked by name), it is hidden while the outfit is off, and its own `jiggle_variant` is honoured.
 Match the source clip's frame count, canvas (400x400, anchor 200,392) and timing so events and blends line up.
+
+## A chosen outfit is locked
+
+A hand pick (`seasonal_outfit = "<id>"`, Avatar ▸ Outfit) is *locked*; Auto (by date) is not (it stays an add-only
+seasonal extra). While it is locked (`Animator::set_outfit_locked`, set by `Controller::refresh_outfit`):
+
+- **No base-outfit art.** A clip with no `outfit_of` take is drawn as the outfit's *stand-in* (`Animator::outfit_standin`)
+  instead: its take of `idle` / `idle_a` / `idle_b` / `hip_sway_slow` / `hip_sway` / `seduce_blow_kiss_screen` (first
+  one it has), else its calmest take that is not a face / chest zoom. That covers base loops, reactions, event clips,
+  transitions, pose picks and baked-jiggle siblings. Real takes always win, and the outfit's own clips are untouched.
+- **Exceptions (still base art until a take exists):** locomotion cycles (`walk_*`, `run_*`, `strut_*`, `stalk_prowl_*`
+  and their blends: root motion and footfalls come from the art, a stand-in would freeze her in place), and an outfit
+  with no take at all (nothing of hers to draw). Add those takes first.
+- **Idle cycle and Show off** only play poses the outfit is dressed for (`catalog::outfit_covered`: takes plus its
+  own clips), so a thin outfit does not loop one stand-in for 150 poses.
+- **Saving.** If writing config.toml fails the pick stays pending: a reload of the older file cannot put the old outfit
+  back, and the write is retried (about every minute and when the menu opens).
+- **Menu.** A saved pick whose clips are not in the loaded set shows as "<id> (not in this set)", checked, not "Off".
 
 `catalog::clips_without_outfit_take(manifest, outfit)` lists the clips still missing a take (tested in
 `lillith-anim`). Today no clip has one, so the list is the same for all six outfits
