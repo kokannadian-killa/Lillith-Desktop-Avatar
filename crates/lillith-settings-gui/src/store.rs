@@ -255,12 +255,14 @@ impl ConfigStore {
                 }
             }
         }
-        if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        if let Some(dir) = self.path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            make_config_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }
         let tmp = self.path.with_extension("toml.settings-tmp");
-        std::fs::write(&tmp, doc.to_string()).map_err(|e| format!("{}: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, &self.path).map_err(|e| format!("{}: {e}", self.path.display()))?;
+        // SECURITY-AUDIT A2: config.toml can hold [chat] api_key, so it is
+        // written privately (0600 on Unix), never with the umask default.
+        write_private_atomic(&tmp, &self.path, doc.to_string().as_bytes())
+            .map_err(|e| format!("{}: {e}", self.path.display()))?;
         self.doc = doc;
         self.load_error = None;
         Ok(())
@@ -270,6 +272,65 @@ impl ConfigStore {
     pub fn reload(&mut self) {
         if let Ok(d) = read_doc(&self.path) {
             self.doc = d;
+        }
+    }
+}
+
+/// Creates the config directory (and parents) if missing; new folders are
+/// 0700 on Unix.
+fn make_config_dir(dir: &Path) -> std::io::Result<()> {
+    let mut b = std::fs::DirBuilder::new();
+    b.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        b.mode(0o700);
+    }
+    b.create(dir)
+}
+
+/// Writes `bytes` to `path` atomically through the temp file `tmp`: the
+/// temp file is created 0600 on Unix (and tightened to 0600 before anything
+/// is written, in case a stale temp file had looser permissions), flushed
+/// to disk, then renamed over `path`. The saved file is 0600 on Unix even
+/// if the old one was world-readable. On error the temp file is removed
+/// and the old file is left whole.
+fn write_private_atomic(tmp: &Path, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    // a stale temp file (or a planted symlink) is never reused
+    match std::fs::symlink_metadata(tmp) {
+        Ok(_) => std::fs::remove_file(tmp)?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let written = o.open(tmp).and_then(|mut f| {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
+        f.write_all(bytes)?;
+        f.sync_all()
+    });
+    match written.and_then(|()| std::fs::rename(tmp, path)) {
+        Ok(()) => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+            }
+            Ok(())
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(tmp);
+            Err(e)
         }
     }
 }
@@ -376,6 +437,43 @@ mod tests {
         assert!(out.contains("mode = \"stay\""), "{out}");
         let core = lillith_core::config::Config::from_toml_str(&out).unwrap();
         assert_eq!(core.springs.bounce.intensity, 2.5);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saved_config_is_private_0600_and_leaves_no_tmp() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        // new file in a newly created directory
+        let base =
+            std::env::temp_dir().join(format!("lillith-settings-test-{}-priv", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let p = base.join("lillith").join("config.toml");
+        let mut s = ConfigStore::load(&p);
+        s.set_str(&["chat", "api_key"], "secret");
+        s.save().unwrap();
+        assert_eq!(mode(&p), 0o600, "new config.toml is 0600");
+        assert_eq!(mode(p.parent().unwrap()), 0o700, "new config dir is 0700");
+        let tmp = p.with_extension("toml.settings-tmp");
+        assert!(!tmp.exists(), "no leftover temp file");
+        // an existing world-readable config is tightened on the next save
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        // a stale, loose temp file is not reused
+        std::fs::write(&tmp, "stale").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o666)).unwrap();
+        let mut s = ConfigStore::load(&p);
+        s.set_str(&["chat", "api_key"], "secret2");
+        s.save().unwrap();
+        assert_eq!(mode(&p), 0o600, "existing config.toml tightened to 0600");
+        assert!(!tmp.exists(), "no leftover temp file");
+        assert!(std::fs::read_to_string(&p).unwrap().contains("secret2"));
+        // save_only takes the same private path
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let mut s = ConfigStore::load(&p);
+        s.set_f32(&["springs", "bounce", "intensity"], 2.0, 2);
+        assert_eq!(s.save_only(&["springs", "bounce"]), Ok(true));
+        assert_eq!(mode(&p), 0o600);
+        assert!(!tmp.exists());
     }
 
     #[test]

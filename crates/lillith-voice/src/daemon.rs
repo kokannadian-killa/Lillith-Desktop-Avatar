@@ -465,9 +465,69 @@ pub fn resolve_endpoint(configured: Option<&Path>) -> Option<PathBuf> {
         return Some(PathBuf::from(p));
     }
     if let Some(d) = std::env::var_os("XDG_RUNTIME_DIR").filter(|v| !v.is_empty()) {
-        return Some(PathBuf::from(d).join(SOCKET_REL_PATH));
+        let base = PathBuf::from(d);
+        #[cfg(unix)]
+        {
+            // SECURITY-AUDIT A4: only trust a runtime dir that is ours and private.
+            if let Err(why) = check_private_dir(&base) {
+                tracing::warn!("voice: not using $XDG_RUNTIME_DIR: {why}");
+                return None;
+            }
+            if let Err(why) = check_private_dir(&base.join("lillith-voice")) {
+                tracing::warn!("voice: not using the voice socket folder: {why}");
+                return None;
+            }
+        }
+        return Some(base.join(SOCKET_REL_PATH));
     }
-    my_uid().map(|u| PathBuf::from(format!("/tmp/lillith-voice-{u}/voiced.sock")))
+    let sock = my_uid().map(|u| PathBuf::from(format!("/tmp/lillith-voice-{u}/voiced.sock")))?;
+    #[cfg(unix)]
+    if let Some(dir) = sock.parent() {
+        // SECURITY-AUDIT A4: the /tmp fallback folder must be ours, a real
+        // directory (not a symlink) and not group/other accessible.
+        if let Err(why) = check_private_dir(dir) {
+            tracing::warn!("voice: not using the /tmp fallback socket folder: {why}");
+            return None;
+        }
+    }
+    Some(sock)
+}
+
+/// SECURITY-AUDIT A4: `Ok(())` if `dir` does not exist yet, or exists as a
+/// real directory (checked with `lstat`, so a symlink is refused) owned by
+/// the current uid with no group/other permission bits
+/// (`mode & 0o077 == 0`). Otherwise `Err` says why. Same rule as
+/// `_check_private_dir` in `tools/lillith-voice/lillith_voice/core.py`.
+#[cfg(unix)]
+fn check_private_dir(dir: &Path) -> Result<(), String> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = match std::fs::symlink_metadata(dir) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("{}: {e}", dir.display())),
+    };
+    if meta.file_type().is_symlink() {
+        return Err(format!("{} is a symlink", dir.display()));
+    }
+    if !meta.is_dir() {
+        return Err(format!("{} is not a directory", dir.display()));
+    }
+    let uid = my_uid().ok_or_else(|| "cannot determine the current uid".to_string())?;
+    if meta.uid() != uid {
+        return Err(format!(
+            "{} is owned by uid {}, not by uid {uid}",
+            dir.display(),
+            meta.uid()
+        ));
+    }
+    let mode = meta.mode() & 0o7777;
+    if mode & 0o077 != 0 {
+        return Err(format!(
+            "{} is accessible by group/others (mode {mode:04o})",
+            dir.display()
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(unix)]
@@ -1435,6 +1495,54 @@ mod tests {
             assert!(!is_local_endpoint(Path::new("relative.sock")));
         }
         assert!(resolve_endpoint(Some(Path::new("/x/v.sock"))).is_some());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn private_socket_dir_checks() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let base = std::env::temp_dir().join(format!("lillith-voice-a4-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        // missing: fine (the daemon creates it 0700)
+        assert!(check_private_dir(&base.join("missing")).is_ok());
+        // ours, 0700: fine
+        let good = base.join("good");
+        std::fs::create_dir(&good).unwrap();
+        std::fs::set_permissions(&good, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(check_private_dir(&good).is_ok());
+        // group/other accessible: refused, with the reason
+        for m in [0o755, 0o750, 0o770, 0o707, 0o701] {
+            std::fs::set_permissions(&good, std::fs::Permissions::from_mode(m)).unwrap();
+            let e = check_private_dir(&good).unwrap_err();
+            assert!(e.contains("group/others"), "{m:o}: {e}");
+        }
+        std::fs::set_permissions(&good, std::fs::Permissions::from_mode(0o700)).unwrap();
+        // symlink to a private dir: refused
+        let link = base.join("link");
+        symlink(&good, &link).unwrap();
+        let e = check_private_dir(&link).unwrap_err();
+        assert!(e.contains("symlink"), "{e}");
+        // a plain file: refused
+        let f = base.join("file");
+        std::fs::write(&f, b"x").unwrap();
+        assert!(check_private_dir(&f)
+            .unwrap_err()
+            .contains("not a directory"));
+        // owned by another uid (only checkable as root): refused
+        if my_uid() == Some(0) {
+            use std::os::unix::fs::chown;
+            let other = base.join("other");
+            std::fs::create_dir(&other).unwrap();
+            std::fs::set_permissions(&other, std::fs::Permissions::from_mode(0o700)).unwrap();
+            chown(&other, Some(65534), None).unwrap();
+            assert!(check_private_dir(&other)
+                .unwrap_err()
+                .contains("owned by uid"));
+        }
+        // the shared /tmp itself is never a private socket folder
+        assert!(check_private_dir(Path::new("/tmp")).is_err());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[cfg(unix)]
