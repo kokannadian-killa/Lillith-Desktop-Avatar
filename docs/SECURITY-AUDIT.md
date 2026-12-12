@@ -14,7 +14,7 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | # | Sev | Area | Where | Status |
 |---|---|---|---|---|
 | A1 | HIGH | Confirm-token binding | `crates/lillith-quantumsec/src/lockdown.rs:70,112,136,166-174` | fixed at `f3f5bea7` |
-| A2 | MEDIUM | Secrets at rest | `crates/lillith-settings-gui/src/store.rs:262` | fixed on `fix/security-a2-a4` |
+| A2 | MEDIUM | Secrets at rest | `crates/lillith-settings-gui/src/store.rs:262` | fixed on `fix/security-a2-a4` (all `config.toml` writers) |
 | A3 | MEDIUM | Secrets at rest | `crates/lillith-mind/src/chat.rs:1566` | fixed at `15ff22ac` |
 | A4 | MEDIUM | IPC (voice socket) | `crates/lillith-voice/src/daemon.rs:470`, `tools/lillith-voice/lillith_voice/core.py:59-60` | fixed on `fix/security-a2-a4` |
 | A5 | MEDIUM | Dependencies (TLS trust) | `Cargo.lock`: rustls-webpki 0.103.15, webpki-roots 1.0.9 | open |
@@ -76,7 +76,7 @@ in one shared helper, `lillith_core::config::write_private_config` (with
 0600 before anything is written, flushes with `sync_all`, renames it over
 `config.toml`, and sets `config.toml` to 0600 again afterwards (so an existing
 world-readable file is tightened). A missing config directory is created 0700
-on Unix. Every `config.toml` writer in scope uses it:
+on Unix. Every `config.toml` writer uses it:
 - `crates/lillith-settings-gui/src/store.rs`: `ConfigStore::save` / `save_only`
 - `crates/lillith-core/src/config.rs`: `update_config` (`save_overlay`,
   `save_scale`, `save_icon`, `save_seasonal_outfit`, `save_loneliness_mode`,
@@ -84,18 +84,25 @@ on Unix. Every `config.toml` writer in scope uses it:
   whole file with the umask default and so undid the 0600 (red-team A2-1)
 - `crates/lillith-overlay/src/run.rs`: `open_settings`, which creates the
   template file when it is missing
+- `crates/lillith-setup/src/config.rs`: `lillith_setup::config::save` (Brain
+  tab / setup writes of `[llm]` and `[chat]`). lillith-setup does not depend
+  on lillith-core, so it has its own copy of the same helper (same
+  exclusive 0600 temp file, `sync_all`, rename, post-rename 0600, 0700 new
+  directory, cleanup on error), with its own Unix test
+- `apps/lillith/src/main.rs`: the icon command's template write, and the
+  `lillith setup` seed write (`seed_config_text`), both when the file is
+  missing
+- `crates/lillith-settings-gui/src/tabs/companion.rs`: the template write
+  before opening the raw settings file, when it is missing
 
 Unix tests in `config.rs` and `store.rs` check 0600 on a new file, that later
 `update_config` / `save_overlay` calls keep a 0600 file with an `api_key` at
 0600, that an existing 0644 file is tightened, 0700 on a new config directory,
 and that no temp file is left.
 
-Still open (outside this branch's allowed files): `lillith_setup::config::save`
-(`crates/lillith-setup/src/config.rs`, writes `[llm]` / `[chat]` through
-`config.toml.tmp` with `std::fs::write`), and the template writes in
-`apps/lillith/src/main.rs` (icon save) and
-`crates/lillith-settings-gui/src/tabs/companion.rs`. These still use default
-permissions and should move to `write_private_config`.
+A2 is closed across all `config.toml` writers: a repo-wide grep for
+`config.toml` writes finds no remaining production write with default
+permissions (the other `std::fs::write` hits on `config.toml` are in tests).
 
 ### A3 MEDIUM: chat history is written with default permissions
 `chat.rs:1566` (`write_json`) writes `chat_history.json` the same way. It holds

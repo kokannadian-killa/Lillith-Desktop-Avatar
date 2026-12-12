@@ -387,13 +387,82 @@ pub fn save(path: &Path, cfg: &LlmConfig, sync_chat: bool) -> Result<(), ConfigE
         path: path.into(),
         source,
     };
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(io)?;
-    }
-    let tmp = path.with_extension("toml.tmp");
-    std::fs::write(&tmp, doc.to_string()).map_err(io)?;
-    std::fs::rename(&tmp, path).map_err(io)?;
+    // SECURITY-AUDIT A2: config.toml can hold [chat] api_key; write it 0600.
+    write_private_config(path, &doc.to_string()).map_err(io)?;
     Ok(())
+}
+
+/// Creates the config directory (and parents) if missing; new folders are
+/// 0700 on Unix. Existing folders keep their permissions.
+fn make_config_dir(dir: &Path) -> std::io::Result<()> {
+    let mut b = std::fs::DirBuilder::new();
+    b.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        b.mode(0o700);
+    }
+    b.create(dir)
+}
+
+/// SECURITY-AUDIT A2: writes `contents` to the config file `path` privately
+/// and atomically, creating the directory (0700 on Unix) if needed. Used by
+/// `save` here. lillith-setup does not depend on lillith-core, so this is
+/// a copy of `lillith_core::config::write_private_config`; keep the two in
+/// step. No writer may put the file back to the umask default (usually 0644).
+///
+/// The temp file is `<path>.lillith-tmp` next to it: any stale temp file or
+/// planted symlink is removed first, the new one is created exclusively
+/// with 0600 on Unix (and set to 0600 before anything is written), flushed
+/// with `sync_all`, then renamed over `path`, which is set to 0600 again (so
+/// an existing world-readable file is tightened). On error the temp file is
+/// removed and the old file is left whole.
+fn write_private_config(path: &Path, contents: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        make_config_dir(dir)?;
+    }
+    let mut tmp_name = path
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_else(|| std::ffi::OsString::from("config.toml"));
+    tmp_name.push(".lillith-tmp");
+    let tmp = path.with_file_name(tmp_name);
+    match std::fs::symlink_metadata(&tmp) {
+        Ok(_) => std::fs::remove_file(&tmp)?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let written = o.open(&tmp).and_then(|mut f| {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
+        f.write_all(contents.as_bytes())?;
+        f.sync_all()
+    });
+    match written.and_then(|()| std::fs::rename(&tmp, path)) {
+        Ok(()) => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+            }
+            Ok(())
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            Err(e)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -605,6 +674,46 @@ max_tokens = 320
             .to_string()
             .contains("endpoint = \"http://127.0.0.1:11434\""));
         assert!(doc.to_string().contains("model = \"lily\""));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_writes_config_private_0600() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let base =
+            std::env::temp_dir().join(format!("lillith-setup-private-cfg-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let dir = base.join("lillith");
+        let p = dir.join("config.toml");
+        let c = LlmConfig {
+            backend: Backend::Ollama,
+            temperature: 0.65,
+            ..Default::default()
+        };
+        // new file in a newly created directory
+        save(&p, &c, true).unwrap();
+        assert_eq!(mode(&p), 0o600, "new config.toml is 0600");
+        assert_eq!(mode(&dir), 0o700, "new config dir is 0700");
+        let tmp = dir.join("config.toml.lillith-tmp");
+        assert!(!tmp.exists(), "no leftover temp file");
+        // a 0600 file stays 0600 after the next save
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
+        save(&p, &c, false).unwrap();
+        assert_eq!(mode(&p), 0o600, "save does not loosen 0600");
+        // an existing world-readable file is tightened; a stale loose temp file is not reused
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        std::fs::write(&tmp, "stale").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o666)).unwrap();
+        save(&p, &c, true).unwrap();
+        assert_eq!(
+            mode(&p),
+            0o600,
+            "existing 0644 config.toml tightened to 0600"
+        );
+        assert!(!tmp.exists(), "no leftover temp file");
+        assert_eq!(load(&p).unwrap(), c);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

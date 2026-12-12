@@ -195,10 +195,11 @@ impl CompanionTab {
                 send = false;
                 let path = shared.config_path.clone();
                 if !path.exists() {
-                    if let Some(d) = path.parent() {
-                        let _ = std::fs::create_dir_all(d);
-                    }
-                    let _ = std::fs::write(&path, lillith_core::menu::settings_template());
+                    // SECURITY-AUDIT A2: created privately (0600, new dir 0700).
+                    let _ = lillith_core::config::write_private_config(
+                        &path,
+                        &lillith_core::menu::settings_template(),
+                    );
                 }
                 match lillith_core::menu::spawn_open_settings(
                     &path,
