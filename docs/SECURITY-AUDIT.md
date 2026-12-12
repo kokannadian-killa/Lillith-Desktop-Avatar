@@ -69,14 +69,33 @@ decides; usually 0644), and the temp file too. `api_key` lives in that file
 llama-server key if the home folder isn't 0700. **Fix:** create the temp file
 0600 (`OpenOptionsExt::mode`) before the rename, and tighten an existing file.
 
-**Status: fixed on `fix/security-a2-a4`.** `ConfigStore` now saves through
-`write_private_atomic`: any stale temp file is removed, the temp file is
-created new with `OpenOptionsExt::mode(0o600)` and set to 0600 before anything
-is written, flushed with `sync_all`, then renamed over `config.toml`, which is
-set to 0600 again afterwards (so an existing world-readable file is
-tightened). A missing config directory is created 0700 on Unix. A Unix test
-checks 0600 on a new and on an existing 0644 `config.toml`, 0700 on a new
-config directory, and that no temp file is left.
+**Status: fixed on `fix/security-a2-a4`.** The private atomic write now lives
+in one shared helper, `lillith_core::config::write_private_config` (with
+`make_config_dir`). It removes any stale temp file or planted symlink, creates
+`config.toml.lillith-tmp` new with `OpenOptionsExt::mode(0o600)` and sets it to
+0600 before anything is written, flushes with `sync_all`, renames it over
+`config.toml`, and sets `config.toml` to 0600 again afterwards (so an existing
+world-readable file is tightened). A missing config directory is created 0700
+on Unix. Every `config.toml` writer in scope uses it:
+- `crates/lillith-settings-gui/src/store.rs`: `ConfigStore::save` / `save_only`
+- `crates/lillith-core/src/config.rs`: `update_config` (`save_overlay`,
+  `save_scale`, `save_icon`, `save_seasonal_outfit`, `save_loneliness_mode`,
+  `save_muted`, and `lillith-voice`'s `save_enabled`), which used to rewrite the
+  whole file with the umask default and so undid the 0600 (red-team A2-1)
+- `crates/lillith-overlay/src/run.rs`: `open_settings`, which creates the
+  template file when it is missing
+
+Unix tests in `config.rs` and `store.rs` check 0600 on a new file, that later
+`update_config` / `save_overlay` calls keep a 0600 file with an `api_key` at
+0600, that an existing 0644 file is tightened, 0700 on a new config directory,
+and that no temp file is left.
+
+Still open (outside this branch's allowed files): `lillith_setup::config::save`
+(`crates/lillith-setup/src/config.rs`, writes `[llm]` / `[chat]` through
+`config.toml.tmp` with `std::fs::write`), and the template writes in
+`apps/lillith/src/main.rs` (icon save) and
+`crates/lillith-settings-gui/src/tabs/companion.rs`. These still use default
+permissions and should move to `write_private_config`.
 
 ### A3 MEDIUM: chat history is written with default permissions
 `chat.rs:1566` (`write_json`) writes `chat_history.json` the same way. It holds
@@ -112,7 +131,8 @@ folder with 0700 (re-applied with `fchmod` on an `O_NOFOLLOW` fd) and checks
 it again; an existing unsafe folder is never reused or chmod'ed. The daemon
 still binds the socket 0600 (umask 0177 in `transport.py`). Rust unit tests
 cover missing, private, group/other-accessible, symlink and non-directory
-folders.
+folders. Trailing slashes on `$XDG_RUNTIME_DIR` are stripped first
+(except for the root `/`), so `lstat` cannot be made to follow a symlink.
 
 ### A5 MEDIUM: TLS trust advisories (rustls-webpki, webpki-roots)
 RUSTSEC-2026-0382 (rustls-webpki 0.103.15 may accept distrusted

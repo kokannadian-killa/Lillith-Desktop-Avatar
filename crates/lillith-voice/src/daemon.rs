@@ -465,7 +465,7 @@ pub fn resolve_endpoint(configured: Option<&Path>) -> Option<PathBuf> {
         return Some(PathBuf::from(p));
     }
     if let Some(d) = std::env::var_os("XDG_RUNTIME_DIR").filter(|v| !v.is_empty()) {
-        let base = PathBuf::from(d);
+        let base = strip_trailing_slashes(PathBuf::from(d));
         #[cfg(unix)]
         {
             // SECURITY-AUDIT A4: only trust a runtime dir that is ours and private.
@@ -491,6 +491,25 @@ pub fn resolve_endpoint(configured: Option<&Path>) -> Option<PathBuf> {
         }
     }
     Some(sock)
+}
+
+/// Drops trailing `/` from `$XDG_RUNTIME_DIR` (but keeps the root `/`): a
+/// trailing slash makes POSIX `lstat` follow a symlink, which would skip
+/// the A4 symlink check. Same as `rstrip("/")` in `core.py`.
+#[cfg(unix)]
+fn strip_trailing_slashes(mut p: PathBuf) -> PathBuf {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    let mut b = p.as_os_str().as_bytes().to_vec();
+    while b.len() > 1 && b.last() == Some(&b'/') {
+        b.pop();
+    }
+    p = PathBuf::from(std::ffi::OsString::from_vec(b));
+    p
+}
+
+#[cfg(not(unix))]
+fn strip_trailing_slashes(p: PathBuf) -> PathBuf {
+    p
 }
 
 /// SECURITY-AUDIT A4: `Ok(())` if `dir` does not exist yet, or exists as a
@@ -1540,6 +1559,32 @@ mod tests {
                 .unwrap_err()
                 .contains("owned by uid"));
         }
+        // trailing slashes are stripped so lstat does not follow a symlink
+        assert_eq!(
+            strip_trailing_slashes(PathBuf::from("/run/user/1000/")),
+            PathBuf::from("/run/user/1000")
+        );
+        assert_eq!(
+            strip_trailing_slashes(PathBuf::from("/run/user/1000///")),
+            PathBuf::from("/run/user/1000")
+        );
+        assert_eq!(
+            strip_trailing_slashes(PathBuf::from("/")),
+            PathBuf::from("/")
+        );
+        assert_eq!(
+            strip_trailing_slashes(PathBuf::from("//")),
+            PathBuf::from("/")
+        );
+        let sl = base.join("sl");
+        symlink(&good, &sl).unwrap();
+        let with_slash = PathBuf::from(format!("{}/", sl.display()));
+        assert!(
+            check_private_dir(&strip_trailing_slashes(with_slash))
+                .unwrap_err()
+                .contains("symlink"),
+            "symlink with trailing slash is still refused"
+        );
         // the shared /tmp itself is never a private socket folder
         assert!(check_private_dir(Path::new("/tmp")).is_err());
         let _ = std::fs::remove_dir_all(&base);

@@ -112,6 +112,8 @@ def runtime_dir() -> str:
         return d
     xdg = os.environ.get("XDG_RUNTIME_DIR")
     if xdg:
+        # a trailing slash makes POSIX lstat follow a symlink; keep root "/"
+        xdg = xdg.rstrip("/") or "/"
         # SECURITY-AUDIT A4: only trust a runtime dir that is ours and private.
         why = _check_private_dir(xdg, missing_ok=False)
         if why is not None:
