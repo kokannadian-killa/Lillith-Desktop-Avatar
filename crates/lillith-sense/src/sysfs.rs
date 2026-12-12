@@ -163,6 +163,11 @@ impl Sys {
         Self { root: root.into() }
     }
 
+    /// `true` when this reads the real machine (root `/`), not a fixture.
+    pub fn is_live(&self) -> bool {
+        self.root == Path::new("/")
+    }
+
     fn path(&self, rel: &str) -> PathBuf {
         self.root.join(rel.trim_start_matches('/'))
     }

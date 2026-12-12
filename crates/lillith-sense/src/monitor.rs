@@ -50,7 +50,8 @@ impl Sample {
     /// Reads everything from `sys` (≈ a dozen small sysfs/procfs reads).
     pub fn read(sys: &Sys, cfg: &MonitorConfig) -> Self {
         let ifaces = sys.ifaces();
-        Self {
+        #[allow(unused_mut)]
+        let mut s = Self {
             cpu: sys.cpu(),
             ram_percent: sys.mem().map(|m| m.used_percent()),
             power: sys.power(),
@@ -74,7 +75,14 @@ impl Sample {
             cpu_temp_c: sys.cpu_temp_c(),
             disk_usage: sys.disk_usage("/"),
             net: sys.net_counters(&ifaces),
+        };
+        // Windows has no procfs/sysfs: CPU, RAM, battery and the system
+        // drive come from Win32 instead (fixtures keep the sysfs readings).
+        #[cfg(windows)]
+        if sys.is_live() {
+            crate::winstat::overlay(&mut s);
         }
+        s
     }
 }
 
@@ -313,7 +321,12 @@ impl Monitor {
         let mut s = s.clone();
         s.tunnels.clear();
         s.disks.clear();
-        self.summary(&s)
+        let mut line = self.summary(&s);
+        // Say so instead of leaving room to guess (VMs, most Windows PCs).
+        if s.cpu_temp_c.is_none() {
+            line.push_str(", cpu temp unknown (no readable sensor)");
+        }
+        line
     }
 }
 
@@ -545,6 +558,17 @@ mod tests {
             m.summary(&s).contains("wg-secret"),
             "full summary keeps them"
         );
+    }
+
+    #[test]
+    fn chat_summary_says_unknown_without_sensors() {
+        let m = Monitor::new(quiet());
+        let line = m.chat_summary(&Sample::default());
+        assert!(line.contains("cpu ?"), "{line}");
+        assert!(line.contains("cpu temp unknown"), "{line}");
+        assert!(!line.contains("battery 0"), "no invented battery: {line}");
+        let hot = m.chat_summary(&temp(70.0));
+        assert!(!hot.contains("unknown (no readable sensor)"), "{hot}");
     }
 
     #[test]

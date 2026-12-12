@@ -17,6 +17,10 @@ use std::time::{Duration, Instant};
 /// Prefix of the line the model sees.
 pub const PREFIX: &str = "Current system status (read on this machine only, never sent anywhere):";
 
+/// Appended after the readings so the model quotes them instead of guessing.
+pub const SUFFIX: &str =
+    "Only quote these readings when asked about the system; anything not listed is unknown, so say that instead of guessing";
+
 /// Keeps [`StatusSampler::latest`] fresh every `poll_s` until dropped.
 pub struct StatusSampler {
     latest: Arc<Mutex<Option<String>>>,
@@ -49,7 +53,7 @@ impl StatusSampler {
                     // Events are not wanted here (the overlay's monitor owns
                     // them); stepping keeps CPU and network rates current.
                     let _ = monitor.step(start.elapsed().as_secs_f64(), &sample);
-                    let line = format!("{PREFIX} {}.", monitor.chat_summary(&sample));
+                    let line = format!("{PREFIX} {}. {SUFFIX}.", monitor.chat_summary(&sample));
                     if let Ok(mut g) = l.lock() {
                         *g = Some(line);
                     }
@@ -116,7 +120,8 @@ mod tests {
         assert!(line.starts_with(PREFIX), "{line}");
         assert!(line.contains("battery 14% discharging"), "{line}");
         assert!(line.contains("cpu temp 58°C"), "{line}");
-        assert!(line.ends_with('.'), "{line}");
+        assert!(line.ends_with(&format!("{SUFFIX}.")), "{line}");
+        assert!(!line.contains("temp unknown"), "sensor present: {line}");
         drop(s); // joins the thread promptly
     }
 }
