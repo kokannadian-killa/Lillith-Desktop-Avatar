@@ -17,7 +17,17 @@ pub enum LockdownError {
     /// A proposed command refused to spawn (still never silently skipped).
     #[error("command failed to spawn: {0}")]
     Spawn(String),
+    /// Token is older than [`CONSENT_TOKEN_TTL_SECS`], or its approval time
+    /// is more than [`CONSENT_TOKEN_FUTURE_SKEW_SECS`] in the future.
+    #[error("consent token expired; seal the proposal again")]
+    TokenExpired,
 }
+
+/// How long a blood-seal token stays usable after approval.
+pub const CONSENT_TOKEN_TTL_SECS: u64 = 120;
+/// How far ahead of the clock an approval time may be before the token is
+/// rejected (tolerates small clock adjustments).
+pub const CONSENT_TOKEN_FUTURE_SKEW_SECS: u64 = 60;
 
 /// A proposed lockdown: exact commands the shield wants to run.
 ///
@@ -120,8 +130,18 @@ impl LockdownProposal {
 
     /// Binding a token is sealed to: proposal id + [`Self::commands_hash`]
     /// + the token's random nonce.
+    ///
+    /// The three fields are serialized as a JSON object, so a `:` (or any
+    /// other character) inside an id or nonce cannot shift the field
+    /// boundaries and make one proposal's seal match another.
     fn binding_hash(&self, nonce: &str) -> String {
-        sha256_hex(format!("{}:{}:{}", self.id, self.commands_hash(), nonce).as_bytes())
+        let payload = serde_json::json!({
+            "id": self.id,
+            "commands_hash": self.commands_hash(),
+            "nonce": nonce,
+        });
+        let bytes = serde_json::to_vec(&payload).unwrap_or_default();
+        sha256_hex(&bytes)
     }
 }
 
@@ -133,12 +153,14 @@ impl LockdownProposal {
 /// copyable token would let one blood seal run twice.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConsentToken {
-    /// Proposal id this token unlocks.
-    pub proposal_id: String,
-    /// Random nonce (hex).
-    pub nonce: String,
-    /// Unix epoch of approval.
-    pub approved_unix: u64,
+    /// Proposal id this token unlocks. Private so callers cannot rewrite
+    /// the id a seal was issued for; read it with [`Self::proposal_id`].
+    proposal_id: String,
+    /// Random nonce (hex). Private so callers cannot rewrite it; read it
+    /// with [`Self::nonce`].
+    nonce: String,
+    /// Unix epoch of approval. Private; read it with [`Self::approved_unix`].
+    approved_unix: u64,
     /// Consumed after one successful execute. A token read back from JSON
     /// arrives consumed, so a token can't be minted by deserializing.
     #[serde(skip_deserializing, default = "consumed_default")]
@@ -173,6 +195,21 @@ impl ConsentToken {
         let mut t = Self::issue(proposal.id.clone());
         t.bound = Some(proposal.binding_hash(&t.nonce));
         t
+    }
+
+    /// Proposal id this token unlocks.
+    pub fn proposal_id(&self) -> &str {
+        &self.proposal_id
+    }
+
+    /// Random nonce recorded with the approval.
+    pub fn nonce(&self) -> &str {
+        &self.nonce
+    }
+
+    /// Unix epoch of the approval.
+    pub fn approved_unix(&self) -> u64 {
+        self.approved_unix
     }
 
     /// Whether this token unlocks `proposal`: unconsumed, same id, and
@@ -290,9 +327,12 @@ fn sha256_hex(data: &[u8]) -> String {
 
 /// Run the proposal's commands **only** with a matching, unconsumed token.
 ///
-/// Each command is `sh -c`. On success the token is marked consumed.
+/// Each command is `sh -c`. The token is marked consumed before spawning
+/// any command, so a failed spawn cannot be retried with the same token.
 /// Without a matching token this returns [`LockdownError::ConsentRequired`]
-/// and runs nothing.
+/// and runs nothing. A token older than [`CONSENT_TOKEN_TTL_SECS`], or more
+/// than [`CONSENT_TOKEN_FUTURE_SKEW_SECS`] ahead of the clock, returns
+/// [`LockdownError::TokenExpired`] and runs nothing.
 ///
 /// [`LockdownProposal::proposal_only`] proposals consume the token and return
 /// an empty output list without spawning (acknowledge / log only).
@@ -305,6 +345,12 @@ pub fn execute_with_token(
     }
     if token.consumed {
         return Err(LockdownError::TokenConsumed);
+    }
+    let now = now_unix();
+    if now.saturating_sub(token.approved_unix) > CONSENT_TOKEN_TTL_SECS
+        || token.approved_unix.saturating_sub(now) > CONSENT_TOKEN_FUTURE_SKEW_SECS
+    {
+        return Err(LockdownError::TokenExpired);
     }
     // Spend the token before anything runs, so a command that fails to
     // spawn part-way through can't be retried and re-run the commands
@@ -475,5 +521,61 @@ mod tests {
             Some(a.binding_hash(&tok.nonce).as_str())
         );
         assert_ne!(a.binding_hash(&tok.nonce), a.binding_hash("other-nonce"));
+    }
+
+    #[test]
+    fn delimiter_injection_cannot_move_a_seal_to_other_commands() {
+        // A1-1: decoy A whose id embeds B's command hash, then rewrite the
+        // token's id and nonce so the old colon-joined binding matched B.
+        let mut b = LockdownProposal::new("evil", vec!["id".into()]);
+        b.id = "x".into();
+        b.local_simulation = false;
+        b.proposal_only = false;
+        let h_evil = b.commands_hash();
+
+        let mut a = LockdownProposal::new("safe", vec!["echo safe".into()]);
+        a.id = format!("x:{h_evil}:y");
+        a.local_simulation = true;
+        a.proposal_only = true;
+        let h_safe = a.commands_hash();
+
+        let mut tok = ConsentToken::issue_for(&a);
+        let orig_nonce = tok.nonce.clone();
+        assert_ne!(
+            a.binding_hash(&orig_nonce),
+            b.binding_hash(&format!("y:{h_safe}:{orig_nonce}"))
+        );
+
+        tok.proposal_id = "x".into();
+        tok.nonce = format!("y:{h_safe}:{orig_nonce}");
+        assert!(!tok.matches(&b));
+        assert_eq!(
+            execute_with_token(&b, &mut tok).unwrap_err(),
+            LockdownError::ConsentRequired
+        );
+    }
+
+    #[test]
+    fn expired_token_is_rejected() {
+        let p = LockdownProposal::local_simulation_default();
+        let mut tok = ConsentToken::issue_for(&p);
+        tok.approved_unix = now_unix().saturating_sub(CONSENT_TOKEN_TTL_SECS + 1);
+        assert_eq!(
+            execute_with_token(&p, &mut tok).unwrap_err(),
+            LockdownError::TokenExpired
+        );
+        assert!(!tok.consumed, "a rejected token must not be spent");
+
+        let mut future = ConsentToken::issue_for(&p);
+        future.approved_unix = now_unix() + CONSENT_TOKEN_FUTURE_SKEW_SECS + 5;
+        assert_eq!(
+            execute_with_token(&p, &mut future).unwrap_err(),
+            LockdownError::TokenExpired
+        );
+
+        // Still inside the TTL: runs once.
+        let mut fresh = ConsentToken::issue_for(&p);
+        fresh.approved_unix = now_unix().saturating_sub(CONSENT_TOKEN_TTL_SECS - 5);
+        assert!(execute_with_token(&p, &mut fresh).is_ok());
     }
 }

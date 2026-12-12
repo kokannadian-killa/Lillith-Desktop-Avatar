@@ -255,7 +255,7 @@ impl SettingsTab for QuantumSecTab {
                         if let Some(h) = home {
                             if let Ok(log) = ConsentLog::open_in(h.join("consent")) {
                                 if let Ok(mut tok) = log.approve(&p) {
-                                    let nonce = tok.nonce.clone();
+                                    let nonce = tok.nonce().to_owned();
                                     match lillith_quantumsec::lockdown::execute_with_token(
                                         &p, &mut tok,
                                     ) {
