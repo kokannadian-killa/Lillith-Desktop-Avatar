@@ -14,14 +14,10 @@ final class SystemStatusSettings {
      * next section number (for "Go").
      */
     static int addSection(Context c, LinearLayout col, int number) {
-        TextView title = new TextView(c);
-        title.setText(number + ". System status");
-        title.setTextSize(18);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setPadding(0, (int) (14 * c.getResources().getDisplayMetrics().density), 0, 4);
-        col.addView(title);
+        col.addView(Ui.sectionTitle(c, number + ". System status", 18));
 
         TextView blurb = new TextView(c);
+        blurb.setTextColor(Ui.TEXT_DIM);
         blurb.setText("Lily can notice this phone's battery, charging, and heat "
                 + "(so she can answer \"how's my system\" and react with a clip she already has). "
                 + "Everything is read on the device; nothing is sent anywhere.");
