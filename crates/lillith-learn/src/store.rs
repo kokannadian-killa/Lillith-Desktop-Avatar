@@ -292,7 +292,7 @@ fn forbidden_name(name: &str) -> bool {
         || n == ".lock"
 }
 
-fn private_dir(dir: &Path) -> io::Result<()> {
+pub(crate) fn private_dir(dir: &Path) -> io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
@@ -505,7 +505,7 @@ impl NoteStore {
 }
 
 /// 0600 tmp file next to `path`, synced, then renamed over it.
-fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let tmp = path.with_extension("md.tmp");
     let _ = std::fs::remove_file(&tmp);
     {
