@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lillith desktop palette (crates/lillith-theme/src/palette.rs): obsidian/plum base, violet + pink accents. -->
+<resources>
+    <color name="lil_void">#FF050003</color>
+    <color name="lil_obsidian">#FF0C080B</color>
+    <color name="lil_surface">#FF160D19</color>
+    <color name="lil_surface_hi">#FF211426</color>
+    <color name="lil_border">#FF3D1F5C</color>
+    <color name="lil_violet">#FFA24DFF</color>
+    <color name="lil_violet_deep">#FF4B1A8C</color>
+    <color name="lil_pink">#FFFF2BD6</color>
+    <color name="lil_crimson">#FFC4001A</color>
+    <color name="lil_text">#FFF3E4E6</color>
+    <color name="lil_text_dim">#FFC9A3A8</color>
+    <color name="lil_text_mute">#FF94767C</color>
+    <color name="lil_ok">#FF39FF88</color>
+    <color name="lil_warn">#FFFFB02E</color>
+</resources>

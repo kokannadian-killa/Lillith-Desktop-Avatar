@@ -268,8 +268,8 @@ public final class OverlayService extends Service implements Choreographer.Frame
             int pad = (int) (10 * getResources().getDisplayMetrics().density);
             bubble.setPadding(pad, pad / 2, pad, pad / 2);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xE0301040);
-            bg.setStroke(pad / 4, 0xFFE040A0);
+            bg.setColor(0xF0181027); // Lillith plum surface, violet/pink border
+            bg.setStroke(Math.max(2, pad / 5), 0xFFC84DFF);
             bg.setCornerRadius(pad * 1.5f);
             bubble.setBackground(bg);
             bubble.setMaxWidth((int) (260 * getResources().getDisplayMetrics().density));

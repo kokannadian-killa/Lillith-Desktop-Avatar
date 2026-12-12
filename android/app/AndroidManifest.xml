@@ -43,7 +43,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:extractNativeLibs="true"
         android:largeHeap="true"
-        android:theme="@android:style/Theme.DeviceDefault">
+        android:theme="@style/Theme.Lillith">
 
         <activity
             android:name=".SetupActivity"
@@ -273,7 +273,7 @@
             android:name=".MenuActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
+            android:theme="@style/Theme.Lillith.Dialog" />
 
         <!-- QuantumSec security scan + fixes (settings links; root fixes only after a tap on Run). -->
         <activity

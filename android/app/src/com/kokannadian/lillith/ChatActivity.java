@@ -7,6 +7,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -47,48 +49,61 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     /** The prompt window has been filled from the saved chat (once per process). */
     private static boolean seeded;
 
-    private TextView log, modelLine;
+    private TextView modelLine;
+    /** Message bubbles, oldest first; the streaming reply is the last child while one is in flight. */
+    private LinearLayout msgs;
+    private TextView partialBody;
+    private View partialRoot;
     private ScrollView scroll;
     private EditText input;
     private Button send;
-    private final StringBuilder transcript = new StringBuilder();
     private final SystemStatusAsk statusAsk = new SystemStatusAsk();
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         live = this;
-        int pad = (int) (12 * getResources().getDisplayMetrics().density);
+        int pad = Ui.dp(this, 12);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(pad, pad, pad, pad);
-        LinearLayout top = new LinearLayout(this);
-        modelLine = new TextView(this);
-        modelLine.setTextSize(13);
-        top.addView(modelLine, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        // Header: Lillith title + live model state pill, Settings / Model actions.
+        modelLine = Ui.pill(this, "", Ui.VIOLET);
         Button settings = new Button(this);
         settings.setText("Settings");
-        settings.setAllCaps(false);
+        Ui.ghost(settings);
         settings.setOnClickListener(v -> startActivity(new Intent(this, ModelfileActivity.class)));
-        top.addView(settings);
         Button model = new Button(this);
         model.setText("Model");
-        model.setAllCaps(false);
+        Ui.ghost(model);
         model.setOnClickListener(v -> startActivity(new Intent(this, ModelActivity.class)));
-        top.addView(model);
-        col.addView(top);
-        col.addView(ChatHistoryUi.bar(this, this));
-        log = new TextView(this);
-        log.setTextSize(16);
-        log.setTextIsSelectable(true);
+        col.addView(Ui.header(this, "Lillith", "Chat with Lily · on this phone, offline", modelLine));
+        col.addView(Ui.actionBar(this, settings, model));
+        View hist = ChatHistoryUi.bar(this, this);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hl.topMargin = Ui.dp(this, 8);
+        col.addView(hist, hl);
+        msgs = new LinearLayout(this);
+        msgs.setOrientation(LinearLayout.VERTICAL);
+        msgs.setPadding(0, 0, 0, Ui.dp(this, 8));
         scroll = new ScrollView(this);
-        scroll.addView(log);
-        col.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        scroll.addView(msgs);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        sl.topMargin = Ui.dp(this, 6);
+        col.addView(scroll, sl);
+        // Composer: rounded input + pill Send / Stop.
         LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4));
+        row.setBackground(Ui.rounded(this, Ui.SURFACE, Ui.BORDER, 28));
         input = new EditText(this);
         input.setHint("Say something to Lily…");
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
         input.setSingleLine(true);
+        input.setBackground(null);
+        input.setTextColor(Ui.TEXT);
+        input.setHintTextColor(Ui.TEXT_MUTE);
         input.setOnEditorActionListener((v, id, e) -> {
             sendNow();
             return true;
@@ -100,11 +115,20 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         });
         row.addView(input, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(send);
-        col.addView(row);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rl.topMargin = Ui.dp(this, 6);
+        col.addView(row, rl);
         setContentView(col);
         onChatSwitched(ChatHistoryUi.store(this).current()); // last conversation comes back on open
         if (thinking && partial != null) showPartial(partial);
-        send.setText(thinking ? "Stop" : "Send");
+        showSend(thinking);
+    }
+
+    /** Send is a violet pill; while a reply streams it becomes a crimson Stop. */
+    private void showSend(boolean stop) {
+        send.setText(stop ? "Stop" : "Send");
+        Ui.primary(send, stop);
     }
 
     @Override
@@ -124,7 +148,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             synchronized (history) {
                 empty = history.isEmpty();
             }
-            if (empty && transcript.length() == 0) {
+            if (empty && msgs.getChildCount() == 0) {
                 append("lily", "I don't have a mind on this phone yet. Tap Model to download one "
                         + "(or pick a .gguf you already have). After that I run entirely on your phone, offline.");
             }
@@ -156,11 +180,13 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
                 }
             }
         }
-        transcript.setLength(0);
+        msgs.removeAllViews();
+        partialRoot = null;
+        partialBody = null;
         for (ChatStore.Message m : now.messages) {
-            transcript.append("user".equals(m.role) ? "You: " : "Lily: ").append(m.text).append("\n\n");
+            Ui.Bubble bb = Ui.bubble(this, "user".equals(m.role), m.text, m.time);
+            msgs.addView(bb.root);
         }
-        log.setText(transcript);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
     }
 
@@ -185,15 +211,29 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     }
 
     private void append(String who, String text) {
-        transcript.append("user".equals(who) ? "You: " : "Lily: ").append(text).append("\n\n");
-        log.setText(transcript);
+        dropPartial();
+        msgs.addView(Ui.bubble(this, "user".equals(who), text, System.currentTimeMillis()).root);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
     }
 
     /** Shows the reply as it streams in (below the finished transcript). */
     private void showPartial(String p) {
-        log.setText(transcript + "Lily: " + p);
+        if (partialBody == null) {
+            Ui.Bubble bb = Ui.bubble(this, false, p, System.currentTimeMillis());
+            partialRoot = bb.root;
+            partialBody = bb.body;
+            msgs.addView(partialRoot);
+        } else {
+            partialBody.setText(p);
+        }
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    /** Removes the streaming bubble (the finished reply is appended as a normal one). */
+    private void dropPartial() {
+        if (partialRoot != null) msgs.removeView(partialRoot);
+        partialRoot = null;
+        partialBody = null;
     }
 
     private void sendNow() {
@@ -230,7 +270,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             while (history.size() > MAX_TURNS) history.remove(0);
             turns.addAll(history);
         }
-        send.setText("Stop");
+        showSend(true);
         final Context app = getApplicationContext();
         final long voiceTicket = LillithVoice.get(app).ticket();
         final long[] lastUi = {0};
@@ -295,10 +335,10 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         String text = rp == null ? "" : rp.text;
         boolean failed = rp == null || (rp.failed && text.isEmpty());
         if (a != null && !a.isFinishing() && !a.isDestroyed()) {
-            a.send.setText("Send");
+            a.showSend(false);
             String path = a.model();
             if (path != null) a.showModelLine(path);
-            a.log.setText(a.transcript);
+            a.dropPartial();
             if (failed) {
                 a.append("lily", failure != null ? failure : "(" + (rp != null ? rp.why : "no reply") + ")");
             } else {
