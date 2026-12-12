@@ -125,6 +125,8 @@ pub struct ChatOptions {
     /// Reply cap (`max_tokens`; Ollama `num_predict`).
     pub max_tokens: u32,
     pub top_p: f32,
+    /// Top-k (0 = off).
+    pub top_k: u32,
     pub min_p: f32,
     pub repeat_penalty: f32,
     /// Tokens the repeat penalty looks back over.
@@ -141,6 +143,7 @@ impl Default for ChatOptions {
             temperature: m::LILY_TEMPERATURE,
             max_tokens: m::LILY_NUM_PREDICT,
             top_p: m::LILY_TOP_P,
+            top_k: lillith_setup::modelfile_editor::LILY_TOP_K,
             min_p: m::LILY_MIN_P,
             repeat_penalty: m::LILY_REPEAT_PENALTY,
             repeat_last_n: m::LILY_REPEAT_LAST_N,
@@ -219,6 +222,7 @@ impl LlmClient {
             "temperature": opts.temperature,
             "max_tokens": opts.max_tokens,
             "top_p": opts.top_p,
+            "top_k": opts.top_k,
             "min_p": opts.min_p,
             "repeat_penalty": opts.repeat_penalty,
             "repeat_last_n": opts.repeat_last_n,
@@ -236,6 +240,7 @@ impl LlmClient {
                 "temperature": opts.temperature,
                 "num_predict": opts.max_tokens,
                 "top_p": opts.top_p,
+                "top_k": opts.top_k,
                 "min_p": opts.min_p,
                 "repeat_penalty": opts.repeat_penalty,
                 "repeat_last_n": opts.repeat_last_n,

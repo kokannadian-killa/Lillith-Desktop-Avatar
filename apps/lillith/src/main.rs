@@ -977,6 +977,11 @@ fn load_config(cli: &Cli) -> (Config, Option<PathBuf>) {
         }),
         _ => Config::default(),
     };
+    let mut cfg = cfg;
+    // Auto-reload the active model profile (Settings → Brain → Modelfile):
+    // model, -c, -t, --jinja, sampling and persona, so a start brings back
+    // what was saved (llama-server stays on 127.0.0.1).
+    lillith_mind::chat::apply_active_profile(&mut cfg.chat);
     (cfg, config_path)
 }
 
