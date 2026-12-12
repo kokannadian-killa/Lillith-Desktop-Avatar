@@ -17,8 +17,8 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A2 | MEDIUM | Secrets at rest | `crates/lillith-settings-gui/src/store.rs:262` | fixed on `fix/security-a2-a4` (all `config.toml` writers) |
 | A3 | MEDIUM | Secrets at rest | `crates/lillith-mind/src/chat.rs:1566` | fixed at `15ff22ac` |
 | A4 | MEDIUM | IPC (voice socket) | `crates/lillith-voice/src/daemon.rs:470`, `tools/lillith-voice/lillith_voice/core.py:59-60` | fixed on `fix/security-a2-a4` |
-| A5 | MEDIUM | Dependencies (TLS trust) | `Cargo.lock`: rustls-webpki 0.103.15, webpki-roots 1.0.9 | open |
-| A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | open |
+| A5 | MEDIUM | Dependencies (TLS trust) | `Cargo.lock`: rustls-webpki 0.103.15, webpki-roots 1.0.9 | fixed on `fix/security-a5-a6` (rustls-webpki 0.103.17, webpki-roots 1.0.12) |
+| A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | open, blocked by MSRV (see A6) |
 | A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | open, fix on #19 branch |
 | A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | open |
 | A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | open |
@@ -149,6 +149,12 @@ trusts distrusted emSign intermediates; fixed in ≥1.0.10). They come in throug
 is any https fetch done through reqwest. **Fix:** `cargo update -p
 rustls-webpki -p webpki-roots` (semver-compatible).
 
+**Status: fixed on `fix/security-a5-a6`.** `Cargo.lock` only: rustls-webpki
+0.103.15 → 0.103.17 (≥0.103.16, RUSTSEC-2026-0382) and webpki-roots
+1.0.9 → 1.0.12 (≥1.0.10, RUSTSEC-2026-0381). Both are semver-compatible
+patch updates; rustls-webpki 0.103.17 and webpki-roots 1.0.12 declare Rust
+1.71, so they build on the Rust 1.85 MSRV.
+
 ### A6 MEDIUM: bundled SQLite CVE (libsqlite3-sys)
 RUSTSEC-2026-0459 (CVE-2026-119375, C SQLite) affects libsqlite3-sys 0.30.1,
 which `rusqlite 0.32` with `bundled` (memory, learn) pulls in. It's fixed in
@@ -156,6 +162,20 @@ libsqlite3-sys ≥0.39, which needs a rusqlite major bump. The databases are
 local and Lillith-written, so the exploit needs a crafted DB or query.
 **Fix:** bump `rusqlite` in the workspace `Cargo.toml` to the release that pins
 libsqlite3-sys ≥0.39, then run the full gate.
+
+**Status: open, blocked by the Rust 1.85 MSRV** (checked on
+`fix/security-a5-a6`, 2026-12-12). RUSTSEC-2026-0459 lists patched
+libsqlite3-sys `>= 0.39.0`. libsqlite3-sys 0.39.0 / 0.39.1 bundle SQLite
+3.54.0 / 3.54.1 and declare Rust 1.88; rusqlite 0.41 (which brings them in)
+declares Rust 1.89 and uses edition 2024. The newest rusqlite that stays on
+the 0.3x line, 0.40.2, pulls libsqlite3-sys 0.38.2 with SQLite 3.53.2, which
+is still affected, and its release notes say MSRV 1.88. So no patched
+version builds on Rust 1.85, and rusqlite / libsqlite3-sys are left at
+0.32.1 / 0.30.1. Exposure stays as described above: local, Lillith-written
+databases, needing a crafted DB + `-wal` pair. Options for Ko: raise the
+MSRV to 1.89 and bump to rusqlite 0.41+, or keep 1.85 and accept / mitigate
+(for example, keep the DB folders 0700 so no other local user can plant a
+file).
 
 ### A7 MEDIUM (#19): the root "turn off accessibility service" fix writes a value computed at scan time
 `Detector.java:246` builds `settings put secure enabled_accessibility_services
