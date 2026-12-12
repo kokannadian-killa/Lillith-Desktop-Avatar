@@ -431,3 +431,17 @@ def pitch_shift_formant(x, sr, st):
     y = istft(X * (warped / env), w, n_pad, len(x), n, hop)
     y = _fft_resample_local(y, int(round(len(y) / r)))
     return _wsola(y, r, sr)
+
+
+def clone_level(a, sr, lufs=-17.0, true_peak=-1.5, ref_gain_db=None):
+    """Light finishing for a cloned ElevenLabs voice: trim, 60 Hz rumble cut, loudness match, limiter, fades.
+    No EQ, no pitch move, no added breath: the clone should keep the reference voice's own timbre."""
+    a = trim(np.asarray(a, np.float32), sr)
+    if not len(a):
+        return a, ref_gain_db
+    y = eq_deess(a, sr, 60.0, (), None, 0.0)
+    if ref_gain_db is None:
+        L = loudness(y, sr)
+        ref_gain_db = 0.0 if L is None else float(np.clip(lufs - L, -18, 18))
+    y = limit(y * 10 ** (ref_gain_db / 20), sr, 10 ** (true_peak / 20))
+    return fade(y, sr), ref_gain_db

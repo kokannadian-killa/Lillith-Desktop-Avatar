@@ -97,5 +97,27 @@ check("hush: Speaker.stop() returns fast and emits stop", dt < 100 and len(stops
 late = [e for e in ev[n_ev:]]
 check("hush: no new chunk/envelope events after the stop", not late, str([e.get("ev") for e in late]))
 check("hush: queued job is dropped (done, flagged stopped)", j.done.is_set() and j.stats.get("stopped"))
+# ---- 5 selectable voices (Carolin = lillith default, Maya, Valerie, Eve, Alea)
+vc = core.voice_choices()
+check("5 selectable voices listed", [vc_["key"] for vc_ in vc] == ["lillith", "maya", "valerie", "eve", "alea"], str([vc_["key"] for vc_ in vc]))
+check("Carolin is the default choice and alias 'carolin' works", vc[0]["default"] and core.get_preset("carolin").name == "lillith")
+for vc_ in vc:
+    ref = vc_["reference"]
+    check("reference clip bundled for " + vc_["key"], bool(ref) and os.path.getsize(ref) > 50000, str(ref))
+    fb = core.PRESETS[vc_["fallback"]]
+    check("fallback for " + vc_["key"] + " is a Kokoro stand-in", fb.engine == "kokoro" and fb.chain == "p1s", vc_["fallback"])
+for name in ("lillith", "maya", "valerie", "eve", "alea", "carolin"):
+    a_, st_ = v.render("Come closer, babe. Stay with me.", name)
+    check("render[" + name + "] finite (" + st_["preset"] + "/" + st_["engine"] + ")", np.isfinite(a_).all() and len(a_) > 1000)
+# reference clips: raw s16le decodes to a valid 24 kHz wav
+import glob
+refs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "voices", "refs")
+sl = sorted(glob.glob(os.path.join(refs, "*.s16le")))
+check("5 committed .s16le reference clips", len(sl) == 5, str(len(sl)))
+if sl:
+    w = core.ref_to_wav(sl[0])
+    import wave as _w
+    with _w.open(w) as f:
+        check("s16le -> wav is 24 kHz mono 16-bit", (f.getframerate(), f.getnchannels(), f.getsampwidth()) == (24000, 1, 2))
 print("FAILED" if bad else "ALL PASSED", bad)
 sys.exit(1 if bad else 0)

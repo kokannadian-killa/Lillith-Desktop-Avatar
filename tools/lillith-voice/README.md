@@ -362,3 +362,18 @@ Target = 267 Hz + 1.2 st = ~286 Hz.
   else numpy dsp.pitch_shift_formant), Carolin tone EQ (tone_eq, shelf), temperature 0.75, pauses x1.15.
 * p1 fallback: af_jessica 0.6 + af_bella 0.4, 0.82x, F0 -> 286 Hz, same idea of tone.
 * lillith_classic and p1_classic unchanged.
+
+
+## 5 selectable voices (Carolin + 4 similar), cloned locally
+
+lillith-say --voices prints the 5 choices as JSON (key, label, description, clone_ready, fallback).
+Pick one with -p lillith (Carolin, the default; alias carolin), -p maya, -p valerie, -p eve, -p alea.
+
+* Each voice has a bundled reference clip in voices/refs/<name>.s16le (raw 24 kHz mono 16-bit PCM; the ElevenLabs
+  preview pitched +1.1 semitone, formant-preserved). .wav copies also work if present.
+* The Pocket embedding for a voice is voices/<name>.npy. If it is missing, the kit builds it once from the reference,
+  but only when pocket/mimi_encoder.onnx is installed (it is optional and not shipped by default). The result is cached
+  in <voice home>/voices/<name>.npy.
+* If the clone can't run, each voice falls back to its own Kokoro stand-in: p1 (Carolin), maya_fb, valerie_fb,
+  eve_fb, alea_fb, each tuned to that voice's pitch +1.2 st and tone.
+* Ko's own clone stays available as lillith_ko; lillith_classic and p1_classic unchanged.

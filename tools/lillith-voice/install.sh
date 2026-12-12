@@ -133,6 +133,7 @@ c_ok "python packages installed (pinned)"
 mkdir -p "$LV_HOME/lib" "$LV_HOME/models" "$BIN_DIR"
 rm -rf "$LV_HOME/lib/lillith_voice"
 cp -r "$KIT/lillith_voice" "$LV_HOME/lib/"
+if [ -d "$KIT/voices/refs" ]; then mkdir -p "$LV_HOME/lib/voices" && rm -rf "$LV_HOME/lib/voices/refs" && cp -r "$KIT/voices/refs" "$LV_HOME/lib/voices/"; fi   # bundled reference clips for the 5 voices
 find "$LV_HOME/lib" -name __pycache__ -prune -exec rm -rf {} +
 if [ "$MODEL_SRC" != "$LV_HOME/models" ]; then
   (cd "$MODEL_SRC" && find . -type f ! -name SHA256SUMS) | while read -r m; do

@@ -91,6 +91,7 @@ cp -a "$PIP_TMP/sp/." "$STAGE/python/Lib/site-packages/"
 
 # kit code (this tree, not the tarball), tests (self-checks) and docs
 cp -a "$KIT/lillith_voice" "$STAGE/lib/"
+if [ -d "$KIT/voices/refs" ]; then mkdir -p "$STAGE/lib/voices" && cp -a "$KIT/voices/refs" "$STAGE/lib/voices/"; fi   # bundled reference clips for the 5 voices
 find "$STAGE/lib" -name '__pycache__' -prune -exec rm -rf {} +
 mkdir -p "$STAGE/tests"
 for t in win_smoke.py fake_player.py transport_test.py check_wav.py stt_test.py safeword_test.py lipsync_sub.py; do
