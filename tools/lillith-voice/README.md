@@ -377,3 +377,13 @@ Pick one with -p lillith (Carolin, the default; alias carolin), -p maya, -p vale
 * If the clone can't run, each voice falls back to its own Kokoro stand-in: p1 (Carolin), maya_fb, valerie_fb,
   eve_fb, alea_fb, each tuned to that voice's pitch +1.2 st and tone.
 * Ko's own clone stays available as lillith_ko; lillith_classic and p1_classic unchanged.
+
+## Clean voices (no fuzz) - pre-baked Pocket clones
+
+The 5 selectable voices (Carolin default, Maya, Valerie, Eve, Alea) are real Pocket TTS clones of the original ElevenLabs
+preview clips (Carolin +1.0 st, the others unmodified). Their embeddings are pre-baked in `voices/{carolin,maya,valerie,eve,alea}.npy`
+(1.5 MB total, shipped by install.sh and the Windows payload), so no `mimi_encoder.onnx` is needed on the device.
+Post-processing is transparent: 80 Hz high-pass, -17 LUFS, -1.5 dBTP limiter. Synthetic breath/exhale noise, tone-EQ
+boosts and heavy pitch shifts are OFF everywhere (`breath_db=-100`, `exhale_ms=0` by default; they remain opt-in knobs in
+presets.json). Kokoro stand-ins (used only if Pocket can't run) are natural voices at <= +1 st.
+Rebuild embeddings with `mimi_encoder.onnx` from huggingface.co/KevinAHM/pocket-tts-onnx (onnx/english_2026-04/).

@@ -315,8 +315,8 @@ def phrase_fall(y, sr, fall_st=1.2, ms=450.0, skip_ms=70.0):
     return out.astype(np.float32)
 
 
-def sultry(a, sr, lufs=-17.0, true_peak=-1.5, warmth_db=1.0, presence_db=3.0, air_db=2.5, deess_db=3.0,
-           breath_db=-26.0, exhale_ms=200.0, exhale_db=-27.0, ratio=2.0, ref_gain_db=None, seed=0, tail=1.0, fall_st=0.0,
+def sultry(a, sr, lufs=-17.0, true_peak=-1.5, warmth_db=0.5, presence_db=1.5, air_db=0.0, deess_db=2.0,
+           breath_db=-100.0, exhale_ms=0.0, exhale_db=-27.0, ratio=2.0, ref_gain_db=None, seed=0, tail=1.0, fall_st=0.0,
            bells=None, shelf=None):
     """Warm/breathy/close 'bedroom' chain for one sentence. Same contract as polish(): returns
     (audio, ref_gain_db). tail scales the exhale after the line (0 = none, e.g. mid-sentence chunk)."""
@@ -434,12 +434,12 @@ def pitch_shift_formant(x, sr, st):
 
 
 def clone_level(a, sr, lufs=-17.0, true_peak=-1.5, ref_gain_db=None):
-    """Light finishing for a cloned ElevenLabs voice: trim, 60 Hz rumble cut, loudness match, limiter, fades.
-    No EQ, no pitch move, no added breath: the clone should keep the reference voice's own timbre."""
+    """Transparent finishing for a cloned voice: trim, 80 Hz rumble cut, loudness match, limiter, fades.
+    No EQ, no pitch move, no added noise: the clone keeps the reference voice's own timbre."""
     a = trim(np.asarray(a, np.float32), sr)
     if not len(a):
         return a, ref_gain_db
-    y = eq_deess(a, sr, 60.0, (), None, 0.0)
+    y = eq_deess(a, sr, 80.0, (), None, 0.0)
     if ref_gain_db is None:
         L = loudness(y, sr)
         ref_gain_db = 0.0 if L is None else float(np.clip(lufs - L, -18, 18))

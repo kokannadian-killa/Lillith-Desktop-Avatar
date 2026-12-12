@@ -153,10 +153,10 @@ class Preset:
     out_rate: int = 24000     # P1 renders at 44.1 kHz
     gap_scale: float = 1.0    # pause length between sentences (x natural default)
     cadence: bool = False     # slow, falling "bedroom" cadence in the TEXT (textnorm.sultry_cadence)
-    breath_db: float = -26.0  # sultry chain: breath layer under the voice (dB re the voice; <= -60 = off)
-    exhale_ms: float = 200.0  # sultry chain: soft exhale after a line (0 = off)
-    warmth_db: float = 1.0    # sultry chain: proximity warmth @140 Hz
-    air_db: float = 2.5       # sultry chain: air @6 kHz (restores what the clone/decoder lacks)
+    breath_db: float = -100.0  # sultry chain: synthetic breath noise under the voice (<= -60 = OFF, the default)
+    exhale_ms: float = 0.0    # sultry chain: synthetic exhale noise after a line (0 = OFF, the default)
+    warmth_db: float = 0.5    # sultry chain: proximity warmth @140 Hz
+    air_db: float = 0.0       # sultry chain: air @6 kHz (off by default)
     fall_st: float = 0.0      # sultry chain: sentence-final glide down (semitones) after a statement
     tone_eq: list = field(default_factory=list)  # sultry chain: [[Hz, q, dB], ...] replaces the default bells
     shelf: list = field(default_factory=list)    # sultry chain: [Hz, dB] high shelf
@@ -176,81 +176,67 @@ class Preset:
 
 
 PRESETS = {
-    # DEFAULT = CAROLIN: Pocket TTS conditioned on the bundled Carolin reference (ElevenLabs "Carolin the Diva",
-    # pitched +1.1 st -> ~286 Hz, formant-preserved). The clone already has her timbre and pitch, so no extra pitch
-    # move (clone_fx). If the Carolin embedding can't be made here, the Kokoro fallback p1 (Carolin tone) is used.
+    # DEFAULT = CAROLIN: Pocket TTS conditioned on the ElevenLabs "Carolin the Diva" preview (+1.0 st, clean).
+    # Embedding is pre-baked in voices/carolin.npy. Post-processing is transparent (HPF 80 Hz + level + limiter):
+    # NO synthetic noise, NO EQ boosts, NO pitch moves on the clone output.
     "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="carolin", speed=1.0, pitch=0.0,
-                      highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.75,
-                      gap_scale=1.15, cadence=True, fall_st=0.0, ref="carolin", fallback="p1", clone_fx=True,
+                      highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.7,
+                      gap_scale=1.1, cadence=True, ref="carolin", fallback="p1", clone_fx=True,
                       label="Carolin", description="Mysterious, deep, fuzzy, sexy (ElevenLabs Carolin the Diva), slightly higher",
-                      note="DEFAULT - Carolin the Diva, cloned locally (Pocket TTS), ~286 Hz"),
+                      note="DEFAULT - Carolin the Diva, cloned locally (Pocket TTS), clean"),
     "lillith_fast": Preset("lillith_fast", engine="pocket", chain="sultry", voice="carolin", speed=1.0, pitch=0.0,
-                           highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.75,
-                           gap_scale=1.15, cadence=True, fall_st=0.0, ref="carolin", fallback="p1", clone_fx=True,
+                           highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.7,
+                           gap_scale=1.1, cadence=True, ref="carolin", fallback="p1", clone_fx=True,
                            int8="flow_lm_flow", label="Carolin (fast)",
                            description="Carolin, int8 flow head (a little faster, a little less RAM)",
                            note="Carolin clone, int8 flow head"),
-    # Ko's own clone with the Carolin-matched tone (the previous default of this branch), kept selectable.
-    "lillith_ko": Preset("lillith_ko", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=3.8,
-                         highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.75,
-                         gap_scale=1.15, cadence=True, fall_st=0.8, fp_pitch=True, breath_db=-30.0, exhale_ms=140.0,
-                         deess_db=2.0,
-                         tone_eq=[[190, 0.6, 7.0], [310, 1.0, 3.5], [1200, 0.6, 7.0], [2500, 0.7, 5.0],
-                                  [5500, 0.6, 7.0]],
-                         shelf=[7000, -3.0], label="Ko's clone",
-                         note="Ko's sample, cloned, Carolin-the-Diva tone, ~286 Hz"),
+    # Ko's own clone, clean (no tone chain, no pitch move); kept selectable.
+    "lillith_ko": Preset("lillith_ko", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=0.0,
+                         highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.7,
+                         gap_scale=1.1, cadence=True, clone_fx=True, label="Ko's clone",
+                         note="Ko's sample, cloned, clean"),
     "lillith_classic": Preset("lillith_classic", engine="pocket", chain="polish", voice="lillith", speed=1.0,
                               pitch=0.0, highpass=90.0, eq=[[250, 1.0, -1.5], [3000, 0.9, 1.5]], echo="",
                               lufs=-17.0, true_peak=-1.5, temperature=0.7,
                               note="the previous default: Ko's clone, plain polish (no sultry chain)"),
-    # KOKORO FALLBACK (name 'p1' is what the Rust client/daemon expect): af_jessica 0.6 + af_bella 0.4, median F0
-    # pulled UP to ~286 Hz (Carolin 267 Hz + 1.2 st), formant-preserving, then the Carolin tone chain.
-    "p1": Preset("p1", {"af_jessica": 0.60, "af_bella": 0.40}, 0.82, 0.0, 80.0, [],
-                 "", -17.0, -1.5,
-                 "Kokoro fallback, Carolin-the-Diva tone: af_jessica 0.6 + af_bella 0.4, 0.82x, F0->286 Hz",
-                 chain="p1s", f0_target=286.0, out_rate=24000, gap_scale=1.15, cadence=True, fall_st=1.0,
-                 fp_pitch=True, breath_db=-32.0, exhale_ms=140.0, deess_db=2.0,
-                 tone_eq=[[800, 0.7, -4.0], [1200, 0.8, -2.0], [5000, 0.8, 2.0]], shelf=[7000, -2.0]),
+    # KOKORO FALLBACK (name 'p1' is what the Rust client/daemon expect): natural Kokoro blend at (almost) its native
+    # pitch - at most +1 st, formant-preserved - then transparent levelling only. No noise, no EQ boosts.
+    "p1": Preset("p1", {"af_jessica": 0.60, "af_bella": 0.40}, 0.90, 1.0, 80.0, [], "", -17.0, -1.5,
+                 "Kokoro fallback, clean: af_jessica 0.6 + af_bella 0.4, 0.9x, +1 st",
+                 chain="p1s", out_rate=24000, gap_scale=1.1, cadence=True, fp_pitch=True, breath_db=-100.0,
+                 exhale_ms=0.0, deess_db=1.0),
     "p1_classic": Preset("p1_classic", {"af_bella": 1.0}, 0.95, 0.0, 90.0,
                          [[300, 1.0, -2.0], [9000, 0.8, 5.0]], "0.8:0.85:28|47:0.12|0.07", -16.0, -1.0,
                          "the previous fallback: P1_A1style_290: af_bella 0.95, +1 st formant-shifted, F0->290 Hz",
                          chain="p1", f0_target=290.0, lift=1.0, treble=[2.0, 12000], out_rate=44100),
-    # ---- 4 more selectable voices (Pocket clones of bundled references, each +1.1 st, formant-preserved) ----
+    # ---- 4 more selectable voices: Pocket clones of the ORIGINAL ElevenLabs previews (pre-baked voices/<name>.npy) ----
     "maya": Preset("maya", engine="pocket", chain="sultry", voice="maya", pitch=0.0, lufs=-17.0, true_peak=-1.5,
-                   temperature=0.75, gap_scale=1.15, cadence=True, ref="maya", fallback="maya_fb", clone_fx=True,
+                   temperature=0.7, gap_scale=1.1, cadence=True, ref="maya", fallback="maya_fb", clone_fx=True,
                    label="Maya", description="Intimate and sensual: soft, silky, breathy, warm, subtly flirtatious"),
     "valerie": Preset("valerie", engine="pocket", chain="sultry", voice="valerie", pitch=0.0, lufs=-17.0,
-                      true_peak=-1.5, temperature=0.7, gap_scale=1.2, cadence=True, ref="valerie",
+                      true_peak=-1.5, temperature=0.7, gap_scale=1.15, cadence=True, ref="valerie",
                       fallback="valerie_fb", clone_fx=True, label="Valerie",
                       description="Sultry, seductive, romantic: smooth, warm, natural vocal fry, relaxed pace"),
     "eve": Preset("eve", engine="pocket", chain="sultry", voice="eve", pitch=0.0, lufs=-17.0, true_peak=-1.5,
-                  temperature=0.75, gap_scale=1.2, cadence=True, ref="eve", fallback="eve_fb", clone_fx=True,
+                  temperature=0.7, gap_scale=1.15, cadence=True, ref="eve", fallback="eve_fb", clone_fx=True,
                   label="Eve", description="Charmingly mischievous: sexy, warm and dreamy, ASMR"),
     "alea": Preset("alea", engine="pocket", chain="sultry", voice="alea", pitch=0.0, lufs=-17.0, true_peak=-1.5,
-                   temperature=0.7, gap_scale=1.2, cadence=True, ref="alea", fallback="alea_fb", clone_fx=True,
+                   temperature=0.7, gap_scale=1.15, cadence=True, ref="alea", fallback="alea_fb", clone_fx=True,
                    label="Alea", description="Warm whisper: gentle, ASMR, whisper, warm, emotional"),
-    # Kokoro stand-ins used only when a voice's Pocket clone can't run (no models / no embedding / no encoder).
-    "maya_fb": Preset("maya_fb", {"af_jessica": 0.70, "af_nicole": 0.30}, 0.84, 0.0, 80.0, [], "", -17.0, -1.5,
-                      "Kokoro stand-in for Maya: jessica 0.7 + nicole 0.3, F0->286 Hz, breathy", chain="p1s",
-                      f0_target=286.0, gap_scale=1.15, cadence=True, fall_st=0.8, fp_pitch=True, breath_db=-27.0,
-                      exhale_ms=140.0, deess_db=2.0, tone_eq=[[800, 0.7, -3.0], [2500, 0.8, 2.0], [5000, 0.8, 3.0]],
-                      shelf=[7000, -2.0]),
-    "valerie_fb": Preset("valerie_fb", {"af_bella": 0.55, "af_sarah": 0.45}, 0.80, 0.0, 80.0, [], "", -17.0, -1.5,
-                         "Kokoro stand-in for Valerie: bella 0.55 + sarah 0.45, F0->248 Hz, warm", chain="p1s",
-                         f0_target=248.0, gap_scale=1.2, cadence=True, fall_st=0.8, fp_pitch=True, breath_db=-32.0,
-                         exhale_ms=140.0, deess_db=2.0,
-                         tone_eq=[[200, 0.7, 3.0], [800, 0.7, -3.0], [1600, 0.8, 2.0], [5000, 0.8, 3.0]],
-                         shelf=[8000, -2.0]),
-    "eve_fb": Preset("eve_fb", {"af_heart": 0.50, "af_sarah": 0.50}, 0.82, 0.0, 80.0, [], "", -17.0, -1.5,
-                     "Kokoro stand-in for Eve: heart 0.5 + sarah 0.5, F0->248 Hz, dreamy", chain="p1s",
-                     f0_target=248.0, gap_scale=1.2, cadence=True, fall_st=1.0, fp_pitch=True, breath_db=-28.0,
-                     exhale_ms=160.0, deess_db=2.0, tone_eq=[[220, 0.7, 2.0], [800, 0.7, -2.0], [3000, 0.8, 1.5]],
-                     shelf=[7000, -3.0]),
-    "alea_fb": Preset("alea_fb", {"af_nicole": 0.55, "af_bella": 0.45}, 0.80, 0.0, 80.0, [], "", -17.0, -1.5,
-                      "Kokoro stand-in for Alea: nicole 0.55 + bella 0.45, F0->271 Hz, whispery", chain="p1s",
-                      f0_target=271.0, gap_scale=1.2, cadence=True, fall_st=0.8, fp_pitch=True, breath_db=-24.0,
-                      exhale_ms=160.0, deess_db=1.5, tone_eq=[[200, 0.7, 3.0], [1600, 0.8, 2.0], [3000, 0.8, 2.0]],
-                      shelf=[7000, -3.0]),
+    # Kokoro stand-ins, used only when a voice's Pocket clone can't run. Natural Kokoro voices, <= +1 st, clean.
+    "maya_fb": Preset("maya_fb", {"af_jessica": 0.70, "af_bella": 0.30}, 0.90, 1.0, 80.0, [], "", -17.0, -1.5,
+                      "Kokoro stand-in for Maya: jessica 0.7 + bella 0.3, +1 st", chain="p1s", gap_scale=1.1,
+                      cadence=True, fp_pitch=True, breath_db=-100.0, exhale_ms=0.0, deess_db=1.0),
+    "valerie_fb": Preset("valerie_fb", {"af_bella": 0.55, "af_sarah": 0.45}, 0.85, 0.0, 80.0, [], "", -17.0, -1.5,
+                         "Kokoro stand-in for Valerie: bella 0.55 + sarah 0.45, native pitch, relaxed", chain="p1s",
+                         gap_scale=1.15, cadence=True, fp_pitch=True, breath_db=-100.0, exhale_ms=0.0,
+                         deess_db=1.0),
+    "eve_fb": Preset("eve_fb", {"af_heart": 0.50, "af_sarah": 0.50}, 0.90, 0.0, 80.0, [], "", -17.0, -1.5,
+                     "Kokoro stand-in for Eve: heart 0.5 + sarah 0.5, native pitch", chain="p1s", gap_scale=1.15,
+                     cadence=True, fp_pitch=True, breath_db=-100.0, exhale_ms=0.0, deess_db=1.0),
+    "alea_fb": Preset("alea_fb", {"af_nicole": 0.40, "af_bella": 0.60}, 0.88, 1.0, 80.0, [], "", -17.0, -1.5,
+                      "Kokoro stand-in for Alea: nicole 0.4 + bella 0.6, +1 st, soft", chain="p1s",
+                      gap_scale=1.15, cadence=True, fp_pitch=True, breath_db=-100.0, exhale_ms=0.0, deess_db=1.0),
     "bella": Preset("bella", {"af_bella": 1.0}, 1.00, 2.0,
                     note="VB1: af_bella, +2 st (previous default)"),
     "bella85_heart15": Preset("bella85_heart15", {"af_bella": 0.85, "af_heart": 0.15}, 1.02, 2.0,
@@ -621,6 +607,10 @@ def process_p1s(raw, p: Preset, gain_ref=None, tail=1.0, seed=0):
     st = 12 * np.log2(p.f0_target / f0) if f0 and p.f0_target else p.pitch
     st = float(np.clip(st, -4.0, 8.0))
     y = _shift_pitch(raw, st, p.fp_pitch)
+    if not p.tone_eq and p.breath_db <= -60 and p.exhale_ms <= 0:     # clean path: levelling only
+        from .dsp import clone_level
+        y, g = clone_level(y, SR, p.lufs, p.true_peak, gain_ref)
+        return y, g, {"f0_in": round(f0, 1), "shift_st": round(st, 2)}
     y, g = sultry(y, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, p.deess_db, p.breath_db, p.exhale_ms,
                   -27.0, 1.8, gain_ref, seed, tail, p.fall_st, p.tone_eq or None, p.shelf or None)
     return y, g, {"f0_in": round(f0, 1), "shift_st": round(st, 2)}
@@ -637,6 +627,16 @@ def _tail_for(text):
 # --------------------------------------------------------------------------- bundled reference voices
 REF_RATE = 24000
 VOICE_CHOICES = ("lillith", "maya", "valerie", "eve", "alea")   # the 5 selectable voices (lillith = Carolin)
+
+
+def embedding_dirs():
+    # Where pre-baked Pocket voice embeddings (<name>.npy) are looked up, first hit wins: $LILLITH_VOICE_EMB,
+    # <voice home>/voices (user clones / cache), <pocket dir>/voices, the shipped set in the kit folder
+    # (tools/lillith-voice/voices/*.npy) and <voice home>/lib/voices (what install.sh / the Windows payload install).
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = [os.environ.get("LILLITH_VOICE_EMB"), os.path.join(VOICE_HOME, "voices"), os.path.join(POCKET_DIR, "voices"),
+           os.path.join(os.path.dirname(here), "voices"), os.path.join(VOICE_HOME, "lib", "voices")]
+    return [d for d in out if d]
 
 
 def ref_dirs():
@@ -748,7 +748,7 @@ class Voice:
     def voice_path(self, name):
         if os.path.isfile(name):
             return name
-        for d in (os.path.join(VOICE_HOME, "voices"), os.path.join(POCKET_DIR, "voices")):
+        for d in embedding_dirs():
             f = os.path.join(d, name + ".npy")
             if os.path.isfile(f):
                 return f
@@ -758,7 +758,7 @@ class Voice:
     def _embedding_file(self, name):
         if os.path.isfile(name):
             return name
-        for d in (os.path.join(VOICE_HOME, "voices"), os.path.join(POCKET_DIR, "voices")):
+        for d in embedding_dirs():
             f = os.path.join(d, name + ".npy")
             if os.path.isfile(f):
                 return f

@@ -29,7 +29,7 @@ def voice_like(sec, f0=215.0, seed=1):
 
 # ---- DSP
 x = voice_like(3.0)
-t0 = time.perf_counter(); y, g = dsp.sultry(x, SR, fall_st=1.2); dt = time.perf_counter() - t0
+t0 = time.perf_counter(); y, g = dsp.sultry(x, SR, fall_st=1.2, breath_db=-26.0, exhale_ms=200.0); dt = time.perf_counter() - t0
 check("sultry: finite, peak <= -1.5 dBTP", np.isfinite(y).all() and np.abs(y).max() <= 10 ** (-1.5 / 20) + 1e-4, f"peak={np.abs(y).max():.3f}")
 check("sultry: 3 s line renders in < 1.5 s CPU (cheap)", dt < 1.5, f"{dt * 1000:.0f} ms")
 check("sultry: exhale tail adds ~200 ms", len(y) > len(dsp.trim(x, SR)) + int(.15 * SR) - int(.2 * SR))
@@ -40,7 +40,16 @@ def hf(a):
 yb, _ = dsp.sultry(x, SR, breath_db=-70, exhale_ms=0)
 check("sultry: breath layer adds >4 kHz 'air'", hf(y) > hf(yb) * 1.5, f"{hf(yb):.2e} -> {hf(y):.2e}")
 yo, _ = dsp.polish(x, SR)
-check("sultry: more >4 kHz energy than the old polish chain", hf(yb) > hf(yo), f"{hf(yo):.2e} -> {hf(yb):.2e}")
+check("sultry: not duller than the old polish chain (>4 kHz share)", hf(yb) >= hf(yo) * 0.9, f"{hf(yo):.2e} -> {hf(yb):.2e}")
+# defaults are CLEAN: no synthetic breath/exhale noise, no added tail, silence stays silent
+yd, _ = dsp.sultry(x, SR)
+check("sultry defaults: no exhale/breath tail added", abs(len(yd) - len(dsp.trim(x, SR, -50.0, 40.0, 60.0))) < 8, f"{len(yd)} vs {len(dsp.trim(x, SR, -50.0, 40.0, 60.0))}")
+import inspect
+sg = inspect.signature(dsp.sultry).parameters
+check("sultry signature defaults: breath_db<=-60, exhale_ms=0", sg["breath_db"].default <= -60 and sg["exhale_ms"].default == 0)
+import lillith_voice.core as _c
+check("all presets: no synthetic noise", all(pp.breath_db <= -60 and pp.exhale_ms == 0 for pp in _c.PRESETS.values() if pp.name not in ("lillith_classic", "p1_classic")), [n for n, pp in _c.PRESETS.items() if pp.breath_db > -60 or pp.exhale_ms])
+check("5 pre-baked Pocket embeddings shipped", all(os.path.isfile(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "voices", n + ".npy")) for n in ("carolin", "maya", "valerie", "eve", "alea")))
 y0, _ = dsp.sultry(x, SR, exhale_ms=0, tail=0)
 check("sultry: tail=0 / exhale_ms=0 adds no tail", abs(len(y0) - len(dsp.trim(x, SR, -50.0, 40.0, 60.0))) < 8)
 e, _ = dsp.sultry(np.zeros(100, np.float32), SR)
