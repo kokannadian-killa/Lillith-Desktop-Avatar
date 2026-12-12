@@ -128,7 +128,10 @@ impl LockdownProposal {
 /// Token proving the user sealed a specific proposal in blood (mouse click).
 ///
 /// Opaque: created only by [`crate::consent::ConsentLog::approve`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// Deliberately not [`Clone`]: "consumed" is kept on the token itself, so a
+/// copyable token would let one blood seal run twice.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConsentToken {
     /// Proposal id this token unlocks.
     pub proposal_id: String,
@@ -303,8 +306,11 @@ pub fn execute_with_token(
     if token.consumed {
         return Err(LockdownError::TokenConsumed);
     }
+    // Spend the token before anything runs, so a command that fails to
+    // spawn part-way through can't be retried and re-run the commands
+    // that already ran.
+    token.consumed = true;
     if proposal.proposal_only {
-        token.consumed = true;
         return Ok(Vec::new());
     }
     let mut outs = Vec::with_capacity(proposal.commands.len());
@@ -316,7 +322,6 @@ pub fn execute_with_token(
             .map_err(|e| LockdownError::Spawn(e.to_string()))?;
         outs.push(out);
     }
-    token.consumed = true;
     Ok(outs)
 }
 
@@ -435,6 +440,15 @@ mod tests {
         let b = LockdownProposal::new("a", vec![]);
         assert_ne!(a.id, b.id);
         assert!(a.id.starts_with("lockdown-"));
+    }
+
+    #[test]
+    fn proposal_only_flag_change_is_refused() {
+        let p = LockdownProposal::new("flags", vec!["false".into()]);
+        let tok = ConsentToken::issue_for(&p);
+        let mut flipped = p.clone();
+        flipped.proposal_only = true;
+        assert!(!tok.matches(&flipped));
     }
 
     #[test]
