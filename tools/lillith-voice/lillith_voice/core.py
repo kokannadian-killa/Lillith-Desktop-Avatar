@@ -1,4 +1,6 @@
 """Lillith's voice engines (Pocket TTS clone of Ko's sample = default, Kokoro presets) + DSP.
+Both the default (lillith) and the Kokoro fallback (p1) use the warm/breathy "sultry" chain (dsp.sultry);
+the previous flat chains are kept as lillith_classic / p1_classic.
 Offline only (netguard is imported first)."""
 from . import netguard  # noqa: F401  must stay first
 
@@ -141,7 +143,7 @@ class Preset:
     true_peak: float = -1.0
     note: str = ""
     engine: str = "kokoro"    # "pocket" (cloned voice, ONNX) | "kokoro"
-    chain: str = "legacy"     # "polish" (numpy, cloned voice) | "p1" (ffmpeg, F0-targeted) | "legacy" | "none"
+    chain: str = "legacy"     # "sultry" (numpy, warm/breathy; default) | "p1s" (Kokoro + sultry) | "polish" (numpy, cloned voice) | "p1" (ffmpeg, F0-targeted) | "legacy" | "none"
     voice: str = ""           # Pocket: voice embedding name in models/pocket/voices/<voice>.npy (or a path)
     temperature: float = 0.7  # Pocket sampling temperature (expressiveness: 0.5 calm .. 0.9 lively)
     seed: int = 1234          # Pocket: fixed seed -> the same line sounds the same (None = random)
@@ -150,6 +152,23 @@ class Preset:
     treble: list = field(default_factory=list)  # P1: [gain_dB, Hz] treble shelf
     out_rate: int = 24000     # P1 renders at 44.1 kHz
     gap_scale: float = 1.0    # pause length between sentences (x natural default)
+    cadence: bool = False     # slow, falling "bedroom" cadence in the TEXT (textnorm.sultry_cadence)
+    breath_db: float = -100.0  # sultry chain: synthetic breath noise under the voice (<= -60 = OFF, the default)
+    exhale_ms: float = 0.0    # sultry chain: synthetic exhale noise after a line (0 = OFF, the default)
+    warmth_db: float = 0.5    # sultry chain: proximity warmth @140 Hz
+    air_db: float = 0.0       # sultry chain: air @6 kHz (off by default)
+    fall_st: float = 0.0      # sultry chain: sentence-final glide down (semitones) after a statement
+    tone_eq: list = field(default_factory=list)  # sultry chain: [[Hz, q, dB], ...] replaces the default bells
+    shelf: list = field(default_factory=list)    # sultry chain: [Hz, dB] high shelf
+    fp_pitch: bool = False    # pitch/F0 moves are FORMANT-PRESERVING and keep the tempo (rubberband, else numpy)
+    deess_db: float = 3.0     # sultry chain: max de-ess
+    ref: str = ""             # Pocket: bundled reference clip (voices/refs/<ref>.s16le, 24 kHz mono s16) used to
+    #   condition this voice when voices/<voice>.npy is not installed yet (needs pocket/mimi_encoder.onnx)
+    fallback: str = ""        # Kokoro preset used when this voice's clone can't run here ("" = FALLBACK_PRESET)
+    label: str = ""           # human-friendly name for voice pickers
+    description: str = ""     # one-line description for voice pickers
+    clone_fx: bool = False    # the clone already IS the target voice at the target pitch: skip the pitch move and
+    #   use only light levelling (keeps the cloned timbre)
     int8: str = ""            # Pocket: graphs to run int8, e.g. "flow_lm_main" (faster, less like Ko).
     #   Do NOT combine flow_lm_main+flow_lm_flow int8: tested, the errors compound and she loops ("so, so, so...").
     #   flow_lm_main int8 alone (4x smaller transformer) is also unreliable: in 2 of 6 test renders she stopped early
@@ -157,18 +176,67 @@ class Preset:
 
 
 PRESETS = {
-    "lillith": Preset("lillith", engine="pocket", chain="polish", voice="lillith", speed=1.0, pitch=0.0,
-                      highpass=90.0, eq=[[250, 1.0, -1.5], [3000, 0.9, 1.5]], echo="", lufs=-17.0,
-                      true_peak=-1.5, temperature=0.7,
-                      note="DEFAULT - Ko's sample, cloned (Pocket TTS ONNX); gentle laptop-speaker polish"),
-    "lillith_fast": Preset("lillith_fast", engine="pocket", chain="polish", voice="lillith", speed=1.0, pitch=0.0,
-                           highpass=90.0, eq=[[250, 1.0, -1.5], [3000, 0.9, 1.5]], echo="", lufs=-17.0,
-                           true_peak=-1.5, temperature=0.7, int8="flow_lm_flow",
-                           note="Ko's clone, int8 flow head (a little faster, a little less RAM, same words)"),
-    "p1": Preset("p1", {"af_bella": 1.0}, 0.95, 0.0, 90.0,
-                 [[300, 1.0, -2.0], [9000, 0.8, 5.0]], "0.8:0.85:28|47:0.12|0.07", -16.0, -1.0,
-                 "P1_A1style_290: af_bella 0.95, +1 st formant-shifted, F0->290 Hz; Kokoro fallback",
-                 chain="p1", f0_target=290.0, lift=1.0, treble=[2.0, 12000], out_rate=44100),
+    # DEFAULT = CAROLIN: Pocket TTS conditioned on the ElevenLabs "Carolin the Diva" preview (+1.0 st, clean).
+    # Embedding is pre-baked in voices/carolin.npy. Post-processing is transparent (HPF 80 Hz + level + limiter):
+    # NO synthetic noise, NO EQ boosts, NO pitch moves on the clone output.
+    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="carolin", speed=1.0, pitch=0.0,
+                      highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.7,
+                      gap_scale=1.1, cadence=True, ref="carolin", fallback="p1", clone_fx=True,
+                      label="Carolin", description="Mysterious, deep, fuzzy, sexy (ElevenLabs Carolin the Diva), slightly higher",
+                      note="DEFAULT - Carolin the Diva, cloned locally (Pocket TTS), clean"),
+    "lillith_fast": Preset("lillith_fast", engine="pocket", chain="sultry", voice="carolin", speed=1.0, pitch=0.0,
+                           highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.7,
+                           gap_scale=1.1, cadence=True, ref="carolin", fallback="p1", clone_fx=True,
+                           int8="flow_lm_flow", label="Carolin (fast)",
+                           description="Carolin, int8 flow head (a little faster, a little less RAM)",
+                           note="Carolin clone, int8 flow head"),
+    # Ko's own clone, clean (no tone chain, no pitch move); kept selectable.
+    "lillith_ko": Preset("lillith_ko", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=0.0,
+                         highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.7,
+                         gap_scale=1.1, cadence=True, clone_fx=True, label="Ko's clone",
+                         note="Ko's sample, cloned, clean"),
+    "lillith_classic": Preset("lillith_classic", engine="pocket", chain="polish", voice="lillith", speed=1.0,
+                              pitch=0.0, highpass=90.0, eq=[[250, 1.0, -1.5], [3000, 0.9, 1.5]], echo="",
+                              lufs=-17.0, true_peak=-1.5, temperature=0.7,
+                              note="the previous default: Ko's clone, plain polish (no sultry chain)"),
+    # KOKORO FALLBACK (name 'p1' is what the Rust client/daemon expect): natural Kokoro blend at (almost) its native
+    # pitch - at most +1 st, formant-preserved - then transparent levelling only. No noise, no EQ boosts.
+    "p1": Preset("p1", {"af_jessica": 0.60, "af_bella": 0.40}, 0.90, 1.0, 80.0, [], "", -17.0, -1.5,
+                 "Kokoro fallback, clean: af_jessica 0.6 + af_bella 0.4, 0.9x, +1 st",
+                 chain="p1s", out_rate=24000, gap_scale=1.1, cadence=True, fp_pitch=True, breath_db=-100.0,
+                 exhale_ms=0.0, deess_db=1.0),
+    "p1_classic": Preset("p1_classic", {"af_bella": 1.0}, 0.95, 0.0, 90.0,
+                         [[300, 1.0, -2.0], [9000, 0.8, 5.0]], "0.8:0.85:28|47:0.12|0.07", -16.0, -1.0,
+                         "the previous fallback: P1_A1style_290: af_bella 0.95, +1 st formant-shifted, F0->290 Hz",
+                         chain="p1", f0_target=290.0, lift=1.0, treble=[2.0, 12000], out_rate=44100),
+    # ---- 4 more selectable voices: Pocket clones of the ORIGINAL ElevenLabs previews (pre-baked voices/<name>.npy) ----
+    "maya": Preset("maya", engine="pocket", chain="sultry", voice="maya", pitch=0.0, lufs=-17.0, true_peak=-1.5,
+                   temperature=0.7, gap_scale=1.1, cadence=True, ref="maya", fallback="maya_fb", clone_fx=True,
+                   label="Maya", description="Intimate and sensual: soft, silky, breathy, warm, subtly flirtatious"),
+    "valerie": Preset("valerie", engine="pocket", chain="sultry", voice="valerie", pitch=0.0, lufs=-17.0,
+                      true_peak=-1.5, temperature=0.7, gap_scale=1.15, cadence=True, ref="valerie",
+                      fallback="valerie_fb", clone_fx=True, label="Valerie",
+                      description="Sultry, seductive, romantic: smooth, warm, natural vocal fry, relaxed pace"),
+    "eve": Preset("eve", engine="pocket", chain="sultry", voice="eve", pitch=0.0, lufs=-17.0, true_peak=-1.5,
+                  temperature=0.7, gap_scale=1.15, cadence=True, ref="eve", fallback="eve_fb", clone_fx=True,
+                  label="Eve", description="Charmingly mischievous: sexy, warm and dreamy, ASMR"),
+    "alea": Preset("alea", engine="pocket", chain="sultry", voice="alea", pitch=0.0, lufs=-17.0, true_peak=-1.5,
+                   temperature=0.7, gap_scale=1.15, cadence=True, ref="alea", fallback="alea_fb", clone_fx=True,
+                   label="Alea", description="Warm whisper: gentle, ASMR, whisper, warm, emotional"),
+    # Kokoro stand-ins, used only when a voice's Pocket clone can't run. Natural Kokoro voices, <= +1 st, clean.
+    "maya_fb": Preset("maya_fb", {"af_jessica": 0.70, "af_bella": 0.30}, 0.90, 1.0, 80.0, [], "", -17.0, -1.5,
+                      "Kokoro stand-in for Maya: jessica 0.7 + bella 0.3, +1 st", chain="p1s", gap_scale=1.1,
+                      cadence=True, fp_pitch=True, breath_db=-100.0, exhale_ms=0.0, deess_db=1.0),
+    "valerie_fb": Preset("valerie_fb", {"af_bella": 0.55, "af_sarah": 0.45}, 0.85, 0.0, 80.0, [], "", -17.0, -1.5,
+                         "Kokoro stand-in for Valerie: bella 0.55 + sarah 0.45, native pitch, relaxed", chain="p1s",
+                         gap_scale=1.15, cadence=True, fp_pitch=True, breath_db=-100.0, exhale_ms=0.0,
+                         deess_db=1.0),
+    "eve_fb": Preset("eve_fb", {"af_heart": 0.50, "af_sarah": 0.50}, 0.90, 0.0, 80.0, [], "", -17.0, -1.5,
+                     "Kokoro stand-in for Eve: heart 0.5 + sarah 0.5, native pitch", chain="p1s", gap_scale=1.15,
+                     cadence=True, fp_pitch=True, breath_db=-100.0, exhale_ms=0.0, deess_db=1.0),
+    "alea_fb": Preset("alea_fb", {"af_nicole": 0.40, "af_bella": 0.60}, 0.88, 1.0, 80.0, [], "", -17.0, -1.5,
+                      "Kokoro stand-in for Alea: nicole 0.4 + bella 0.6, +1 st, soft", chain="p1s",
+                      gap_scale=1.15, cadence=True, fp_pitch=True, breath_db=-100.0, exhale_ms=0.0, deess_db=1.0),
     "bella": Preset("bella", {"af_bella": 1.0}, 1.00, 2.0,
                     note="VB1: af_bella, +2 st (previous default)"),
     "bella85_heart15": Preset("bella85_heart15", {"af_bella": 0.85, "af_heart": 0.15}, 1.02, 2.0,
@@ -178,7 +246,7 @@ PRESETS = {
     "bella75_sky25": Preset("bella75_sky25", {"af_bella": 0.75, "af_sky": 0.25}, 1.03, 1.5,
                             note="VB4: lower, lazier"),
 }
-ALIASES = {"default": "lillith", "fast": "lillith_fast", "ko": "lillith", "clone": "lillith", "p": "p1", "vb1": "bella",
+ALIASES = {"default": "lillith", "fast": "lillith_fast", "ko": "lillith", "clone": "lillith", "p": "p1", "carolin": "lillith", "classic": "lillith_classic", "p1c": "p1_classic", "vb1": "bella",
            "heart": "bella85_heart15", "vb2": "bella85_heart15", "nicole": "bella80_nicole20",
            "vb3": "bella80_nicole20", "sky": "bella75_sky25", "vb4": "bella75_sky25"}
 DEFAULT_PRESET = os.environ.get("LILLITH_VOICE_PRESET", "lillith")
@@ -518,6 +586,116 @@ def process_p1(raw, p: Preset, fx=True):
     return fade(y, rate), rate, {"f0_in": round(f0, 1), "shift_st": round(st2, 2)}
 
 
+def _shift_pitch(raw, st, formant_preserving):
+    # Pitch by st semitones. formant_preserving: tempo AND formants kept (rubberband if present, else numpy
+    # dsp.pitch_shift_formant). Otherwise: rubberband formant-preserved, or a plain resample.
+    if abs(st) < 0.05:
+        return raw
+    if FFMPEG and has_rubberband():
+        return _ffmpeg([f"rubberband=pitch={2 ** (st / 12):.6f}:formant=preserved:pitchq=quality"], raw, SR)[0]
+    if formant_preserving:
+        from .dsp import pitch_shift_formant
+        return pitch_shift_formant(raw, SR, st)
+    return _fft_resample(raw, int(round(len(raw) / 2 ** (st / 12))))
+
+
+def process_p1s(raw, p: Preset, gain_ref=None, tail=1.0, seed=0):
+    """Kokoro fallback, sultry: per-line formant-preserving shift of the median F0 to p.f0_target (rubberband when
+    available, else a resample that also slows her a little), then dsp.sultry at 24 kHz."""
+    from .dsp import median_f0, sultry
+    f0, _ = median_f0(raw, SR)
+    st = 12 * np.log2(p.f0_target / f0) if f0 and p.f0_target else p.pitch
+    st = float(np.clip(st, -4.0, 8.0))
+    y = _shift_pitch(raw, st, p.fp_pitch)
+    if not p.tone_eq and p.breath_db <= -60 and p.exhale_ms <= 0:     # clean path: levelling only
+        from .dsp import clone_level
+        y, g = clone_level(y, SR, p.lufs, p.true_peak, gain_ref)
+        return y, g, {"f0_in": round(f0, 1), "shift_st": round(st, 2)}
+    y, g = sultry(y, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, p.deess_db, p.breath_db, p.exhale_ms,
+                  -27.0, 1.8, gain_ref, seed, tail, p.fall_st, p.tone_eq or None, p.shelf or None)
+    return y, g, {"f0_in": round(f0, 1), "shift_st": round(st, 2)}
+
+
+def _tail_for(text):
+    """Exhale after a line: full after . or ..., lighter after ? or !, none mid-sentence (, ; : -)."""
+    t = text.rstrip(" \"')]")
+    if not t or t[-1] in ",;:-\u2014":
+        return 0.0
+    return 0.6 if t[-1] in "?!" else 1.0
+
+
+# --------------------------------------------------------------------------- bundled reference voices
+REF_RATE = 24000
+VOICE_CHOICES = ("lillith", "maya", "valerie", "eve", "alea")   # the 5 selectable voices (lillith = Carolin)
+
+
+def embedding_dirs():
+    # Where pre-baked Pocket voice embeddings (<name>.npy) are looked up, first hit wins: $LILLITH_VOICE_EMB,
+    # <voice home>/voices (user clones / cache), <pocket dir>/voices, the shipped set in the kit folder
+    # (tools/lillith-voice/voices/*.npy) and <voice home>/lib/voices (what install.sh / the Windows payload install).
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = [os.environ.get("LILLITH_VOICE_EMB"), os.path.join(VOICE_HOME, "voices"), os.path.join(POCKET_DIR, "voices"),
+           os.path.join(os.path.dirname(here), "voices"), os.path.join(VOICE_HOME, "lib", "voices")]
+    return [d for d in out if d]
+
+
+def ref_dirs():
+    # Where the bundled reference clips live: $LILLITH_VOICE_REFS, <voice home>/voices/refs, the kit folder
+    # next to this package (tools/lillith-voice/voices/refs), or <voice home>/lib/voices/refs.
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = [os.environ.get("LILLITH_VOICE_REFS"), os.path.join(VOICE_HOME, "voices", "refs"),
+           os.path.join(os.path.dirname(here), "voices", "refs"), os.path.join(VOICE_HOME, "lib", "voices", "refs")]
+    return [d for d in out if d]
+
+
+def find_ref(name):
+    # Path of the bundled reference for NAME (.wav preferred, else the committed raw .s16le), or None.
+    for d in ref_dirs():
+        for ext in (".wav", ".s16le"):
+            f = os.path.join(d, name + ext)
+            if os.path.isfile(f):
+                return f
+    return None
+
+
+def ref_to_wav(path):
+    # Reference -> 24 kHz mono 16-bit WAV path (a .s16le is wrapped into a WAV in the private runtime dir).
+    if path.endswith(".wav"):
+        return path
+    out = os.path.join(runtime_dir(), "ref-" + os.path.basename(path)[:-6] + ".wav")
+    if not os.path.isfile(out) or os.path.getmtime(out) < os.path.getmtime(path):
+        with open(path, "rb") as f:
+            pcm = f.read()
+        tmp = out + ".part"
+        with wave.open(tmp, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(REF_RATE)
+            w.writeframes(pcm)
+        os.replace(tmp, out)
+    return out
+
+
+def encoder_available() -> bool:
+    return os.path.isfile(os.path.join(POCKET_DIR, "mimi_encoder.onnx"))
+
+
+def voice_choices():
+    # The 5 selectable voices with labels, for a picker UI / lillith-say --voices.
+    # clone_ready: True if this voice can be spoken by the Pocket clone here (embedding installed or buildable).
+    res = []
+    for key in VOICE_CHOICES:
+        p = PRESETS[key]
+        emb = any(os.path.isfile(os.path.join(d, (p.voice or key) + ".npy"))
+                  for d in (os.path.join(VOICE_HOME, "voices"), os.path.join(POCKET_DIR, "voices")))
+        ready = pocket_available() and (emb or (encoder_available() and bool(p.ref and find_ref(p.ref))))
+        res.append({"key": key, "label": p.label or key, "description": p.description or p.note,
+                    "default": key == "lillith",
+                    "clone_ready": bool(ready), "fallback": p.fallback or FALLBACK_PRESET,
+                    "reference": find_ref(p.ref) if p.ref else None})
+    return res
+
+
 class Voice:
     """All engines behind one render(). Engines load lazily; render() is serialised (thread-safe)."""
 
@@ -570,18 +748,67 @@ class Voice:
     def voice_path(self, name):
         if os.path.isfile(name):
             return name
-        for d in (os.path.join(VOICE_HOME, "voices"), os.path.join(POCKET_DIR, "voices")):
+        for d in embedding_dirs():
             f = os.path.join(d, name + ".npy")
             if os.path.isfile(f):
                 return f
         raise SystemExit(f"lillith-voice: voice embedding {name!r} not found in {POCKET_DIR}/voices "
                          "(clone one with: lillith-say --clone ref.wav NAME)")
 
+    def _embedding_file(self, name):
+        if os.path.isfile(name):
+            return name
+        for d in embedding_dirs():
+            f = os.path.join(d, name + ".npy")
+            if os.path.isfile(f):
+                return f
+        return None
+
+    def ensure_voice(self, p: Preset) -> bool:
+        # True if the Pocket embedding for preset p is installed or can be built now from its bundled reference
+        # (pocket/mimi_encoder.onnx present). A built embedding is cached in <voice home>/voices/<voice>.npy.
+        name = p.voice or "lillith"
+        if self._embedding_file(name):
+            return True
+        if not (p.ref and encoder_available()):
+            return False
+        ref = find_ref(p.ref)
+        if not ref:
+            return False
+        try:
+            e = self.pocket.encode_reference(ref_to_wav(ref))
+            d = os.path.join(VOICE_HOME, "voices")
+            os.makedirs(d, exist_ok=True)
+            np.save(os.path.join(d, name + ".npy"), e)
+            print("lillith-voice: built voice %r from bundled reference %s" % (name, os.path.basename(ref)),
+                  file=sys.stderr)
+            return True
+        except Exception as ex:  # never die: the Kokoro stand-in takes over
+            print("lillith-voice: could not build voice %r from its reference: %s" % (name, ex), file=sys.stderr)
+            return False
+
     def engine_for(self, p: Preset) -> Preset:
         """Returns the preset that will really be used (falls back to P1 when the cloner can't run)."""
         if p.engine == "pocket":
             if pocket_available():
                 _ = self.pocket
+                if not p.ref or self.ensure_voice(p):
+                    return p
+                fb = p.fallback or FALLBACK_PRESET
+                if not self._warned:
+                    print("lillith-voice: voice %r is not installed and cannot be built here "
+                          "(needs pocket/mimi_encoder.onnx); using %r" % (p.voice, fb), file=sys.stderr)
+                    self._warned = True
+                p = get_preset(fb)
+                _ = self.kokoro
+                return p
+            if p.fallback:
+                if not self._warned:
+                    print("lillith-voice: cloned-voice models not found in %s; falling back to preset %r"
+                          % (POCKET_DIR, p.fallback), file=sys.stderr)
+                    self._warned = True
+                p = get_preset(p.fallback)
+                _ = self.kokoro
                 return p
             if not self._warned:
                 print(f"lillith-voice: cloned-voice models not found in {POCKET_DIR}; "
@@ -628,6 +855,10 @@ class Voice:
         p = get_preset(preset) if not isinstance(preset, Preset) else preset
         p = self.engine_for(p)
         text = normalize(text)
+        if p.cadence:
+            from .textnorm import sultry_cadence
+            text = sultry_cadence(text)
+        tail = _tail_for(text)
         sp = p.speed if speed is None else speed
         st = p.pitch if pitch is None else pitch
         t0 = time.time()
@@ -639,14 +870,42 @@ class Voice:
                 sd = (int(sd) + sum(map(ord, text)) * 31) % (2 ** 31)
             raw = self.synth_pocket(text, p, sd, p.temperature if temperature is None else temperature)
             t1 = time.time()
-            if fx and (abs(sp - 1.0) > 0.01 or st) and FFMPEG and has_rubberband():
+            if fx and p.chain == "sultry" and p.clone_fx:
+                pass    # cloned ElevenLabs voice: the reference already carries timbre and (slightly raised) pitch
+            elif fx and p.chain == "sultry" and p.fp_pitch:
+                # Carolin match: raise pitch, formants and tempo kept (depth stays, contour untouched)
+                raw = _shift_pitch(raw, st, True)
+                if abs(sp - 1.0) > 0.01:
+                    from .dsp import _wsola
+                    raw = _wsola(raw, 1.0 / sp, SR)
+            elif fx and p.chain == "sultry":
+                # slower AND lower in ONE resample (contour in semitones untouched, formants ~5 % deeper = chestier):
+                # same result on Linux/Windows/Android, no ffmpeg/rubberband, ~1 ms. (rubberband flattens the contour)
+                f = sp * 2 ** (st / 12)
+                if abs(f - 1.0) > 0.005:
+                    raw = _fft_resample(raw, int(round(len(raw) / f)))
+            elif fx and (abs(sp - 1.0) > 0.01 or st) and FFMPEG and has_rubberband():
                 ch = []
                 if abs(sp - 1.0) > 0.01:
                     ch.append(f"rubberband=tempo={sp:.4f}:pitchq=quality")
                 if st:
                     ch.append(f"rubberband=pitch={2 ** (st / 12):.6f}:formant=preserved:pitchq=quality")
                 raw, _ = _ffmpeg(ch, raw, SR)
-            if fx and p.chain == "polish":
+            elif fx and (abs(sp - 1.0) > 0.01 or st):
+                # no ffmpeg/rubberband (stock Windows/Android-style install): one resample does slower AND lower
+                f = 2 ** (st / 12) if st else sp
+                raw = _fft_resample(raw, int(round(len(raw) / f)))
+            if fx and p.chain == "sultry" and p.clone_fx:
+                from .dsp import clone_level
+                out, g = clone_level(raw, SR, p.lufs, p.true_peak, gain_ref)
+                extra["gain_db"] = round(g, 2) if g is not None else None
+            elif fx and p.chain == "sultry":
+                from .dsp import sultry
+                out, g = sultry(raw, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, p.deess_db, p.breath_db,
+                                p.exhale_ms, -27.0, 1.8, gain_ref, sd or 0, tail, p.fall_st, p.tone_eq or None,
+                                p.shelf or None)
+                extra["gain_db"] = round(g, 2) if g is not None else None
+            elif fx and p.chain == "polish":
                 from .dsp import polish
                 out, g = polish(raw, SR, p.lufs, p.true_peak, p.highpass, [tuple(e) for e in p.eq],
                                 (9000, -3.0), 6.0, gain_ref)
@@ -657,7 +916,15 @@ class Voice:
                 out = raw
         else:
             prepitched = False
-            if p.chain == "p1":
+            if p.chain == "p1s":
+                raw = self.synth(text, p, sp)
+                t1 = time.time()
+                if fx:
+                    out, g, extra = process_p1s(raw, p, gain_ref, tail, sum(map(ord, text)))
+                    extra["gain_db"] = round(g, 2) if g is not None else None
+                else:
+                    out = raw
+            elif p.chain == "p1":
                 raw = self.synth(text, p, sp)
                 t1 = time.time()
                 out, rate, extra = process_p1(raw, p, fx)
