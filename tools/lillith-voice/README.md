@@ -10,7 +10,8 @@ tarball and lands in `~/.local/share/lillith-voice/models/`. Speech recognition 
 
 | | |
 |---|---|
-| **Default voice** | **`lillith`**: Ko's cloned voice (Pocket TTS fp32, temperature 0.7), then a gentle polish chain (HPF 90 Hz, −1.5 dB @ 250 Hz, +1.5 dB @ 3 kHz, −3 dB shelf @ 9 kHz, de-esser, −17 LUFS, −1.5 dBTP). Natural pauses at punctuation and crossfaded sentences. 24 kHz. |
+| **Default voice** | **`lillith`**: Ko's cloned voice (Pocket TTS fp32, temperature 0.8) with the **sultry** chain: slower and ~1 semitone lower in one resample (contour untouched), proximity warmth (+1 dB @150 Hz, boxiness cut @280), presence (+3 dB @2.8 kHz) and air (+2.5 dB @6 kHz) that the old chain *cut*, a breath layer riding the voice's own envelope (-26 dB), soft 1.8:1 compression so quiet words stay close, a falling sentence end (-1.2 st) and a soft exhale, -17 LUFS, -1.5 dBTP. Text cadence: `!` becomes `.`, "come here babe" gets its slow vocative comma, "Mmm." becomes "Mmm...". Pauses x1.45. 24 kHz, numpy only (same on Linux/Windows/Android), ~40 ms of DSP per sentence. The previous voice is still there as `lillith_classic`. |
+| Fallback (Kokoro) | **`p1`** (name unchanged: the Rust client looks for it): af_nicole 0.4 + af_bella 0.3 + af_sarah 0.3 at 0.90x, F0 pulled to ~205 Hz (was 290 Hz + treble = thin and bright), same sultry chain, falling line ends. Previous fallback: `p1_classic`. |
 | Faster clone | `lillith_fast`: the same voice with the small int8 flow head (`flow_lm_flow_int8`). A modest speed-up; try it if `lillith-say --bench` shows RTF > 0.9. |
 | Fallback | `p1`: Kokoro `af_bella` at 0.95, +1 st formant shift, per-line F0 → 290 Hz, HPF 90, −2 dB @ 300, +5 dB @ 9k, treble +2 @ 12k, `aecho 0.8:0.85:28\|47:0.12\|0.07`, two-pass loudnorm −16 LUFS / −1 dBTP / LRA 11, 44.1 kHz. Used automatically if the Pocket models are missing. |
 | Alternates | `bella` (old default, VB1), `bella85_heart15`, `bella80_nicole20`, `bella75_sky25` (Kokoro) |
@@ -83,7 +84,7 @@ What it does:
 5. **Runs a self-test:** it renders a WAV in Ko's voice offline, prints the RTF, then transcribes it with the
    local whisper (speech-to-text round trip).
 
-Other flags: `--no-pacman` (no-op, the default), `--piper-shim` (see §6), `--python /usr/bin/python3.13`, `-y`.
+Other flags: `--no-pacman` (no-op, the default), `--piper-shim` (see `6), `--python /usr/bin/python3.13`, `-y`.
 Uninstall with `bash uninstall.sh`. It removes only what `install.sh` added to `$HOME`.
 
 ---
@@ -197,7 +198,7 @@ lillith-chat --mic              # always listening: just talk; she answers; talk
 - **`lillith-chat`** refuses any URL that isn't loopback and ignores `http_proxy`-style variables.
 - **systemd** `RestrictAddressFamilies=AF_UNIX` on the daemon, as above.
 - **Tested in a network namespace with no network at all.** Both the install and the full e2e suite ran
-  under `unshare -rn`, with only `lo` present (§7).
+  under `unshare -rn`, with only `lo` present (`7).
 
 ---
 
@@ -234,7 +235,7 @@ queued before it has finished playing. `lillith_voice/chat.py` is a 100-line ref
 
 Tip: on a 2-core i5, llama-server and the voice compete for the same cores. Keep llama-server at `-t 2` (physical cores).
 Speech for sentence 1 then renders while the LLM is still writing sentence 2. With both busy, expect
-gaps between sentences (see §5).
+gaps between sentences (see `5).
 
 ---
 
@@ -339,3 +340,14 @@ tests/        e2e.sh bench.py check_wav.py fake_llama_server.py fake_mic.py fake
 
 In the Lillith repo this folder (`tools/lillith-voice/`) is the source only: no `models/`, no `wheels/` (see `INSTALL.md`).
 Full tarball: code + models + wheels. `-nomodels` tarball: code and docs only, no `models/` and no `wheels/` (copy both in yourself, or use `--online-pip` for the wheels).
+
+
+## Sultry voice (why the old one sounded flat, and what changed)
+
+* Measured on Ko's own sample vs. the old default: the clone's decoder has almost nothing above 4 kHz (0.3 % of the energy vs
+  1.2 % in the reference; 1-4 kHz 3.2 % vs 6.9 %), and the old polish chain then cut 9 kHz+ by 3 dB and de-essed by up to 6 dB, so the
+  line came out dull, dry and level. The Kokoro fallback was pulled up to 290 Hz with a treble boost, which sounds thin and perky.
+* The clone's pitch contour was NOT the problem (p10-p90 8.5 st, same as the reference); the Kokoro fallback's contour is
+  inherently narrower (~5-6 st). Scaling Kokoro's prosody half-style (x1.2-1.6) was tried: it does not widen it and garbles words above x1.4.
+* Tuning knobs (presets.json, all clamped): `breath_db`, `exhale_ms`, `warmth_db`, `air_db`, `fall_st`, `gap_scale`, `cadence`, `speed`, `pitch`, `temperature`.
+* Test (no models needed): `python tests/sultry_test.py`.

@@ -1,4 +1,6 @@
 """Lillith's voice engines (Pocket TTS clone of Ko's sample = default, Kokoro presets) + DSP.
+Both the default (lillith) and the Kokoro fallback (p1) use the warm/breathy "sultry" chain (dsp.sultry);
+the previous flat chains are kept as lillith_classic / p1_classic.
 Offline only (netguard is imported first)."""
 from . import netguard  # noqa: F401  must stay first
 
@@ -141,7 +143,7 @@ class Preset:
     true_peak: float = -1.0
     note: str = ""
     engine: str = "kokoro"    # "pocket" (cloned voice, ONNX) | "kokoro"
-    chain: str = "legacy"     # "polish" (numpy, cloned voice) | "p1" (ffmpeg, F0-targeted) | "legacy" | "none"
+    chain: str = "legacy"     # "sultry" (numpy, warm/breathy; default) | "p1s" (Kokoro + sultry) | "polish" (numpy, cloned voice) | "p1" (ffmpeg, F0-targeted) | "legacy" | "none"
     voice: str = ""           # Pocket: voice embedding name in models/pocket/voices/<voice>.npy (or a path)
     temperature: float = 0.7  # Pocket sampling temperature (expressiveness: 0.5 calm .. 0.9 lively)
     seed: int = 1234          # Pocket: fixed seed -> the same line sounds the same (None = random)
@@ -150,6 +152,12 @@ class Preset:
     treble: list = field(default_factory=list)  # P1: [gain_dB, Hz] treble shelf
     out_rate: int = 24000     # P1 renders at 44.1 kHz
     gap_scale: float = 1.0    # pause length between sentences (x natural default)
+    cadence: bool = False     # slow, falling "bedroom" cadence in the TEXT (textnorm.sultry_cadence)
+    breath_db: float = -26.0  # sultry chain: breath layer under the voice (dB re the voice; <= -60 = off)
+    exhale_ms: float = 200.0  # sultry chain: soft exhale after a line (0 = off)
+    warmth_db: float = 1.0    # sultry chain: proximity warmth @140 Hz
+    air_db: float = 2.5       # sultry chain: air @6 kHz (restores what the clone/decoder lacks)
+    fall_st: float = 0.0      # sultry chain: sentence-final glide down (semitones) after a statement
     int8: str = ""            # Pocket: graphs to run int8, e.g. "flow_lm_main" (faster, less like Ko).
     #   Do NOT combine flow_lm_main+flow_lm_flow int8: tested, the errors compound and she loops ("so, so, so...").
     #   flow_lm_main int8 alone (4x smaller transformer) is also unreliable: in 2 of 6 test renders she stopped early
@@ -157,18 +165,29 @@ class Preset:
 
 
 PRESETS = {
-    "lillith": Preset("lillith", engine="pocket", chain="polish", voice="lillith", speed=1.0, pitch=0.0,
-                      highpass=90.0, eq=[[250, 1.0, -1.5], [3000, 0.9, 1.5]], echo="", lufs=-17.0,
-                      true_peak=-1.5, temperature=0.7,
-                      note="DEFAULT - Ko's sample, cloned (Pocket TTS ONNX); gentle laptop-speaker polish"),
-    "lillith_fast": Preset("lillith_fast", engine="pocket", chain="polish", voice="lillith", speed=1.0, pitch=0.0,
-                           highpass=90.0, eq=[[250, 1.0, -1.5], [3000, 0.9, 1.5]], echo="", lufs=-17.0,
-                           true_peak=-1.5, temperature=0.7, int8="flow_lm_flow",
-                           note="Ko's clone, int8 flow head (a little faster, a little less RAM, same words)"),
-    "p1": Preset("p1", {"af_bella": 1.0}, 0.95, 0.0, 90.0,
-                 [[300, 1.0, -2.0], [9000, 0.8, 5.0]], "0.8:0.85:28|47:0.12|0.07", -16.0, -1.0,
-                 "P1_A1style_290: af_bella 0.95, +1 st formant-shifted, F0->290 Hz; Kokoro fallback",
-                 chain="p1", f0_target=290.0, lift=1.0, treble=[2.0, 12000], out_rate=44100),
+    # DEFAULT: Ko's clone, slower + a touch lower (formant-preserved), warmer temperature, breathy "sultry" chain
+    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=-0.9,
+                      highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.8,
+                      gap_scale=1.45, cadence=True, fall_st=1.2,
+                      note="DEFAULT - Ko's sample, cloned (Pocket TTS ONNX); sultry: slower, lower, warm, breathy"),
+    "lillith_fast": Preset("lillith_fast", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=-0.9,
+                           highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.8,
+                           gap_scale=1.45, cadence=True, fall_st=1.2, int8="flow_lm_flow",
+                           note="Sultry clone, int8 flow head (a little faster, a little less RAM, same words)"),
+    "lillith_classic": Preset("lillith_classic", engine="pocket", chain="polish", voice="lillith", speed=1.0,
+                              pitch=0.0, highpass=90.0, eq=[[250, 1.0, -1.5], [3000, 0.9, 1.5]], echo="",
+                              lufs=-17.0, true_peak=-1.5, temperature=0.7,
+                              note="the previous default: Ko's clone, plain polish (no sultry chain)"),
+    # KOKORO FALLBACK (name 'p1' is what the Rust client/daemon expect): breathy af_nicole-led blend, slower,
+    # pulled down to ~205 Hz (was 290 Hz, +1 st lift, +2 dB treble = bright and thin), then the same sultry chain.
+    "p1": Preset("p1", {"af_nicole": 0.40, "af_bella": 0.30, "af_sarah": 0.30}, 0.90, 0.0, 80.0, [],
+                 "", -17.0, -1.5,
+                 "Kokoro fallback, sultry: af_nicole 0.4 + af_bella 0.3 + af_sarah 0.3, 0.90x, F0->205 Hz, breathy, falling line ends",
+                 chain="p1s", f0_target=205.0, out_rate=24000, gap_scale=1.45, cadence=True, fall_st=1.8),
+    "p1_classic": Preset("p1_classic", {"af_bella": 1.0}, 0.95, 0.0, 90.0,
+                         [[300, 1.0, -2.0], [9000, 0.8, 5.0]], "0.8:0.85:28|47:0.12|0.07", -16.0, -1.0,
+                         "the previous fallback: P1_A1style_290: af_bella 0.95, +1 st formant-shifted, F0->290 Hz",
+                         chain="p1", f0_target=290.0, lift=1.0, treble=[2.0, 12000], out_rate=44100),
     "bella": Preset("bella", {"af_bella": 1.0}, 1.00, 2.0,
                     note="VB1: af_bella, +2 st (previous default)"),
     "bella85_heart15": Preset("bella85_heart15", {"af_bella": 0.85, "af_heart": 0.15}, 1.02, 2.0,
@@ -178,7 +197,7 @@ PRESETS = {
     "bella75_sky25": Preset("bella75_sky25", {"af_bella": 0.75, "af_sky": 0.25}, 1.03, 1.5,
                             note="VB4: lower, lazier"),
 }
-ALIASES = {"default": "lillith", "fast": "lillith_fast", "ko": "lillith", "clone": "lillith", "p": "p1", "vb1": "bella",
+ALIASES = {"default": "lillith", "fast": "lillith_fast", "ko": "lillith", "clone": "lillith", "p": "p1", "classic": "lillith_classic", "p1c": "p1_classic", "vb1": "bella",
            "heart": "bella85_heart15", "vb2": "bella85_heart15", "nicole": "bella80_nicole20",
            "vb3": "bella80_nicole20", "sky": "bella75_sky25", "vb4": "bella75_sky25"}
 DEFAULT_PRESET = os.environ.get("LILLITH_VOICE_PRESET", "lillith")
@@ -518,6 +537,32 @@ def process_p1(raw, p: Preset, fx=True):
     return fade(y, rate), rate, {"f0_in": round(f0, 1), "shift_st": round(st2, 2)}
 
 
+def process_p1s(raw, p: Preset, gain_ref=None, tail=1.0, seed=0):
+    """Kokoro fallback, sultry: per-line formant-preserving shift of the median F0 to p.f0_target (rubberband when
+    available, else a resample that also slows her a little), then dsp.sultry at 24 kHz."""
+    from .dsp import median_f0, sultry
+    f0, _ = median_f0(raw, SR)
+    st = 12 * np.log2(p.f0_target / f0) if f0 and p.f0_target else p.pitch
+    st = float(np.clip(st, -4.0, 6.0))
+    if abs(st) < 0.05:
+        y = raw
+    elif FFMPEG and has_rubberband():
+        y, _ = _ffmpeg([f"rubberband=pitch={2 ** (st / 12):.6f}:formant=preserved:pitchq=quality"], raw, SR)
+    else:
+        y = _fft_resample(raw, int(round(len(raw) / 2 ** (st / 12))))
+    y, g = sultry(y, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, 3.0, p.breath_db, p.exhale_ms,
+                  -27.0, 1.8, gain_ref, seed, tail, p.fall_st)
+    return y, g, {"f0_in": round(f0, 1), "shift_st": round(st, 2)}
+
+
+def _tail_for(text):
+    """Exhale after a line: full after . or ..., lighter after ? or !, none mid-sentence (, ; : -)."""
+    t = text.rstrip(" \"')]")
+    if not t or t[-1] in ",;:-\u2014":
+        return 0.0
+    return 0.6 if t[-1] in "?!" else 1.0
+
+
 class Voice:
     """All engines behind one render(). Engines load lazily; render() is serialised (thread-safe)."""
 
@@ -628,6 +673,10 @@ class Voice:
         p = get_preset(preset) if not isinstance(preset, Preset) else preset
         p = self.engine_for(p)
         text = normalize(text)
+        if p.cadence:
+            from .textnorm import sultry_cadence
+            text = sultry_cadence(text)
+        tail = _tail_for(text)
         sp = p.speed if speed is None else speed
         st = p.pitch if pitch is None else pitch
         t0 = time.time()
@@ -639,14 +688,29 @@ class Voice:
                 sd = (int(sd) + sum(map(ord, text)) * 31) % (2 ** 31)
             raw = self.synth_pocket(text, p, sd, p.temperature if temperature is None else temperature)
             t1 = time.time()
-            if fx and (abs(sp - 1.0) > 0.01 or st) and FFMPEG and has_rubberband():
+            if fx and p.chain == "sultry":
+                # slower AND lower in ONE resample (contour in semitones untouched, formants ~5 % deeper = chestier):
+                # same result on Linux/Windows/Android, no ffmpeg/rubberband, ~1 ms. (rubberband flattens the contour)
+                f = sp * 2 ** (st / 12)
+                if abs(f - 1.0) > 0.005:
+                    raw = _fft_resample(raw, int(round(len(raw) / f)))
+            elif fx and (abs(sp - 1.0) > 0.01 or st) and FFMPEG and has_rubberband():
                 ch = []
                 if abs(sp - 1.0) > 0.01:
                     ch.append(f"rubberband=tempo={sp:.4f}:pitchq=quality")
                 if st:
                     ch.append(f"rubberband=pitch={2 ** (st / 12):.6f}:formant=preserved:pitchq=quality")
                 raw, _ = _ffmpeg(ch, raw, SR)
-            if fx and p.chain == "polish":
+            elif fx and (abs(sp - 1.0) > 0.01 or st):
+                # no ffmpeg/rubberband (stock Windows/Android-style install): one resample does slower AND lower
+                f = 2 ** (st / 12) if st else sp
+                raw = _fft_resample(raw, int(round(len(raw) / f)))
+            if fx and p.chain == "sultry":
+                from .dsp import sultry
+                out, g = sultry(raw, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, 3.0, p.breath_db,
+                                p.exhale_ms, -27.0, 1.8, gain_ref, sd or 0, tail, p.fall_st)
+                extra["gain_db"] = round(g, 2) if g is not None else None
+            elif fx and p.chain == "polish":
                 from .dsp import polish
                 out, g = polish(raw, SR, p.lufs, p.true_peak, p.highpass, [tuple(e) for e in p.eq],
                                 (9000, -3.0), 6.0, gain_ref)
@@ -657,7 +721,15 @@ class Voice:
                 out = raw
         else:
             prepitched = False
-            if p.chain == "p1":
+            if p.chain == "p1s":
+                raw = self.synth(text, p, sp)
+                t1 = time.time()
+                if fx:
+                    out, g, extra = process_p1s(raw, p, gain_ref, tail, sum(map(ord, text)))
+                    extra["gain_db"] = round(g, 2) if g is not None else None
+                else:
+                    out = raw
+            elif p.chain == "p1":
                 raw = self.synth(text, p, sp)
                 t1 = time.time()
                 out, rate, extra = process_p1(raw, p, fx)

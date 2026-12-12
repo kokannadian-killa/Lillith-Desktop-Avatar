@@ -267,7 +267,9 @@ def safe_echo(spec, where="preset"):
 
 _NUM_FIELDS = {"speed": (0.25, 4.0), "pitch": (-24.0, 24.0), "highpass": (0.0, 2000.0), "lufs": (-60.0, 0.0),
                "true_peak": (-20.0, 0.0), "temperature": (0.0, 2.0), "f0_target": (0.0, 1000.0),
-               "lift": (-12.0, 12.0), "gap_scale": (0.0, 10.0), "out_rate": (8000, 96000)}
+               "lift": (-12.0, 12.0), "gap_scale": (0.0, 10.0), "out_rate": (8000, 96000),
+               "breath_db": (-80.0, 0.0), "exhale_ms": (0.0, 800.0), "warmth_db": (-6.0, 9.0),
+               "air_db": (-6.0, 9.0), "fall_st": (0.0, 4.0)}
 
 
 def sanitize_override(name, d):
