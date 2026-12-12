@@ -158,6 +158,10 @@ class Preset:
     warmth_db: float = 1.0    # sultry chain: proximity warmth @140 Hz
     air_db: float = 2.5       # sultry chain: air @6 kHz (restores what the clone/decoder lacks)
     fall_st: float = 0.0      # sultry chain: sentence-final glide down (semitones) after a statement
+    tone_eq: list = field(default_factory=list)  # sultry chain: [[Hz, q, dB], ...] replaces the default bells
+    shelf: list = field(default_factory=list)    # sultry chain: [Hz, dB] high shelf
+    fp_pitch: bool = False    # pitch/F0 moves are FORMANT-PRESERVING and keep the tempo (rubberband, else numpy)
+    deess_db: float = 3.0     # sultry chain: max de-ess
     int8: str = ""            # Pocket: graphs to run int8, e.g. "flow_lm_main" (faster, less like Ko).
     #   Do NOT combine flow_lm_main+flow_lm_flow int8: tested, the errors compound and she loops ("so, so, so...").
     #   flow_lm_main int8 alone (4x smaller transformer) is also unreliable: in 2 of 6 test renders she stopped early
@@ -165,25 +169,38 @@ class Preset:
 
 
 PRESETS = {
-    # DEFAULT: Ko's clone, slower + a touch lower (formant-preserved), warmer temperature, breathy "sultry" chain
-    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=-0.9,
-                      highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.8,
-                      gap_scale=1.45, cadence=True, fall_st=1.2,
-                      note="DEFAULT - Ko's sample, cloned (Pocket TTS ONNX); sultry: slower, lower, warm, breathy"),
-    "lillith_fast": Preset("lillith_fast", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=-0.9,
-                           highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.8,
-                           gap_scale=1.45, cadence=True, fall_st=1.2, int8="flow_lm_flow",
-                           note="Sultry clone, int8 flow head (a little faster, a little less RAM, same words)"),
+    # DEFAULT: Ko's clone, matched to the ElevenLabs voice "Carolin the Diva" (warm, fuzzy, mysterious) but pitched
+    # SLIGHTLY HIGHER than her (Carolin median F0 267 Hz -> target ~286 Hz = +1.2 st). Pitch is raised with the
+    # formants kept (depth stays) and the tempo untouched; tone: warm 190-310 Hz body, lifted 1.2-5.5 kHz,
+    # soft top (shelf -3 dB @ 7 kHz), light breath, gentle compression. lillith_classic stays available.
+    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=3.8,
+                      highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.75,
+                      gap_scale=1.15, cadence=True, fall_st=0.8, fp_pitch=True, breath_db=-30.0, exhale_ms=140.0,
+                      deess_db=2.0,
+                      tone_eq=[[190, 0.6, 7.0], [310, 1.0, 3.5], [1200, 0.6, 7.0], [2500, 0.7, 5.0],
+                               [5500, 0.6, 7.0]],
+                      shelf=[7000, -3.0],
+                      note="DEFAULT - Ko's clone, Carolin-the-Diva tone, ~286 Hz (slightly above her 267 Hz)"),
+    "lillith_fast": Preset("lillith_fast", engine="pocket", chain="sultry", voice="lillith", speed=1.0, pitch=3.8,
+                           highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.75,
+                           gap_scale=1.15, cadence=True, fall_st=0.8, fp_pitch=True, breath_db=-30.0,
+                           exhale_ms=140.0, deess_db=2.0,
+                           tone_eq=[[190, 0.6, 7.0], [310, 1.0, 3.5], [1200, 0.6, 7.0], [2500, 0.7, 5.0],
+                                    [5500, 0.6, 7.0]],
+                           shelf=[7000, -3.0], int8="flow_lm_flow",
+                           note="Carolin-matched clone, int8 flow head (a little faster, a little less RAM)"),
     "lillith_classic": Preset("lillith_classic", engine="pocket", chain="polish", voice="lillith", speed=1.0,
                               pitch=0.0, highpass=90.0, eq=[[250, 1.0, -1.5], [3000, 0.9, 1.5]], echo="",
                               lufs=-17.0, true_peak=-1.5, temperature=0.7,
                               note="the previous default: Ko's clone, plain polish (no sultry chain)"),
-    # KOKORO FALLBACK (name 'p1' is what the Rust client/daemon expect): breathy af_nicole-led blend, slower,
-    # pulled down to ~205 Hz (was 290 Hz, +1 st lift, +2 dB treble = bright and thin), then the same sultry chain.
-    "p1": Preset("p1", {"af_nicole": 0.40, "af_bella": 0.30, "af_sarah": 0.30}, 0.90, 0.0, 80.0, [],
+    # KOKORO FALLBACK (name 'p1' is what the Rust client/daemon expect): af_jessica 0.6 + af_bella 0.4, median F0
+    # pulled UP to ~286 Hz (Carolin 267 Hz + 1.2 st), formant-preserving, then the Carolin tone chain.
+    "p1": Preset("p1", {"af_jessica": 0.60, "af_bella": 0.40}, 0.82, 0.0, 80.0, [],
                  "", -17.0, -1.5,
-                 "Kokoro fallback, sultry: af_nicole 0.4 + af_bella 0.3 + af_sarah 0.3, 0.90x, F0->205 Hz, breathy, falling line ends",
-                 chain="p1s", f0_target=205.0, out_rate=24000, gap_scale=1.45, cadence=True, fall_st=1.8),
+                 "Kokoro fallback, Carolin-the-Diva tone: af_jessica 0.6 + af_bella 0.4, 0.82x, F0->286 Hz",
+                 chain="p1s", f0_target=286.0, out_rate=24000, gap_scale=1.15, cadence=True, fall_st=1.0,
+                 fp_pitch=True, breath_db=-32.0, exhale_ms=140.0, deess_db=2.0,
+                 tone_eq=[[800, 0.7, -4.0], [1200, 0.8, -2.0], [5000, 0.8, 2.0]], shelf=[7000, -2.0]),
     "p1_classic": Preset("p1_classic", {"af_bella": 1.0}, 0.95, 0.0, 90.0,
                          [[300, 1.0, -2.0], [9000, 0.8, 5.0]], "0.8:0.85:28|47:0.12|0.07", -16.0, -1.0,
                          "the previous fallback: P1_A1style_290: af_bella 0.95, +1 st formant-shifted, F0->290 Hz",
@@ -537,21 +554,29 @@ def process_p1(raw, p: Preset, fx=True):
     return fade(y, rate), rate, {"f0_in": round(f0, 1), "shift_st": round(st2, 2)}
 
 
+def _shift_pitch(raw, st, formant_preserving):
+    # Pitch by st semitones. formant_preserving: tempo AND formants kept (rubberband if present, else numpy
+    # dsp.pitch_shift_formant). Otherwise: rubberband formant-preserved, or a plain resample.
+    if abs(st) < 0.05:
+        return raw
+    if FFMPEG and has_rubberband():
+        return _ffmpeg([f"rubberband=pitch={2 ** (st / 12):.6f}:formant=preserved:pitchq=quality"], raw, SR)[0]
+    if formant_preserving:
+        from .dsp import pitch_shift_formant
+        return pitch_shift_formant(raw, SR, st)
+    return _fft_resample(raw, int(round(len(raw) / 2 ** (st / 12))))
+
+
 def process_p1s(raw, p: Preset, gain_ref=None, tail=1.0, seed=0):
     """Kokoro fallback, sultry: per-line formant-preserving shift of the median F0 to p.f0_target (rubberband when
     available, else a resample that also slows her a little), then dsp.sultry at 24 kHz."""
     from .dsp import median_f0, sultry
     f0, _ = median_f0(raw, SR)
     st = 12 * np.log2(p.f0_target / f0) if f0 and p.f0_target else p.pitch
-    st = float(np.clip(st, -4.0, 6.0))
-    if abs(st) < 0.05:
-        y = raw
-    elif FFMPEG and has_rubberband():
-        y, _ = _ffmpeg([f"rubberband=pitch={2 ** (st / 12):.6f}:formant=preserved:pitchq=quality"], raw, SR)
-    else:
-        y = _fft_resample(raw, int(round(len(raw) / 2 ** (st / 12))))
-    y, g = sultry(y, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, 3.0, p.breath_db, p.exhale_ms,
-                  -27.0, 1.8, gain_ref, seed, tail, p.fall_st)
+    st = float(np.clip(st, -4.0, 8.0))
+    y = _shift_pitch(raw, st, p.fp_pitch)
+    y, g = sultry(y, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, p.deess_db, p.breath_db, p.exhale_ms,
+                  -27.0, 1.8, gain_ref, seed, tail, p.fall_st, p.tone_eq or None, p.shelf or None)
     return y, g, {"f0_in": round(f0, 1), "shift_st": round(st, 2)}
 
 
@@ -688,7 +713,13 @@ class Voice:
                 sd = (int(sd) + sum(map(ord, text)) * 31) % (2 ** 31)
             raw = self.synth_pocket(text, p, sd, p.temperature if temperature is None else temperature)
             t1 = time.time()
-            if fx and p.chain == "sultry":
+            if fx and p.chain == "sultry" and p.fp_pitch:
+                # Carolin match: raise pitch, formants and tempo kept (depth stays, contour untouched)
+                raw = _shift_pitch(raw, st, True)
+                if abs(sp - 1.0) > 0.01:
+                    from .dsp import _wsola
+                    raw = _wsola(raw, 1.0 / sp, SR)
+            elif fx and p.chain == "sultry":
                 # slower AND lower in ONE resample (contour in semitones untouched, formants ~5 % deeper = chestier):
                 # same result on Linux/Windows/Android, no ffmpeg/rubberband, ~1 ms. (rubberband flattens the contour)
                 f = sp * 2 ** (st / 12)
@@ -707,8 +738,9 @@ class Voice:
                 raw = _fft_resample(raw, int(round(len(raw) / f)))
             if fx and p.chain == "sultry":
                 from .dsp import sultry
-                out, g = sultry(raw, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, 3.0, p.breath_db,
-                                p.exhale_ms, -27.0, 1.8, gain_ref, sd or 0, tail, p.fall_st)
+                out, g = sultry(raw, SR, p.lufs, p.true_peak, p.warmth_db, 3.0, p.air_db, p.deess_db, p.breath_db,
+                                p.exhale_ms, -27.0, 1.8, gain_ref, sd or 0, tail, p.fall_st, p.tone_eq or None,
+                                p.shelf or None)
                 extra["gain_db"] = round(g, 2) if g is not None else None
             elif fx and p.chain == "polish":
                 from .dsp import polish

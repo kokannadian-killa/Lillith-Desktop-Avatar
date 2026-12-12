@@ -316,7 +316,8 @@ def phrase_fall(y, sr, fall_st=1.2, ms=450.0, skip_ms=70.0):
 
 
 def sultry(a, sr, lufs=-17.0, true_peak=-1.5, warmth_db=1.0, presence_db=3.0, air_db=2.5, deess_db=3.0,
-           breath_db=-26.0, exhale_ms=200.0, exhale_db=-27.0, ratio=2.0, ref_gain_db=None, seed=0, tail=1.0, fall_st=0.0):
+           breath_db=-26.0, exhale_ms=200.0, exhale_db=-27.0, ratio=2.0, ref_gain_db=None, seed=0, tail=1.0, fall_st=0.0,
+           bells=None, shelf=None):
     """Warm/breathy/close 'bedroom' chain for one sentence. Same contract as polish(): returns
     (audio, ref_gain_db). tail scales the exhale after the line (0 = none, e.g. mid-sentence chunk)."""
     a = trim(np.asarray(a, np.float32), sr, thresh_db=-50.0, pre_ms=40.0, post_ms=60.0)
@@ -324,8 +325,10 @@ def sultry(a, sr, lufs=-17.0, true_peak=-1.5, warmth_db=1.0, presence_db=3.0, ai
         return a, ref_gain_db
     if fall_st > 0 and tail >= 0.99:                # only after a statement (. or ...), not ? / mid-sentence
         a = phrase_fall(a, sr, fall_st)
-    bells = ((150, 0.8, warmth_db), (280, 1.0, -1.5), (2800, 0.9, presence_db), (6200, 0.8, air_db))
-    y = eq_deess(a, sr, 80.0, bells, None, deess_db, (5500, 10500), 0.40)
+    if bells is None:   # default sultry tone; a preset can pass its own [[Hz, q, dB], ...] (Carolin match)
+        bells = ((150, 0.8, warmth_db), (280, 1.0, -1.5), (2800, 0.9, presence_db), (6200, 0.8, air_db))
+    y = eq_deess(a, sr, 80.0, tuple(tuple(b) for b in bells), tuple(shelf) if shelf else None, deess_db,
+                 (5500, 10500), 0.40)
     # breath: aspiration noise riding the voice's own envelope (never in the silence between words)
     if breath_db > -59:
         env = _smooth_env(y, sr, 20.0)
@@ -347,3 +350,84 @@ def sultry(a, sr, lufs=-17.0, true_peak=-1.5, warmth_db=1.0, presence_db=3.0, ai
         y[len(y) - n:] += ex.astype(np.float32)
     return fade(y, sr, 8.0, 25.0), ref_gain_db
 
+
+
+# --------------------------------------------------------------------------- formant-preserving pitch shift (numpy)
+# Changes pitch WITHOUT changing the tempo and WITHOUT moving the formants (depth stays). Steps:
+#   1. spectral-envelope warp: divide the STFT by its smoothed envelope, resample the envelope along frequency by
+#      1/ratio, multiply back (formants stay put)
+#   2. resample by 1/ratio (pitch * ratio, duration / ratio), then WSOLA time-stretch by ratio (duration restored)
+# Used only when ffmpeg/rubberband is missing (rubberband formant=preserved is preferred when present).
+
+
+def _smooth_env_spec(mag, width):
+    k = np.ones(width) / width
+    out = np.empty_like(mag)
+    for i in range(mag.shape[0]):
+        m = mag[i]
+        c = np.convolve(np.pad(m, (width, width), mode="edge"), k, mode="same")[width:-width]
+        out[i] = np.convolve(np.pad(c, (width, width), mode="edge"), k, mode="same")[width:-width]
+    return out
+
+
+def _wsola(x, alpha, sr, frame_ms=30.0, hop_ms=10.0, search_ms=8.0):
+    """Time-scale by alpha (len(out) = alpha * len(x)), pitch unchanged."""
+    N, Hs, tol = int(sr * frame_ms / 1000), int(sr * hop_ms / 1000), int(sr * search_ms / 1000)
+    Ha = Hs / alpha
+    win = np.hanning(N).astype(np.float32)
+    pad = N + tol + 2
+    x = np.concatenate([np.asarray(x, np.float32), np.zeros(pad, np.float32)])
+    n_out = int(len(x) * alpha)
+    out = np.zeros(n_out + N, np.float32)
+    wsum = np.zeros(n_out + N, np.float32)
+    pos_in, pos_out, prev = 0.0, 0, None
+    while pos_out + N < n_out and int(pos_in) + N + tol < len(x):
+        c = int(round(pos_in))
+        best = c
+        if prev is not None:
+            lo, hi = max(0, c - tol), min(len(x) - N, c + tol)
+            cands = np.arange(lo, hi + 1, 2)
+            if len(cands):
+                idx = cands[:, None] + np.arange(N)[None, :]
+                seg = x[idx]
+                score = (seg @ prev) / (np.sqrt((seg * seg).sum(1)) + 1e-9)
+                best = int(cands[int(np.argmax(score))])
+        out[pos_out:pos_out + N] += x[best:best + N] * win
+        wsum[pos_out:pos_out + N] += win
+        nxt = best + Hs
+        prev = x[nxt:nxt + N] if nxt + N <= len(x) else None
+        pos_in += Ha
+        pos_out += Hs
+    y = out / np.maximum(wsum, 1e-6)
+    return y[:int(round((len(x) - pad) * alpha))].astype(np.float32)
+
+
+def _fft_resample_local(x, n_out):
+    n = len(x)
+    if n == 0 or n_out == n:
+        return x.astype(np.float32)
+    X = np.fft.rfft(x)
+    m = n_out // 2 + 1
+    Y = np.zeros(m, dtype=complex)
+    k = min(m, len(X))
+    Y[:k] = X[:k]
+    return (np.fft.irfft(Y, n_out) * (n_out / n)).astype(np.float32)
+
+
+def pitch_shift_formant(x, sr, st):
+    """Shift pitch by st semitones, formants and duration preserved (numpy only)."""
+    x = np.asarray(x, np.float32)
+    if abs(st) < 0.05 or len(x) < 2048:
+        return x
+    r = 2.0 ** (st / 12.0)
+    n, hop = 1024, 256
+    X, w, n_pad = stft(x, n, hop)
+    env = _smooth_env_spec(np.abs(X), 12) + 1e-7
+    bins = np.arange(X.shape[1])
+    src = bins * r
+    warped = np.empty_like(env)
+    for i in range(env.shape[0]):
+        warped[i] = np.interp(src, bins, env[i])
+    y = istft(X * (warped / env), w, n_pad, len(x), n, hop)
+    y = _fft_resample_local(y, int(round(len(y) / r)))
+    return _wsola(y, r, sr)

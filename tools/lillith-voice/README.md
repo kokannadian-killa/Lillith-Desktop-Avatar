@@ -351,3 +351,14 @@ Full tarball: code + models + wheels. `-nomodels` tarball: code and docs only, n
   inherently narrower (~5-6 st). Scaling Kokoro's prosody half-style (x1.2-1.6) was tried: it does not widen it and garbles words above x1.4.
 * Tuning knobs (presets.json, all clamped): `breath_db`, `exhale_ms`, `warmth_db`, `air_db`, `fall_st`, `gap_scale`, `cadence`, `speed`, `pitch`, `temperature`.
 * Test (no models needed): `python tests/sultry_test.py`.
+
+## Carolin-the-Diva match (slightly higher)
+
+Ko asked for Lillith to sound like the ElevenLabs voice "Carolin the Diva" (MojJIyFETaG1fAU6GrdN), slightly higher.
+Measured on its 3.5 s preview: median F0 267 Hz, pitch spread (p10-p90) 7.5 st, warm 150-400 Hz body, soft top.
+Target = 267 Hz + 1.2 st = ~286 Hz.
+
+* lillith / lillith_fast: clone pitched +3.8 st with formants and tempo kept (fp_pitch; rubberband when present,
+  else numpy dsp.pitch_shift_formant), Carolin tone EQ (tone_eq, shelf), temperature 0.75, pauses x1.15.
+* p1 fallback: af_jessica 0.6 + af_bella 0.4, 0.82x, F0 -> 286 Hz, same idea of tone.
+* lillith_classic and p1_classic unchanged.
