@@ -2,7 +2,8 @@
 
 Click Lillith and a small chat bubble opens beside her. She answers through a
 **local** [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` running a
-GGUF model. Nothing leaves your machine. While her reply streams in, she plays her
+GGUF model. Chat never leaves your machine: no filter or moderation layer sits
+between you and the model either. While her reply streams in, she plays her
 speaking animation (`talk_loop` / `talk_loop_flirty`), and her lips follow the text
 as it arrives.
 
@@ -31,7 +32,61 @@ You can also build it from source: `cmake -B build && cmake --build build --conf
 
 ## 2. Get a GGUF model
 
-Any instruct/chat GGUF works. Q4_K_M quantizations are a good size/quality trade-off:
+**One click (recommended):** Settings → **Brain** → **Pick model** →
+**↓ Download Dolphin 3.0 Llama 3.1 8B abliterated (Q4_K_M) · 4.9 GB**
+(recommended), the faster **Dolphin 3.0 Llama 3.2 3B (Q4_K_M) · 2.0 GB**, or
+the optional **Dolphin 3.0 Llama 3.1 8B (Q4_K_M) · 4.9 GB**. All are uncensored Dolphin 3.0 fine-tunes (the abliterated one also
+has its refusal direction removed; no ~3B abliterated Dolphin exists), pinned to one Hugging Face commit and
+checked against their sha256 (`crates/lillith-setup/src/download.rs`, `catalog`; the
+exact files are listed in INSTALL.md). The download:
+
+- only starts on that click (never automatically), is anonymous (generic
+  User-Agent; no account, token, cookies or telemetry), https only, and
+  only to `huggingface.co` / its `*.hf.co` CDN, checked on every redirect;
+- comes in 4 MiB `Range` pieces into `<file>.part` with backoff retries and
+  Pause / Resume / Cancel, so a flaky line resumes instead of restarting;
+  free space is checked first, and the sha256 is checked before the file is
+  renamed into place;
+- saves to `~/AI/models/` (Windows `%LOCALAPPDATA%\Lillith\models\`), then
+  makes it the active model and starts `llama-server` on 127.0.0.1:8080 with
+  `--jinja -c 4096 -t <physical cores>`. From then on chat is fully offline.
+
+**The active Modelfile.** When the download starts, the **Lily's Modelfile**
+editor pops up (later: Brain tab → **✎ Edit Modelfile**): persona (prefilled
+with the built-in one, hard-limit line included), temperature, top_p, top_k,
+repeat_penalty, ctx, threads, max tokens, and the raw text, kept in sync.
+Save validates (temperature 0–2, top_p 0.01–1, top_k 0–500, repeat_penalty
+0.5–2, ctx 256–131072, threads 0–256 with 0 = physical cores, max tokens
+1–8192 and below ctx) and writes `~/.config/lillith/models/active.modelfile`
+(Windows `%LOCALAPPDATA%\Lillith\models\active.modelfile`):
+
+```text
+FROM /home/ko/AI/models/Dolphin3.0-Llama3.1-8B-abliterated.Q4_K_M.gguf
+PARAMETER temperature 0.95
+PARAMETER top_p 0.95
+PARAMETER top_k 40
+PARAMETER repeat_penalty 1.1
+PARAMETER num_ctx 4096
+PARAMETER num_thread 0
+PARAMETER num_predict 160
+SYSTEM """…Lily's persona…"""
+```
+
+On every start Lillith applies it over `[chat]` / `[chat.server]` (model,
+`-c`, `-t`, `--jinja`, sampling, persona) before llama-server is started on
+127.0.0.1:8080 (the usual Soul Contract start rules still apply). A Save
+while she runs restarts the Brain tab's llama-server, and an open chat uses
+the new sampling + persona from the next message. A custom persona always
+keeps the hard-limit line (appended if missing). No filter layer is added;
+"red" still only hushes her speech.
+
+It is the only internet access in the chat stack (`crates/lillith-setup/src/download.rs`;
+`crates/lillith-setup/tests/egress_audit.rs` fails the build if any other
+file grows network code). The endpoint check still refuses any
+non-loopback `server_url` / `endpoint`.
+
+**Bring your own:** any instruct/chat GGUF works; put it in `~/AI/models/`
+or `~/models/` and Rescan. Q4_K_M quantizations are a good size/quality trade-off:
 
 | Model | Size | Notes |
 |-------|------|-------|
