@@ -203,7 +203,7 @@ impl ConsentLog {
             std::fs::create_dir_all(parent)?;
         }
         let mut f = OpenOptions::new().create(true).append(true).open(path)?;
-        serde_json::to_writer(&mut f, rec).map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+        serde_json::to_writer(&mut f, rec).map_err(io::Error::other)?;
         f.write_all(b"\n")?;
         let _ = self.rotate_keep(30);
         Ok(())
@@ -267,8 +267,7 @@ impl AwakeningState {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let s = serde_json::to_string_pretty(self)
-            .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+        let s = serde_json::to_string_pretty(self).map_err(io::Error::other)?;
         std::fs::write(path, s)
     }
 

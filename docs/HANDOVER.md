@@ -276,7 +276,7 @@ This file is counted in the added files. The diff is measured from the merge-bas
 
 ## 4. Launch and test
 
-All commands run from the repo root on Arch, Garuda or Debian with Rust ≥ 1.85.
+All commands run from the repo root on Arch, Garuda or Debian with Rust ≥ 1.89.
 
 ```sh
 git lfs pull                                  # art/clips; needed for the image tests
