@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -51,14 +52,75 @@ POCKET_INT8 = os.environ.get("LILLITH_POCKET_INT8", "")
 PRESETS_OVERRIDE = os.path.join(CONFIG_HOME, "lillith-voice", "presets.json")
 
 
-def runtime_dir() -> str:
-    base = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
-    if WINDOWS or base != tempfile.gettempdir():  # Windows %TEMP% is already per-user; no os.getuid() there
-        d = os.path.join(base, "lillith-voice")
-    else:
-        d = os.path.join(base, f"lillith-voice-{os.getuid()}")
-    os.makedirs(d, mode=0o700, exist_ok=True)
+class SocketDirError(RuntimeError):
+    """The voice socket folder is missing-but-unusable or unsafe (SECURITY-AUDIT A4)."""
+
+
+def _check_private_dir(d: str, missing_ok: bool = True):
+    """SECURITY-AUDIT A4: None if `d` is missing (and `missing_ok`) or is a real
+    directory (`lstat`, so a symlink is refused) owned by the current uid with no
+    group/other permission bits (`mode & 0o077 == 0`); otherwise the reason.
+    Same rule as `check_private_dir` in `crates/lillith-voice/src/daemon.rs`."""
+    try:
+        st = os.lstat(d)
+    except FileNotFoundError:
+        return None if missing_ok else f"{d} does not exist"
+    except OSError as e:
+        return f"{d}: {e.strerror or e}"
+    if stat.S_ISLNK(st.st_mode):
+        return f"{d} is a symlink"
+    if not stat.S_ISDIR(st.st_mode):
+        return f"{d} is not a directory"
+    uid = os.getuid()
+    if st.st_uid != uid:
+        return f"{d} is owned by uid {st.st_uid}, not by uid {uid}"
+    mode = stat.S_IMODE(st.st_mode)
+    if mode & 0o077:
+        return f"{d} is accessible by group/others (mode {mode:04o})"
+    return None
+
+
+def _ensure_private_dir(d: str) -> str:
+    """Creates `d` (0700) if missing, then refuses it unless it passes
+    `_check_private_dir`. An existing folder is never chmod'ed or reused blindly:
+    one pre-created by another user, a symlink, or a group/world-accessible one
+    raises `SocketDirError` saying why."""
+    why = _check_private_dir(d)
+    if why is None:
+        try:
+            os.mkdir(d, 0o700)  # fails harmlessly if it appeared meanwhile
+        except FileExistsError:
+            pass
+        else:
+            # undo a restrictive umask; O_NOFOLLOW|O_DIRECTORY so a swapped-in symlink is never chmod'ed
+            fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fchmod(fd, 0o700)
+            finally:
+                os.close(fd)
+        why = _check_private_dir(d, missing_ok=False)
+    if why is not None:
+        raise SocketDirError(f"refusing voice socket folder: {why}")
     return d
+
+
+def runtime_dir() -> str:
+    if WINDOWS:
+        # Windows %TEMP% is already per-user; no os.getuid() there
+        d = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "lillith-voice")
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        return d
+    xdg = os.environ.get("XDG_RUNTIME_DIR")
+    if xdg:
+        # a trailing slash makes POSIX lstat follow a symlink; keep root "/"
+        xdg = xdg.rstrip("/") or "/"
+        # SECURITY-AUDIT A4: only trust a runtime dir that is ours and private.
+        why = _check_private_dir(xdg, missing_ok=False)
+        if why is not None:
+            raise SocketDirError(f"refusing $XDG_RUNTIME_DIR: {why}")
+        return _ensure_private_dir(os.path.join(xdg, "lillith-voice"))
+    # /tmp fallback: same path as the Rust client (daemon.rs resolve_endpoint)
+    return _ensure_private_dir(f"/tmp/lillith-voice-{os.getuid()}")
 
 
 def socket_path() -> str:

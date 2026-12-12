@@ -255,12 +255,11 @@ impl ConfigStore {
                 }
             }
         }
-        if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-        }
-        let tmp = self.path.with_extension("toml.settings-tmp");
-        std::fs::write(&tmp, doc.to_string()).map_err(|e| format!("{}: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, &self.path).map_err(|e| format!("{}: {e}", self.path.display()))?;
+        // SECURITY-AUDIT A2: config.toml can hold [chat] api_key, so it is
+        // written privately (0600 on Unix, 0700 new dir), never with the
+        // umask default. Shared with the other config.toml writers.
+        lillith_core::config::write_private_config(&self.path, &doc.to_string())
+            .map_err(|e| format!("{}: {e}", self.path.display()))?;
         self.doc = doc;
         self.load_error = None;
         Ok(())
@@ -376,6 +375,43 @@ mod tests {
         assert!(out.contains("mode = \"stay\""), "{out}");
         let core = lillith_core::config::Config::from_toml_str(&out).unwrap();
         assert_eq!(core.springs.bounce.intensity, 2.5);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saved_config_is_private_0600_and_leaves_no_tmp() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        // new file in a newly created directory
+        let base =
+            std::env::temp_dir().join(format!("lillith-settings-test-{}-priv", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let p = base.join("lillith").join("config.toml");
+        let mut s = ConfigStore::load(&p);
+        s.set_str(&["chat", "api_key"], "secret");
+        s.save().unwrap();
+        assert_eq!(mode(&p), 0o600, "new config.toml is 0600");
+        assert_eq!(mode(p.parent().unwrap()), 0o700, "new config dir is 0700");
+        let tmp = p.with_file_name("config.toml.lillith-tmp");
+        assert!(!tmp.exists(), "no leftover temp file");
+        // an existing world-readable config is tightened on the next save
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        // a stale, loose temp file is not reused
+        std::fs::write(&tmp, "stale").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o666)).unwrap();
+        let mut s = ConfigStore::load(&p);
+        s.set_str(&["chat", "api_key"], "secret2");
+        s.save().unwrap();
+        assert_eq!(mode(&p), 0o600, "existing config.toml tightened to 0600");
+        assert!(!tmp.exists(), "no leftover temp file");
+        assert!(std::fs::read_to_string(&p).unwrap().contains("secret2"));
+        // save_only takes the same private path
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let mut s = ConfigStore::load(&p);
+        s.set_f32(&["springs", "bounce", "intensity"], 2.0, 2);
+        assert_eq!(s.save_only(&["springs", "bounce"]), Ok(true));
+        assert_eq!(mode(&p), 0o600);
+        assert!(!tmp.exists());
     }
 
     #[test]

@@ -786,10 +786,11 @@ fn icon_cmd(cli: &Cli, id: Option<&str>, list: bool, no_apply: bool, reapply: bo
             .ok_or_else(|| anyhow::anyhow!("no config path (set --config or $HOME)"))?;
         if !path.exists() {
             // Same commented template as `lillith setup` / Settings.
-            if let Some(d) = path.parent() {
-                std::fs::create_dir_all(d)?;
-            }
-            std::fs::write(&path, lillith_core::menu::settings_template())?;
+            // SECURITY-AUDIT A2: created privately (0600, new dir 0700).
+            lillith_core::config::write_private_config(
+                &path,
+                &lillith_core::menu::settings_template(),
+            )?;
         }
         lillith_core::config::save_icon(&path, &chosen.id)?;
         println!("icon = \"{}\" saved to {}", chosen.id, path.display());
@@ -890,13 +891,11 @@ fn setup(
 ) -> Result<String> {
     use anyhow::Context as _;
     if !path.exists() {
-        if let Some(d) = path.parent() {
-            std::fs::create_dir_all(d).with_context(|| format!("creating {}", d.display()))?;
-        }
         let bundled = std::env::current_exe()
             .ok()
             .and_then(|exe| bundled_config_next_to(&exe));
-        std::fs::write(path, seed_config_text(bundled.as_deref()))
+        // SECURITY-AUDIT A2: created privately (0600, new dir 0700).
+        lillith_core::config::write_private_config(path, &seed_config_text(bundled.as_deref()))
             .with_context(|| format!("writing {}", path.display()))?;
     }
     let mut llm = lillith_setup::config::load(path)?;

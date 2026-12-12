@@ -2614,10 +2614,8 @@ impl Controller {
 /// `xdg-open`s it without blocking (a thread reaps the child).
 fn open_settings(path: &std::path::Path) {
     if !path.exists() {
-        let r = path
-            .parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::write(path, settings_template()));
+        // SECURITY-AUDIT A2: create it privately (0600, new dir 0700).
+        let r = lillith_core::config::write_private_config(path, &settings_template());
         match r {
             Ok(()) => tracing::info!(path = %path.display(), "settings file created"),
             Err(e) => {

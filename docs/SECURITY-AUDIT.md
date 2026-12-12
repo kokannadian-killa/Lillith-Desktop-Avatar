@@ -13,10 +13,10 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 
 | # | Sev | Area | Where | Status |
 |---|---|---|---|---|
-| A1 | HIGH | Confirm-token binding | `crates/lillith-quantumsec/src/lockdown.rs:70,112,136,166-174` | fix proposed, awaiting file approval |
-| A2 | MEDIUM | Secrets at rest | `crates/lillith-settings-gui/src/store.rs:262` | open |
-| A3 | MEDIUM | Secrets at rest | `crates/lillith-mind/src/chat.rs:1566` | open |
-| A4 | MEDIUM | IPC (voice socket) | `crates/lillith-voice/src/daemon.rs:470`, `tools/lillith-voice/lillith_voice/core.py:59-60` | open |
+| A1 | HIGH | Confirm-token binding | `crates/lillith-quantumsec/src/lockdown.rs:70,112,136,166-174` | fixed at `f3f5bea7` |
+| A2 | MEDIUM | Secrets at rest | `crates/lillith-settings-gui/src/store.rs:262` | fixed on `fix/security-a2-a4` (all `config.toml` writers) |
+| A3 | MEDIUM | Secrets at rest | `crates/lillith-mind/src/chat.rs:1566` | fixed at `15ff22ac` |
+| A4 | MEDIUM | IPC (voice socket) | `crates/lillith-voice/src/daemon.rs:470`, `tools/lillith-voice/lillith_voice/core.py:59-60` | fixed on `fix/security-a2-a4` |
 | A5 | MEDIUM | Dependencies (TLS trust) | `Cargo.lock`: rustls-webpki 0.103.15, webpki-roots 1.0.9 | open |
 | A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | open |
 | A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | open, fix on #19 branch |
@@ -49,6 +49,19 @@ already consumed (`#[serde(skip_deserializing)]` on a private fingerprint
 plus `consumed` defaulting to true), so a token can't be minted from JSON.
 Add a random nonce to new proposal ids.
 
+**Status: fixed at `f3f5bea7`** (`fix/qsec-consent-token-binding`, merged to main).
+`binding_hash` now hashes structured JSON (`id`, `commands_hash`, `nonce`), so
+delimiter injection can't move a seal to other commands; `commands_hash` covers
+`commands`, `local_simulation` and `proposal_only`. The token fields
+`proposal_id`, `nonce` and `approved_unix` are private with read-only getters.
+Deserialized tokens arrive consumed and unbound. `execute_with_token` rejects a
+token older than 120 s (`CONSENT_TOKEN_TTL_SECS`) or more than 60 s in the
+future (`CONSENT_TOKEN_FUTURE_SKEW_SECS`) with `TokenExpired`, without spending
+it. Regression tests cover the delimiter-injection attack and expiry. Edit
+Auditor: PASS. Swarm Privacy & QA red-team re-check: PASS. Non-blocking notes:
+`ConsentToken::matches()` doesn't check the TTL (only `execute_with_token`
+does), and `nonce64()` still uses 64-bit SipHash.
+
 ### A2 MEDIUM: config.toml (holds `[chat] api_key`) is written with default permissions
 `store.rs:262` writes the settings file with `std::fs::write` (the umask
 decides; usually 0644), and the temp file too. `api_key` lives in that file
@@ -56,11 +69,51 @@ decides; usually 0644), and the temp file too. `api_key` lives in that file
 llama-server key if the home folder isn't 0700. **Fix:** create the temp file
 0600 (`OpenOptionsExt::mode`) before the rename, and tighten an existing file.
 
+**Status: fixed on `fix/security-a2-a4`.** The private atomic write now lives
+in one shared helper, `lillith_core::config::write_private_config` (with
+`make_config_dir`). It removes any stale temp file or planted symlink, creates
+`config.toml.lillith-tmp` new with `OpenOptionsExt::mode(0o600)` and sets it to
+0600 before anything is written, flushes with `sync_all`, renames it over
+`config.toml`, and sets `config.toml` to 0600 again afterwards (so an existing
+world-readable file is tightened). A missing config directory is created 0700
+on Unix. Every `config.toml` writer uses it:
+- `crates/lillith-settings-gui/src/store.rs`: `ConfigStore::save` / `save_only`
+- `crates/lillith-core/src/config.rs`: `update_config` (`save_overlay`,
+  `save_scale`, `save_icon`, `save_seasonal_outfit`, `save_loneliness_mode`,
+  `save_muted`, and `lillith-voice`'s `save_enabled`), which used to rewrite the
+  whole file with the umask default and so undid the 0600 (red-team A2-1)
+- `crates/lillith-overlay/src/run.rs`: `open_settings`, which creates the
+  template file when it is missing
+- `crates/lillith-setup/src/config.rs`: `lillith_setup::config::save` (Brain
+  tab / setup writes of `[llm]` and `[chat]`). lillith-setup does not depend
+  on lillith-core, so it has its own copy of the same helper (same
+  exclusive 0600 temp file, `sync_all`, rename, post-rename 0600, 0700 new
+  directory, cleanup on error), with its own Unix test
+- `apps/lillith/src/main.rs`: the icon command's template write, and the
+  `lillith setup` seed write (`seed_config_text`), both when the file is
+  missing
+- `crates/lillith-settings-gui/src/tabs/companion.rs`: the template write
+  before opening the raw settings file, when it is missing
+
+Unix tests in `config.rs` and `store.rs` check 0600 on a new file, that later
+`update_config` / `save_overlay` calls keep a 0600 file with an `api_key` at
+0600, that an existing 0644 file is tightened, 0700 on a new config directory,
+and that no temp file is left.
+
+A2 is closed across all `config.toml` writers: a repo-wide grep for
+`config.toml` writes finds no remaining production write with default
+permissions (the other `std::fs::write` hits on `config.toml` are in tests).
+
 ### A3 MEDIUM: chat history is written with default permissions
 `chat.rs:1566` (`write_json`) writes `chat_history.json` the same way. It holds
 whole conversations and anything Lillith read from the clipboard or files.
 **Fix:** as for A2. Every other log already uses `access::private_append`
 (0600).
+
+**Status: fixed at `15ff22ac`** (merge of `feat/desktop-chat-history`). The
+per-chat files `chats/<id>.json` and the legacy `write_json`
+(`chat_history.json`) now write through `chats::write_private_atomic`: a 0600
+temp file on Unix in a 0700 directory, flushed and atomically renamed.
 
 ### A4 MEDIUM: voice socket falls back to a predictable /tmp path without an ownership check
 Without `$XDG_RUNTIME_DIR`, the Rust client (`daemon.rs:470`) connects to
@@ -70,6 +123,23 @@ existing folder as is. Another local user can pre-create the folder, then
 read everything Lillith speaks or feed back fake audio. **Fix:** in both, refuse
 a socket folder that isn't owned by the current uid or that is
 group/world-accessible (`lstat`, not following symlinks), and say why.
+
+**Status: fixed on `fix/security-a2-a4`.** The Rust client
+(`resolve_endpoint`) and the Python daemon (`runtime_dir`) use the same
+paths: `$XDG_RUNTIME_DIR/lillith-voice/voiced.sock`, else
+`/tmp/lillith-voice-<uid>/voiced.sock` (Python used `tempfile.gettempdir()`
+before; it now uses `/tmp` like Rust). Both check with `lstat` (symlinks not
+followed) that `$XDG_RUNTIME_DIR`, its `lillith-voice` folder and the `/tmp`
+fallback folder are real directories owned by the current uid with no
+group/other permission bits (`mode & 0o077 == 0`), and refuse with the reason
+otherwise (Rust logs a warning and returns no endpoint; Python raises
+`SocketDirError`). Python creates a missing fallback or `lillith-voice`
+folder with 0700 (re-applied with `fchmod` on an `O_NOFOLLOW` fd) and checks
+it again; an existing unsafe folder is never reused or chmod'ed. The daemon
+still binds the socket 0600 (umask 0177 in `transport.py`). Rust unit tests
+cover missing, private, group/other-accessible, symlink and non-directory
+folders. Trailing slashes on `$XDG_RUNTIME_DIR` are stripped first
+(except for the root `/`), so `lstat` cannot be made to follow a symlink.
 
 ### A5 MEDIUM: TLS trust advisories (rustls-webpki, webpki-roots)
 RUSTSEC-2026-0382 (rustls-webpki 0.103.15 may accept distrusted
@@ -184,7 +254,4 @@ and the reason is documented in the manifest comment.
 
 ## Proposed fixes awaiting approval
 
-- **A1 (HIGH)**: the fix would touch only these files:
-  - `crates/lillith-quantumsec/src/lockdown.rs`: bind the token to the proposal, make deserialized tokens inert, add a nonce to the id, add tests
-  - `crates/lillith-quantumsec/src/consent.rs`: `approve` issues the bound token (one line)
-  - `crates/lillith-quantumsec/src/units.rs`: its test issues the bound token (one line)
+- **A1 (HIGH)**: fixed at `f3f5bea7` (see A1 above); no longer awaiting approval.
