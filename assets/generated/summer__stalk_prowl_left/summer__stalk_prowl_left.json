@@ -1,0 +1,289 @@
+{
+  "name": "summer__stalk_prowl_left",
+  "placeholder": false,
+  "frame_count": 13,
+  "frame_width": 400,
+  "frame_height": 400,
+  "canvas_w": 400,
+  "canvas_h": 400,
+  "layout": "horizontal_strip",
+  "sheet": "summer__stalk_prowl_left_sheet.png",
+  "frames_dir": "frames/",
+  "fps": 12.0,
+  "loop": true,
+  "baseline_y": 392,
+  "anchor": [
+    200,
+    392
+  ],
+  "style": "canonical_ko (thigh-highs + shorts)",
+  "source": "grok-imagine-video",
+  "scale": 0.6353,
+  "body_anchor_x": 200,
+  "facing": "left",
+  "source_files": [
+    "../../source/video/summer__stalk_prowl_left/summer__stalk_prowl_left_v3_a.mp4"
+  ],
+  "source_frame_range": {
+    "first": 51,
+    "last": 73,
+    "step": null,
+    "frames": [
+      51,
+      53,
+      55,
+      57,
+      58,
+      60,
+      62,
+      64,
+      66,
+      68,
+      69,
+      71,
+      73
+    ],
+    "video_fps": 24,
+    "note": "1-based ffmpeg frame numbers; explicit list (even-time resample)"
+  },
+  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = source still) + generated_v2/_tools/build_clip.py",
+  "keying": "white flood-fill key + enclosed-hole removal (size/purity or isnet-anime matte) + matte trim (_tools/key_white.py)",
+  "centering": "body_trend",
+  "baseline_snap": "per_frame",
+  "body_point_src_x": [
+    634.2,
+    639.8,
+    641.5,
+    637.8,
+    644.0,
+    639.8,
+    639.0,
+    636.4,
+    634.2,
+    631.5,
+    631.4,
+    632.5,
+    636.5
+  ],
+  "horn_fix": {
+    "ref_horn_px": 720,
+    "ref_hue_median": 275.7,
+    "mean_hue_shift_deg_per_frame": [
+      1.8,
+      0.2,
+      -0.2,
+      -0.8,
+      -1.2,
+      -2.4,
+      -1.6,
+      -2.0,
+      -2.2,
+      -1.6,
+      -1.2,
+      0.6,
+      -0.2
+    ]
+  },
+  "baked_secondary_motion": [
+    "full_body_bounce",
+    "hip_sway",
+    "pigtails",
+    "tail",
+    "chest_follow"
+  ],
+  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+  "notes": "summer outfit take of stalk_prowl_left (outfit_of): same move redrawn in the summer outfit, Grok Imagine I2V from an summer edit of stalk_prowl_left's source still, frames picked to match stalk_prowl_left's pose phase/timing (tools/video-pipeline/outfit_locomotion.py); drawn in place of the source clip while the outfit is worn. Horizontal mirror of summer__stalk_prowl_right (x' = 399 - x).",
+  "canvas_compliant": true,
+  "bbox_per_frame": [
+    [
+      104,
+      284,
+      0,
+      392
+    ],
+    [
+      101,
+      277,
+      0,
+      392
+    ],
+    [
+      105,
+      271,
+      0,
+      392
+    ],
+    [
+      118,
+      260,
+      0,
+      392
+    ],
+    [
+      118,
+      256,
+      0,
+      392
+    ],
+    [
+      112,
+      259,
+      0,
+      392
+    ],
+    [
+      110,
+      267,
+      0,
+      392
+    ],
+    [
+      107,
+      271,
+      0,
+      392
+    ],
+    [
+      106,
+      281,
+      0,
+      392
+    ],
+    [
+      109,
+      312,
+      0,
+      392
+    ],
+    [
+      110,
+      315,
+      0,
+      392
+    ],
+    [
+      112,
+      314,
+      0,
+      391
+    ],
+    [
+      107,
+      302,
+      2,
+      391
+    ]
+  ],
+  "matte_version": "matte_v2.1",
+  "matte_tool": "generated_v2/_matte_v2/matte_v2.py",
+  "matte_note": "isnet-anime soft matte + backdrop-plate projection alpha in the edge band (hair/fishnet), minimal-alpha unmix for glow, flow-compensated temporal median of edge alpha (t-2..t+2 video frames), colour decontamination against the backdrop + interior colour fallback, edge lightness clamp (no white halo), premultiplied area downscale, placement registered to the v2 frame, horn_fix as build_clip. Replaces key_white.key_combined.",
+  "matte_ab_of": "generated_v2/summer__stalk_prowl_left/",
+  "matte_placement": {
+    "per_frame_offset_xy_regerr": [
+      [
+        -207,
+        -41,
+        0.0238
+      ],
+      [
+        -206,
+        -41,
+        0.0237
+      ],
+      [
+        -206,
+        -41,
+        0.0232
+      ],
+      [
+        -206,
+        -41,
+        0.0187
+      ],
+      [
+        -205,
+        -40,
+        0.0402
+      ],
+      [
+        -205,
+        -37,
+        0.1182
+      ],
+      [
+        -205,
+        -36,
+        0.1142
+      ],
+      [
+        -204,
+        -36,
+        0.1246
+      ],
+      [
+        -204,
+        -37,
+        0.0769
+      ],
+      [
+        -203,
+        -38,
+        0.0279
+      ],
+      [
+        -203,
+        -38,
+        0.0259
+      ],
+      [
+        -203,
+        -38,
+        0.022
+      ],
+      [
+        -202,
+        -39,
+        0.022
+      ]
+    ],
+    "note": "integer canvas offset registered to the v2 frame alpha"
+  },
+  "video": {
+    "file": "summer__stalk_prowl_left.mp4",
+    "layout": "alpha_side_by_side",
+    "codec": "h264 high yuv420p full-range bt709",
+    "crf": 16,
+    "edge_bleed_px": 0,
+    "width": 800,
+    "height": 400,
+    "frame_count": 13,
+    "fps": 12.0,
+    "bytes": 180993,
+    "quality": {
+      "edge_mae": 2.084,
+      "edge_p99": 14.4,
+      "halo_dark": 0.037,
+      "halo_light": -0.086,
+      "alpha_mae": 0.0775
+    },
+    "tool": "tools/video-pipeline/pack_mp4.py"
+  },
+  "matte_clean": {
+    "version": 6,
+    "tool": "tools/matte-clean/matte_clean.py",
+    "sheet_sha256": "9111015899b123060b983aa009f4ed5155464c5eaa873dd202178eff0630354c",
+    "source_sha256": "22242c2ab8991e303579290a6317ef69bfccd347d94041dec931917798fc8a1f"
+  },
+  "tags": [
+    "baked_motion",
+    "dom",
+    "seasonal",
+    "outfit:summer",
+    "season:summer",
+    "outfit_of:stalk_prowl_left"
+  ],
+  "season": "summer",
+  "outfit": "summer",
+  "outfit_of": "stalk_prowl_left",
+  "mirrored_from": "summer__stalk_prowl_right"
+}

@@ -107364,6 +107364,166 @@ w = 400
 h = 400
 anchor = [200, 392]
 
+[clips.summer__run_left]
+page = "summer__run_left/summer__run_left_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6235
+tags = ["canonical", "facing:left", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:run_left"]
+disable_springs = ["gait"]
+video = "summer__run_left/summer__run_left.mp4"
+
+[[clips.summer__run_left.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[[clips.summer__run_left.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [169, 392]
+
+[clips.summer__run_right]
+page = "summer__run_right/summer__run_right_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6235
+tags = ["canonical", "facing:right", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:run_right"]
+disable_springs = ["gait"]
+video = "summer__run_right/summer__run_right.mp4"
+
+[[clips.summer__run_right.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
+[[clips.summer__run_right.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [231, 392]
+
 [clips.summer__seduce_blow_kiss_screen]
 page = "summer__seduce_blow_kiss_screen/summer__seduce_blow_kiss_screen_sheet.png"
 fps = 12.0
@@ -108219,6 +108379,1182 @@ anchor = [200, 392]
 
 [[clips.summer__seduce_lip_bite_glance.frames]]
 x = 23600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__stalk_prowl_left]
+page = "summer__stalk_prowl_left/summer__stalk_prowl_left_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:left", "baked_motion", "dom", "seasonal", "outfit:summer", "season:summer", "outfit_of:stalk_prowl_left"]
+disable_springs = ["gait"]
+video = "summer__stalk_prowl_left/summer__stalk_prowl_left.mp4"
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_left.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__stalk_prowl_right]
+page = "summer__stalk_prowl_right/summer__stalk_prowl_right_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:right", "baked_motion", "dom", "seasonal", "outfit:summer", "season:summer", "outfit_of:stalk_prowl_right"]
+disable_springs = ["gait"]
+video = "summer__stalk_prowl_right/summer__stalk_prowl_right.mp4"
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__stalk_prowl_right.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__strut_left]
+page = "summer__strut_left/summer__strut_left_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6318
+tags = ["canonical", "facing:left", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:strut_left", "allure"]
+severity = 1
+disable_springs = ["gait"]
+video = "summer__strut_left/summer__strut_left.mp4"
+
+[[clips.summer__strut_left.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_left.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_left.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_left.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_left.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_left.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_left.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_left.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_left.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__strut_right]
+page = "summer__strut_right/summer__strut_right_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6318
+tags = ["canonical", "facing:right", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:strut_right", "allure"]
+severity = 1
+disable_springs = ["gait"]
+video = "summer__strut_right/summer__strut_right.mp4"
+
+[[clips.summer__strut_right.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_right.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_right.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_right.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_right.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_right.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_right.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_right.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__strut_right.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__walk_left]
+page = "summer__walk_left/summer__walk_left_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:left", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:walk_left"]
+root_motion = [-20.0, -21.0, -21.0, -18.0, -22.0, -21.0, -22.0, -21.0, -22.0, -10.0, -18.0, -22.0, -21.0, -23.0]
+contact_frames = [3, 9]
+disable_springs = ["gait"]
+video = "summer__walk_left/summer__walk_left.mp4"
+
+[[clips.summer__walk_left.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_left.frames]]
+x = 5200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__walk_right]
+page = "summer__walk_right/summer__walk_right_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:right", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:walk_right"]
+root_motion = [20.0, 21.0, 21.0, 18.0, 22.0, 21.0, 22.0, 21.0, 22.0, 10.0, 18.0, 22.0, 21.0, 23.0]
+contact_frames = [3, 9]
+disable_springs = ["gait"]
+video = "summer__walk_right/summer__walk_right.mp4"
+
+[[clips.summer__walk_right.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_right.frames]]
+x = 5200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__walk_sassy_left]
+page = "summer__walk_sassy_left/summer__walk_sassy_left_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:left", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:walk_sassy_left"]
+disable_springs = ["gait"]
+video = "summer__walk_sassy_left/summer__walk_sassy_left.mp4"
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_left.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__walk_sassy_right]
+page = "summer__walk_sassy_right/summer__walk_sassy_right_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:right", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:walk_sassy_right"]
+disable_springs = ["gait"]
+video = "summer__walk_sassy_right/summer__walk_sassy_right.mp4"
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_sassy_right.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__walk_saunter_left]
+page = "summer__walk_saunter_left/summer__walk_saunter_left_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:left", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:walk_saunter_left"]
+disable_springs = ["gait"]
+video = "summer__walk_saunter_left/summer__walk_saunter_left.mp4"
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 5200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_left.frames]]
+x = 5600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__walk_saunter_right]
+page = "summer__walk_saunter_right/summer__walk_saunter_right_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:right", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:walk_saunter_right"]
+disable_springs = ["gait"]
+video = "summer__walk_saunter_right/summer__walk_saunter_right.mp4"
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 5200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_saunter_right.frames]]
+x = 5600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__walk_skip_left]
+page = "summer__walk_skip_left/summer__walk_skip_left_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:left", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:walk_skip_left"]
+disable_springs = ["gait"]
+video = "summer__walk_skip_left/summer__walk_skip_left.mp4"
+
+[[clips.summer__walk_skip_left.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_left.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[clips.summer__walk_skip_right]
+page = "summer__walk_skip_right/summer__walk_skip_right_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.6353
+tags = ["canonical", "facing:right", "baked_motion", "seasonal", "outfit:summer", "season:summer", "outfit_of:walk_skip_right"]
+disable_springs = ["gait"]
+video = "summer__walk_skip_right/summer__walk_skip_right.mp4"
+
+[[clips.summer__walk_skip_right.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.summer__walk_skip_right.frames]]
+x = 4000
 y = 0
 w = 400
 h = 400
