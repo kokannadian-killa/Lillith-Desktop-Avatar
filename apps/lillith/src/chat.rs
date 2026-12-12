@@ -633,7 +633,9 @@ pub async fn cli_chat(
     let mut session = new_session(&cfg, &mind, &memory, config_path.as_deref());
     if !no_history {
         if let Some(p) = history_path(&cfg) {
-            session = session.with_history_file(p);
+            // The same saved chat the bubble restores.
+            let (_store, file) = lillith_mind::chats::resolve_current(&p);
+            session = session.with_history_file(file);
         }
     }
     if let Some(d) = lillith_core::config::data_dir() {
