@@ -9,6 +9,8 @@
 //!   `reqwest`, with SSE streaming for the latter.
 //! - [`chat`]: the click-to-chat conversation (history, persona, graceful
 //!   in-character fallbacks); [`persona`]: her system prompt and lines.
+//! - [`chats`]: many saved chats (restore the last, new chat, switch,
+//!   export as Markdown / text / JSON / HTML), all local and private.
 //! - [`server`]: optional self-spawned `llama-server` (`[chat.server]`).
 //! - [`fstools`]: the scoped local file/tool API (Phase 2) — an allowlist,
 //!   a tool-request parser, and a planner that routes mutations through the
@@ -18,6 +20,7 @@
 
 pub mod capabilities;
 pub mod chat;
+pub mod chats;
 pub mod fstools;
 pub mod knowledge;
 pub mod llm;

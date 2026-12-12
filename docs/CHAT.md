@@ -318,3 +318,33 @@ LILLITH_LLAMA_BIN=/path/llama-server LILLITH_LLAMA_GGUF=/path/model.gguf \
   already drawn in her layer surface and does not have this problem.
 - Closing on a click outside relies on focus-out events. Window managers with
   focus-stealing prevention may need a click into the bubble first.
+
+## Saved chats, New chat, History and export
+
+Chats are saved on this computer only (no network, no telemetry) next to the
+old `chat_history.json`, in `~/.local/share/lillith/` (Windows:
+`%LOCALAPPDATA%\lillith\`):
+
+| Path | What |
+|---|---|
+| `chats/<id>.json` | one chat (same format as `chat_history.json`, last 200 messages) |
+| `chats/current` | the id of the chat that opens next |
+| `exports/` | exports written from the History list |
+
+- **Restore:** the bubble (and `lillith chat`) opens the last chat. The first
+  time, an existing `chat_history.json` is **copied** into a chat; the old
+  file is left where it is.
+- **New:** the header's **New** button starts a fresh chat; the old one stays
+  saved. An empty chat is reused instead of piling up blank ones.
+- **History:** lists the saved chats (newest first). **Open** switches to
+  one; **MD / TXT / JSON / HTML** exports it to `exports/` (never over an
+  earlier export; the HTML is one file with no scripts and no outside links,
+  and every message is escaped). System messages and tool results are left
+  out of exports.
+- **Not while busy:** New and Open are disabled while she is answering or a
+  Soul Contract card, plan or deletion is waiting; the worker refuses too.
+- **Private and safe:** files are 0600 and folders 0700 on Unix, written
+  atomically (temp file + rename). A chat file that does not parse is renamed
+  to `<id>.json.corrupt.<unix-time>` (kept, never overwritten) and the chat
+  starts fresh. Ids read from disk must be plain (letters, digits, `-`, `_`),
+  so a pointer file can never name a path elsewhere.

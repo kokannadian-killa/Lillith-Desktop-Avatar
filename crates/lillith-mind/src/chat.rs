@@ -1079,6 +1079,39 @@ impl ChatSession {
         &self.history
     }
 
+    /// The file this session saves into (none: in-memory only).
+    pub fn history_file(&self) -> Option<&Path> {
+        self.save_path.as_deref()
+    }
+
+    /// `false` while a card or a forget waits for an answer.
+    pub fn can_switch_history(&self) -> bool {
+        self.pending_forget.is_none() && self.pending_tool.is_none() && self.pending_skill.is_none()
+    }
+
+    /// Moves this session to the chat saved at `path` (see
+    /// [`crate::chats::ChatStore`]): what is unsaved is written to the
+    /// current file first, then the history is that file's (empty when it
+    /// has none yet). Refused while a card or a forget is waiting for an
+    /// answer, so nothing waiting leaks into the other chat.
+    pub fn switch_history_file(&mut self, path: impl Into<PathBuf>) -> std::io::Result<()> {
+        if !self.can_switch_history() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "answer the waiting card first",
+            ));
+        }
+        self.save()?;
+        let path = path.into();
+        let loaded = HistoryLock::acquire(&path).and_then(|_lock| read_history(&path))?;
+        self.history = loaded;
+        self.persisted = self.history.len();
+        self.save_path = Some(path);
+        self.last_tool_output = None;
+        self.last_tool_op = None;
+        Ok(())
+    }
+
     pub fn clear(&mut self) {
         if let Err(e) = self.persist(Some(&|h: &mut Vec<Message>| h.clear())) {
             tracing::warn!("could not clear the saved chat history: {e}");
@@ -1801,12 +1834,8 @@ impl Drop for HistoryLock {
 }
 
 fn write_json(path: &Path, h: &[Message]) -> std::io::Result<()> {
-    if let Some(d) = path.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(h)?)?;
-    std::fs::rename(tmp, path)
+    // Private (0600 on Unix) and atomic: temp file + rename.
+    crate::chats::write_private_atomic(path, &serde_json::to_vec_pretty(h)?)
 }
 
 /// `$XDG_DATA_HOME/lillith/chat_history.json`, else
@@ -2401,6 +2430,59 @@ mod tests {
             s.memory().unwrap().stats().nodes,
             1,
             "only Ko's node is left"
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn switching_chats_saves_the_old_one_and_loads_the_other() {
+        let d = hist_dir("switch");
+        let (a, b) = (d.join("a.json"), d.join("b.json"));
+        seed_history(&b, &[("user", "from b"), ("assistant", "b here")]);
+        let mut s = ChatSession::new(&ChatConfig::default(), true).with_history_file(&a);
+        s.history.push(Message::user("hello from a"));
+        s.save().unwrap();
+        assert_eq!(s.history_file(), Some(a.as_path()));
+        s.switch_history_file(&b).unwrap();
+        assert_eq!(s.history_file(), Some(b.as_path()));
+        assert_eq!(s.history()[0].content, "from b");
+        let on_a = std::fs::read_to_string(&a).unwrap();
+        assert!(on_a.contains("hello from a"), "{on_a}");
+        s.history.push(Message::user("more in b"));
+        s.save().unwrap();
+        let on_b = std::fs::read_to_string(&b).unwrap();
+        assert!(
+            on_b.contains("more in b") && on_b.contains("from b"),
+            "{on_b}"
+        );
+        assert!(!on_b.contains("hello from a"), "{on_b}");
+        assert_eq!(std::fs::read_to_string(&a).unwrap(), on_a, "a is untouched");
+        // A chat with no file yet is an empty chat.
+        s.switch_history_file(d.join("c.json")).unwrap();
+        assert!(s.history().is_empty());
+        assert!(!path_has_lock(&d));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    fn path_has_lock(d: &Path) -> bool {
+        std::fs::read_dir(d)
+            .unwrap()
+            .flatten()
+            .any(|e| e.file_name().to_string_lossy().ends_with(".lock"))
+    }
+
+    #[test]
+    fn switching_chats_is_refused_while_a_forget_waits_for_an_answer() {
+        let d = hist_dir("switchblock");
+        let (a, b) = (d.join("a.json"), d.join("b.json"));
+        let mut s = ChatSession::new(&ChatConfig::default(), true).with_history_file(&a);
+        s.pending_forget = Some(lillith_memory::ForgetCmd::All);
+        let e = s.switch_history_file(&b).unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::WouldBlock);
+        assert_eq!(
+            s.history_file(),
+            Some(a.as_path()),
+            "still on the same chat"
         );
         let _ = std::fs::remove_dir_all(&d);
     }
