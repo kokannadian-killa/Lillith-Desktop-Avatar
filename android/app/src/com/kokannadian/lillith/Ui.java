@@ -122,35 +122,52 @@ public final class Ui {
 
     /** Branded header: violet-to-plum gradient bar, title, subtitle, and a right-hand slot for pills. */
     public static LinearLayout header(Context c, String title, String subtitle, View right) {
+        // Compact header: title and subtitle share one line, the status pill sits
+        // underneath, so the box stays short and leaves room for the chat.
         LinearLayout bar = new LinearLayout(c);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        int p = dp(c, 14);
-        bar.setPadding(p, dp(c, 12), p, dp(c, 12));
+        bar.setOrientation(LinearLayout.VERTICAL);
+        int p = dp(c, 12);
+        bar.setPadding(p, dp(c, 8), p, dp(c, 8));
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{0xFF2A1048, 0xFF1A0C26, 0xFF2B0C28});
-        g.setCornerRadius(dp(c, 18));
+        g.setCornerRadius(dp(c, 16));
         g.setStroke(Math.max(1, dp(c, 1)), VIOLET_DEEP);
         bar.setBackground(g);
         LinearLayout names = new LinearLayout(c);
-        names.setOrientation(LinearLayout.VERTICAL);
+        names.setOrientation(LinearLayout.HORIZONTAL);
+        names.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(c);
         t.setText(title);
-        t.setTextSize(24);
+        t.setTextSize(20);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setTextColor(0xFFFFB8F0);
         t.setLetterSpacing(0.06f);
         t.setShadowLayer(dp(c, 8), 0, 0, PINK);
+        t.setSingleLine(true);
         names.addView(t);
         if (subtitle != null) {
             TextView s = new TextView(c);
             s.setText(subtitle);
-            s.setTextSize(12.5f);
+            s.setTextSize(12f);
             s.setTextColor(TEXT_DIM);
-            names.addView(s);
+            s.setSingleLine(true);
+            s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            sl.leftMargin = dp(c, 10);
+            names.addView(s, sl);
         }
-        bar.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (right != null) bar.addView(right);
+        bar.addView(names, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (right != null) {
+            if (right instanceof TextView) {
+                ((TextView) right).setSingleLine(true);
+                ((TextView) right).setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rl.topMargin = dp(c, 6);
+            bar.addView(right, rl);
+        }
         return bar;
     }
 
