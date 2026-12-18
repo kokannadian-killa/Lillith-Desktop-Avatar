@@ -143,6 +143,9 @@ pub const DREAM_LABEL: &str = "Dream learning…";
 pub const END_DREAM_LABEL: &str = "End dream early";
 
 /// Menu / settings label of [`MenuAction::ToggleSpeaker`].
+/// Right-click item that opens Settings ▸ Offline & Entitlements.
+pub const OFFLINE_ENTITLEMENTS_LABEL: &str = "Offline & Entitlements…";
+
 pub const SPEAKER_LABEL: &str = "Speak out loud (speakers)";
 
 /// What a leaf does when picked.
@@ -199,6 +202,9 @@ pub enum MenuAction {
     QuantumSecStatus,
     /// Open Settings on the QuantumSec tab (lockdown / blood seal live there).
     OpenQuantumSec,
+    /// "Offline & Entitlements…": open Settings on its Offline &
+    /// Entitlements tab (debug builds also show the Dev Mode drawer there).
+    OpenOfflineEntitlements,
     /// "Close": quit Lillith.
     Quit,
 }
@@ -692,6 +698,11 @@ pub fn build_menu(s: &MenuState) -> Menu {
         ],
     });
     items.push(MenuItem::leaf(
+        OFFLINE_ENTITLEMENTS_LABEL,
+        MenuAction::OpenOfflineEntitlements,
+        Check::None,
+    ));
+    items.push(MenuItem::leaf(
         "About Lillith",
         MenuAction::About,
         Check::None,
@@ -850,6 +861,8 @@ pub enum MenuEffect {
     ShowQuantumSecStatus(String),
     /// Open the settings window on its QuantumSec tab.
     OpenQuantumSec,
+    /// Open the settings window on its Offline & Entitlements tab.
+    OpenOfflineEntitlements,
 }
 
 /// What to do after a pick.
@@ -948,6 +961,9 @@ pub fn on_menu_action(action: MenuAction, brain: &mut Brain, state: &MenuState) 
             out.effects.push(MenuEffect::ShowQuantumSecStatus(line));
         }
         MenuAction::OpenQuantumSec => out.effects.push(MenuEffect::OpenQuantumSec),
+        MenuAction::OpenOfflineEntitlements => {
+            out.effects.push(MenuEffect::OpenOfflineEntitlements)
+        }
         MenuAction::Quit => out.actions.push(Action::Quit),
     }
     out
@@ -1037,6 +1053,8 @@ pub mod wire {
     pub const OPEN_QUANTUMSEC: &str = "open_quantumsec";
     /// "Close": quit Lillith.
     pub const QUIT: &str = "quit";
+    /// Offline & Entitlements… (opens that Settings tab).
+    pub const OPEN_OFFLINE_ENTITLEMENTS: &str = "open_offline_entitlements";
     /// config.toml changed on disk (Motion / Avatar / Chat knobs): the
     /// overlay re-reads it and applies it live.
     pub const RELOAD_CONFIG: &str = "reload_config";
@@ -1130,6 +1148,7 @@ pub fn action_line(a: MenuAction) -> String {
         MenuAction::About => (ABOUT, None),
         MenuAction::QuantumSecStatus => (QUANTUMSEC_STATUS, None),
         MenuAction::OpenQuantumSec => (OPEN_QUANTUMSEC, None),
+        MenuAction::OpenOfflineEntitlements => (OPEN_OFFLINE_ENTITLEMENTS, None),
         MenuAction::Quit => (QUIT, None),
     };
     line_of(name, value)
@@ -1232,6 +1251,7 @@ pub fn parse_action_line(line: &str) -> Option<MenuAction> {
         ABOUT => MenuAction::About,
         QUANTUMSEC_STATUS => MenuAction::QuantumSecStatus,
         OPEN_QUANTUMSEC => MenuAction::OpenQuantumSec,
+        OPEN_OFFLINE_ENTITLEMENTS => MenuAction::OpenOfflineEntitlements,
         QUIT => MenuAction::Quit,
         _ => return None,
     })

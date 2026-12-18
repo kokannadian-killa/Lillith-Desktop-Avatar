@@ -2559,6 +2559,7 @@ impl Controller {
                 self.apply(vec![Action::Say(text)]);
             }
             MenuEffect::OpenQuantumSec => self.open_settings_tab(Some("quantumsec")),
+            MenuEffect::OpenOfflineEntitlements => self.open_settings_tab(Some("offline")),
         }
     }
 
