@@ -2544,6 +2544,7 @@ dependencies = [
 name = "lillith-quantumsec"
 version = "0.0.1"
 dependencies = [
+ "libc",
  "lillith-core",
  "lillith-setup",
  "serde",
