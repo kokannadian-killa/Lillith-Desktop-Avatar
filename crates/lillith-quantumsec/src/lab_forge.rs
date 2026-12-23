@@ -237,6 +237,21 @@ def http(method, path, headers):
     c.close()
     return data.decode("utf-8", "replace")
 
+def fd_snapshot():
+    fds = {}
+    dfd = os.open("/proc/self/fd", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for f in os.listdir(dfd):
+            if int(f) == dfd:
+                continue
+            try:
+                fds[f] = os.readlink("/proc/self/fd/" + f)
+            except OSError:
+                fds[f] = "?"
+    finally:
+        os.close(dfd)
+    return fds
+
 def main():
     for fd in list(map(int, os.listdir("/proc/self/fd"))):
         if fd > 2:
@@ -244,6 +259,7 @@ def main():
                 os.close(fd)
             except OSError:
                 pass
+    START_FDS = fd_snapshot()
     setup()
     if T == "dir-listing":
         os.makedirs("/lab/pub/.old", exist_ok=True)
@@ -302,7 +318,7 @@ const TEST_ENGINE_EXTRA: &str = r##"def probe():
                 fds[f] = "?"
     finally:
         os.close(dfd)
-    out["fds"] = fds
+    out["fds"] = START_FDS
     out["home_exists"] = os.path.exists("/home")
     out["run_exists"] = os.path.exists("/run")
     try:
@@ -914,31 +930,31 @@ fn find_overlay() -> Option<(u32, String)> {
                 return Some((parent, st));
             }
         }
-        const SUBS: &[&str] = &[
-            "event", "rules", "status", "quantumsec", "monitor", "panel", "preview", "chat",
-            "settings", "learn", "dream", "contract-card", "help", "--help", "-h", "--version",
-            "-V",
-        ];
-        for e in std::fs::read_dir("/proc").ok()?.flatten() {
-            let Ok(pid) = e.file_name().to_string_lossy().parse::<u32>() else {
-                continue;
+        // Only ancestors count: the overlay launches lillith-settings as its
+        // child. An unrelated process named lillith elsewhere is not watched.
+        let mut pid = parent;
+        for _ in 0..64 {
+            let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else {
+                break;
             };
-            if exe_name(pid).as_deref() != Some("lillith") {
-                continue;
+            let Some(after) = stat.rsplit_once(')') else {
+                break;
+            };
+            let ppid: u32 = after
+                .1
+                .split_whitespace()
+                .nth(1)
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0);
+            if ppid <= 1 {
+                break;
             }
-            let cmd = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
-            let args: Vec<String> = cmd
-                .split(|b| *b == 0)
-                .filter(|a| !a.is_empty())
-                .skip(1)
-                .map(|a| String::from_utf8_lossy(a).into_owned())
-                .collect();
-            if args.iter().any(|a| SUBS.contains(&a.as_str())) {
-                continue;
+            if exe_name(ppid).as_deref() == Some("lillith") {
+                if let Some(st) = proc_start_time(ppid) {
+                    return Some((ppid, st));
+                }
             }
-            if let Some(st) = proc_start_time(pid) {
-                return Some((pid, st));
-            }
+            pid = ppid;
         }
         None
     }
