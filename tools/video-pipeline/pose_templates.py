@@ -1386,12 +1386,18 @@ def cmd_save(args: argparse.Namespace) -> int:
         ent = cat[args.clip]
         frames = _remix().load_clip_frames(ent, ffmpeg)
         art = Path(ent["mp4"] or ent["sheet"])
+        # A clip is the user's when it lives outside the repo's built-in art
+        # (the folder name need not contain "user").
+        try:
+            is_user_clip = not art.resolve().is_relative_to((repo / "assets" / "generated").resolve())
+        except (OSError, ValueError):
+            is_user_clip = True
         meta = _clip_meta(Path(ent["dir"]), args.clip)
         meta.setdefault("fps", ent["fps"])
         meta.setdefault("loop", ent["loop"])
         tid = "user_" + slug(args.name or args.clip)
         t = template_from_frames(frames, tid=tid, name=args.name or args.clip, clip=args.clip,
-                                 path=f"user:{args.clip}/{art.name}" if "user" in str(ent["dir"]) else f"assets/generated/{args.clip}/{art.name}",
+                                 path=f"user:{args.clip}/{art.name}" if is_user_clip else f"assets/generated/{args.clip}/{art.name}",
                                  sha=sha256_file(art), kind="creation" if args.creation else "clip", meta=meta,
                                  fps=float(ent["fps"]), thumbs_dir=tmp_thumbs)
         if not str(ent["mp4"] or "").startswith(str(repo)):
@@ -1412,7 +1418,6 @@ def cmd_save(args: argparse.Namespace) -> int:
             im = Image.open(inp).convert("RGBA")
             arr = np.asarray(im, np.uint8)
             if arr[..., 3].min() > 250:
-                frames = load_raw_video_frames  # stills with a backdrop: key via a tiny video path is overkill
                 bg = np.median(np.concatenate([arr[0, :, :3], arr[-1, :, :3]]).astype(np.int16), axis=0)
                 dist = np.abs(arr[..., :3].astype(np.int16) - bg).max(axis=2)
                 arr = arr.copy()

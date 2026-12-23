@@ -115,6 +115,9 @@ cp "$ROOT/assets/config.example.toml" "$STAGE/config.example.toml"
 # the exe) and its AI cut-out model in <install dir>\models\rembg.
 mkdir -p "$STAGE/tools/video-pipeline"
 cp "$ROOT"/tools/video-pipeline/*.py "$STAGE/tools/video-pipeline/"
+# Pose template library (<install dir>\assets\pose_templates, found next to the exe).
+mkdir -p "$STAGE/assets/pose_templates"
+cp -r "$ROOT/assets/pose_templates/." "$STAGE/assets/pose_templates/"
 if [[ "${NO_MATTE_MODEL:-}" == 1 ]]; then
   echo "==> NO_MATTE_MODEL=1: no AI cut-out model (Pose Builder uses the backdrop key)"
 else

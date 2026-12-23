@@ -57,6 +57,8 @@ enum PoseMode {
     #[default]
     Import,
     Create,
+    /// Pose template library (added; see `crate::pose_templates`).
+    Templates,
 }
 
 /// The decision waiting on the card.
@@ -197,6 +199,8 @@ pub struct ImportTab {
     planner_script_override: Option<PathBuf>,
     /// Built-in clips directory override (default: repo assets/generated).
     builtin_clips_dir: Option<PathBuf>,
+    /// Pose template library screen (Templates mode).
+    templates: crate::pose_templates::TemplatesPanel,
 }
 
 fn file_name(p: &Path) -> String {
@@ -239,6 +243,7 @@ impl ImportTab {
             gen_backend_url: vi::DEFAULT_GEN_BACKEND_URL.into(),
             keep_audio: false,
             planner_script_override: None,
+            templates: crate::pose_templates::TemplatesPanel::new(),
             builtin_clips_dir: Some(
                 Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/generated"),
             ),
@@ -1353,10 +1358,21 @@ impl SettingsTab for ImportTab {
                     self.refresh_available_clips();
                 }
             }
+            if ui
+                .add_enabled(
+                    idle,
+                    egui::SelectableLabel::new(self.mode == PoseMode::Templates, "Templates"),
+                )
+                .clicked()
+            {
+                self.mode = PoseMode::Templates;
+            }
         });
         ui.add_space(6.0);
 
-        if self.mode == PoseMode::Create {
+        if self.mode == PoseMode::Templates {
+            self.templates.ui(ui);
+        } else if self.mode == PoseMode::Create {
             self.create_ui(ui, shared);
         } else {
             chrome::section(ui, "IMPORT VIDEO", Some("Soul Contract gated"), |ui| {
