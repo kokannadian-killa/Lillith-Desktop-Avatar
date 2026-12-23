@@ -636,6 +636,9 @@ pub fn run_captured_sandboxed_with_bwrap(
         .arg("/tmp/sandbox")
         .arg("--unshare-user")
         .arg("--unshare-uts")
+        // Own process list: a command can't see or signal the user's programs.
+        .arg("--unshare-pid")
+        .arg("--unshare-ipc")
         .args(["--hostname", "worker"])
         .arg("--unshare-net")
         .arg("--die-with-parent")

@@ -127,6 +127,23 @@ fn l1_and_p1_sandbox_hides_home_sockets_scrubs_env_neutral_identity_and_lists_re
         "P1: sandboxed command reached host loopback port {host_port}: {net_out}"
     );
 
+    // Own process list: this test's process is neither visible nor killable.
+    let me = std::process::id();
+    let pid_out = commands::run_captured_sandboxed(
+        &format!(
+            "grep -qs swarm_hardening /proc/[0-9]*/comm && echo HOST_SEEN; kill -0 {me} 2>/dev/null && echo HOST_KILLABLE; echo done"
+        ),
+        sb.root(),
+        Duration::from_secs(10),
+        16 * 1024,
+        None,
+    )
+    .expect("process probe runs");
+    assert!(
+        pid_out.contains("done") && !pid_out.contains("HOST_"),
+        "sandboxed command can reach the user's processes: {pid_out}"
+    );
+
     // Verify real $HOME is hidden (cannot see host dotfiles like .ssh or .gnupg).
     if let Some(real_home) = lillith_core::access::home() {
         let home_cmd = format!("ls -A {}", real_home.display());
