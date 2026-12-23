@@ -17,12 +17,22 @@ public final class PocketEngine implements SpeechQueue.Engine {
     private final SpeechQueue.Logger log;
     private final double temperature;
     private final Integer seed;
+    private final boolean clean;      // true: Dsp.cloneLevel (the 5 voices); false: classic Dsp.polish
+    private final double gapScale;    // desktop preset gap_scale (longer, softer pauses)
     private final LinkedBlockingQueue<Object[]> play = new LinkedBlockingQueue<>(); // {Cancel, float[]}
     private final Object playLock = new Object();
     private final Thread player;
 
     /** @param seed desktop preset seed (1234) or null for a random take each time */
     public PocketEngine(PocketTts tts, PcmSink sink, double temperature, Integer seed, SpeechQueue.Logger log) {
+        this(tts, sink, temperature, seed, false, 1.0, log);
+    }
+
+    /** @param clean true = clean clone chain (80 Hz HPF, -17 LUFS, -1.5 dBTP; no noise/EQ); false = classic polish */
+    public PocketEngine(PocketTts tts, PcmSink sink, double temperature, Integer seed, boolean clean,
+                        double gapScale, SpeechQueue.Logger log) {
+        this.clean = clean;
+        this.gapScale = gapScale;
         this.tts = tts;
         this.sink = sink;
         this.temperature = temperature;
@@ -55,7 +65,7 @@ public final class PocketEngine implements SpeechQueue.Engine {
             parts.add(Dsp.crossfadeConcat(blocks, PocketTts.SR, 3.0));
         }
         float[] raw = Dsp.crossfadeConcat(parts, PocketTts.SR, 8.0);
-        Dsp.Polished p = Dsp.polish(raw, PocketTts.SR, gainRef);
+        Dsp.Polished p = clean ? Dsp.cloneLevel(raw, PocketTts.SR, gainRef) : Dsp.polish(raw, PocketTts.SR, gainRef);
         // desktop: gref = st.get("gain_db", gref) and gain_db is round(g, 2)
         Double g = p.gainDb == null ? null : Math.round(p.gainDb * 100.0) / 100.0;
         return new Dsp.Polished(p.audio, g);
@@ -75,7 +85,7 @@ public final class PocketEngine implements SpeechQueue.Engine {
             float[] a = p.audio;
             if (i < chunks.size() - 1) { // natural pause is part of this chunk
                 float[] f = Dsp.fade(a, PocketTts.SR, 0, 6);
-                float[] gap = Dsp.gap(PocketTts.SR, SpeechText.pauseAfter(ch));
+                float[] gap = Dsp.gap(PocketTts.SR, SpeechText.pauseAfter(ch) * gapScale);
                 a = new float[f.length + gap.length];
                 System.arraycopy(f, 0, a, 0, f.length);
             }

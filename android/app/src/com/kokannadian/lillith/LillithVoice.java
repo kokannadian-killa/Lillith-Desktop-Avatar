@@ -7,12 +7,14 @@ import com.kokannadian.lillith.voice.PocketEngine;
 import com.kokannadian.lillith.voice.PocketTts;
 import com.kokannadian.lillith.voice.Safeword;
 import com.kokannadian.lillith.voice.SpeechQueue;
+import com.kokannadian.lillith.voice.VoiceChoices;
 
 import java.io.File;
 
 /**
  * Lillith's voice OUTPUT on Android (speaking only: no microphone, no STT).
- * Ko's cloned voice (Pocket TTS on ONNX Runtime, fully offline, models from the
+ * the selected voice (default Carolin; Maya, Valerie, Eve, Alea or Ko's own clone), Pocket TTS on ONNX Runtime,
+ * fully offline, pre-baked embeddings and models from the
  * APK assets installed by AssetInstaller) when {@link AssetInstaller#clonedVoiceReady}
  * is true and the model loads; otherwise the registered {@link VoiceFallback}, and
  * the reason is logged (tag "lillith_voice").
@@ -35,6 +37,7 @@ public final class LillithVoice {
     private volatile PocketTts tts;
     private volatile AudioTrackSink sink;
     private volatile boolean loading;
+    private volatile String voiceKey;
 
     public static synchronized LillithVoice get(Context c) {
         if (instance == null) instance = new LillithVoice(c.getApplicationContext());
@@ -44,6 +47,7 @@ public final class LillithVoice {
     private LillithVoice(Context app) {
         this.app = app;
         queue = new SpeechQueue(fallback, m -> Log.i(TAG, m));
+        voiceKey = Prefs.voiceChoice(app);
         if (AssetInstaller.clonedVoiceReady(app)) {
             load();
         } else {
@@ -54,6 +58,23 @@ public final class LillithVoice {
     /** The polish bot's fallback voice (Android TextToSpeech). */
     public void setFallback(VoiceFallback f) {
         fallback.impl = f;
+    }
+
+    /** The selected voice key (see {@link VoiceChoices}). */
+    public String voice() {
+        return voiceKey;
+    }
+
+    /**
+     * Pick one of the voices (a settings entry: Prefs.KEY_VOICE). Saved, then loaded in the background; she keeps
+     * speaking with the previous voice (or the fallback) until the new one is ready.
+     */
+    public synchronized void setVoice(String key) {
+        String k = VoiceChoices.byKey(key).key;
+        Prefs.setVoiceChoice(app, k);
+        if (k.equals(voiceKey) && (tts != null || loading)) return;
+        voiceKey = k;
+        if (AssetInstaller.clonedVoiceReady(app) && !loading) load();
     }
 
     /** True for any typed chat message that is the safeword. */
@@ -88,17 +109,43 @@ public final class LillithVoice {
 
     private void load() {
         loading = true;
+        final VoiceChoices.Choice want = VoiceChoices.byKey(voiceKey);
         Thread t = new Thread(() -> {
             File dir = new File(AssetInstaller.voiceDir(app), "pocket");
             try {
+                // the chosen voice's pre-baked embedding; if missing, Carolin, then Ko's own clone
+                VoiceChoices.Choice use = want;
+                File npy = AssetInstaller.voiceEmbeddingFile(app, use.embedding);
+                if (npy == null) {
+                    for (String k : new String[] {VoiceChoices.DEFAULT, VoiceChoices.KO}) {
+                        VoiceChoices.Choice alt = VoiceChoices.byKey(k);
+                        File f = AssetInstaller.voiceEmbeddingFile(app, alt.embedding);
+                        if (f != null) {
+                            Log.w(TAG, "voice: embedding for '" + want.key + "' missing; using '" + alt.key + "'");
+                            use = alt;
+                            npy = f;
+                            break;
+                        }
+                    }
+                }
+                if (npy == null) throw new java.io.IOException("no voice embedding installed");
                 int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
-                PocketTts p = new PocketTts(dir, new File(dir, "voices/lillith.npy"), threads, TEMPERATURE);
+                PocketTts p = new PocketTts(dir, npy, threads, TEMPERATURE);
                 p.warmUp();
-                AudioTrackSink s = new AudioTrackSink();
+                AudioTrackSink s = sink != null ? sink : new AudioTrackSink();
+                PocketTts old = tts;
                 tts = p;
                 sink = s;
-                queue.setEngine(new PocketEngine(p, s, TEMPERATURE, SEED, m -> Log.i(TAG, m)));
-                Log.i(TAG, "voice: cloned 'lillith' voice loaded (" + p.files() + ") in " + p.loadMillis + " ms");
+                queue.setEngine(new PocketEngine(p, s, TEMPERATURE, SEED, use.clean, use.gapScale, m -> Log.i(TAG, m)));
+                if (old != null) {
+                    try {
+                        old.close();
+                    } catch (Exception ignored) {
+                        // the new engine is already in place
+                    }
+                }
+                Log.i(TAG, "voice: cloned '" + use.key + "' (" + use.label + ") loaded (" + p.files() + ") in "
+                        + p.loadMillis + " ms");
             } catch (Throwable e) {
                 Log.e(TAG, "voice: cloned voice failed to load (" + e + "); using fallback "
                         + AssetInstaller.fallbackVoice(app), e);

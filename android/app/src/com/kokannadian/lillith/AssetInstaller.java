@@ -159,11 +159,17 @@ final class AssetInstaller {
     static boolean clonedVoiceReady(Context c) {
         File p = new File(voiceDir(c), "pocket");
         return voiceInstalled(c) && apkHasVoice(c)
-                && new File(p, "voices/lillith.npy").isFile()
+                && (voiceEmbeddingFile(c, "carolin") != null || voiceEmbeddingFile(c, "lillith") != null)
                 && new File(p, "text_conditioner.onnx").isFile()
                 && new File(p, "mimi_decoder.onnx").isFile()
                 && (new File(p, "flow_lm_main.onnx").isFile()
                     || new File(p, "flow_lm_main_int8.onnx").isFile());
+    }
+
+    /** The installed pre-baked Pocket embedding voices/<name>.npy (carolin, maya, valerie, eve, alea, lillith), or null. */
+    static File voiceEmbeddingFile(Context c, String name) {
+        File f = new File(new File(voiceDir(c), "pocket"), "voices/" + name + ".npy");
+        return f.isFile() ? f : null;
     }
 
     /** Name of the fallback voice this build uses when the clone can't run. */

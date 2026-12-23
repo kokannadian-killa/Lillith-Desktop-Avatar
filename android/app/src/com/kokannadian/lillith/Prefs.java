@@ -24,6 +24,9 @@ final class Prefs {
     /** Clip she is pinned to (settings "Pick a clip"); unset = automatic, sexy-weighted. */
     static final String KEY_PINNED_CLIP = "pinned_clip";
 
+    /** Selected voice key ({@link com.kokannadian.lillith.voice.VoiceChoices}); unset = Carolin ("lillith"). */
+    static final String KEY_VOICE = "voice_choice";
+
     private Prefs() {}
 
     static SharedPreferences get(Context c) {
@@ -52,5 +55,14 @@ final class Prefs {
     static String pinnedClip(Context c) {
         String n = get(c).getString(KEY_PINNED_CLIP, null);
         return n == null || n.isEmpty() ? null : n;
+    }
+
+    /** The chosen voice key (a known one; else the default, Carolin). */
+    static String voiceChoice(Context c) {
+        return com.kokannadian.lillith.voice.VoiceChoices.byKey(get(c).getString(KEY_VOICE, null)).key;
+    }
+
+    static void setVoiceChoice(Context c, String key) {
+        get(c).edit().putString(KEY_VOICE, com.kokannadian.lillith.voice.VoiceChoices.byKey(key).key).apply();
     }
 }
