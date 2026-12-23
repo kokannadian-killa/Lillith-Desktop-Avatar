@@ -119,7 +119,9 @@ fn check_command_chars(cmd: &str) -> Result<(), String> {
 fn check_swarm_command(cmd: &str) -> Result<(), String> {
     check_command_chars(cmd)?;
     if cmd.contains('$') || cmd.contains('`') {
-        return Err("variable or subshell expansion (`$` / backticks) is refused in swarm batches".into());
+        return Err(
+            "variable or subshell expansion (`$` / backticks) is refused in swarm batches".into(),
+        );
     }
     let mut seg_start = 0;
     let bytes = cmd.as_bytes();
@@ -145,7 +147,11 @@ fn check_swarm_command(cmd: &str) -> Result<(), String> {
         }
         if !in_single && !in_double {
             let sep = if b == b';' || b == b'|' || b == b'&' {
-                if i + 1 < bytes.len() && bytes[i + 1] == b { 2 } else { 1 }
+                if i + 1 < bytes.len() && bytes[i + 1] == b {
+                    2
+                } else {
+                    1
+                }
             } else {
                 0
             };
@@ -186,7 +192,9 @@ fn check_swarm_command(cmd: &str) -> Result<(), String> {
                         && a[1..].contains('c'))
             })
         {
-            return Err(format!("nested shell `{prog} -c` is refused in swarm batches"));
+            return Err(format!(
+                "nested shell `{prog} -c` is refused in swarm batches"
+            ));
         }
         if prog == "find"
             && args
@@ -197,19 +205,29 @@ fn check_swarm_command(cmd: &str) -> Result<(), String> {
         }
         if matches!(
             prog.as_str(),
-            "python" | "python2" | "python3" | "perl" | "ruby" | "node" | "nodejs" | "php" | "lua" | "pwsh" | "powershell"
+            "python"
+                | "python2"
+                | "python3"
+                | "perl"
+                | "ruby"
+                | "node"
+                | "nodejs"
+                | "php"
+                | "lua"
+                | "pwsh"
+                | "powershell"
         ) && args
             .iter()
             .any(|a| matches!(a.as_str(), "-c" | "-e" | "-E" | "--eval"))
         {
-            return Err(format!("inline interpreter code (`{prog}`) is refused in swarm batches"));
+            return Err(format!(
+                "inline interpreter code (`{prog}`) is refused in swarm batches"
+            ));
         }
         if prog == "truncate" {
             return Err("`truncate` is refused in swarm batches".into());
         }
-        if (prog == "cargo" || prog == "make")
-            && args.first().is_some_and(|a| a == "clean")
-        {
+        if (prog == "cargo" || prog == "make") && args.first().is_some_and(|a| a == "clean") {
             return Err(format!("`{prog} clean` is refused in swarm batches"));
         }
     }
@@ -458,7 +476,10 @@ impl CommandBatch {
                 .iter()
                 .map(|p| card_safe(p).replace('\n', "\\n"))
                 .collect();
-            s.push_str(&format!("\nRecently written by this bot: {}", list.join(", ")));
+            s.push_str(&format!(
+                "\nRecently written by this bot: {}",
+                list.join(", ")
+            ));
         }
         s.push_str(&format!("\n[batch {:016x}]", self.nonce));
         s

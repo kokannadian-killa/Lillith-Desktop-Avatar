@@ -27,6 +27,7 @@ use lillith_learn::swarm::{
     self, ApprovalOutcome, ApprovalRequest, Approvals, BatchAnswer, BatchRequest, Bot, BotStore,
     Cancel, Coordinator, GoalReport, SwarmConfig, SwarmEvent, Toolset,
 };
+use lillith_learn::swarm_templates as tpl;
 use lillith_theme::egui_theme::c32;
 use lillith_theme::palette as pal;
 use std::collections::VecDeque;
@@ -426,6 +427,18 @@ pub struct SwarmUi {
     pub project: String,
     pub goal: String,
     pub board: Vec<BoardTask>,
+    /// Saved swarm jobs: the folder holding them.
+    tpl_dir: PathBuf,
+    tpl_loaded: bool,
+    tpl_saved: Vec<tpl::Template>,
+    tpl_notes: Vec<String>,
+    /// The picked saved job (or starter) and the values typed for its blanks.
+    tpl_pick: Option<tpl::Template>,
+    tpl_values: tpl::Values,
+    /// Name for "Save goal as job".
+    tpl_name: String,
+    /// A saved job waiting for the delete confirmation: (id, name).
+    tpl_delete: Option<(String, String)>,
     logs: VecDeque<LogLine>,
     pub log_filter: String,
     cards: VecDeque<(PendingCard, Sender<CardAnswer>)>,
@@ -454,6 +467,14 @@ impl SwarmUi {
             project: DEFAULT_PROJECT.into(),
             goal: String::new(),
             board: Vec::new(),
+            tpl_dir: tpl::default_dir().unwrap_or_else(|| PathBuf::from("templates")),
+            tpl_loaded: false,
+            tpl_saved: Vec::new(),
+            tpl_notes: Vec::new(),
+            tpl_pick: None,
+            tpl_values: tpl::Values::new(),
+            tpl_name: String::new(),
+            tpl_delete: None,
             logs: VecDeque::new(),
             log_filter: String::new(),
             cards: VecDeque::new(),
@@ -916,13 +937,20 @@ impl SwarmUi {
         for (i, (id, name, on, model)) in rows.into_iter().enumerate() {
             ui.horizontal(|ui| {
                 ui.label(one_line(&format!("{name} ({id}) · {model}")));
-                let word = if on { "■ Switch off" } else { "▶ Switch on" };
+                let word = if on {
+                    "■ Switch off"
+                } else {
+                    "▶ Switch on"
+                };
                 if ui.add_enabled(!running, egui::Button::new(word)).clicked() {
                     if let Err(e) = self.set_enabled(i, !on) {
                         self.status = e;
                     }
                 }
-                if ui.add_enabled(!running, egui::Button::new("Edit")).clicked() {
+                if ui
+                    .add_enabled(!running, egui::Button::new("Edit"))
+                    .clicked()
+                {
                     self.edit(Some(i));
                 }
             });
@@ -1103,5 +1131,303 @@ impl SwarmUi {
                     ui.label(RichText::new(l).monospace().small());
                 }
             });
+    }
+}
+
+impl SwarmUi {
+    fn tpl_reload(&mut self) {
+        self.tpl_loaded = true;
+        match tpl::list(&self.tpl_dir) {
+            Ok(l) => {
+                self.tpl_saved = l.templates;
+                self.tpl_notes = l.notes;
+            }
+            Err(e) => {
+                self.tpl_saved.clear();
+                self.tpl_notes = vec![format!("saved jobs: {e}")];
+            }
+        }
+    }
+
+    /// Test hook: use a temp folder for saved jobs.
+    #[cfg(test)]
+    pub fn tpl_set_dir(&mut self, dir: PathBuf) {
+        self.tpl_dir = dir;
+        self.tpl_loaded = false;
+    }
+
+    /// Picks a saved job or starter and pre-fills its blanks with their defaults.
+    pub fn tpl_pick(&mut self, t: tpl::Template) {
+        self.tpl_values = tpl::values_with_defaults(&t, &tpl::Values::new());
+        self.tpl_pick = Some(t);
+        self.tpl_delete = None;
+    }
+
+    /// "Use": puts the picked job's goal, with its blanks filled, into the
+    /// Goal box. It never starts the goal: Run goal and every approval card
+    /// still need the user's own click.
+    pub fn tpl_use(&mut self) -> Result<(), String> {
+        if self.running() {
+            return Err("a goal is running; stop it or wait".into());
+        }
+        let Some(t) = self.tpl_pick.as_ref() else {
+            return Err("pick a saved job first".into());
+        };
+        let run = tpl::run_again(t, &self.tpl_values).map_err(|e| e.to_string())?;
+        self.goal = run.goal;
+        self.status = format!(
+            "saved job \"{}\" put in Goal; press Run goal to start",
+            t.name
+        );
+        Ok(())
+    }
+
+    /// "Save goal as job": stores the Goal box text as a saved job.
+    pub fn tpl_save_goal(&mut self) -> Result<String, String> {
+        let goal = self.goal.trim().to_string();
+        if goal.is_empty() {
+            return Err("type a goal first".into());
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+        let name = if self.tpl_name.trim().is_empty() {
+            goal.chars().take(40).collect::<String>()
+        } else {
+            self.tpl_name.trim().to_string()
+        };
+        let t = tpl::from_run(&name, &goal, &[], now).map_err(|e| e.to_string())?;
+        tpl::save(&self.tpl_dir, &t).map_err(|e| e.to_string())?;
+        self.tpl_name.clear();
+        self.tpl_reload();
+        Ok(format!("saved job \"{}\"", t.name))
+    }
+
+    /// Asks before deleting a saved job (nothing is deleted yet).
+    pub fn tpl_ask_delete(&mut self, id: &str) {
+        if let Some(t) = self.tpl_saved.iter().find(|t| t.id == id) {
+            self.tpl_delete = Some((t.id.clone(), t.name.clone()));
+        }
+    }
+
+    /// Deletes the saved job the confirmation named. Called only from a real
+    /// mouse click on "Yes, delete".
+    pub fn tpl_confirm_delete(&mut self) -> bool {
+        let Some((id, _)) = self.tpl_delete.take() else {
+            return false;
+        };
+        let ok = tpl::delete(&self.tpl_dir, &id);
+        if self.tpl_pick.as_ref().is_some_and(|t| t.id == id) {
+            self.tpl_pick = None;
+        }
+        self.tpl_reload();
+        ok
+    }
+
+    /// Saved swarm jobs: starters and saved jobs, blanks, Use, Save, Delete.
+    pub(crate) fn templates_ui(&mut self, ui: &mut egui::Ui) {
+        if !self.tpl_loaded {
+            self.tpl_reload();
+        }
+        let running = self.running();
+        let dim = c32(pal::TEXT_DIM);
+        ui.add_space(6.0);
+        ui.label(RichText::new("SAVED SWARM JOBS").strong());
+        ui.label(
+            RichText::new(
+                "Pick a starter or a saved job, fill its blanks and press Use to put it in Goal. \
+                 Nothing runs until you press Run goal, and every approval card still waits for your click.",
+            )
+            .small()
+            .color(dim),
+        );
+        let mut pick: Option<tpl::Template> = None;
+        let mut ask: Option<String> = None;
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Starters:");
+            for t in tpl::starters() {
+                if ui
+                    .add_enabled(!running, egui::Button::new(&t.name))
+                    .clicked()
+                {
+                    pick = Some(t);
+                }
+            }
+        });
+        if self.tpl_saved.is_empty() {
+            ui.label(RichText::new("No saved jobs yet.").small().color(dim));
+        }
+        for t in &self.tpl_saved {
+            ui.horizontal(|ui| {
+                if ui
+                    .add_enabled(!running, egui::Button::new(&t.name))
+                    .clicked()
+                {
+                    pick = Some(t.clone());
+                }
+                ui.label(RichText::new(&t.goal).small().color(dim));
+                if ui.small_button("Delete").clicked() {
+                    ask = Some(t.id.clone());
+                }
+            });
+        }
+        for n in &self.tpl_notes {
+            ui.label(RichText::new(n).small().color(c32(pal::BLOOD_NEON)));
+        }
+        if let Some(t) = pick {
+            self.tpl_pick(t);
+        }
+        if let Some(id) = ask {
+            self.tpl_ask_delete(&id);
+        }
+        if let Some(t) = self.tpl_pick.clone() {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(format!("Picked: {}", t.name));
+                for s in &t.slots {
+                    ui.label(if s.label.is_empty() {
+                        s.key.as_str()
+                    } else {
+                        s.label.as_str()
+                    });
+                    let v = self.tpl_values.entry(s.key.clone()).or_default();
+                    ui.add_enabled(!running, egui::TextEdit::singleline(v).desired_width(120.0));
+                }
+                if ui.add_enabled(!running, egui::Button::new("Use")).clicked() {
+                    if let Err(e) = self.tpl_use() {
+                        self.status = e;
+                    }
+                }
+            });
+        }
+        ui.horizontal(|ui| {
+            ui.label("Save goal as job:");
+            ui.add(
+                egui::TextEdit::singleline(&mut self.tpl_name)
+                    .hint_text("name")
+                    .desired_width(140.0),
+            );
+            if ui
+                .add_enabled(
+                    !running && !self.goal.trim().is_empty(),
+                    egui::Button::new("Save"),
+                )
+                .clicked()
+            {
+                self.status = match self.tpl_save_goal() {
+                    Ok(m) => m,
+                    Err(e) => format!("not saved: {e}"),
+                };
+            }
+        });
+        if let Some((id, name)) = self.tpl_delete.clone() {
+            let file = self.tpl_dir.join(format!("{id}.json"));
+            let mut yes = false;
+            let mut no = false;
+            egui::Frame::group(ui.style()).show(ui, |ui| {
+                ui.label(format!(
+                    "Delete the saved job \"{name}\"? This removes 1 file:"
+                ));
+                ui.label(
+                    RichText::new(file.display().to_string())
+                        .monospace()
+                        .small(),
+                );
+                ui.horizontal(|ui| {
+                    yes = ui
+                        .button("Yes, delete")
+                        .clicked_by(egui::PointerButton::Primary);
+                    no = ui.button("Keep").clicked();
+                });
+            });
+            if yes {
+                self.status = if self.tpl_confirm_delete() {
+                    format!("deleted saved job \"{name}\"")
+                } else {
+                    format!("could not delete saved job \"{name}\"")
+                };
+            } else if no {
+                self.tpl_delete = None;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tpl_tests {
+    use super::*;
+
+    struct TempDir(std::path::PathBuf);
+    impl TempDir {
+        fn new(tag: &str) -> Self {
+            let p = std::env::temp_dir()
+                .join(format!("lillith-swarm-tpl-ui-{}-{tag}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&p);
+            std::fs::create_dir_all(&p).unwrap();
+            TempDir(p)
+        }
+    }
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn ui_in(dir: &std::path::Path) -> SwarmUi {
+        let mut s = SwarmUi::open(
+            dir.join("swarm"),
+            SwarmConfig::under(dir),
+            None,
+            Arc::new(NoRunner),
+        );
+        s.tpl_set_dir(dir.join("templates"));
+        s
+    }
+
+    struct NoRunner;
+    impl GoalRunner for NoRunner {
+        fn run(&self, _job: RunJob) -> Result<GoalReport, String> {
+            Err("not run in tests".into())
+        }
+    }
+
+    #[test]
+    fn saved_job_round_trip_use_fills_goal_without_running_and_delete_needs_confirm() {
+        let d = TempDir::new("a");
+        let mut s = ui_in(&d.0);
+        s.goal = "Make a packing list for a trip".into();
+        s.tpl_name = "Packing".into();
+        s.tpl_save_goal().unwrap();
+        s.tpl_reload();
+        assert_eq!(s.tpl_saved.len(), 1);
+        let t = s.tpl_saved[0].clone();
+        s.goal.clear();
+        s.tpl_pick(t.clone());
+        s.tpl_use().unwrap();
+        assert_eq!(s.goal, "Make a packing list for a trip");
+        assert!(!s.running());
+        // Asking does not delete.
+        s.tpl_ask_delete(&t.id);
+        assert!(s.tpl_dir.join(format!("{}.json", t.id)).exists());
+        s.tpl_delete = None;
+        assert!(s.tpl_dir.join(format!("{}.json", t.id)).exists());
+        s.tpl_ask_delete(&t.id);
+        assert!(s.tpl_confirm_delete());
+        assert!(!s.tpl_dir.join(format!("{}.json", t.id)).exists());
+    }
+
+    #[test]
+    fn starter_blanks_are_filled_into_goal() {
+        let d = TempDir::new("b");
+        let mut s = ui_in(&d.0);
+        let st = tpl::starters()
+            .into_iter()
+            .find(|t| t.id == "starter-checklist")
+            .unwrap();
+        s.tpl_pick(st);
+        s.tpl_values.insert("topic".into(), "moving house".into());
+        s.tpl_use().unwrap();
+        assert_eq!(s.goal, "Make a checklist for moving house");
+        assert!(!s.running());
     }
 }

@@ -506,14 +506,7 @@ pub type CancelProbe<'a> = &'a dyn Fn() -> bool;
 /// Environment variables preserved for sandboxed swarm commands. Everything
 /// else (`SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS`, API keys, tokens, etc.)
 /// is scrubbed via `env_clear()`.
-pub const SANDBOX_ENV_ALLOWLIST: &[&str] = &[
-    "PATH",
-    "LANG",
-    "LC_ALL",
-    "LC_CTYPE",
-    "TERM",
-    "TZ",
-];
+pub const SANDBOX_ENV_ALLOWLIST: &[&str] = &["PATH", "LANG", "LC_ALL", "LC_CTYPE", "TERM", "TZ"];
 
 pub fn run_captured(
     cmd: &str,
@@ -646,7 +639,7 @@ pub fn run_captured_sandboxed_with_bwrap(
         .args(["--hostname", "worker"])
         .arg("--unshare-net")
         .arg("--die-with-parent")
-        .args(["--chdir", "/sandbox", "--", "/bin/sh", "-c", &wrapped]);
+        .args(["--chdir", "/tmp/sandbox", "--", "/bin/sh", "-c", &wrapped]);
 
     c.env_clear();
     for &key in SANDBOX_ENV_ALLOWLIST {
@@ -659,7 +652,9 @@ pub fn run_captured_sandboxed_with_bwrap(
                     .to_str()
                     .unwrap_or("/usr/local/bin:/usr/bin:/bin")
                     .split(':')
-                    .filter(|seg| !seg.is_empty() && (real_home.is_empty() || !seg.starts_with(&real_home)))
+                    .filter(|seg| {
+                        !seg.is_empty() && (real_home.is_empty() || !seg.starts_with(&real_home))
+                    })
                     .collect();
                 c.env(
                     "PATH",

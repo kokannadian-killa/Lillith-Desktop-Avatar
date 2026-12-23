@@ -85,7 +85,11 @@ pub fn redact_with_hints(input: &str, hints: &HostHints) -> String {
             let after_end = start + end_rel;
             let end_line = out[after_end..]
                 .find("-----")
-                .and_then(|_| out[after_end + 9..].find("-----").map(|k| after_end + 9 + k + 5))
+                .and_then(|_| {
+                    out[after_end + 9..]
+                        .find("-----")
+                        .map(|k| after_end + 9 + k + 5)
+                })
                 .unwrap_or(out.len());
             out.replace_range(start..end_line, "[redacted-key]");
         } else {
@@ -160,7 +164,12 @@ fn redact_user_paths(s: &str) -> String {
             let start = search + pos;
             let user_start = start + prefix.len();
             let user_end = out[user_start..]
-                .find(|c: char| matches!(c, '/' | '\\' | ' ' | '\t' | '\n' | '\r' | '"' | '\'' | ':' | ';' | ',' | ')' | ']'))
+                .find(|c: char| {
+                    [
+                        '/', '\\', ' ', '\t', '\n', '\r', '"', '\'', ':', ';', ',', ')', ']',
+                    ]
+                    .contains(&c)
+                })
                 .map(|k| user_start + k)
                 .unwrap_or(out.len());
             let uname = &out[user_start..user_end];
@@ -196,7 +205,8 @@ fn redact_emails(s: &str) -> String {
                 j += 1;
             }
             let domain = &s[i + 1..j];
-            if local_len > 0 && domain.contains('.') && domain.len() >= 3 && !domain.ends_with('.') {
+            if local_len > 0 && domain.contains('.') && domain.len() >= 3 && !domain.ends_with('.')
+            {
                 let new_len = out.len() - local_len;
                 out.truncate(new_len);
                 out.push_str("[redacted-email]");
@@ -236,7 +246,10 @@ fn redact_key_tokens(s: &str) -> String {
         if s[i..].starts_with("Bearer ") || s[i..].starts_with("bearer ") {
             let tok_start = i + 7;
             let mut j = tok_start;
-            while j < bytes.len() && !bytes[j].is_ascii_whitespace() && !b"\"' ,;)]}".contains(&bytes[j]) {
+            while j < bytes.len()
+                && !bytes[j].is_ascii_whitespace()
+                && !b"\"' ,;)]}".contains(&bytes[j])
+            {
                 j += 1;
             }
             if j - tok_start >= 8 {
@@ -252,7 +265,9 @@ fn redact_key_tokens(s: &str) -> String {
                 if left_ok {
                     let mut j = i + pref.len();
                     while j < bytes.len()
-                        && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_' || bytes[j] == b'-')
+                        && (bytes[j].is_ascii_alphanumeric()
+                            || bytes[j] == b'_'
+                            || bytes[j] == b'-')
                     {
                         j += 1;
                     }

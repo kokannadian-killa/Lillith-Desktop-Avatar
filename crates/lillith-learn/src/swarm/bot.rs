@@ -108,8 +108,8 @@ pub fn check_endpoint(e: &str) -> Result<&'static str, BotError> {
     if t != ENDPOINT {
         return Err(BotError::NotLoopback(e.to_string()));
     }
-    let parsed = lillith_mind::llm::local_base(t)
-        .map_err(|_| BotError::NotLoopback(e.to_string()))?;
+    let parsed =
+        lillith_mind::llm::local_base(t).map_err(|_| BotError::NotLoopback(e.to_string()))?;
     let host_port = parsed
         .strip_prefix("http://")
         .ok_or_else(|| BotError::NotLoopback(e.to_string()))?;

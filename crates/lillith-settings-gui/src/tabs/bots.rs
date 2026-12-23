@@ -630,10 +630,11 @@ impl BotsTab {
             if chrome::stone_button(ui, "■ Stop all").clicked() {
                 self.stop_everything();
             }
+            // Same row as Stop all, so the Bots views keep their height.
+            if chrome::stone_button(ui, "Swarm").clicked() {
+                self.view = View::Swarm;
+            }
         });
-        if chrome::stone_button(ui, "Swarm: bots, task board, logs").clicked() {
-            self.view = View::Swarm;
-        }
         chrome::hint(
             ui,
             "Stop all = the kill switch for every Lillith window (Ctrl-C does the same).",
@@ -1109,6 +1110,7 @@ impl SettingsTab for BotsTab {
                 ui.set_width(w);
                 if self.view == View::Swarm {
                     self.swarm.ui(ui);
+                    self.swarm.templates_ui(ui);
                     return;
                 }
                 if self.roster.is_empty() {
