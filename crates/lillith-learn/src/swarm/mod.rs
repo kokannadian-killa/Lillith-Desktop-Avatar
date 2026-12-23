@@ -34,6 +34,7 @@
 pub mod bot;
 pub mod coordinator;
 pub mod queue;
+pub mod redact;
 pub mod runner;
 pub mod sandbox;
 pub mod store;

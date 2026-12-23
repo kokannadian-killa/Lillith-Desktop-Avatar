@@ -303,7 +303,7 @@ impl Coordinator {
                  [{{\"task\":\"…\",\"bot\":\"<bot id>\"}}].\nBots:\n{}",
                 roster.join("\n")
             )),
-            Message::user(goal.to_string()),
+            Message::user(super::redact::redact_text(goal)),
         ];
         if let Ok(text) = self
             .queue
@@ -370,7 +370,7 @@ impl Coordinator {
             let t = Task {
                 id: format!("{goal_id}-{}", n + 1),
                 goal_id: goal_id.clone(),
-                title: p.title.clone(),
+                title: super::redact::redact_text(&p.title),
                 state: TaskState::Pending,
                 attempts: 0,
                 result: String::new(),
@@ -527,7 +527,7 @@ impl Coordinator {
                 Ok(done) => {
                     self.remember(bot_id, &done.notes);
                     task.state = TaskState::Done;
-                    task.result = done.summary;
+                    task.result = super::redact::redact_text(&done.summary);
                     return finish(&task);
                 }
                 Err(TaskFail::Cancelled) => {
@@ -537,11 +537,11 @@ impl Coordinator {
                 }
                 Err(TaskFail::Final(e)) => {
                     task.state = TaskState::Failed;
-                    task.result = e;
+                    task.result = super::redact::redact_text(&e);
                     return finish(&task);
                 }
                 Err(TaskFail::Retry(e)) => {
-                    task.result = e;
+                    task.result = super::redact::redact_text(&e);
                     if task.attempts >= max {
                         task.state = TaskState::Failed;
                         return finish(&task);

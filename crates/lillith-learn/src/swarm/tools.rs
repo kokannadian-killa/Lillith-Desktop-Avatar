@@ -30,7 +30,7 @@ use super::Cancel;
 use lillith_core::access::commands;
 use lillith_core::access::plan::{ChangePlan, PlanRequest};
 use lillith_core::access::risk::{plan_tier, RiskTier};
-use lillith_core::soul_contract::ClickConfirm;
+use lillith_core::soul_contract::{card_safe, ClickConfirm};
 use serde_json::Value;
 use std::collections::HashSet;
 use std::hash::{BuildHasher, Hash, Hasher};
@@ -105,6 +105,117 @@ impl ToolCall {
     }
 }
 
+/// Rejects control characters (including `\n`, `\r`, `\0`, ANSI escapes) and
+/// invisible / bidi / zero-width characters that can visually spoof a batch card (QA L3).
+fn check_command_chars(cmd: &str) -> Result<(), String> {
+    if cmd.chars().any(|c| c.is_control()) || card_safe(cmd) != cmd {
+        return Err("command contains control, newline, or invisible/bidi characters".into());
+    }
+    Ok(())
+}
+
+/// Swarm-specific command hardening (QA L2 + L3). Best-effort denylist on top of
+/// `ChangePlan::build` and the Linux `bwrap` sandbox (QA L1).
+fn check_swarm_command(cmd: &str) -> Result<(), String> {
+    check_command_chars(cmd)?;
+    if cmd.contains('$') || cmd.contains('`') {
+        return Err("variable or subshell expansion (`$` / backticks) is refused in swarm batches".into());
+    }
+    let mut seg_start = 0;
+    let bytes = cmd.as_bytes();
+    let mut segments = Vec::new();
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut i = 0;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b == b'\\' && !in_single {
+            i += 2;
+            continue;
+        }
+        if b == b'\'' && !in_double {
+            in_single = !in_single;
+            i += 1;
+            continue;
+        }
+        if b == b'"' && !in_single {
+            in_double = !in_double;
+            i += 1;
+            continue;
+        }
+        if !in_single && !in_double {
+            let sep = if b == b';' || b == b'|' || b == b'&' {
+                if i + 1 < bytes.len() && bytes[i + 1] == b { 2 } else { 1 }
+            } else {
+                0
+            };
+            if sep > 0 {
+                segments.push(cmd[seg_start..i].trim());
+                i += sep;
+                seg_start = i;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    segments.push(cmd[seg_start..].trim());
+
+    for seg in segments {
+        if seg.is_empty() {
+            continue;
+        }
+        if seg.starts_with('>') || seg.starts_with(":>") || seg.starts_with(": >") {
+            return Err("file truncation redirection is refused in swarm batches".into());
+        }
+        let words = commands::split_words(seg);
+        if words.is_empty() {
+            continue;
+        }
+        let prog = words[0]
+            .rsplit('/')
+            .next()
+            .unwrap_or(&words[0])
+            .to_ascii_lowercase();
+        let args = &words[1..];
+        if matches!(prog.as_str(), "sh" | "bash" | "zsh" | "fish" | "dash")
+            && args.iter().any(|a| {
+                a == "-c"
+                    || (a.starts_with('-')
+                        && !a.starts_with("--")
+                        && a[1..].chars().all(|c| c.is_ascii_alphabetic())
+                        && a[1..].contains('c'))
+            })
+        {
+            return Err(format!("nested shell `{prog} -c` is refused in swarm batches"));
+        }
+        if prog == "find"
+            && args
+                .iter()
+                .any(|a| matches!(a.as_str(), "-exec" | "-execdir" | "-ok" | "-okdir"))
+        {
+            return Err("`find -exec` is refused in swarm batches".into());
+        }
+        if matches!(
+            prog.as_str(),
+            "python" | "python2" | "python3" | "perl" | "ruby" | "node" | "nodejs" | "php" | "lua" | "pwsh" | "powershell"
+        ) && args
+            .iter()
+            .any(|a| matches!(a.as_str(), "-c" | "-e" | "-E" | "--eval"))
+        {
+            return Err(format!("inline interpreter code (`{prog}`) is refused in swarm batches"));
+        }
+        if prog == "truncate" {
+            return Err("`truncate` is refused in swarm batches".into());
+        }
+        if (prog == "cargo" || prog == "make")
+            && args.first().is_some_and(|a| a == "clean")
+        {
+            return Err(format!("`{prog} clean` is refused in swarm batches"));
+        }
+    }
+    Ok(())
+}
+
 fn command_list(v: &Value, tool: &str) -> Result<Vec<String>, String> {
     let list: Vec<String> = match (v.get("commands"), v.get("command")) {
         (Some(Value::Array(a)), _) => a
@@ -117,6 +228,9 @@ fn command_list(v: &Value, tool: &str) -> Result<Vec<String>, String> {
     };
     if list.is_empty() || list.iter().any(|c| c.trim().is_empty()) {
         return Err(format!("{tool}: empty command"));
+    }
+    for c in &list {
+        check_command_chars(c).map_err(|e| format!("{tool}: {e}"))?;
     }
     Ok(list)
 }
@@ -182,7 +296,13 @@ pub fn parse_call(reply: &str) -> Result<ToolCall, String> {
 /// character inside a command (or the cwd) can shift a field boundary and
 /// make two different lists hash alike (the QSec A1 lesson). The cwd goes in
 /// as hex of its raw OS bytes, so non-UTF-8 paths cannot collide either.
-fn batch_binding(nonce: u64, cwd: &Path, timeout_s: u64, commands: &[String]) -> [u8; 32] {
+fn batch_binding(
+    nonce: u64,
+    cwd: &Path,
+    timeout_s: u64,
+    commands: &[String],
+    recent_writes: &[String],
+) -> [u8; 32] {
     let cwd_hex = cwd
         .as_os_str()
         .as_encoded_bytes()
@@ -198,8 +318,22 @@ fn batch_binding(nonce: u64, cwd: &Path, timeout_s: u64, commands: &[String]) ->
         "cwd_hex": cwd_hex,
         "timeout_s": timeout_s,
         "commands": commands,
+        "recent_writes": recent_writes,
     });
     crate::sha256::sha256(&serde_json::to_vec(&payload).unwrap_or_default())
+}
+
+fn batch_fingerprint_with_writes(
+    nonce: u64,
+    cwd: &Path,
+    timeout_s: u64,
+    commands: &[String],
+    recent_writes: &[String],
+) -> u64 {
+    let d = batch_binding(nonce, cwd, timeout_s, commands, recent_writes);
+    let mut b = [0u8; 8];
+    b.copy_from_slice(&d[..8]);
+    u64::from_be_bytes(b)
 }
 
 /// The value a Yes click must carry for this exact batch: the first 64 bits
@@ -207,10 +341,7 @@ fn batch_binding(nonce: u64, cwd: &Path, timeout_s: u64, commands: &[String]) ->
 /// nonce is fresh per batch and single-use ([`BatchLedger`]), and
 /// [`run_batch`] also re-checks the full 256-bit binding.
 pub fn batch_fingerprint(nonce: u64, cwd: &Path, timeout_s: u64, commands: &[String]) -> u64 {
-    let d = batch_binding(nonce, cwd, timeout_s, commands);
-    let mut b = [0u8; 8];
-    b.copy_from_slice(&d[..8]);
-    u64::from_be_bytes(b)
+    batch_fingerprint_with_writes(nonce, cwd, timeout_s, commands, &[])
 }
 
 fn fresh_nonce() -> u64 {
@@ -236,18 +367,33 @@ pub struct CommandBatch {
     cwd: PathBuf,
     timeout_s: u64,
     commands: Vec<String>,
+    /// Files this bot wrote earlier in the same task, shown on the card (QA L1).
+    recent_writes: Vec<String>,
     /// Full binding of the fields above, set only in the constructor;
     /// private and never serialized.
     bound: [u8; 32],
 }
 
 impl CommandBatch {
-    /// Checks every command with the existing plan rules
-    /// ([`ChangePlan::build`]: removal commands and protected paths are
-    /// refused) and gives the batch a fresh nonce.
+    /// Checks every command with the existing plan rules plus swarm batch
+    /// hardening ([`ChangePlan::build`] + L2/L3) and gives the batch a fresh nonce.
     pub fn new(sb: &Sandbox, commands: Vec<String>, timeout_s: u64) -> Result<Self, String> {
+        Self::new_with_writes(sb, commands, timeout_s, Vec::new())
+    }
+
+    /// Like [`Self::new`], recording files recently written by this bot so the
+    /// approval card surfaces them to Ko (QA L1).
+    pub fn new_with_writes(
+        sb: &Sandbox,
+        commands: Vec<String>,
+        timeout_s: u64,
+        recent_writes: Vec<String>,
+    ) -> Result<Self, String> {
         if commands.is_empty() || commands.len() > MAX_BATCH {
             return Err(format!("a batch has 1 to {MAX_BATCH} commands"));
+        }
+        for c in &commands {
+            check_swarm_command(c)?;
         }
         let reqs = commands
             .iter()
@@ -261,18 +407,23 @@ impl CommandBatch {
         ChangePlan::build(reqs, None, None)?;
         let nonce = fresh_nonce();
         let cwd = sb.root().to_path_buf();
-        let bound = batch_binding(nonce, &cwd, timeout_s, &commands);
+        let bound = batch_binding(nonce, &cwd, timeout_s, &commands, &recent_writes);
         Ok(Self {
             nonce,
             cwd,
             timeout_s,
             commands,
+            recent_writes,
             bound,
         })
     }
 
     pub fn commands(&self) -> &[String] {
         &self.commands
+    }
+
+    pub fn recent_writes(&self) -> &[String] {
+        &self.recent_writes
     }
 
     pub fn cwd(&self) -> &Path {
@@ -287,16 +438,27 @@ impl CommandBatch {
         self.timeout_s
     }
 
-    /// What the batch card shows: every command, numbered, in order.
+    /// What the batch card shows: every command (escaped), numbered, in order,
+    /// plus any files the bot wrote earlier in this task.
     pub fn card_text(&self) -> String {
+        let cwd_safe = card_safe(&self.cwd.to_string_lossy()).replace('\n', "\\n");
         let mut s = format!(
-            "Run {} command(s) in {} (each up to {} s), in this order:",
+            "Run {} command(s) in {} (sandboxed, no network, scrubbed env; each up to {} s), in this order:",
             self.commands.len(),
-            self.cwd.display(),
+            cwd_safe,
             self.timeout_s
         );
         for (i, c) in self.commands.iter().enumerate() {
-            s.push_str(&format!("\n{}. {}", i + 1, c));
+            let safe = card_safe(c).replace('\n', "\\n");
+            s.push_str(&format!("\n{}. {}", i + 1, safe));
+        }
+        if !self.recent_writes.is_empty() {
+            let list: Vec<String> = self
+                .recent_writes
+                .iter()
+                .map(|p| card_safe(p).replace('\n', "\\n"))
+                .collect();
+            s.push_str(&format!("\nRecently written by this bot: {}", list.join(", ")));
         }
         s.push_str(&format!("\n[batch {:016x}]", self.nonce));
         s
@@ -304,12 +466,25 @@ impl CommandBatch {
 
     /// Whether the batch still matches the binding it was built with.
     fn intact(&self) -> bool {
-        self.bound == batch_binding(self.nonce, &self.cwd, self.timeout_s, &self.commands)
+        self.bound
+            == batch_binding(
+                self.nonce,
+                &self.cwd,
+                self.timeout_s,
+                &self.commands,
+                &self.recent_writes,
+            )
     }
 
     /// The value a Yes click on this card must carry.
     pub fn click_fingerprint(&self) -> u64 {
-        batch_fingerprint(self.nonce, &self.cwd, self.timeout_s, &self.commands)
+        batch_fingerprint_with_writes(
+            self.nonce,
+            &self.cwd,
+            self.timeout_s,
+            &self.commands,
+            &self.recent_writes,
+        )
     }
 }
 
@@ -413,11 +588,13 @@ pub fn run_batch(
             out.push_str(&format!("\n[stopped before command {}]", i + 1));
             break;
         }
-        let r = commands::run_captured(
+        let cancel_probe = || ctx.cancel.is_cancelled();
+        let r = commands::run_captured_sandboxed(
             c,
-            Some(&batch.cwd),
+            &batch.cwd,
             Duration::from_secs(batch.timeout_s.max(1)),
             COMMAND_OUTPUT_MAX,
+            Some(&cancel_probe),
         )
         .unwrap_or_else(|e| format!("could not start: {e}"));
         out.push_str(&format!("$ {}\n{}\n", i + 1, r.trim_end()));
@@ -428,7 +605,7 @@ pub fn run_batch(
             break;
         }
     }
-    Ok(out)
+    Ok(super::redact::redact_text(&out))
 }
 
 // ---- approval surfaces ----
@@ -511,6 +688,8 @@ pub struct ToolCtx<'a> {
     pub ledger: &'a BatchLedger,
     pub audit_log: Option<&'a Path>,
     pub cancel: &'a Cancel,
+    /// Relative paths this bot wrote earlier in the current task (shown on batch cards).
+    pub recent_writes: &'a [String],
 }
 
 /// What a tool run gave back to the bot (and how it was gated).
@@ -562,7 +741,12 @@ fn gated(ctx: &ToolCtx<'_>, req: PlanRequest) -> ToolResult {
 }
 
 fn batch(ctx: &ToolCtx<'_>, commands: &[String], timeout_s: u64) -> ToolResult {
-    let b = match CommandBatch::new(ctx.sandbox, commands.to_vec(), timeout_s) {
+    let b = match CommandBatch::new_with_writes(
+        ctx.sandbox,
+        commands.to_vec(),
+        timeout_s,
+        ctx.recent_writes.to_vec(),
+    ) {
         Ok(b) => b,
         Err(e) => return no(format!("refused: {e}")),
     };

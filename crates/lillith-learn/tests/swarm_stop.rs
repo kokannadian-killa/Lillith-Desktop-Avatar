@@ -91,6 +91,7 @@ fn batch_phase(base: &std::path::Path) {
         ledger: &ledger,
         audit_log: Some(&audit),
         cancel: &cancel,
+        recent_writes: &[],
     };
     let log = || std::fs::read_to_string(sb.root().join("log.txt")).unwrap_or_default();
     let a = CommandBatch::new(
