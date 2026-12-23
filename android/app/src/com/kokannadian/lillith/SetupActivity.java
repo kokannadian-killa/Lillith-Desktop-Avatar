@@ -79,6 +79,8 @@ public final class SetupActivity extends Activity {
             if (ClipPackService.running || ClipPackService.pending) ui.postDelayed(this, 500);
         }
     };
+    private TextView pillOverlay, pillModel, pillClips;
+    private Button quickToggle;
     private TextView crashStatus;
     private Button crashShare;
 
@@ -91,8 +93,33 @@ public final class SetupActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(pad, pad, pad, pad);
 
-        col.addView(title("Lillith setup", 24));
-        col.addView(text("Your desktop demon, now on your phone. Three quick steps."));
+        // Branded header: live status pills + quick action bar (same hub look as the desktop settings).
+        LinearLayout pills = new LinearLayout(this);
+        pills.setOrientation(LinearLayout.VERTICAL);
+        pills.setGravity(android.view.Gravity.END);
+        pillOverlay = Ui.pill(this, "", Ui.TEXT_MUTE);
+        pillModel = Ui.pill(this, "", Ui.TEXT_MUTE);
+        pillClips = Ui.pill(this, "", Ui.TEXT_MUTE);
+        pills.addView(pillOverlay);
+        for (TextView p : new TextView[]{pillModel, pillClips}) {
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            pl.topMargin = (int) (4 * dp);
+            pills.addView(p, pl);
+        }
+        col.addView(Ui.header(this, "Lillith", "Your desktop demon, now on your phone", pills));
+        quickToggle = new Button(this);
+        Ui.primary(quickToggle, false);
+        quickToggle.setOnClickListener(v -> toggle());
+        Button quickChat = new Button(this);
+        quickChat.setText("Chat");
+        Ui.ghost(quickChat);
+        quickChat.setOnClickListener(v -> startActivity(new Intent(this, ChatActivity.class)));
+        Button quickPose = new Button(this);
+        quickPose.setText("Pose");
+        Ui.ghost(quickPose);
+        quickPose.setOnClickListener(v -> showClipPicker());
+        col.addView(Ui.actionBar(this, quickToggle, quickChat, quickPose));
 
         col.addView(title("1. Float over other apps", 18));
         overlayStatus = text("");
@@ -174,6 +201,26 @@ public final class SetupActivity extends Activity {
         col.addView(button("Choose her clip...", v -> showClipPicker()));
         updatePickStatus();
 
+        col.addView(title("Outfit", 18));
+        outfitStatus = text("");
+        col.addView(outfitStatus);
+        col.addView(button("Choose her outfit...", v -> OutfitPicker.show(this, this::updateOutfitStatus)));
+        updateOutfitStatus();
+
+        col.addView(title("Offline & Entitlements", 18));
+        col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
+        col.addView(button("Offline & Entitlements...", v -> startActivity(new Intent(this, OfflineActivity.class))));
+        col.addView(button("Swarm...", v -> startActivity(new Intent(this, com.kokannadian.lillith.swarm.SwarmActivity.class))));
+
+        android.widget.CheckBox tapThrough = new android.widget.CheckBox(this);
+        tapThrough.setText("Let taps through while typing or chatting");
+        tapThrough.setChecked(TapThrough.enabled(this));
+        tapThrough.setOnCheckedChangeListener((v, on) -> Prefs.get(this).edit().putBoolean(Prefs.KEY_TAP_THROUGH, on).apply());
+        col.addView(tapThrough);
+
+        col.addView(title("What she knows", 18));
+        col.addView(button("What she knows (Lily's memory)...", v -> startActivity(new Intent(this, MemoryActivity.class))));
+
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
             col.addView(title("6. The rest of her clips (downloads by itself)", 18));
@@ -226,6 +273,7 @@ public final class SetupActivity extends Activity {
         crashShare = button("Share crash log", v -> CrashLog.share(this));
         col.addView(crashShare);
 
+        Ui.cardify(col);
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
         setContentView(sv);
@@ -388,6 +436,22 @@ public final class SetupActivity extends Activity {
         crashShare.setEnabled(haveLog);
                 startBtn.setText(OverlayService.running ? "Hide Lillith" : "Start Lillith");
         startBtn.setEnabled(overlay && !busy);
+        updateHeader(overlay, hasModel);
+    }
+
+    /** Header pills + quick Start/Hide button mirror the live overlay / model / clip-pack state. */
+    private void updateHeader(boolean overlayAllowed, boolean hasModel) {
+        boolean on = OverlayService.running;
+        Ui.setPill(pillOverlay, on ? "● Overlay running" : overlayAllowed ? "○ Overlay stopped" : "○ Overlay not allowed",
+                on ? Ui.OK : overlayAllowed ? Ui.TEXT_MUTE : Ui.WARN);
+        Ui.setPill(pillModel, hasModel ? "Local model ready" : "No local model", hasModel ? Ui.VIOLET : Ui.WARN);
+        boolean dl = ClipPackService.running || ClipPackService.pending;
+        ClipPack.Info pk = ClipPack.info(this);
+        if (pk == null || ClipPack.installed(this)) Ui.setPill(pillClips, "Clips ready", Ui.PINK);
+        else Ui.setPill(pillClips, dl ? "Clips downloading…" : "Clips pending", Ui.WARN);
+        quickToggle.setText(on ? "Hide" : "Start");
+        quickToggle.setEnabled(overlayAllowed && !busy);
+        Ui.primary(quickToggle, on);
     }
 
     /** A row of the launcher icons ({@link IconSet}); a tap switches the icon. */
@@ -734,21 +798,21 @@ public final class SetupActivity extends Activity {
     }
 
     private TextView title(String s, int sp) {
-        TextView t = text(s);
-        t.setTextSize(sp);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, (int) (14 * getResources().getDisplayMetrics().density), 0, 4);
-        return t;
+        return Ui.sectionTitle(this, s, sp);
     }
 
     private TextView text(String s) {
-        TextView t = new TextView(this);
-        t.setText(s);
+        TextView t = Ui.body(this, s);
         t.setTextSize(15);
         return t;
     }
 
     private TextView pickStatus;
+    private TextView outfitStatus;
+
+    private void updateOutfitStatus() {
+        outfitStatus.setText(OutfitChoice.status(Prefs.outfit(this), OutfitPicker.list(this)));
+    }
 
     private void updatePickStatus() {
         String pinned = Prefs.pinnedClip(this);

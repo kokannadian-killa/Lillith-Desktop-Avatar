@@ -22,7 +22,7 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.kokannadian.lillith"
-    android:versionCode="1"
+    android:versionCode="3"
     android:versionName="0.0.1">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
@@ -43,7 +43,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:extractNativeLibs="true"
         android:largeHeap="true"
-        android:theme="@android:style/Theme.DeviceDefault">
+        android:theme="@style/Theme.Lillith">
 
         <activity
             android:name=".SetupActivity"
@@ -273,7 +273,38 @@
             android:name=".MenuActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
+            android:theme="@style/Theme.Lillith.Dialog" />
+
+        <!-- Offline & Entitlements (local only; opened from Setup and the long-press menu). -->
+        <activity
+            android:name=".OfflineActivity"
+            android:exported="false"
+            android:label="Offline &amp; Entitlements" />
+
+        <!-- Swarm: local helper bots (opened from Setup and the long-press menu). -->
+        <activity
+            android:name=".swarm.SwarmActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
+            android:windowSoftInputMode="adjustResize"
+            android:label="Swarm" />
+        <!-- "What she knows": Lily's on-phone memory (local only). -->
+        <activity
+            android:name=".MemoryActivity"
+            android:exported="false"
+            android:label="What she knows" />
+
+        <!-- Share target: shared text is shown and saved as a note only on tap; links are never fetched. -->
+        <activity
+            android:name=".ShareNoteActivity"
+            android:exported="true"
+            android:label="Save to Lily's memory">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
 
         <!-- QuantumSec security scan + fixes (settings links; root fixes only after a tap on Run). -->
         <activity

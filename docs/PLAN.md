@@ -5,6 +5,17 @@
 > - 2026-10-19, 04:3x MDT: added §R (repo = README only).
 
 
+> **Update 2026-12-23:** the complete, current list of every feature and option, with status
+> (built / partly built / planned / dropped or replaced), where the user finds it and the code
+> location, is [`docs/FULL_SCOPE.md`](FULL_SCOPE.md). Where this plan is older, FULL_SCOPE.md wins.
+>
+> **Current status (2026-12-23, `main` = `scaffold/rust-workspace` = `dd85cf7`):**
+> - The milestones M0-M8 and most later requests are on `main`: right-click menu, settings tabs, setup wizard, local chat, voice, memory and learning, Bots tab, Build tab, system access with the Soul Contract, seasonal outfits, QuantumSec, and the Linux, Windows and Android installers. The README roadmap table is older than this.
+> - Landed today: the Android outfit selector (`dd85cf7`). Not confirmed in a published APK yet.
+> - On `main` since 2026-12-23: desktop offline entitlements with the debug-only Dev Mode drawer and the wizard step *Offline & Local Models*. Waiting on branches: swarm UI slice 2 (`feat/swarm-ui`, WIP); Arch host defense (`feat/qsec-host-defense`, paused); security finding A6 (`fix/security-a6-rust189`).
+> - Still open from the latest requests: faster responses; wider program control; swarm deployment with its UI and on Android; the Forge app-building workspace; a full check that every action is user-gated; poses for every system state, action and choice; the Android mirror of offline entitlements.
+> - Safeword note: since 2026-10-24 the safeword stops her talking and drops queued lines and open cards; it no longer stops running commands or bots.
+
 Based on `inventory.md`, `FEATURES.md`, `grok_history.md` (pass 1) and the 223 user attachments. Items marked **(guess)** or **(verify)** are not confirmed by the sources.
 Scope: the desktop companion (avatar, animation, interactions), the system state/action monitor, and local LLM chat with voice and memory. Excluded: Tor/anon bots, MAC/kill-switch, security-audit tooling, and Demon OS distro work. Persona policy: Lillith is a fully explicit, dominant adult succubus; explicit content is allowed and encouraged on Ko's private, local-only model. Hard limit: adult-only (never minors or anyone young-seeming). Out-of-character safeword: `red` (or `OOC: stop`), which she obeys at once (prompt: `lillith_setup::modelfile::LILY_SYSTEM_PROMPT`, shared by the chat).
 

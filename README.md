@@ -80,6 +80,8 @@ uses it.
 - [Development](#development)
 - [License](#license)
 
+Full list of every feature and option, with status: [`docs/FULL_SCOPE.md`](docs/FULL_SCOPE.md).
+
 ## Features
 
 ✅ = works today · 🚧 = in progress · 🗓️ = planned

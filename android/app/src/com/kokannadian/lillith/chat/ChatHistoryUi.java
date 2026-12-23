@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -53,7 +54,7 @@ public final class ChatHistoryUi {
         LinearLayout row = new LinearLayout(a);
         Button fresh = new Button(a);
         fresh.setText("New chat");
-        fresh.setAllCaps(false);
+        style(fresh, 0xFF4B1A8C, 0xFFA24DFF);
         fresh.setOnClickListener(v -> {
             if (host.busy()) { busy(a); return; }
             try {
@@ -68,11 +69,26 @@ public final class ChatHistoryUi {
         });
         Button hist = new Button(a);
         hist.setText("History");
-        hist.setAllCaps(false);
+        style(hist, 0xFF211426, 0xFF3D1F5C);
         hist.setOnClickListener(v -> showList(a, host));
-        row.addView(fresh);
-        row.addView(hist);
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        l2.leftMargin = Math.round(8 * a.getResources().getDisplayMetrics().density);
+        row.addView(fresh, l1);
+        row.addView(hist, l2);
         return row;
+    }
+
+    /** Lillith pill button (plum fill, violet border); self-contained so the chat/ package compiles alone. */
+    private static void style(Button b, int fill, int stroke) {
+        float d = b.getContext().getResources().getDisplayMetrics().density;
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setStroke(Math.max(1, Math.round(d)), stroke);
+        g.setCornerRadius(22 * d);
+        b.setBackground(g);
+        b.setTextColor(0xFFF3E4E6);
+        b.setMinHeight(Math.round(40 * d));
     }
 
     private static void busy(Context c) {

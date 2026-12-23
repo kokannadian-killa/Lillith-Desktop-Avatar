@@ -117,3 +117,27 @@ def normalize(text: str) -> str:
     t = re.sub(r"(?<![\w.])" + _INT + r"(?:\.\d+)?(?![\w])", _number, t)
     t = re.sub(r"\s+", " ", t).strip()
     return t
+
+
+# --------------------------------------------------------------------------- sultry cadence
+# Pocket/Kokoro read punctuation as prosody: "!" = loud, rising, perky (the valley-girl bounce, not the purr);
+# "." = low and falling; "..." = a long trailing, breathy beat; a comma before a pet name = a slow, intimate
+# vocative. sultry_cadence() re-writes ONLY punctuation (never the words) so the same reply is delivered
+# slower, lower and closer. Pure stdlib, same on Linux/Windows/Android.
+_PET = r"(?:babe|baby|darling|honey|handsome|sweetie|sweetheart|gorgeous|love|master|sir|cutie|trouble)"
+_NOT_VOCATIVE = {"my", "the", "a", "an", "your", "his", "her", "our", "their", "this", "that", "one", "bad", "good"}
+
+
+def sultry_cadence(text: str) -> str:
+    t = text
+    t = re.sub(r"\s*!+", ".", t)                                   # purr, don't shout
+    t = re.sub(r"\.{2,}(?!\.)", "...", t)
+    t = re.sub(r"\.\s*\.\.", "...", t)                             # "! ..." -> ". ..." -> "..."
+    t = re.sub(r"\?\s*\.", "?", t)
+    # slow vocative: "come here babe." -> "come here, babe."
+    def _voc(m):
+        return m.group(0) if m.group(1).lower() in _NOT_VOCATIVE else f"{m.group(1)}, {m.group(2)}"
+    t = re.sub(r"\b([A-Za-z']+)\s+(" + _PET + r")(?=\s*(?:[.?,\u2026]|$))", _voc, t, flags=re.I)
+    # a lone sentence-final noun-less "oh" / "mm" gets its long breathy beat
+    t = re.sub(r"\b(oh|mm+|mmm+|ahh+|ooh+)\s*[.,]\s+", lambda m: m.group(1) + "... ", t, flags=re.I)
+    return re.sub(r"\s+", " ", t).strip()

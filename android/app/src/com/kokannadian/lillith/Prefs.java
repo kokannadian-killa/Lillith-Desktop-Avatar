@@ -24,6 +24,16 @@ final class Prefs {
     /** Clip she is pinned to (settings "Pick a clip"); unset = automatic, sexy-weighted. */
     static final String KEY_PINNED_CLIP = "pinned_clip";
 
+    /** Outfit setting (the desktop's seasonal_outfit): auto, off or an outfit id; unset = auto. */
+    static final String KEY_OUTFIT = "seasonal_outfit";
+
+    /** Let taps through her window while the keyboard is up or her chat is open (on by default). */
+    static final String KEY_TAP_THROUGH = "tap_through";
+    /** Lily's on-phone memory (on by default). */
+    static final String KEY_MEMORY = "memory_enabled";
+    /** Last idle memory compaction (epoch ms). */
+    static final String KEY_MEMORY_COMPACT_MS = "memory_compact_ms";
+
     private Prefs() {}
 
     static SharedPreferences get(Context c) {
@@ -46,6 +56,11 @@ final class Prefs {
     /** Size multiplier on top of the desktop default scale (1.0 = default). */
     static float size(Context c) {
         return get(c).getFloat(KEY_SIZE, 1.0f);
+    }
+
+    /** The saved outfit setting, normalised ({@link OutfitChoice#normalize}). */
+    static String outfit(Context c) {
+        return OutfitChoice.normalize(get(c).getString(KEY_OUTFIT, null));
     }
 
     /** The pinned clip name, or null for automatic. */

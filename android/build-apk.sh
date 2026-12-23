@@ -253,6 +253,8 @@ fi
 
 echo "==> 1/7 Rust engine (liblillith_android.so)"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$LLVM/aarch64-linux-android$API-clang"
+export CC_aarch64_linux_android="$LLVM/aarch64-linux-android$API-clang"
+export AR_aarch64_linux_android="$LLVM/llvm-ar"
 "$CARGO" build --locked --release -p lillith-android --target aarch64-linux-android \
   --manifest-path "$REPO/Cargo.toml"
 cp "$CARGO_TARGET_DIR/aarch64-linux-android/release/liblillith_android.so" "$STAGE/lib/arm64-v8a/"
@@ -319,11 +321,24 @@ chat_net=$(cd "$HERE/app/src/com/kokannadian/lillith" &&
 ! grep -qE '#include <(sys/socket|netdb|netinet/[a-z]+|arpa/inet)\.h>|curl' "$HERE/llm/lillith_llm.c" ||
   { echo "lillith_llm.c includes network headers" >&2; exit 1; }
 rm -rf "$OUT/classes" "$OUT/dex" && mkdir -p "$OUT/classes" "$OUT/dex"
+# Developer drawer build flag (DevFlags.DEV_DRAWER, committed false). Only LILLITH_DEV_DRAWER=1 turns it
+# on, and only for this build: the source file is restored right after javac. Never set for a shipped APK.
+DEV_FLAGS_SRC="$HERE/app/src/com/kokannadian/lillith/DevFlags.java"
+DEV_FLAGS_FLIPPED=0
+if [ "${LILLITH_DEV_DRAWER:-0}" = 1 ] && [ -f "$DEV_FLAGS_SRC" ]; then
+  cp "$DEV_FLAGS_SRC" "$OUT/DevFlags.java.orig"
+  sed -i 's/static final boolean DEV_DRAWER = false;/static final boolean DEV_DRAWER = true;/' "$DEV_FLAGS_SRC"
+  DEV_FLAGS_FLIPPED=1
+  echo "    LILLITH_DEV_DRAWER=1: developer drawer enabled for this build only"
+fi
+restore_dev_flags() { if [ "$DEV_FLAGS_FLIPPED" = 1 ]; then cp "$OUT/DevFlags.java.orig" "$DEV_FLAGS_SRC"; DEV_FLAGS_FLIPPED=0; fi; }
+trap restore_dev_flags EXIT
 find "$HERE/app/src" -name '*.java' > "$OUT/sources.txt"
 # --release 8 gives javac the JDK's java.* (android.jar lacks the
 # LambdaMetafactory javac needs); d8 desugars lambdas for API 26.
 "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$PLATFORM_JAR:$OUT/ort/classes" \
   -d "$OUT/classes" @"$OUT/sources.txt"
+restore_dev_flags
 if find "$OUT/ort/classes" -path '*telemetry*' -o -name 'TelemetryInitializer*' | grep -q .; then
   echo "ORT telemetry classes would be packaged" >&2; exit 1
 fi

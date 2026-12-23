@@ -42,6 +42,8 @@ def build_parser():
     ap.add_argument("--threads", type=int, help="ONNX threads in one-shot mode")
     ap.add_argument("--stop", action="store_true", help="stop current speech (daemon)")
     ap.add_argument("--list", "--list-presets", dest="list", action="store_true")
+    ap.add_argument("--voices", action="store_true",
+                    help="list the 5 selectable voices (Carolin default, Maya, Valerie, Eve, Alea) as JSON")
     ap.add_argument("--status", action="store_true", help="show daemon / DSP / player status")
     ap.add_argument("-v", "--verbose", action="store_true", help="print timing / RTF as JSON on stderr")
     return ap
@@ -49,6 +51,11 @@ def build_parser():
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
+    if getattr(a, "voices", False):
+        import json
+        from .core import voice_choices
+        print(json.dumps(voice_choices(), indent=1))
+        return 0
     if a.list:
         for n, p in PRESETS.items():
             what = (f"pocket:{p.voice}" + (f" int8={p.int8}" if p.int8 else "") if p.engine == "pocket"

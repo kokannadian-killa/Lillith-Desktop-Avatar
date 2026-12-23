@@ -7,6 +7,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -39,7 +41,11 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     private static final int MAX_TURNS = 12;
     private static final List<String[]> history = new ArrayList<>();
     /** A reply is being generated (process-wide: survives the window going away). */
-    private static volatile boolean thinking;
+    static volatile boolean thinking; // package-visible: the swarm waits while chat uses the model
+    /** Chat window started (visible), for idle memory compaction. */
+    static volatile boolean chatVisible;
+    /** A memory reply is being prepared (command check / recall). */
+    private static volatile boolean memoryBusy;
     /** The window on screen, if any (UI thread only). */
     private static ChatActivity live;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -47,48 +53,61 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     /** The prompt window has been filled from the saved chat (once per process). */
     private static boolean seeded;
 
-    private TextView log, modelLine;
+    private TextView modelLine;
+    /** Message bubbles, oldest first; the streaming reply is the last child while one is in flight. */
+    private LinearLayout msgs;
+    private TextView partialBody;
+    private View partialRoot;
     private ScrollView scroll;
     private EditText input;
     private Button send;
-    private final StringBuilder transcript = new StringBuilder();
     private final SystemStatusAsk statusAsk = new SystemStatusAsk();
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         live = this;
-        int pad = (int) (12 * getResources().getDisplayMetrics().density);
+        int pad = Ui.dp(this, 12);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(pad, pad, pad, pad);
-        LinearLayout top = new LinearLayout(this);
-        modelLine = new TextView(this);
-        modelLine.setTextSize(13);
-        top.addView(modelLine, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        // Header: Lillith title + live model state pill, Settings / Model actions.
+        modelLine = Ui.pill(this, "", Ui.VIOLET);
         Button settings = new Button(this);
         settings.setText("Settings");
-        settings.setAllCaps(false);
+        Ui.ghost(settings);
         settings.setOnClickListener(v -> startActivity(new Intent(this, ModelfileActivity.class)));
-        top.addView(settings);
         Button model = new Button(this);
         model.setText("Model");
-        model.setAllCaps(false);
+        Ui.ghost(model);
         model.setOnClickListener(v -> startActivity(new Intent(this, ModelActivity.class)));
-        top.addView(model);
-        col.addView(top);
-        col.addView(ChatHistoryUi.bar(this, this));
-        log = new TextView(this);
-        log.setTextSize(16);
-        log.setTextIsSelectable(true);
+        col.addView(Ui.header(this, "Lillith", "Chat with Lily · on this phone, offline", modelLine));
+        col.addView(Ui.actionBar(this, settings, model));
+        View hist = ChatHistoryUi.bar(this, this);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hl.topMargin = Ui.dp(this, 8);
+        col.addView(hist, hl);
+        msgs = new LinearLayout(this);
+        msgs.setOrientation(LinearLayout.VERTICAL);
+        msgs.setPadding(0, 0, 0, Ui.dp(this, 8));
         scroll = new ScrollView(this);
-        scroll.addView(log);
-        col.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        scroll.addView(msgs);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        sl.topMargin = Ui.dp(this, 6);
+        col.addView(scroll, sl);
+        // Composer: rounded input + pill Send / Stop.
         LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4));
+        row.setBackground(Ui.rounded(this, Ui.SURFACE, Ui.BORDER, 28));
         input = new EditText(this);
         input.setHint("Say something to Lily…");
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
         input.setSingleLine(true);
+        input.setBackground(null);
+        input.setTextColor(Ui.TEXT);
+        input.setHintTextColor(Ui.TEXT_MUTE);
         input.setOnEditorActionListener((v, id, e) -> {
             sendNow();
             return true;
@@ -100,11 +119,27 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         });
         row.addView(input, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(send);
-        col.addView(row);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rl.topMargin = Ui.dp(this, 6);
+        col.addView(row, rl);
         setContentView(col);
         onChatSwitched(ChatHistoryUi.store(this).current()); // last conversation comes back on open
         if (thinking && partial != null) showPartial(partial);
-        send.setText(thinking ? "Stop" : "Send");
+        showSend(thinking);
+    }
+
+    /** Send is a violet pill; while a reply streams it becomes a crimson Stop. */
+    private void showSend(boolean stop) {
+        send.setText(stop ? "Stop" : "Send");
+        Ui.primary(send, stop);
+    }
+
+    @Override
+    protected void onStop() {
+        chatVisible = false;
+        MemoryIdle.schedule(this);
+        super.onStop();
     }
 
     @Override
@@ -116,6 +151,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     @Override
     protected void onResume() {
         super.onResume();
+        chatVisible = true;
         live = this;
         String path = model();
         if (path == null) {
@@ -124,7 +160,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             synchronized (history) {
                 empty = history.isEmpty();
             }
-            if (empty && transcript.length() == 0) {
+            if (empty && msgs.getChildCount() == 0) {
                 append("lily", "I don't have a mind on this phone yet. Tap Model to download one "
                         + "(or pick a .gguf you already have). After that I run entirely on your phone, offline.");
             }
@@ -156,17 +192,24 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
                 }
             }
         }
-        transcript.setLength(0);
+        msgs.removeAllViews();
+        partialRoot = null;
+        partialBody = null;
         for (ChatStore.Message m : now.messages) {
-            transcript.append("user".equals(m.role) ? "You: " : "Lily: ").append(m.text).append("\n\n");
+            Ui.Bubble bb = Ui.bubble(this, "user".equals(m.role), m.text, m.time);
+            msgs.addView(bb.root);
         }
-        log.setText(transcript);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
     }
 
     @Override
     public boolean busy() {
         return thinking;
+    }
+
+    /** A reply (or memory step) is in progress; for idle memory compaction. */
+    static boolean generating() {
+        return thinking || memoryBusy;
     }
 
     @Override
@@ -185,15 +228,29 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     }
 
     private void append(String who, String text) {
-        transcript.append("user".equals(who) ? "You: " : "Lily: ").append(text).append("\n\n");
-        log.setText(transcript);
+        dropPartial();
+        msgs.addView(Ui.bubble(this, "user".equals(who), text, System.currentTimeMillis()).root);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
     }
 
     /** Shows the reply as it streams in (below the finished transcript). */
     private void showPartial(String p) {
-        log.setText(transcript + "Lily: " + p);
+        if (partialBody == null) {
+            Ui.Bubble bb = Ui.bubble(this, false, p, System.currentTimeMillis());
+            partialRoot = bb.root;
+            partialBody = bb.body;
+            msgs.addView(partialRoot);
+        } else {
+            partialBody.setText(p);
+        }
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    /** Removes the streaming bubble (the finished reply is appended as a normal one). */
+    private void dropPartial() {
+        if (partialRoot != null) msgs.removeView(partialRoot);
+        partialRoot = null;
+        partialBody = null;
     }
 
     private void sendNow() {
@@ -207,7 +264,35 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         }
         if (text.isEmpty() || thinking) return;
         if (path == null) {
-            append("lily", "No model yet. Tap Model to download one or pick a .gguf file.");
+            // No model: memory commands (forget, etc.) still work and are answered without
+            // the model. Anything else gets the usual "No model yet" notice. The safeword
+            // was already handled above and never reaches memory.
+            final String noModelText = text;
+            final Context noModelApp = getApplicationContext();
+            thinking = true;
+            memoryBusy = true;
+            new Thread(() -> {
+                MemoryLogic.Plan plan;
+                try {
+                    plan = MemoryLogic.route(noModelText, false, MemoryStore.enabled(noModelApp), MemoryStore.backend(noModelApp));
+                } catch (Throwable e) {
+                    plan = new MemoryLogic.Plan(MemoryLogic.Route.CHAT, null);
+                }
+                memoryBusy = false;
+                if (plan.route == MemoryLogic.Route.MEMORY_REPLY) {
+                    final MemoryLogic.Command c = plan.command;
+                    MAIN.post(() -> {
+                        input.setText("");
+                        append("user", noModelText);
+                    });
+                    memoryReply(noModelApp, c);
+                    return;
+                }
+                MAIN.post(() -> {
+                    thinking = false;
+                    append("lily", "No model yet. Tap Model to download one or pick a .gguf file.");
+                });
+            }, "lillith-memory-nomodel").start();
             return;
         }
         final Context app0 = getApplicationContext();
@@ -230,8 +315,77 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             while (history.size() > MAX_TURNS) history.remove(0);
             turns.addAll(history);
         }
-        send.setText("Stop");
+        showSend(true);
         final Context app = getApplicationContext();
+        memoryBusy = true;
+        new Thread(() -> {
+            MemoryLogic.Plan plan;
+            try {
+                plan = MemoryLogic.route(text, false, MemoryStore.enabled(app), MemoryStore.backend(app));
+            } catch (Throwable e) {
+                plan = new MemoryLogic.Plan(MemoryLogic.Route.CHAT, null);
+            }
+            memoryBusy = false;
+            if (plan.route == MemoryLogic.Route.MEMORY_REPLY) {
+                memoryReply(app, plan.command);
+                return;
+            }
+            MAIN.post(() -> generate(app, path, text, turns));
+        }, "lillith-memory-turn").start();
+    }
+
+    /** A memory command answered without the model. A confirmation is a tap-only card. */
+    private static void memoryReply(Context app, MemoryLogic.Command c) {
+        MAIN.post(() -> {
+            thinking = false;
+            ChatActivity a = live;
+            if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                a.showSend(false);
+                a.append("lily", c.reply.isEmpty() ? "…" : c.reply);
+                if (c.needsConfirm()) a.showConfirmCard(c);
+            }
+            saveTurn(app, "assistant", c.reply.isEmpty() ? "…" : c.reply);
+            synchronized (history) {
+                history.add(new String[]{"assistant", c.reply.isEmpty() ? "…" : c.reply});
+            }
+        });
+    }
+
+    /** Tap-only confirmation card for a memory deletion. Typed or spoken yes never confirms. */
+    private void showConfirmCard(MemoryLogic.Command c) {
+        final MemoryLogic.PendingDelete pd = MemoryLogic.PendingDelete.command(c.confirmId);
+        final LinearLayout card = Ui.card(this);
+        card.addView(Ui.sectionTitle(this, c.confirmTitle == null ? "Delete from memory?" : c.confirmTitle, 15));
+        if (c.confirmDetail != null) card.addView(Ui.body(this, c.confirmDetail));
+        card.addView(Ui.body(this, "Nothing is deleted until you tap Delete. Typing or saying yes doesn't confirm."));
+        Button del = new Button(this);
+        del.setText("Delete");
+        Ui.primary(del, true);
+        Button keep = new Button(this);
+        keep.setText("Keep");
+        Ui.ghost(keep);
+        del.setOnClickListener(v -> {
+            if (!pd.tapConfirm()) return;
+            del.setEnabled(false);
+            keep.setEnabled(false);
+            MemoryStore.confirm(getApplicationContext(), c.confirmId, msg -> {
+                msgs.removeView(card);
+                append("lily", msg);
+            });
+        });
+        keep.setOnClickListener(v -> {
+            pd.cancel();
+            msgs.removeView(card);
+            append("lily", "Okay, I kept it.");
+        });
+        card.addView(Ui.actionBar(this, del, keep));
+        msgs.addView(card);
+        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    /** Model reply (unchanged flow), with recalled memory added to the system prompt. */
+    private void generate(Context app0, String path, String text, List<String[]> turns) {
+        final Context app = app0;
         final long voiceTicket = LillithVoice.get(app).ticket();
         final long[] lastUi = {0};
         new Thread(() -> {
@@ -244,6 +398,12 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
                 if (SystemStatusPrefs.enabled(app)) {
                     String status = SystemStatusReader.read(app).chatContext();
                     if (status != null) prompt = prompt + "\n\n" + status;
+                }
+                try {
+                    int budget = MemoryLogic.recallBudget(llm.nCtx, cfg.maxTokens, prompt, turns);
+                    if (budget > 0) prompt = MemoryLogic.withMemory(prompt, MemoryStore.recall(app, text, budget), budget);
+                } catch (Throwable e) {
+                    CrashLog.caught(app, "memory recall", e);
                 }
                 turns.add(0, new String[]{"system", prompt});
                 reply = llm.chat(turns, cfg, soFar -> {
@@ -267,6 +427,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             }
             String text2 = reply == null ? "" : reply.text;
             if (reply != null && !(reply.failed && text2.isEmpty())) {
+                if (!reply.stopped && !text2.isEmpty()) MemoryStore.learn(app, text, text2);
                 synchronized (history) {
                     history.add(new String[]{"assistant", text2.isEmpty() ? "…" : text2});
                     saveTurn(app, "assistant", text2.isEmpty() ? "…" : text2);
@@ -295,10 +456,10 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         String text = rp == null ? "" : rp.text;
         boolean failed = rp == null || (rp.failed && text.isEmpty());
         if (a != null && !a.isFinishing() && !a.isDestroyed()) {
-            a.send.setText("Send");
+            a.showSend(false);
             String path = a.model();
             if (path != null) a.showModelLine(path);
-            a.log.setText(a.transcript);
+            a.dropPartial();
             if (failed) {
                 a.append("lily", failure != null ? failure : "(" + (rp != null ? rp.why : "no reply") + ")");
             } else {
