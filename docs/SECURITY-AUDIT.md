@@ -29,6 +29,7 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | open |
 | A14 | INFO | Unmaintained crates | paste, rustybuzz, ttf-parser, zbus_names, zvariant(_derive) | watch |
 | A15 | INFO | Android permissions | `android/app/AndroidManifest.xml` | OK |
+| A17 | MEDIUM | Library telemetry (Pose Builder cut-outs) | `tools/video-pipeline/{matte_model,matte_v2,user_import}.py` | fixed |
 
 Counts: **HIGH 1 · MEDIUM 6 · LOW 7 · INFO 2** (16 findings).
 
@@ -242,6 +243,18 @@ activity and its icon aliases only, and they take no intent data; the
 overlay service is `exported="false"`. PR #19 adds `QUERY_ALL_PACKAGES`,
 which the security scan needs to see other apps. It's read on the phone only,
 and the reason is documented in the manifest comment.
+
+### A17 MEDIUM: onnxruntime's own telemetry was left on in the Pose Builder tools
+
+onnxruntime's Linux wheels (seen in 1.31 and 1.32) contain a telemetry uploader for
+`mobile.events.data.microsoft.com` that is on by default. The voice kit already
+turned it off (`netguard.py`); the cut-out tools did not, so a cut-out created
+`~/.cache/Microsoft/DeveloperTools/.onnxruntime/` with a device id and an upload
+queue. What was actually uploaded was not captured. **Fixed 2026-12-23:** the three
+scripts set `ORT_DISABLE_TELEMETRY=1` before the import, overriding the user's
+environment. With the fix neither file is created. A test checks every script in
+`tools/video-pipeline` that imports onnxruntime. Leftover files from earlier
+builds are not removed; the folder can be deleted by hand.
 
 ## Checked and OK
 

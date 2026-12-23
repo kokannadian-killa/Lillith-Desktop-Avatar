@@ -24,6 +24,7 @@ import sys
 sys.dont_write_bytecode = True  # never drop __pycache__ next to the tools: write only inside --out
 
 import argparse, json, os, re, shutil, signal, subprocess, threading, time
+os.environ['ORT_DISABLE_TELEMETRY'] = '1'  # before any onnxruntime import: its Linux wheels upload usage telemetry by default
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
