@@ -716,6 +716,8 @@ pub enum AvatarStateCue {
     Completed(ActionKind),
     /// Offline bots switched on / off (a settings choice).
     OfflineBotsChoice(bool),
+    /// The approved action failed while running.
+    Failed(ActionKind),
 }
 
 impl AvatarStateCue {
@@ -738,6 +740,7 @@ impl AvatarStateCue {
             AvatarStateCue::Completed(ActionKind::AppBuilder) => "tada_celebrate",
             AvatarStateCue::OfflineBotsChoice(true) => "salute",
             AvatarStateCue::OfflineBotsChoice(false) => "wave",
+            AvatarStateCue::Failed(_) => "facepalm",
         }
     }
 }
