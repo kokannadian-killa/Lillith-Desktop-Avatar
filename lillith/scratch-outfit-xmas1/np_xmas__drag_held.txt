@@ -1,0 +1,30 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__drag_held_b.mp4 -> /workspace/lillith/assets/source/video/xmas__drag_held/xmas__drag_held_v3_b.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__drag_held --video /workspace/lillith/assets/source/video/xmas__drag_held/xmas__drag_held_v3_b.mp4 --start 1 --stop 2 --step 2 --fps 8.0 --mode loop --anchor-x 200 --scale 0.6235 --center fixed --frames=30,32,33,35,36,38,39,41,43,44,46,47,49,51,52,54,55,57,58
+xmas__drag_held 19 frames compliant True x 83 336 low [338, 340, 347, 358, 360, 363, 367, 371, 375, 384, 387, 390, 392] ground src 690.0
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__drag_held
+  xmas__drag_held 1/19 vid 30 off -194,-38 reg_err 0.037
+  xmas__drag_held 2/19 vid 32 off -194,-38 reg_err 0.026
+  xmas__drag_held 3/19 vid 33 off -194,-38 reg_err 0.032
+  xmas__drag_held 4/19 vid 35 off -194,-38 reg_err 0.035
+  xmas__drag_held 5/19 vid 36 off -194,-38 reg_err 0.026
+  xmas__drag_held 6/19 vid 38 off -194,-38 reg_err 0.032
+  xmas__drag_held 7/19 vid 39 off -194,-38 reg_err 0.043
+  xmas__drag_held 8/19 vid 41 off -194,-38 reg_err 0.030
+  xmas__drag_held 9/19 vid 43 off -194,-38 reg_err 0.027
+  xmas__drag_held 10/19 vid 44 off -194,-38 reg_err 0.034
+  xmas__drag_held 11/19 vid 46 off -194,-38 reg_err 0.032
+  xmas__drag_held 12/19 vid 47 off -187,-38 reg_err 0.457
+  xmas__drag_held 13/19 vid 49 off -194,-38 reg_err 0.026
+  xmas__drag_held 14/19 vid 51 off -194,-38 reg_err 0.028
+  xmas__drag_held 15/19 vid 52 off -194,-38 reg_err 0.036
+  xmas__drag_held 16/19 vid 54 off -194,-38 reg_err 0.034
+  xmas__drag_held 17/19 vid 55 off -194,-38 reg_err 0.029
+  xmas__drag_held 18/19 vid 57 off -194,-38 reg_err 0.032
+  xmas__drag_held 19/19 vid 58 off -194,-38 reg_err 0.029
+xmas__drag_held old {'white_edge_frac': np.float64(0.0012), 'light_halo': 6.176, 'edge_flicker': 31.556, 'edge_flicker_p95_frame': 45.244, 'static_edge_flicker': 45.961, 'specks': 0, 'dirty_bg_px': 34293, 'haze_px_per_frame': 12.8, 'semi_px_per_frame': 3356.7} 
+                 new {'white_edge_frac': np.float64(0.0006), 'light_halo': 1.35, 'edge_flicker': 23.346, 'edge_flicker_p95_frame': 34.571, 'static_edge_flicker': 39.119, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 15.5, 'semi_px_per_frame': 4732.4} (78s)
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/finalize_keyframed_loop.py xmas__drag_held
+xmas__drag_held scale min 0.974 lows before [338, 340, 347, 358, 360, 364, 367, 371, 375, 384, 387, 390, 392]
+
+done: xmas__drag_held. Review /workspace/lillith/assets/generated_v2/xmas__drag_held/xmas__drag_held_preview.gif, then commit assets/generated/xmas__drag_held/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

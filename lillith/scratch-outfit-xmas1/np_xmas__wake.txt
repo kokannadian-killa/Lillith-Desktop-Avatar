@@ -1,0 +1,31 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__wake_a.mp4 -> /workspace/lillith/assets/source/video/xmas__wake/xmas__wake_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__wake --video /workspace/lillith/assets/source/video/xmas__wake/xmas__wake_v3_a.mp4 --start 1 --stop 122 --step 6 --fps 4.0 --mode once --anchor-x 200 --scale 0.6353 --center fixed
+xmas__wake 21 frames compliant True x 61 349 low [382, 385, 387, 388, 391] ground src 706.0
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__wake
+  xmas__wake 1/21 vid 1 off -205,-57 reg_err 0.015
+  xmas__wake 2/21 vid 7 off -205,-57 reg_err 0.024
+  xmas__wake 3/21 vid 13 off -205,-57 reg_err 0.025
+  xmas__wake 4/21 vid 19 off -205,-57 reg_err 0.035
+  xmas__wake 5/21 vid 25 off -205,-57 reg_err 0.025
+  xmas__wake 6/21 vid 31 off -205,-57 reg_err 0.031
+  xmas__wake 7/21 vid 37 off -205,-57 reg_err 0.021
+  xmas__wake 8/21 vid 43 off -205,-57 reg_err 0.022
+  xmas__wake 9/21 vid 49 off -205,-57 reg_err 0.028
+  xmas__wake 10/21 vid 55 off -205,-57 reg_err 0.024
+  xmas__wake 11/21 vid 61 off -205,-57 reg_err 0.022
+  xmas__wake 12/21 vid 67 off -205,-57 reg_err 0.035
+  xmas__wake 13/21 vid 73 off -205,-57 reg_err 0.025
+  xmas__wake 14/21 vid 79 off -205,-57 reg_err 0.023
+  xmas__wake 15/21 vid 85 off -205,-57 reg_err 0.030
+  xmas__wake 16/21 vid 91 off -208,-9 reg_err 0.565
+  xmas__wake 17/21 vid 97 off -203,-16 reg_err 0.593
+  xmas__wake 18/21 vid 103 off -205,-57 reg_err 0.026
+  xmas__wake 19/21 vid 109 off -205,-57 reg_err 0.034
+  xmas__wake 20/21 vid 115 off -205,-57 reg_err 0.027
+  xmas__wake 21/21 vid 121 off -205,-57 reg_err 0.031
+xmas__wake old {'white_edge_frac': np.float64(0.0058), 'light_halo': 4.843, 'edge_flicker': 28.507, 'edge_flicker_p95_frame': 48.821, 'static_edge_flicker': 16.446, 'specks': 0, 'dirty_bg_px': 26879, 'haze_px_per_frame': 0.8, 'semi_px_per_frame': 2410.4} 
+            new {'white_edge_frac': np.float64(0.001), 'light_halo': 0.902, 'edge_flicker': 22.722, 'edge_flicker_p95_frame': 37.649, 'static_edge_flicker': 21.384, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 19.1, 'semi_px_per_frame': 3581.2} (265s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__wake -> /workspace/lillith/assets/generated_v2/xmas__wake
+
+done: xmas__wake. Review /workspace/lillith/assets/generated_v2/xmas__wake/xmas__wake_preview.gif, then commit assets/generated/xmas__wake/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

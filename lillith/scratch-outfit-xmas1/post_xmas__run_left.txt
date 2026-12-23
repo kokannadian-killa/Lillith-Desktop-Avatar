@@ -1,0 +1,11 @@
+mirrored 10 cells
+
+done: xmas__run_left. Review /workspace/lillith/assets/generated_v2/xmas__run_left/xmas__run_left_preview.gif, then commit assets/generated/xmas__run_left/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+xmas__run_left                       OK   white-edge  png light_edge 4 max 2@f3 pockets 0 soft 90 max 18 bad_frames 0/10 | mp4 light_edge 11 max 3@f2 pockets 0 soft 146 max 35 bad_frames 0/10
+fringeqa xmas__run_left PASS cleaned False frames 10 max white 1 rim 12 pocket 5 worst 0
+xmas__run_left: frames 10 (0.8s) max centroid jump normal-framing 11.06px, all 11.06px (zoom dz max 0.000/frame), loop seam 8.94px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 3, rows>=393 nonzero px 0, crop-edge body pieces 0
+xmas__run_left tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:run_left'] fields copied
+xmas__run_left: frames 10 vs 10 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 364 vs 363 (d1), lower-body x 187.6 vs 190.4 (d-2.8), top 10 vs 18
+  last: bottom 391 vs 391 (d0), lower-body x 188.4 vs 194.4 (d-6.0), top 15 vs 24

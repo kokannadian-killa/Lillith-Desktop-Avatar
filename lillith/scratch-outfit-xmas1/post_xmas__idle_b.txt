@@ -1,0 +1,7 @@
+xmas__idle_b vs idle_b: shift dx=-11 dy=0 iou=0.606
+applied
+xmas__idle_b tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:idle_b'] fields copied
+xmas__idle_b: frames 36 vs 36 OK, fps 9.0 vs 9.0, durations same
+  first: bottom 391 vs 392 (d-1), lower-body x 195.4 vs 194.6 (d0.8), top 17 vs 23
+  last: bottom 391 vs 392 (d-1), lower-body x 195.3 vs 194.4 (d0.9), top 17 vs 23
+motion xmas__idle_b: jump 4.87 vs src 5.53, seam 0.13 vs src 0.36 -> OK

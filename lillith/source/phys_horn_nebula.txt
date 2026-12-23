@@ -1,0 +1,43 @@
+Galaxy Horn Nebula Physics Breakdown
+Core Nebula Structure & Constant Motion:
+
+Horns are semi-translucent with deep purple base fading into electric blue tips.
+Inside each horn swirls a living miniature galaxy: slow-moving nebula clouds (purple, magenta, cyan gradients), tiny sparkling star dots, and faint glowing circuit-like filaments.
+Default idle motion: gentle, hypnotic swirling — nebula clouds rotate very slowly (full cycle ~6–8 seconds) in a soft vortex pattern, drifting clockwise on the left horn and counterclockwise on the right for natural asymmetry.
+Tiny stars (pinpoint white-blue sparks) twinkle and drift lazily along the nebula streams, appearing and fading every 1–2 seconds.
+Rim glow: soft pulsing outer edge light (cyan-purple) that breathes in sync with the chest rise/fall.
+
+Inhale Phase Nebula Response (tied to breathing):
+
+As chest expands and tattoos brighten, the internal nebula slows and condenses toward the horn base.
+Clouds become denser and more vibrant; star dots cluster slightly inward.
+Rim glow intensifies gently, creating a “drawing energy in” visual.
+
+Knife-Tap Impact Nebula Response (main reactive trigger):
+
+On every knife contact (especially stronger press-stab), a bright energy surge travels up the horns.
+Nebula clouds accelerate suddenly for 0.4–0.6 seconds — swirling faster with visible spiral motion.
+A small burst of 8–12 new star sparks shoots outward from the horn tips, then gets pulled back into the vortex (like a miniature supernova that collapses).
+Rim glow flares sharply in sync with the knife sparks and tattoo particle bursts, creating beautiful color harmony (cyan-magenta flashes).
+Circuit filaments light up sequentially from base to tip, perfectly timed with the tail heart glow.
+
+Exhale Phase Nebula Response:
+
+Nebula swirls accelerate gently and expand toward the horn tips.
+Clouds become looser and more diffuse; star dots spread out and twinkle more frequently.
+Rim glow softens; some excess star sparks drift upward past the pigtails before fading.
+
+Idle Transition Synergy:
+
+During gentle hip sway or curious lean: nebula rotation tilts slightly with head movement, stars follow the body arc with micro-lag.
+During playful shoulder roll: brief faster swirl + extra star burst for excited feel.
+During soft reset: nebula slows to calm baseline, then rebuilds smoothly with the next inhale.
+
+Visual Polish Details:
+
+Horns emit very faint volumetric glow that subtly illuminates nearby pigtails, face, and bikini top.
+Internal nebula reflects faintly in her heterochromia eyes during close-ups.
+No motion ever feels chaotic — everything stays elegant, slow, and dreamy.
+
+Ready-to-copy galaxy horn nebula physics addition (insert after the horn description in your full prompt):
+“detailed galaxy horn nebula physics on curved demon horns: semi-translucent purple base fading to electric blue tips, living miniature galaxy inside with slow swirling nebula clouds (purple magenta cyan gradients), tiny sparkling star dots, and faint glowing circuit filaments. Constant gentle hypnotic vortex swirl (clockwise left horn, counterclockwise right), full cycle 6-8 seconds, stars twinkle and drift lazily. Inhale phase: nebula slows and condenses toward base, clouds denser, rim glow intensifies. On every knife-tap impact: sudden nebula acceleration for 0.4-0.6s with visible spiral motion, 8-12 star sparks burst from tips then pulled back inward, rim glow flares sharply in sync with knife sparks and tattoo particles, circuit filaments light sequentially base to tip. Exhale phase: nebula accelerates and expands toward tips, clouds diffuse, more frequent star twinkles, rim glow softens. Nebula tilts subtly with head and idle transitions, faint volumetric glow illuminates nearby pigtails and face, elegant slow dreamy motion only, perfectly synced with breathing cycle, tattoo particle bursts, tail heart glow, knife taps, pigtail bounce and facial micro-expressions.”

@@ -1,0 +1,3 @@
+tease_hipsway_chest_press            FAIL white-edge  png light_edge 15 max 2@f77 pockets 0 soft 2270 max 46 bad_frames 0/180 | mp4 light_edge 119 max 8@f57 pockets 0 soft 1188 max 23 bad_frames 2/180
+squeeze_hands_press_tease            FAIL white-edge  png light_edge 17 max 4@f165 pockets 0 soft 2369 max 29 bad_frames 0/204 | mp4 light_edge 141 max 30@f145 pockets 0 soft 1120 max 27 bad_frames 3/204
+white-edge: 2 clips, 2 failing sources, 292 light edge px total

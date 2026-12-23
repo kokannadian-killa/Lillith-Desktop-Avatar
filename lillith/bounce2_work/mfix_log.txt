@@ -1,0 +1,80 @@
+cleavage_beckon mp4-flagged edge px recoloured {0: 40, 8: 37, 9: 31, 10: 21, 69: 20, 73: 25}
+chest_press_tease mp4-flagged edge px recoloured {0: 28}
+lean_tease mp4-flagged edge px recoloured {}
+lean_forward mp4-flagged edge px recoloured {}
+predator_lean_in mp4-flagged edge px recoloured {}
+kneel_sit_back_beckon mp4-flagged edge px recoloured {20: 17, 49: 5}
+bend_forward_wink mp4-flagged edge px recoloured {}
+tease_arms_crossed_lift mp4-flagged edge px recoloured {3: 17, 22: 21, 26: 20, 30: 18, 31: 22, 32: 38, 33: 37, 35: 29, 38: 25, 39: 42, 42: 28, 44: 50, 46: 5, 47: 42, 48: 26, 50: 4, 68: 15, 81: 26, 84: 33, 86: 25, 88: 34, 89: 32, 90: 23, 93: 28, 94: 19, 101: 29, 107: 24, 108: 55, 110: 38, 125: 16, 140: 18, 145: 46, 146: 5, 147: 5, 150: 38, 152: 29, 153: 69, 155: 22, 156: 30, 157: 39, 160: 19, 161: 17, 162: 34, 163: 33, 164: 27, 167: 32, 168: 48}
+tease_hipsway_chest_press mp4-flagged edge px recoloured {46: 16, 54: 59, 55: 38, 56: 34, 57: 50, 59: 23, 60: 73, 61: 30, 62: 43, 64: 18, 65: 22, 66: 31, 67: 46, 69: 17, 72: 33, 73: 19, 76: 49, 77: 44, 80: 33, 81: 24, 117: 25, 118: 37, 120: 37, 121: 25, 123: 49, 124: 52, 125: 52, 126: 27, 127: 32, 134: 23, 136: 47, 137: 23, 139: 31, 141: 47, 142: 21, 177: 27}
+squeeze_hands_press_tease mp4-flagged edge px recoloured {29: 57, 31: 22, 33: 4, 35: 24, 36: 33, 37: 30, 38: 26, 52: 4, 85: 4, 86: 24, 87: 4, 88: 21, 93: 18, 95: 20, 101: 27, 107: 25, 135: 15, 149: 23, 150: 24, 152: 36, 155: 4, 158: 4, 166: 4, 168: 25}
+squeeze_seated_lip_bite mp4-flagged edge px recoloured {18: 27, 19: 25, 26: 4, 28: 21, 39: 19, 44: 35, 50: 22, 67: 23, 88: 30, 92: 5, 104: 30, 107: 37, 114: 16, 147: 10, 148: 20, 150: 56, 153: 5, 154: 60, 156: 18, 158: 53, 159: 54, 171: 16}
+squeeze_bent_over_cleavage mp4-flagged edge px recoloured {24: 15, 26: 15, 28: 26, 29: 30, 37: 21, 38: 29, 39: 28, 45: 42, 82: 49, 83: 26, 87: 5, 93: 5, 95: 35, 96: 18, 98: 49, 101: 25, 104: 19, 107: 39, 140: 26, 146: 27, 148: 30, 150: 22, 151: 67, 154: 32, 158: 36, 159: 19, 162: 23, 165: 17}
+squeeze_chest_push_shimmy mp4-flagged edge px recoloured {26: 23, 27: 25, 28: 19, 31: 45, 34: 26, 35: 34, 37: 22, 39: 37, 41: 9, 50: 21, 51: 31, 52: 20, 53: 21, 56: 71, 68: 21, 75: 13, 109: 31, 113: 42, 114: 35, 118: 53, 120: 25, 121: 56, 123: 28, 130: 25, 134: 20, 135: 67, 137: 16, 138: 45, 139: 18, 143: 20, 144: 19, 149: 7, 150: 5}
+cleavage_beckon edge2: 8
+8 fixed 1 left 0
+chest_press_tease edge2: 
+lean_tease edge2: 
+lean_forward edge2: 
+predator_lean_in edge2: 
+kneel_sit_back_beckon edge2: 
+bend_forward_wink edge2: 
+tease_arms_crossed_lift edge2: 32 33 42 81 84 86 88 89 147 153 161 168
+32 fixed 2 left 0
+33 fixed 2 left 0
+42 fixed 1 left 0
+81 fixed 1 left 0
+84 fixed 2 left 0
+86 fixed 2 left 0
+88 fixed 1 left 0
+89 fixed 1 left 0
+147 fixed 1 left 0
+153 fixed 2 left 0
+161 fixed 22 left 0
+168 fixed 1 left 0
+tease_hipsway_chest_press edge2: 54 55 56 57 60 67 76 77 80 120 121 123 124 126 127 134 135 136 137 140 142
+54 fixed 6 left 0
+55 fixed 1 left 0
+56 fixed 3 left 0
+57 fixed 5 left 0
+60 fixed 1 left 0
+67 fixed 4 left 0
+76 fixed 1 left 0
+77 fixed 1 left 0
+80 fixed 1 left 0
+120 fixed 2 left 0
+121 fixed 2 left 0
+123 fixed 5 left 0
+124 fixed 3 left 0
+126 fixed 8 left 0
+127 fixed 11 left 0
+134 fixed 16 left 0
+135 fixed 4 left 0
+136 fixed 7 left 0
+137 fixed 7 left 0
+140 fixed 4 left 0
+142 fixed 2 left 0
+squeeze_hands_press_tease edge2: 86 95 107 116 146 159
+86 fixed 1 left 0
+95 fixed 1 left 0
+107 fixed 2 left 0
+116 fixed 1 left 0
+146 fixed 1 left 0
+159 fixed 2 left 0
+squeeze_seated_lip_bite edge2: 33 38 148
+33 fixed 1 left 0
+38 fixed 4 left 0
+148 fixed 2 left 0
+squeeze_bent_over_cleavage edge2: 83 87 93 98
+83 fixed 2 left 0
+87 fixed 1 left 0
+93 fixed 1 left 0
+98 fixed 1 left 0
+squeeze_chest_push_shimmy edge2: 30 51 63 64 139 144 155
+30 fixed 2 left 0
+51 fixed 11 left 0
+63 fixed 6 left 0
+64 fixed 7 left 0
+139 fixed 1 left 0
+144 fixed 4 left 0
+155 fixed 1 left 0

@@ -1,0 +1,23 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__stalk_prowl_right_a.mp4 -> /workspace/lillith/assets/source/video/xmas__stalk_prowl_right/xmas__stalk_prowl_right_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__stalk_prowl_right --video /workspace/lillith/assets/source/video/xmas__stalk_prowl_right/xmas__stalk_prowl_right_v3_a.mp4 --start 1 --stop 2 --step 2 --fps 12.0 --mode loop --anchor-x 200 --scale 0.6353 --center body_trend --frames=3,5,6,8,9,11,13,14,16,18,19,21,22 --snap --facing=right
+xmas__stalk_prowl_right 13 frames compliant True x 112 310 low [391, 392] ground src 688.8
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__stalk_prowl_right
+  xmas__stalk_prowl_right 1/13 vid 3 off -199,-46 reg_err 0.025
+  xmas__stalk_prowl_right 2/13 vid 5 off -199,-46 reg_err 0.028
+  xmas__stalk_prowl_right 3/13 vid 6 off -199,-45 reg_err 0.029
+  xmas__stalk_prowl_right 4/13 vid 8 off -199,-45 reg_err 0.025
+  xmas__stalk_prowl_right 5/13 vid 9 off -198,-45 reg_err 0.035
+  xmas__stalk_prowl_right 6/13 vid 11 off -198,-45 reg_err 0.020
+  xmas__stalk_prowl_right 7/13 vid 13 off -198,-45 reg_err 0.020
+  xmas__stalk_prowl_right 8/13 vid 14 off -198,-45 reg_err 0.022
+  xmas__stalk_prowl_right 9/13 vid 16 off -198,-45 reg_err 0.021
+  xmas__stalk_prowl_right 10/13 vid 18 off -198,-45 reg_err 0.024
+  xmas__stalk_prowl_right 11/13 vid 19 off -198,-45 reg_err 0.022
+  xmas__stalk_prowl_right 12/13 vid 21 off -198,-45 reg_err 0.023
+  xmas__stalk_prowl_right 13/13 vid 22 off -198,-45 reg_err 0.028
+xmas__stalk_prowl_right old {'white_edge_frac': np.float64(0.0008), 'light_halo': 5.912, 'edge_flicker': 20.054, 'edge_flicker_p95_frame': 24.295, 'static_edge_flicker': 19.152, 'specks': 0, 'dirty_bg_px': 21795, 'haze_px_per_frame': 0.2, 'semi_px_per_frame': 3077.2} 
+                         new {'white_edge_frac': np.float64(0.0002), 'light_halo': 0.722, 'edge_flicker': 13.982, 'edge_flicker_p95_frame': 17.718, 'static_edge_flicker': 17.562, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 1.6, 'semi_px_per_frame': 4531.1} (98s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__stalk_prowl_right -> /workspace/lillith/assets/generated_v2/xmas__stalk_prowl_right
+
+done: xmas__stalk_prowl_right. Review /workspace/lillith/assets/generated_v2/xmas__stalk_prowl_right/xmas__stalk_prowl_right_preview.gif, then commit assets/generated/xmas__stalk_prowl_right/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

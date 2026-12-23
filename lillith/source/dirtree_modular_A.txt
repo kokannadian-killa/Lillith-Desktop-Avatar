@@ -1,0 +1,13 @@
+~/cyber-demon/
+├── demon_avatar.py
+├── config.py
+├── avatar_core.py
+├── reactions.py
+├── tray.py
+├── system_monitor.py
+├── config.ini
+├── *.png
+
+
+
+

@@ -1,0 +1,9 @@
+
+done: xmas__perch_sit. Review /workspace/lillith/assets/generated_v2/xmas__perch_sit/xmas__perch_sit_preview.gif, then commit assets/generated/xmas__perch_sit/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+TOTAL 1 clips: light_edge 1596 -> 100, leak 25414 -> 380, soft 4856 -> 320, pockets 110855 -> 3665
+xmas__perch_sit sheet fixes (frame:px) {0: 1, 1: 1, 2: 1, 3: 2, 4: 2, 5: 2, 6: 1, 16: 1, 19: 1, 23: 1, 24: 1, 25: 1, 26: 3, 28: 3, 30: 1, 34: 2, 35: 1, 37: 3, 38: 1, 40: 23, 42: 21, 43: 20, 45: 21, 46: 22, 47: 21, 48: 5, 49: 1, 50: 1, 51: 3, 52: 2, 53: 1, 54: 1, 55: 2, 56: 2, 57: 2, 58: 2, 59: 3, 60: 3, 61: 1, 62: 2, 63: 3, 64: 4, 65: 1, 66: 29, 67: 2, 68: 13, 69: 28, 70: 2, 71: 1, 72: 1, 75: 1, 77: 3, 78: 1, 79: 26, 81: 1, 82: 2, 83: 1, 84: 1, 85: 2, 86: 1, 88: 4, 91: 1, 92: 1, 94: 1, 95: 1, 96: 1, 97: 2, 98: 2, 99: 25, 100: 2, 101: 2} | mp4-decoded fixes {73: 4, 75: 7, 79: 4, 99: 4}
+TOTAL 1 clips: light_edge 63 -> 2, leak 246 -> 118, soft 321 -> 45, pockets 3665 -> 0
+xmas__perch_sit                      OK   white-edge  png light_edge 2 max 1@f43 pockets 0 soft 45 max 7 bad_frames 0/102 | mp4 light_edge 24 max 2@f0 pockets 0 soft 484 max 21 bad_frames 0/102
+fringeqa xmas__perch_sit PASS cleaned True frames 102 max white 2 rim 12 pocket 3 worst 39
+xmas__perch_sit: frames 102 (8.5s) max centroid jump normal-framing 4.58px, all 4.58px (zoom dz max 0.000/frame), loop seam 0.18px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 47, rows>=393 nonzero px 0, crop-edge body pieces 0

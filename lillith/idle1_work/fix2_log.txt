@@ -1,0 +1,20 @@
+reverted idle_tease_self_hug_tail_swish 37
+idle_tease_self_hug_tail_swish 192f  2753.1 KiB  edge_mae 1.88 p99 14.5 halo dark +0.03 light -0.07  alpha_mae 0.077
+idle_tease_wrist_tap_pout mp4-flagged edge px recoloured {30: 20, 37: 25, 38: 42, 43: 4, 45: 21, 46: 21, 52: 28, 89: 22, 124: 4, 146: 4, 175: 21}
+idle_tease_desk_chin_lean mp4-flagged edge px recoloured {71: 5, 150: 5}
+idle_tease_self_hug_tail_swish mp4-flagged edge px recoloured {38: 27, 42: 21, 47: 8, 49: 5, 123: 5, 141: 5, 153: 5}
+idle_tease_fan_flustered mp4-flagged edge px recoloured {51: 4, 121: 5}
+idle_tease_wrist_tap_pout edge2 frames: 124 145
+124 fixed 1 left 0
+145 fixed 1 left 0
+idle_tease_desk_chin_lean edge2 frames: 71
+71 fixed 1 left 0
+idle_tease_self_hug_tail_swish edge2 frames: 63
+63 fixed 1 left 0
+idle_tease_fan_flustered edge2 frames: 138 141
+138 fixed 1 left 0
+141 fixed 1 left 0
+idle_tease_wrist_tap_pout    192f  2821.6 KiB  edge_mae 1.84 p99 15.0 halo dark +0.04 light -0.08  alpha_mae 0.083
+idle_tease_desk_chin_lean    192f  2835.9 KiB  edge_mae 1.84 p99 14.3 halo dark +0.04 light -0.07  alpha_mae 0.066
+idle_tease_self_hug_tail_swish 192f  2756.0 KiB  edge_mae 1.88 p99 14.5 halo dark +0.03 light -0.07  alpha_mae 0.077
+idle_tease_fan_flustered     192f  2778.0 KiB  edge_mae 1.79 p99 13.9 halo dark +0.04 light -0.07  alpha_mae 0.081

@@ -1,0 +1,4 @@
+lonely_perch_lie_along               OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/94
+lonely_perch_window_lean             OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/94
+lonely_perch_window_peek             OK         comp_drop 0 (merged 3) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/94
+TOTAL 3 changed clips: comp_drop 0 (+3 merged, not flagged) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/282; failing clips 0

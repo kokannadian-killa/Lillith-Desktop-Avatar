@@ -1,0 +1,48 @@
+Core Pigtail + Top Physics (Base Layer – Add to Every Loop)
+
+Pigtails: High blonde twin pigtails tied with glossy purple ribbons. Each pigtail has soft, flowing strands with slight hair physics — they bounce and sway in gentle arcs (3–6 cm range) in perfect sync with her wrist flicks and upper-body side-to-side sway during knife taps. Ribbons flutter lightly like silk. On stronger taps the pigtails give a quick double-bounce before settling. Very subtle strand separation and natural hair lag for realism.
+Bikini Top: Shiny pink/magenta material with black trim and small diamond gems. Soft, realistic jiggle physics — the top and breasts show gentle secondary motion (light bounce and settle) triggered by arm movements, wrist flicks, and body sways. Material catches neon light with subtle gloss shifts. No exaggeration — elegant, natural “breathing + motion” jiggle that follows the rhythm of the knife taps (quick micro-jiggle on each tap, softer settle during pauses). Straps and underwire move naturally with the motion.
+Overall sync: Both pigtails and top react to the same energy source (knife taps → body sway → secondary motion). They feel connected to the glowing tattoos, tail, and horns for a harmonious full-body idle.
+
+Prompt addition (add this to your full combined prompt):
+“blonde twin pigtails with purple ribbons bounce gently in soft arcs 3-6 cm with natural hair lag and ribbon flutter in sync with wrist flicks and body sway, quick double-bounce on stronger taps, subtle strand separation; shiny pink magenta bikini top shows soft natural jiggle and secondary motion on chest with light bounce and settle following knife-tap rhythm, material gloss shifts with neon lighting, elegant subtle movement only, no exaggeration”
+1. Playful Sync Variation (Energetic Knife Rhythm)
+
+Pigtails bounce more noticeably during fast tap sequences — quick, lively flicks that match the wrist snaps.
+Bikini top gives crisp micro-jiggles on each tap, with a slightly bigger soft bounce on the stronger “press-stab”.
+Ribbons flutter like they’re excited; pigtail tips occasionally brush her shoulders.
+Creates fun, rhythmic energy that visually ties into the tattoo ripples and horn flares.
+
+2. Teasing Lazy Variation (Relaxed Flirty)
+
+Slower, softer pigtail bounces — gentle hypnotic swaying with longer arcs and more hair flow.
+Bikini top moves in smooth, sensual waves that follow her breathing pulse and lazy body sways rather than sharp taps.
+Ribbons drift lazily; occasional single slow pigtail swing when she tilts her head toward the window.
+Overall softer jiggle — elegant and playful, emphasizing the flirty succubus vibe.
+
+3. Reactive Alert Variation (Notification-Responsive)
+
+Normal gentle bounce during idle taps.
+On stronger impacts: pigtails whip with a quick excited bounce, ribbons snap, and the bikini top gives a sharper but still natural jiggle as if surprised.
+Then everything smoothly returns to calm rhythm — perfect for making her react to desktop events.
+
+4. Precision Technical Variation (Clean & Focused)
+
+Very controlled pigtail movement — minimal bounce, mostly subtle sway that follows the precise wrist flicks.
+Bikini top shows only the lightest micro-jiggle, almost like a soft breathing motion with tiny gloss highlights shifting on each tap.
+Keeps the focus on the knife, window cracks, and glowing effects while still adding life.
+
+5. Full Synced Combo (Knife + Tail + Horns + Tattoos + Pigtails + Top)
+All layers now work together in one beautiful chain:
+
+Knife tap → sparks + blade flex
+Body sway → pigtail bounce + bikini top jiggle
+Tail heart flick + glow
+Horn nebula acceleration + rim glow
+Tattoo energy ripple + particles
+The combined motion creates a lively yet elegant idle animation where every part feels connected and responsive.
+
+Full ready-to-copy prompt (all layers combined) – seeded from the knife pose on the second sheet:
+“Highly detailed 2D anime cyber-demon desktop avatar girl, blonde twin pigtails with purple ribbons that bounce gently in soft 3-6 cm arcs with natural hair lag, ribbon flutter and quick double-bounce on stronger taps, subtle strand separation; heterochromia eyes, glowing galaxy-pattern curved demon horns in purple-blue with swirling nebula and drifting stars; shiny pink and black bikini top and high-cut shorts with diamond accents showing soft natural jiggle and secondary motion on chest with light bounce and settle following rhythm, material gloss shifts; black fishnet sleeves and thigh harnesses; glowing light-blue tribal flame tattoos on chest stomach arms and thighs with living cyber-magic quality, soft breathing pulse, bright energy surge and ripple on each knife tap with cyan-blue particles; long black demon tail with glowing heart-shaped tip performing slow fluid S-curve figure-8 curl, heart tip flicks and pulses on impacts.
+Seeded exactly from the knife interaction pose on the second reference sheet: right hand holding glowing cyan-purple cyber-knife, left hand on open desktop window edge, mischievous grin, tongue slightly out. She rhythmically taps the desktop window with the knife creating bright neon cyan-magenta sparks, temporary glowing cracks that fade, blade micro-flex and rebound, quick wrist flicks, gentle upper body side-to-side sway.
+Pigtails and bikini top react naturally to the motion, glowing tattoos ripple outward, tail curls and flicks, galaxy horns brighten and swirl in sync. Playful subtle facial changes with quick wink and tongue peek. Very subtle breathing. Desktop window shows faint ripple glow and minor icon jitter. Seamless 3.5 second looping animation, minor natural movements only, vibrant neon cyber aesthetic, smooth 12-24 fps, high character consistency with knife pose reference, static desktop camera”

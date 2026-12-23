@@ -1,0 +1,112 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>
+body{width:980px;height:700px;position:relative;overflow:hidden;font-size:12px}
+.win{position:absolute;left:30px;top:30px;width:920px;height:640px;background:linear-gradient(180deg,#150312,#0b000a);border-radius:6px 6px 10px 10px;display:flex;flex-direction:column}
+.drip{position:absolute;left:0;top:0;right:0;z-index:5;pointer-events:none}
+.tb{height:38px;display:flex;align-items:center;gap:10px;padding:8px 12px 0 14px;border-bottom:1px solid rgba(255,26,46,.22)}
+.tb .t{font-family:Orbitron;font-size:12px;letter-spacing:.3em;color:var(--hot)}
+.tb .t span{color:var(--mute);letter-spacing:.12em;font-size:10px}
+.chip{margin-left:auto;display:flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid rgba(57,255,136,.6);border-radius:12px;font-family:'JetBrains Mono';font-size:10.5px;color:#c9ffe0;background:rgba(57,255,136,.07);box-shadow:0 0 10px rgba(57,255,136,.25)}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.wb{display:flex;gap:8px;margin-left:12px}.wb b{width:11px;height:11px;border:1px solid var(--pink);transform:rotate(45deg);opacity:.7}.wb b:last-child{border-color:var(--red);background:rgba(255,23,68,.3);opacity:1}
+.body{flex:1;display:flex;min-height:0}
+.side{width:154px;border-right:1px solid rgba(255,26,46,.18);padding:14px 0 10px 8px;display:flex;flex-direction:column;background:linear-gradient(90deg,rgba(255,26,46,.04),transparent)}
+.tab{position:relative;height:36px;display:flex;align-items:center;gap:10px;padding-left:14px;font-size:13.5px;font-weight:500;color:var(--dim);margin-right:-1px}
+.tab .ic{width:16px;text-align:center;color:var(--pink);opacity:.8}
+.tab.on{color:#fff;font-weight:600}
+.tab.on>*:not(.blade){position:relative;z-index:1}
+.tab.on .ic{color:#fff;opacity:1}
+.blade{position:absolute;left:0;right:0;top:3px;bottom:3px;filter:drop-shadow(0 0 5px rgba(255,26,46,.9)) drop-shadow(0 0 12px rgba(255,26,46,.4))}
+.blade .handle{position:absolute;left:0;top:5px;bottom:5px;width:7px;border-radius:2px;background:#3a0634;border:1px solid var(--pink)}
+.blade .guard{position:absolute;left:8px;top:-1px;bottom:-1px;width:3px;background:var(--pink)}
+.blade .steel{position:absolute;left:12px;right:0;top:0;bottom:0;clip-path:polygon(0 0,80% 0,100% 60%,100% 62%,0 100%);background:linear-gradient(180deg,#ff7be6,#ff1a2e 20%,#b0106e 65%,#5e0640)}
+.subs{margin:2px 0 6px 34px;font-size:10px;color:var(--mute);line-height:1.65;font-family:'JetBrains Mono'}
+.side .foot{margin-top:auto;padding:0 10px 0 6px;color:var(--mute);font-size:10px;font-family:'JetBrains Mono';line-height:1.5}
+.main{flex:1;padding:12px 16px 0 16px;display:flex;flex-direction:column;min-width:0}
+.steps{display:flex;align-items:center;gap:0;margin-bottom:10px}
+.st{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);font-weight:500}
+.st .n{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-family:Orbitron;font-size:10px;border:1px solid var(--mute);transform:rotate(45deg)}
+.st .n span{transform:rotate(-45deg)}
+.st.done{color:var(--dim)}.st.done .n{border-color:var(--pink);background:rgba(255,26,46,.25);color:#fff}
+.st.cur{color:#fff;font-weight:600}.st.cur .n{border-color:var(--pink);background:var(--pink);color:#12000f;box-shadow:0 0 10px var(--pink),0 0 22px rgba(255,26,46,.5)}
+.st.cur{text-shadow:0 0 8px rgba(255,26,46,.7)}
+.sl{flex:1;height:1px;margin:0 10px;background:linear-gradient(90deg,var(--pink),rgba(255,26,46,.15))}
+.sl.dim{background:rgba(255,255,255,.12)}
+.cols{display:flex;gap:12px;min-height:0}
+.card{position:relative;border:1px solid rgba(255,26,46,.35);border-radius:4px;background:rgba(26,6,24,.6);padding:8px 10px;box-shadow:inset 0 0 14px rgba(255,26,46,.05)}
+.card h4{font-family:Orbitron;font-weight:600;font-size:9.5px;letter-spacing:.22em;color:var(--hot);margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.card h4 em{margin-left:auto;font-style:normal;font-family:'JetBrains Mono';letter-spacing:0;color:var(--mute);font-size:9.5px;font-weight:400}
+.seg{display:flex;border:1px solid var(--pink);border-radius:3px;overflow:hidden;width:max-content}
+.seg div{padding:4px 12px;font-size:11.5px;color:var(--dim);font-family:'JetBrains Mono'}
+.seg .on{background:var(--pink);color:#14000f;font-weight:700;box-shadow:0 0 10px var(--pink)}
+.seg div+div{border-left:1px solid rgba(255,26,46,.5)}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:9.5px;letter-spacing:.08em;padding:2px 4px;border-bottom:1px solid rgba(255,26,46,.2);text-transform:uppercase}
+td{padding:4px 3px;color:var(--text);font-family:'JetBrains Mono';font-size:10px;white-space:nowrap}
+tr.sel td{background:linear-gradient(90deg,rgba(255,26,46,.28),rgba(255,26,46,.06));color:#fff}
+tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--pink)}
+.tag{display:inline-block;padding:0 5px;border-radius:2px;font-size:9px;border:1px solid}
+.tag.rec{color:var(--ok);border-color:rgba(57,255,136,.6)}
+.tag.big{color:#ffb35c;border-color:rgba(255,179,92,.6)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--pink);border-radius:3px;font-size:11px;color:var(--text);background:rgba(255,26,46,.08);box-shadow:0 0 8px rgba(255,26,46,.25)}
+.btn.ghost{border-color:rgba(255,26,46,.4);box-shadow:none;color:var(--dim)}
+.f{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.f label{width:80px;color:var(--dim);font-family:'JetBrains Mono';font-size:10.5px}
+.in{flex:1;height:22px;display:flex;align-items:center;padding:0 7px;border:1px solid rgba(255,26,46,.45);border-radius:3px;background:#0a0008;font-family:'JetBrains Mono';font-size:11px;color:#fff;min-width:0}
+.in.dis{opacity:.45}
+.lock{font-size:9px;padding:1px 6px;border-radius:9px;border:1px solid rgba(0,240,255,.6);color:#bff8ff;background:rgba(0,240,255,.07);font-family:'JetBrains Mono';white-space:nowrap;box-shadow:0 0 6px rgba(0,240,255,.25)}
+.slider{flex:1;height:4px;background:rgba(255,255,255,.12);border-radius:2px;position:relative}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;width:35%;background:linear-gradient(90deg,var(--blood),var(--pink));box-shadow:0 0 6px var(--pink)}
+.slider .knob{position:absolute;left:35%;top:50%;width:10px;height:10px;margin:-5px;background:#fff;transform:rotate(45deg);box-shadow:0 0 8px var(--pink)}
+.val{width:34px;text-align:right;font-family:'JetBrains Mono';color:#fff}
+.dirs div{font-family:'JetBrains Mono';font-size:10.5px;color:var(--text);display:flex;gap:6px;padding:1px 0}
+.dirs div b{color:var(--red);font-weight:400;margin-left:auto}
+.code{font-family:'JetBrains Mono';font-size:10.5px;line-height:1.55;background:#07000a;border:1px solid rgba(255,26,46,.3);border-radius:3px;padding:6px 8px;white-space:pre;overflow:hidden;color:#e8d4e6}
+.k{color:var(--pink);font-weight:700}.s{color:#9ef6ff}.c{color:var(--mute)}.n2{color:#ffb35c}.fl{color:#ff8ab0}
+.ln{color:#4d2c48;margin-right:8px;user-select:none}
+.footer{height:50px;display:flex;align-items:center;gap:10px;border-top:1px solid rgba(255,26,46,.18);margin-top:auto;padding:0 2px}
+.footer .note{font-family:'JetBrains Mono';font-size:10px;color:var(--mute)}
+.bigbtn{padding:7px 18px;font-family:Orbitron;font-size:10.5px;letter-spacing:.2em;border:1px solid var(--pink);border-radius:3px;color:var(--text)}
+.bigbtn.next{background:linear-gradient(180deg,#ff5ae0,#c0108a);color:#fff;font-weight:700;box-shadow:0 0 12px var(--pink),0 0 28px rgba(255,26,46,.35);clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%);padding-right:28px}
+.bigbtn.back{color:var(--dim);border-color:rgba(255,26,46,.45);clip-path:polygon(12% 0,100% 0,100% 100%,12% 100%,0 50%);padding-left:26px}
+.mf{display:grid;grid-template-columns:1.25fr 1fr 1.1fr;gap:8px}.mf .code{font-size:10px;line-height:1.5;padding:5px 7px}.mh{font-family:'JetBrains Mono';font-size:9.5px;color:var(--pink);margin-bottom:3px;letter-spacing:.1em}
+.cb{display:inline-block;width:10px;height:10px;border:1px solid var(--pink);margin-right:5px;vertical-align:-1px}.cb.on{background:var(--pink);box-shadow:0 0 5px var(--pink)}
+.card{background:rgba(40,22,54,.45)}.in{background:#0a0008}
+</style></head><body>
+<div class="bgfx"></div><div class="grid"></div><div class="grime"></div><div class="scan"></div>
+<div class="win neon">
+ <div class="drip" data-drips="11" data-w="920" data-len="12"></div>
+ <div class="tb"><span data-horns="13"></span><div class="t glowtext">LILLITH · SETTINGS <span>/ companion</span></div>
+  <div class="chip"><i></i>llama-server ● online 127.0.0.1:8080</div><div class="wb"><b></b><b></b><b></b></div></div>
+ <div class="body">
+  <div class="side">
+   <div class="tab on"><div class="blade"><div class="handle"></div><div class="guard"></div><div class="steel"></div><div class="smear"></div><div class="dr" style="right:6px;bottom:-6px;width:4px;height:7px"></div><div class="dr" style="right:7px;bottom:-14px;width:2.5px;height:4px"></div></div><span class="ic">♥</span><span>Companion</span></div>
+   <div class="tab"><span class="ic">≋</span>Motion</div>
+   <div class="tab"><span class="ic">✦</span>Chat / Brain</div>
+   <div class="tab"><span class="ic">◐</span>Avatar</div>
+   <div class="tab"><span class="ic">♪</span>Voice</div>
+   <div class="tab"><span class="ic" style="display:flex;justify-content:center" data-spade="9"></span>About</div>
+   <div class="foot"><div data-tail="130" style="margin-bottom:8px"></div>~/.config/lillith/<br>config.toml · [llm]<br><span style="color:var(--ok)">saved ✓</span> </div>
+  </div>
+  <div class="main">
+ <div style="font-family:Orbitron;font-size:13px;letter-spacing:.25em;color:var(--hot);margin:4px 0 2px" class="glowtext">COMPANION</div>
+ <div style="font-family:'JetBrains Mono';font-size:10px;color:var(--mute);margin-bottom:10px">same actions as the right-click menu · changes apply live, saved 0.3 s after last edit</div>
+ <div class="cols">
+  <div style="width:420px;display:flex;flex-direction:column;gap:10px">
+   <div class="card"><h4>MODE <em>SetMode</em></h4><div class="seg"><div class="">Stay</div><div class="on">Wander</div><div class="">Follow</div></div></div>
+   <div class="card"><h4>MOOD <em>SetMood</em></h4><div class="seg"><div class="">Playful</div><div class="">Happy</div><div class="on">Mischievous</div><div class="">Alert</div><div class="">Sleepy</div></div></div>
+   <div class="card"><h4>SIZE <em>SetSize · scale</em></h4><div class="seg"><div class="">Small 0.45</div><div class="on">Normal 0.55</div><div class="">Large 0.75</div></div>
+     <div class="f" style="margin:10px 0 0"><label>fine scale</label><div class="slider"><div class="fill" style="width:16%"></div><div class="knob" style="left:16%"></div></div><span class="val">0.55</span></div></div>
+   <div class="card"><h4>POSITION</h4><div style="display:flex;gap:10px;align-items:center"><span class="btn">⌖ Reset position</span><span class="btn ghost">▁ Minimize to peek</span></div></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+   <div class="card"><h4>SOUND &amp; SENSES</h4><div class="f"><span class="cb " style="width:13px;height:13px"></span><span style="font-size:12.5px;color:var(--text)">Mute voice</span><span style="margin-left:auto;color:var(--mute);font-family:JetBrains Mono;font-size:10px">ToggleMute</span></div><div class="f"><span class="cb on" style="width:13px;height:13px"></span><span style="font-size:12.5px;color:var(--text)">Pause system monitor</span><span style="margin-left:auto;color:var(--mute);font-family:JetBrains Mono;font-size:10px">ToggleMonitor</span></div></div>
+   <div class="card"><h4>WINDOW</h4><div class="f"><span class="cb on" style="width:13px;height:13px"></span><span style="font-size:12.5px;color:var(--text)">Always on top</span><span style="margin-left:auto;color:var(--mute);font-family:JetBrains Mono;font-size:10px"></span></div><div class="f"><span class="cb " style="width:13px;height:13px"></span><span style="font-size:12.5px;color:var(--text)">Click-through (head stays clickable)</span><span style="margin-left:auto;color:var(--mute);font-family:JetBrains Mono;font-size:10px"></span></div><div class="f"><span class="cb " style="width:13px;height:13px"></span><span style="font-size:12.5px;color:var(--text)">Start with desktop session</span><span style="margin-left:auto;color:var(--mute);font-family:JetBrains Mono;font-size:10px">autostart</span></div></div>
+   <div class="card" style="flex:1"><h4>ABOUT</h4><div style="display:flex;gap:12px;align-items:center"><div style="width:62px;height:62px;border-radius:50%;border:1px dashed rgba(255,26,46,.6);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:9px;text-align:center">avatar<br>(canon)</div><div style="font-family:'JetBrains Mono';font-size:10.5px;color:var(--dim);line-height:1.6">Lillith v0.4<br>mood: <span style="color:var(--pink)">mischievous</span><br>brain: Dolphin3.0 3B · local</div></div></div>
+  </div>
+ </div>
+ <div class="footer"><span class="note">saved ✓ ~/.config/lillith/config.toml</span><span style="margin-left:auto" class="bigbtn back">REVERT</span><span class="bigbtn next">DONE</span></div>
+</div>
+</div></div>
+<script src="svg.js"></script>
+</body></html>

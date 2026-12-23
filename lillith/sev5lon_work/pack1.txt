@@ -1,0 +1,4 @@
+lonely_perch_kick_feet_tease  94f  1826.6 KiB  edge_mae 2.42 p99 23.7 halo dark +0.03 light -0.06  alpha_mae 0.072
+lonely_perch_leg_cross_tease  94f  1895.7 KiB  edge_mae 2.43 p99 24.0 halo dark +0.03 light -0.07  alpha_mae 0.071
+lonely_perch_over_shoulder    94f  1934.3 KiB  edge_mae 2.31 p99 25.0 halo dark +0.04 light -0.08  alpha_mae 0.096
+lonely_sit_edge_lean_attention  94f  1581.9 KiB  edge_mae 2.26 p99 24.0 halo dark +0.03 light -0.07  alpha_mae 0.069

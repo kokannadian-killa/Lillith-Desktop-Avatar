@@ -1,0 +1,3 @@
+oops_bikini_tie_catch {'comp_drop': 0, 'lost': 0, 'lost_px': 0, 'hole_px': 0, 'eaten_px': 18} bad 0 []
+oops_strap_snap_lean {'comp_drop': 0, 'lost': 0, 'lost_px': 0, 'hole_px': 0, 'eaten_px': 61} bad 0 []
+thirsty_pant_lip_bite_lean {'comp_drop': 0, 'lost': 0, 'lost_px': 0, 'hole_px': 0, 'eaten_px': 22} bad 0 []

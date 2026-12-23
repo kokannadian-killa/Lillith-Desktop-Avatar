@@ -1,0 +1,5 @@
+lonely_perch_over_shoulder           FAIL       comp_drop 0 (merged 1) lost 0 (0 px) holes 2158 eaten 27519 bad_frames 6/94
+lonely_perch_leg_cross_tease         FAIL       comp_drop 0 (merged 5) lost 0 (0 px) holes 1661 eaten 46803 bad_frames 6/94
+lonely_perch_kick_feet_tease         FAIL       comp_drop 0 (merged 0) lost 0 (0 px) holes 1228 eaten 12842 bad_frames 6/94
+lonely_sit_edge_lean_attention       FAIL       comp_drop 1 (merged 0) lost 1 (25 px) holes 1498 eaten 13529 bad_frames 6/94
+TOTAL 4 changed clips: comp_drop 1 (+6 merged, not flagged) lost 1 (25 px) holes 6545 eaten 100693 bad_frames 24/376; failing clips 4

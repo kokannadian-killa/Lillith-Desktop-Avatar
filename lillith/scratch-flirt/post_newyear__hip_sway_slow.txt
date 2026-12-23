@@ -1,0 +1,4 @@
+newyear__hip_sway_slow holefill {0: 69, 1: 97, 2: 72, 3: 21, 4: 48, 5: 50, 6: 1, 7: 2, 8: 89, 9: 27, 10: 103, 11: 58, 12: 75, 13: 55, 14: 2, 15: 2, 16: 2, 17: 79, 18: 152, 19: 71, 20: 40, 21: 64, 22: 
+newyear__hip_sway_slow               OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 6 max 2 bad_frames 0/60 | mp4 light_edge 5 max 1@f4 pockets 0 soft 347 max 15 bad_frames 0/60
+fringeqa newyear__hip_sway_slow PASS cleaned False frames 60 max white 2 rim 6 pocket 2 worst 8
+newyear__hip_sway_slow: frames 60 (5.0s) max centroid jump normal-framing 6.94px, all 6.94px (zoom dz max 0.000/frame), loop seam 0.75px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 4, rows>=393 nonzero px 0, crop-edge body pieces 0

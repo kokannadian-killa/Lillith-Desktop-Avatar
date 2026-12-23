@@ -1,0 +1,9 @@
+newyear__hip_sway_slow        60f   737.6 KiB  edge_mae 1.96 p99 15.0 halo dark +0.03 light -0.07  alpha_mae 0.086
+
+done: newyear__hip_sway_slow. Review /workspace/lillith/assets/generated_v2/newyear__hip_sway_slow/newyear__hip_sway_slow_preview.gif, then commit assets/generated/newyear__hip_sway_slow/ + manifest.*
+TOTAL 1 clips: light_edge 331 -> 1, leak 976 -> 34, soft 4961 -> 82, pockets 1443 -> 0
+newyear__hip_sway_slow sheet fixes (frame:px) {7: 1, 9: 3, 17: 1, 20: 1, 23: 3, 30: 1, 31: 3, 32: 1, 34: 1, 37: 1, 41: 3, 43: 2, 47: 1, 48: 2, 49: 2, 50: 1, 57: 1, 58: 1, 59: 2} | mp4-decoded fixes {}
+TOTAL 1 clips: light_edge 1 -> 0, leak 34 -> 2, soft 82 -> 8, pockets 0 -> 0
+newyear__hip_sway_slow               OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 8 max 2 bad_frames 0/60 | mp4 light_edge 5 max 1@f11 pockets 0 soft 295 max 11 bad_frames 0/60
+fringeqa newyear__hip_sway_slow PASS cleaned True frames 60 max white 1 rim 3 pocket 1 worst 12
+newyear__hip_sway_slow: frames 60 (5.0s) max centroid jump normal-framing 6.83px, all 6.83px (zoom dz max 0.000/frame), loop seam 0.76px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 4, rows>=393 nonzero px 0, crop-edge body pieces 0

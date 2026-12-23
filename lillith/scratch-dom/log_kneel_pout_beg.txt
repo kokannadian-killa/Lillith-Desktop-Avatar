@@ -1,0 +1,87 @@
++ copy /workspace/lillith/assets/source/video/kneel_pout_beg/kneel_pout_beg_v3_c.mp4 -> /workspace/lillith/assets/source/video/kneel_pout_beg/kneel_pout_beg_v3_c.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip kneel_pout_beg --video /workspace/lillith/assets/source/video/kneel_pout_beg/kneel_pout_beg_v3_c.mp4 --start 1 --stop 145 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+kneel_pout_beg 72 frames compliant True x 125 285 low [379, 380, 381, 383, 384, 386, 387, 388, 389, 390, 391, 392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py kneel_pout_beg
+  kneel_pout_beg 1/72 vid 1 off -141,17 reg_err 0.020
+  kneel_pout_beg 2/72 vid 3 off -141,17 reg_err 0.019
+  kneel_pout_beg 3/72 vid 5 off -141,17 reg_err 0.028
+  kneel_pout_beg 4/72 vid 7 off -141,17 reg_err 0.021
+  kneel_pout_beg 5/72 vid 9 off -141,17 reg_err 0.015
+  kneel_pout_beg 6/72 vid 11 off -141,17 reg_err 0.028
+  kneel_pout_beg 7/72 vid 13 off -141,17 reg_err 0.033
+  kneel_pout_beg 8/72 vid 15 off -141,17 reg_err 0.028
+  kneel_pout_beg 9/72 vid 17 off -141,17 reg_err 0.021
+  kneel_pout_beg 10/72 vid 19 off -141,17 reg_err 0.022
+  kneel_pout_beg 11/72 vid 21 off -141,17 reg_err 0.018
+  kneel_pout_beg 12/72 vid 23 off -141,17 reg_err 0.016
+  kneel_pout_beg 13/72 vid 25 off -141,17 reg_err 0.017
+  kneel_pout_beg 14/72 vid 27 off -141,17 reg_err 0.029
+  kneel_pout_beg 15/72 vid 29 off -141,17 reg_err 0.024
+  kneel_pout_beg 16/72 vid 31 off -141,17 reg_err 0.023
+  kneel_pout_beg 17/72 vid 33 off -141,17 reg_err 0.022
+  kneel_pout_beg 18/72 vid 35 off -141,17 reg_err 0.016
+  kneel_pout_beg 19/72 vid 37 off -141,17 reg_err 0.025
+  kneel_pout_beg 20/72 vid 39 off -141,17 reg_err 0.021
+  kneel_pout_beg 21/72 vid 41 off -141,17 reg_err 0.021
+  kneel_pout_beg 22/72 vid 43 off -141,17 reg_err 0.012
+  kneel_pout_beg 23/72 vid 45 off -141,17 reg_err 0.017
+  kneel_pout_beg 24/72 vid 47 off -141,17 reg_err 0.013
+  kneel_pout_beg 25/72 vid 49 off -141,17 reg_err 0.016
+  kneel_pout_beg 26/72 vid 51 off -141,17 reg_err 0.013
+  kneel_pout_beg 27/72 vid 53 off -141,17 reg_err 0.014
+  kneel_pout_beg 28/72 vid 55 off -141,17 reg_err 0.014
+  kneel_pout_beg 29/72 vid 57 off -141,17 reg_err 0.013
+  kneel_pout_beg 30/72 vid 59 off -141,17 reg_err 0.014
+  kneel_pout_beg 31/72 vid 61 off -141,17 reg_err 0.014
+  kneel_pout_beg 32/72 vid 63 off -141,17 reg_err 0.013
+  kneel_pout_beg 33/72 vid 65 off -141,17 reg_err 0.016
+  kneel_pout_beg 34/72 vid 67 off -141,17 reg_err 0.017
+  kneel_pout_beg 35/72 vid 69 off -141,17 reg_err 0.018
+  kneel_pout_beg 36/72 vid 71 off -141,17 reg_err 0.014
+  kneel_pout_beg 37/72 vid 73 off -141,17 reg_err 0.013
+  kneel_pout_beg 38/72 vid 75 off -141,17 reg_err 0.013
+  kneel_pout_beg 39/72 vid 77 off -141,17 reg_err 0.014
+  kneel_pout_beg 40/72 vid 79 off -141,17 reg_err 0.016
+  kneel_pout_beg 41/72 vid 81 off -141,17 reg_err 0.018
+  kneel_pout_beg 42/72 vid 83 off -141,17 reg_err 0.017
+  kneel_pout_beg 43/72 vid 85 off -141,17 reg_err 0.017
+  kneel_pout_beg 44/72 vid 87 off -141,17 reg_err 0.018
+  kneel_pout_beg 45/72 vid 89 off -141,17 reg_err 0.018
+  kneel_pout_beg 46/72 vid 91 off -141,17 reg_err 0.016
+  kneel_pout_beg 47/72 vid 93 off -141,17 reg_err 0.016
+  kneel_pout_beg 48/72 vid 95 off -141,17 reg_err 0.014
+  kneel_pout_beg 49/72 vid 97 off -141,17 reg_err 0.023
+  kneel_pout_beg 50/72 vid 99 off -141,17 reg_err 0.025
+  kneel_pout_beg 51/72 vid 101 off -141,17 reg_err 0.024
+  kneel_pout_beg 52/72 vid 103 off -141,17 reg_err 0.022
+  kneel_pout_beg 53/72 vid 105 off -141,17 reg_err 0.021
+  kneel_pout_beg 54/72 vid 107 off -141,17 reg_err 0.013
+  kneel_pout_beg 55/72 vid 109 off -141,17 reg_err 0.019
+  kneel_pout_beg 56/72 vid 111 off -141,17 reg_err 0.014
+  kneel_pout_beg 57/72 vid 113 off -141,17 reg_err 0.018
+  kneel_pout_beg 58/72 vid 115 off -141,17 reg_err 0.012
+  kneel_pout_beg 59/72 vid 117 off -141,17 reg_err 0.023
+  kneel_pout_beg 60/72 vid 119 off -141,17 reg_err 0.018
+  kneel_pout_beg 61/72 vid 121 off -141,17 reg_err 0.018
+  kneel_pout_beg 62/72 vid 123 off -141,17 reg_err 0.020
+  kneel_pout_beg 63/72 vid 125 off -141,17 reg_err 0.012
+  kneel_pout_beg 64/72 vid 127 off -141,17 reg_err 0.016
+  kneel_pout_beg 65/72 vid 129 off -141,17 reg_err 0.020
+  kneel_pout_beg 66/72 vid 131 off -141,17 reg_err 0.017
+  kneel_pout_beg 67/72 vid 133 off -141,17 reg_err 0.014
+  kneel_pout_beg 68/72 vid 135 off -141,17 reg_err 0.021
+  kneel_pout_beg 69/72 vid 137 off -141,17 reg_err 0.020
+  kneel_pout_beg 70/72 vid 139 off -141,17 reg_err 0.026
+  kneel_pout_beg 71/72 vid 141 off -141,17 reg_err 0.031
+  kneel_pout_beg 72/72 vid 143 off -141,17 reg_err 0.032
+kneel_pout_beg old {'white_edge_frac': np.float64(0.0013), 'light_halo': 3.102, 'edge_flicker': 14.166, 'edge_flicker_p95_frame': 20.656, 'static_edge_flicker': 9.226, 'specks': 0, 'dirty_bg_px': 79594, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 2067.5} 
+                new {'white_edge_frac': np.float64(0.0003), 'light_halo': 0.699, 'edge_flicker': 12.048, 'edge_flicker_p95_frame': 17.281, 'static_edge_flicker': 11.392, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.4, 'semi_px_per_frame': 2887.8} (238s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py kneel_pout_beg
+kneel_pout_beg scale min 1.000 lows before [379, 380, 381, 383, 384, 386, 387, 389, 390, 391, 392]
++ copy /workspace/lillith/assets/generated_v2/kneel_pout_beg/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/kneel_pout_beg
++ register kneel_pout_beg in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+added kneel_pout_beg in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/kneel_pout_beg --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+kneel_pout_beg                72f   735.7 KiB  edge_mae 2.14 p99 18.0 halo dark +0.03 light -0.06  alpha_mae 0.044
+
+done: kneel_pout_beg. Review /workspace/lillith/assets/generated_v2/kneel_pout_beg/kneel_pout_beg_preview.gif, then commit assets/generated/kneel_pout_beg/ + manifest.*

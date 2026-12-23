@@ -1,0 +1,13 @@
+cleavage_beckon               84f   904.1 KiB  edge_mae 2.53 p99 22.0 halo dark +0.06 light -0.14  alpha_mae 0.054
+chest_press_tease             84f   792.6 KiB  edge_mae 2.62 p99 22.0 halo dark +0.06 light -0.15  alpha_mae 0.048
+lean_tease                    24f   338.9 KiB  edge_mae 2.44 p99 21.0 halo dark +0.06 light -0.17  alpha_mae 0.074
+lean_forward                  23f   277.8 KiB  edge_mae 2.45 p99 20.0 halo dark +0.05 light -0.15  alpha_mae 0.072
+predator_lean_in              60f   588.9 KiB  edge_mae 2.07 p99 17.2 halo dark +0.03 light -0.10  alpha_mae 0.060
+kneel_sit_back_beckon         72f   352.7 KiB  edge_mae 2.01 p99 18.0 halo dark +0.03 light -0.08  alpha_mae 0.033
+bend_forward_wink             36f   389.6 KiB  edge_mae 1.87 p99 14.1 halo dark +0.04 light -0.10  alpha_mae 0.075
+tease_arms_crossed_lift      204f  3367.7 KiB  edge_mae 2.10 p99 17.0 halo dark +0.03 light -0.09  alpha_mae 0.075
+tease_hipsway_chest_press    180f  3016.0 KiB  edge_mae 2.09 p99 18.0 halo dark +0.03 light -0.09  alpha_mae 0.079
+squeeze_hands_press_tease    204f  3483.3 KiB  edge_mae 1.96 p99 16.0 halo dark +0.04 light -0.09  alpha_mae 0.089
+squeeze_seated_lip_bite      204f  3231.5 KiB  edge_mae 2.16 p99 20.0 halo dark +0.03 light -0.08  alpha_mae 0.078
+squeeze_bent_over_cleavage   204f  3908.6 KiB  edge_mae 2.06 p99 17.6 halo dark +0.03 light -0.08  alpha_mae 0.084
+squeeze_chest_push_shimmy    180f  3213.3 KiB  edge_mae 2.12 p99 17.9 halo dark +0.03 light -0.07  alpha_mae 0.078

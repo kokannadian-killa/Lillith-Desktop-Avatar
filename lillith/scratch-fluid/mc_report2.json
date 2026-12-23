@@ -1,0 +1,62 @@
+[
+ {
+  "clip": "idle_flirt_foot_tap",
+  "frames": 70,
+  "before_light_edge": 339,
+  "before_leak": 2239,
+  "before_soft": 3862,
+  "before_pockets": 606,
+  "after_light_edge": 1,
+  "after_leak": 19,
+  "after_soft": 125,
+  "after_pockets": 0,
+  "stats": {
+   "leak_px_cleared": 2343,
+   "ghost_px_cleared": 4310,
+   "sliver_px_cleared": 200,
+   "white_speck_px_cleared": 160,
+   "debris_px_cleared": 215,
+   "edge_px_decontaminated": 30917,
+   "interior_px_opaqued": 11190,
+   "specks_dropped": 0,
+   "gap_px_cleared": 551,
+   "fringe_px_fixed": 392,
+   "soft_px_despilled": 1883,
+   "rim_px_despilled": 1498,
+   "protect_px_restored": 733,
+   "island_px": 815,
+   "protect_bad_frames": 0
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "sway_dance",
+  "frames": 88,
+  "before_light_edge": 396,
+  "before_leak": 2422,
+  "before_soft": 5848,
+  "before_pockets": 2145,
+  "after_light_edge": 2,
+  "after_leak": 29,
+  "after_soft": 123,
+  "after_pockets": 0,
+  "stats": {
+   "leak_px_cleared": 2524,
+   "ghost_px_cleared": 4757,
+   "sliver_px_cleared": 249,
+   "white_speck_px_cleared": 64,
+   "debris_px_cleared": 293,
+   "edge_px_decontaminated": 42613,
+   "interior_px_opaqued": 13084,
+   "specks_dropped": 0,
+   "gap_px_cleared": 1913,
+   "fringe_px_fixed": 826,
+   "soft_px_despilled": 2423,
+   "rim_px_despilled": 2456,
+   "protect_px_restored": 43,
+   "island_px": 167,
+   "protect_bad_frames": 0
+  },
+  "status": "cleaned"
+ }
+]

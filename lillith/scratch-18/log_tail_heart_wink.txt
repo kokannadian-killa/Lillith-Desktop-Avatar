@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/build_clip.py --clip tail_heart_wink --video /workspace/lillith/assets/source/video/tail_heart_wink/tail_heart_wink_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+tail_heart_wink 60 frames compliant True x 116 302 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/matte_v2.py tail_heart_wink
+  tail_heart_wink 1/60 vid 1 off -141,17 reg_err 0.020
+  tail_heart_wink 2/60 vid 3 off -141,17 reg_err 0.022
+  tail_heart_wink 3/60 vid 5 off -141,17 reg_err 0.022
+  tail_heart_wink 4/60 vid 7 off -141,17 reg_err 0.022
+  tail_heart_wink 5/60 vid 9 off -141,17 reg_err 0.021
+  tail_heart_wink 6/60 vid 11 off -141,17 reg_err 0.021
+  tail_heart_wink 7/60 vid 13 off -141,17 reg_err 0.020
+  tail_heart_wink 8/60 vid 15 off -141,17 reg_err 0.020
+  tail_heart_wink 9/60 vid 17 off -141,17 reg_err 0.020
+  tail_heart_wink 10/60 vid 19 off -141,17 reg_err 0.021
+  tail_heart_wink 11/60 vid 21 off -141,17 reg_err 0.022
+  tail_heart_wink 12/60 vid 23 off -141,17 reg_err 0.024
+  tail_heart_wink 13/60 vid 25 off -141,17 reg_err 0.027
+  tail_heart_wink 14/60 vid 27 off -141,17 reg_err 0.028
+  tail_heart_wink 15/60 vid 29 off -141,17 reg_err 0.029
+  tail_heart_wink 16/60 vid 31 off -141,17 reg_err 0.028
+  tail_heart_wink 17/60 vid 33 off -141,17 reg_err 0.029
+  tail_heart_wink 18/60 vid 35 off -141,17 reg_err 0.028
+  tail_heart_wink 19/60 vid 37 off -141,17 reg_err 0.029
+  tail_heart_wink 20/60 vid 39 off -141,17 reg_err 0.029
+  tail_heart_wink 21/60 vid 41 off -141,17 reg_err 0.030
+  tail_heart_wink 22/60 vid 43 off -141,17 reg_err 0.029
+  tail_heart_wink 23/60 vid 45 off -141,17 reg_err 0.030
+  tail_heart_wink 24/60 vid 47 off -141,17 reg_err 0.031
+  tail_heart_wink 25/60 vid 49 off -141,17 reg_err 0.027
+  tail_heart_wink 26/60 vid 51 off -141,17 reg_err 0.025
+  tail_heart_wink 27/60 vid 53 off -141,17 reg_err 0.022
+  tail_heart_wink 28/60 vid 55 off -141,17 reg_err 0.021
+  tail_heart_wink 29/60 vid 57 off -141,17 reg_err 0.022
+  tail_heart_wink 30/60 vid 59 off -141,17 reg_err 0.023
+  tail_heart_wink 31/60 vid 61 off -141,17 reg_err 0.024
+  tail_heart_wink 32/60 vid 63 off -141,17 reg_err 0.024
+  tail_heart_wink 33/60 vid 65 off -141,17 reg_err 0.023
+  tail_heart_wink 34/60 vid 67 off -141,17 reg_err 0.026
+  tail_heart_wink 35/60 vid 69 off -141,17 reg_err 0.026
+  tail_heart_wink 36/60 vid 71 off -141,17 reg_err 0.023
+  tail_heart_wink 37/60 vid 73 off -141,17 reg_err 0.022
+  tail_heart_wink 38/60 vid 75 off -141,17 reg_err 0.022
+  tail_heart_wink 39/60 vid 77 off -141,17 reg_err 0.023
+  tail_heart_wink 40/60 vid 79 off -141,17 reg_err 0.023
+  tail_heart_wink 41/60 vid 81 off -141,17 reg_err 0.022
+  tail_heart_wink 42/60 vid 83 off -141,17 reg_err 0.028
+  tail_heart_wink 43/60 vid 85 off -141,17 reg_err 0.017
+  tail_heart_wink 44/60 vid 87 off -141,17 reg_err 0.017
+  tail_heart_wink 45/60 vid 89 off -141,17 reg_err 0.023
+  tail_heart_wink 46/60 vid 91 off -141,17 reg_err 0.027
+  tail_heart_wink 47/60 vid 93 off -141,17 reg_err 0.028
+  tail_heart_wink 48/60 vid 95 off -141,17 reg_err 0.027
+  tail_heart_wink 49/60 vid 97 off -141,17 reg_err 0.028
+  tail_heart_wink 50/60 vid 99 off -141,17 reg_err 0.028
+  tail_heart_wink 51/60 vid 101 off -141,17 reg_err 0.029
+  tail_heart_wink 52/60 vid 103 off -141,17 reg_err 0.028
+  tail_heart_wink 53/60 vid 105 off -141,17 reg_err 0.029
+  tail_heart_wink 54/60 vid 107 off -141,17 reg_err 0.024
+  tail_heart_wink 55/60 vid 109 off -141,17 reg_err 0.022
+  tail_heart_wink 56/60 vid 111 off -141,17 reg_err 0.021
+  tail_heart_wink 57/60 vid 113 off -141,17 reg_err 0.022
+  tail_heart_wink 58/60 vid 115 off -141,17 reg_err 0.022
+  tail_heart_wink 59/60 vid 117 off -141,17 reg_err 0.022
+  tail_heart_wink 60/60 vid 119 off -141,17 reg_err 0.021
+tail_heart_wink old {'white_edge_frac': np.float64(0.0013), 'light_halo': 2.724, 'edge_flicker': 7.122, 'edge_flicker_p95_frame': 15.986, 'static_edge_flicker': 2.044, 'specks': 0, 'dirty_bg_px': 103527, 'haze_px_per_frame': 0.2, 'semi_px_per_frame': 3211.8} 
+                 new {'white_edge_frac': np.float64(0.0002), 'light_halo': 0.613, 'edge_flicker': 6.495, 'edge_flicker_p95_frame': 14.495, 'static_edge_flicker': 2.807, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.2, 'semi_px_per_frame': 4240.6} (316s)
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/finalize_keyframed_loop.py tail_heart_wink
+tail_heart_wink scale min 0.995 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/tail_heart_wink/{json,sheet} -> /workspace/lillith/wt-poses-18/assets/generated/tail_heart_wink
++ register tail_heart_wink in /workspace/lillith/wt-poses-18/assets/generated/manifest.json
+added tail_heart_wink in /workspace/lillith/wt-poses-18/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-poses-18/assets/generated/tail_heart_wink --crf 16 --manifest /workspace/lillith/wt-poses-18/assets/generated/manifest.json --force
+tail_heart_wink               60f   455.5 KiB  edge_mae 2.01 p99 16.9 halo dark +0.02 light -0.06  alpha_mae 0.062
+
+done: tail_heart_wink. Review /workspace/lillith/assets/generated_v2/tail_heart_wink/tail_heart_wink_preview.gif, then commit assets/generated/tail_heart_wink/ + manifest.*
+tail_heart_wink                      cleaned                      light_edge 413 -> 23  leak 2969 -> 27
+TOTAL 1 clips: light_edge 413 -> 23, leak 2969 -> 27

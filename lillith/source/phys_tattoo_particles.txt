@@ -1,0 +1,43 @@
+Expanded Tattoo Particle Physics Breakdown
+Core Particle Behavior (always active):
+
+Particles are tiny, glowing cyan-blue sparks and embers (1–3 pixels in size) that behave like liquid light mixed with magical flame.
+They emit lazily from the edges and intersection points of the tribal flame patterns.
+Constant low-level drift: particles rise slowly upward or drift outward along the tattoo lines in gentle, organic curves (like embers floating in still air).
+Fade-out: each particle glows brightly for 0.6–1.0 second then softens and dissolves into faint sparkles with a smooth alpha fade (no hard cut-off).
+Density: very sparse — only 4–8 visible particles at any moment so the effect stays elegant and never cluttered.
+
+Inhale Phase Particle Response (tied to breathing):
+
+As chest expands and tattoos brighten, new particles spawn more frequently from the chest and stomach tattoos.
+Particles drift outward in a slow “inhaling energy” wave — moving from center of body toward limbs (arms and thighs).
+Slight magnetic pull toward the glowing knife blade during spawn, as if feeding energy into the taps.
+
+Knife-Tap Impact Particle Burst (main reactive trigger):
+
+On every knife contact (especially the stronger press-stab), a localized bright flare erupts at the nearest tattoo area (usually chest/stomach).
+6–10 particles burst outward in a soft radial spray (like a gentle firework bloom), traveling 2–4 cm before arcing and fading.
+Particle speed: slow and graceful (not fast explosion) — they curve naturally following the body’s subtle sway.
+Color shift: start bright cyan, shift to magenta edges when close to the knife sparks for beautiful color harmony.
+Trail effect: each bursting particle leaves a micro-thin glowing trail that fades in 0.3 seconds.
+
+Exhale Phase Particle Response:
+
+As chest settles and tattoos dim, particles become lazier and fewer.
+More particles drift upward from thighs and arms, floating past the pigtails or toward the window as if being “released”.
+Soft clustering: 2–3 particles sometimes orbit each other briefly before fading.
+
+Idle Transition Synergy:
+
+During hip sway or curious lean: particles follow the body movement with slight lag (secondary motion), creating beautiful flowing trails.
+During shoulder roll: particles get a tiny extra kick, scattering playfully then re-settling.
+During reset: particle emission slows to minimum, then rebuilds smoothly with the next inhale.
+
+Visual Polish Details:
+
+Particles interact with other glows — brighter when near horn nebula or tail heart-tip.
+They cast faint soft blue reflections on the shiny bikini top and window glass.
+No particles ever obscure the face or knife — they stay in the mid-body zone.
+
+Ready-to-copy tattoo particle physics addition (add this to your full prompt):
+“expanded glowing light-blue tribal flame tattoo particle physics: tiny cyan-blue sparks and embers (1-3 pixels) emit lazily from tattoo edges and intersections, constant low-level drift rising or flowing along patterns in gentle organic curves, smooth alpha fade after 0.6-1.0 second. Inhale phase: more particles spawn from chest/stomach, drift outward toward limbs with subtle pull toward glowing knife. On every knife-tap impact: localized bright flare at chest/stomach followed by 6-10 particles bursting in soft radial spray, slow graceful arc 2-4 cm, cyan-to-magenta color shift near knife sparks, micro-thin glowing trails. Exhale phase: lazier upward drift from arms/thighs, occasional 2-3 particle orbiting clusters. Particles follow body sways and idle transitions with natural lag, cast faint blue reflections on bikini and window, sparse elegant density 4-8 visible at once, perfectly synced with breathing cycle, knife sparks, tail heart glow, horn nebula, pigtail bounce and facial micro-expressions, minor natural movement only, vibrant neon cyber aesthetic.”

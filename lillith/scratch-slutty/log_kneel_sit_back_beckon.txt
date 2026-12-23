@@ -1,0 +1,88 @@
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/build_clip.py --clip kneel_sit_back_beckon --video /workspace/lillith/assets/source/video/kneel_sit_back_beckon/kneel_sit_back_beckon_v3_b.mp4 --start 1 --stop 145 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+kneel_sit_back_beckon 72 frames compliant True x 142 266 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/matte_v2.py kneel_sit_back_beckon
+  kneel_sit_back_beckon 1/72 vid 1 off -145,17 reg_err 0.021
+  kneel_sit_back_beckon 2/72 vid 3 off -145,17 reg_err 0.019
+  kneel_sit_back_beckon 3/72 vid 5 off -145,17 reg_err 0.019
+  kneel_sit_back_beckon 4/72 vid 7 off -145,17 reg_err 0.019
+  kneel_sit_back_beckon 5/72 vid 9 off -145,17 reg_err 0.019
+  kneel_sit_back_beckon 6/72 vid 11 off -145,17 reg_err 0.017
+  kneel_sit_back_beckon 7/72 vid 13 off -145,17 reg_err 0.017
+  kneel_sit_back_beckon 8/72 vid 15 off -145,17 reg_err 0.018
+  kneel_sit_back_beckon 9/72 vid 17 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 10/72 vid 19 off -145,17 reg_err 0.016
+  kneel_sit_back_beckon 11/72 vid 21 off -145,17 reg_err 0.020
+  kneel_sit_back_beckon 12/72 vid 23 off -145,17 reg_err 0.020
+  kneel_sit_back_beckon 13/72 vid 25 off -145,17 reg_err 0.021
+  kneel_sit_back_beckon 14/72 vid 27 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 15/72 vid 29 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 16/72 vid 31 off -145,17 reg_err 0.021
+  kneel_sit_back_beckon 17/72 vid 33 off -145,17 reg_err 0.016
+  kneel_sit_back_beckon 18/72 vid 35 off -145,17 reg_err 0.016
+  kneel_sit_back_beckon 19/72 vid 37 off -145,17 reg_err 0.016
+  kneel_sit_back_beckon 20/72 vid 39 off -145,17 reg_err 0.019
+  kneel_sit_back_beckon 21/72 vid 41 off -145,17 reg_err 0.025
+  kneel_sit_back_beckon 22/72 vid 43 off -145,17 reg_err 0.025
+  kneel_sit_back_beckon 23/72 vid 45 off -145,17 reg_err 0.019
+  kneel_sit_back_beckon 24/72 vid 47 off -145,17 reg_err 0.020
+  kneel_sit_back_beckon 25/72 vid 49 off -145,17 reg_err 0.021
+  kneel_sit_back_beckon 26/72 vid 51 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 27/72 vid 53 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 28/72 vid 55 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 29/72 vid 57 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 30/72 vid 59 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 31/72 vid 61 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 32/72 vid 63 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 33/72 vid 65 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 34/72 vid 67 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 35/72 vid 69 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 36/72 vid 71 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 37/72 vid 73 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 38/72 vid 75 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 39/72 vid 77 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 40/72 vid 79 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 41/72 vid 81 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 42/72 vid 83 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 43/72 vid 85 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 44/72 vid 87 off -145,17 reg_err 0.022
+  kneel_sit_back_beckon 45/72 vid 89 off -145,17 reg_err 0.020
+  kneel_sit_back_beckon 46/72 vid 91 off -145,17 reg_err 0.020
+  kneel_sit_back_beckon 47/72 vid 93 off -145,17 reg_err 0.019
+  kneel_sit_back_beckon 48/72 vid 95 off -145,17 reg_err 0.024
+  kneel_sit_back_beckon 49/72 vid 97 off -145,17 reg_err 0.025
+  kneel_sit_back_beckon 50/72 vid 99 off -145,17 reg_err 0.023
+  kneel_sit_back_beckon 51/72 vid 101 off -145,17 reg_err 0.015
+  kneel_sit_back_beckon 52/72 vid 103 off -145,17 reg_err 0.015
+  kneel_sit_back_beckon 53/72 vid 105 off -145,17 reg_err 0.015
+  kneel_sit_back_beckon 54/72 vid 107 off -145,17 reg_err 0.015
+  kneel_sit_back_beckon 55/72 vid 109 off -145,17 reg_err 0.015
+  kneel_sit_back_beckon 56/72 vid 111 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 57/72 vid 113 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 58/72 vid 115 off -145,17 reg_err 0.013
+  kneel_sit_back_beckon 59/72 vid 117 off -145,17 reg_err 0.018
+  kneel_sit_back_beckon 60/72 vid 119 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 61/72 vid 121 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 62/72 vid 123 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 63/72 vid 125 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 64/72 vid 127 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 65/72 vid 129 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 66/72 vid 131 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 67/72 vid 133 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 68/72 vid 135 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 69/72 vid 137 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 70/72 vid 139 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 71/72 vid 141 off -145,17 reg_err 0.014
+  kneel_sit_back_beckon 72/72 vid 143 off -145,17 reg_err 0.014
+kneel_sit_back_beckon old {'white_edge_frac': np.float64(0.0), 'light_halo': 2.551, 'edge_flicker': 3.182, 'edge_flicker_p95_frame': 10.75, 'static_edge_flicker': 1.177, 'specks': 0, 'dirty_bg_px': 67187, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 1761.0} 
+                       new {'white_edge_frac': np.float64(0.0003), 'light_halo': 0.951, 'edge_flicker': 3.323, 'edge_flicker_p95_frame': 10.691, 'static_edge_flicker': 2.182, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 2512.1} (594s)
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/finalize_keyframed_loop.py kneel_sit_back_beckon
+kneel_sit_back_beckon scale min 0.981 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/kneel_sit_back_beckon/{json,sheet} -> /workspace/lillith/wt-slutty-poses/assets/generated/kneel_sit_back_beckon
++ register kneel_sit_back_beckon in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
+added kneel_sit_back_beckon in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-slutty-poses/assets/generated/kneel_sit_back_beckon --crf 16 --manifest /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json --force
+kneel_sit_back_beckon         72f   310.3 KiB  edge_mae 1.88 p99 17.0 halo dark -0.01 light -0.05  alpha_mae 0.030
+
+done: kneel_sit_back_beckon. Review /workspace/lillith/assets/generated_v2/kneel_sit_back_beckon/kneel_sit_back_beckon_preview.gif, then commit assets/generated/kneel_sit_back_beckon/ + manifest.*
+kneel_sit_back_beckon                cleaned                      light_edge 327 -> 9  leak 3327 -> 13
+TOTAL 1 clips: light_edge 327 -> 9, leak 3327 -> 13

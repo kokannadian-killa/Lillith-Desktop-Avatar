@@ -1,0 +1,33 @@
+# Installing Lillith on Windows (one-file setup)
+
+**Download `Lillith-Setup.exe` and double-click it. That's it.** You don't need to download, join or move anything else.
+
+1. Download **Lillith-Setup.exe** from this release (into `Downloads` is fine).
+2. Double-click it.
+3. If Windows shows "Windows protected your PC" (SmartScreen), click **More info**, then **Run anyway**. The test build isn't signed, so Windows shows this warning.
+4. **Her data files.** Lillith's art, voice and tools come in @N@ small data pieces (`Lillith-Setup-1.bin` ... `Lillith-Setup-@N@.bin`, 50 MB each, about @GB@ GB in all) that sit on this release next to the setup. Small pieces make a bad connection much less painful: setup gets them itself:
+   - If they're already **next to Lillith-Setup.exe** or in your **Downloads** folder, it uses those.
+   - Otherwise it **downloads them from this release**, one piece at a time with a progress bar ("Downloading part 7 of @N@"), and saves them next to the setup. Each piece is retried automatically (8 tries) and resumed from where it stopped. If the download is interrupted, run setup again: pieces it already has are checked and kept, and it carries on with the next one.
+   - Every file is checked against a SHA-256 checksum built into the setup. A damaged or wrong file is never used; setup downloads a good copy instead.
+5. **The GitHub token prompt.** The repository is private, so the download needs a GitHub token that can read it. Setup looks for one first: the `GH_TOKEN` or `GITHUB_TOKEN` environment variable, or the GitHub CLI if you're signed in with `gh auth login`. If it finds none, it shows a **GitHub token** page. To make a token:
+   - On github.com, go to **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
+   - **Repository access:** Only select repositories > **Lillith-Desktop-Avatar**.
+   - **Permissions:** Repository permissions > **Contents: Read-only**. Nothing else is needed.
+   - Pick a short expiry (for example 7 days), click **Generate token**, copy it (it starts with `github_pat_`) and paste it into the box. The characters are hidden.
+   - The token is only used for this download. Setup never saves it or writes it to its log. You can delete the token on GitHub once Lillith is installed.
+   - If setup says GitHub didn't accept the token, it was mistyped, expired or revoked. If it says the token can't see the release, give it read access to Lillith-Desktop-Avatar as above.
+   - **No token?** Download all @N@ `.bin` pieces from this release into the same folder as `Lillith-Setup.exe` (or into Downloads), then run setup. It skips the token page.
+6. Click through the wizard. No administrator rights are needed; it installs just for you, in `%LOCALAPPDATA%\Programs\Lillith`.
+   - **Her brain:** setup finds your Dolphin model (`%USERPROFILE%\AI\models\dolphin3.0-llama3.2-3b-q4_k_m.gguf`) if it's there. You can also pick a different `.gguf` with Browse, or leave the box empty and choose one later in **Lillith Settings > Brain**. No chat model is included or downloaded.
+   - **Her voice** (offline, about 1.3 GB) is selected by default and starts when you sign in.
+7. Finish, then start Lillith from the Start menu or the desktop icon.
+
+After installing you can delete the `.bin` pieces to free about @GB@ GB. Keep them if you want to reinstall without downloading again.
+
+**What's included:** Lillith, Lillith Settings, ffmpeg, a local llama-server (127.0.0.1 only), all 253 of her clips (including the seasonal sets: Halloween, Christmas, New Year, Valentine's, spring and summer), the offline voice kit, and the Python plus the AI cut-out model (`isnet-anime.onnx`, in `models\rembg`) that Pose Builder's video importer uses. Setup only goes online to fetch its own data files from this GitHub release; Lillith herself stays offline and loopback-only.
+
+**To uninstall:** Settings > Apps > Installed apps > Lillith > Uninstall. Your chats and memories in `%LOCALAPPDATA%\lillith` are kept.
+
+**Pose Builder** works straight away. Its video importer uses the Python that comes with the setup, so you don't need to install anything else.
+
+`SHA256SUMS.txt` lists the checksum of every file, if you want to check them yourself.

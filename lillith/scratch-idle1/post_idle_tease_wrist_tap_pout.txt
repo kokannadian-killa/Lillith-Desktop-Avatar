@@ -1,0 +1,8 @@
+idle_tease_wrist_tap_pout holefill {0: 71, 1: 69, 2: 71, 3: 78, 4: 3, 5: 33, 6: 101, 7: 61, 8: 56, 9: 56, 10: 65, 11: 12, 13: 6, 14: 78, 15: 134, 16: 137, 17: 1
+idle_tease_wrist_tap_pout edgefix {}
+idle_tease_wrist_tap_pout holefill {}
+idle_tease_wrist_tap_pout holefill2 frames 51 px 10426 | skipped(hair-ringed) frames 93
+repacked
+idle_tease_wrist_tap_pout            OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 11 max 8 bad_frames 0/192 | mp4 light_edge 3 max 1@f123 pockets 0 soft 431 max 22 bad_frames 0/192
+fringeqa idle_tease_wrist_tap_pout PASS cleaned False frames 192 max white 1 rim 6 pocket 3 worst 139
+idle_tease_wrist_tap_pout: frames 192 (16.0s) max centroid jump normal-framing 2.95px, all 7.20px (zoom dz max 0.075/frame), loop seam 0.06px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 70, rows>=393 nonzero px 0

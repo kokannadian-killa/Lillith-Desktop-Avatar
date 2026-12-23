@@ -1,0 +1,9 @@
+
+done: xmas__sleep. Review /workspace/lillith/assets/generated_v2/xmas__sleep/xmas__sleep_preview.gif, then commit assets/generated/xmas__sleep/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+TOTAL 1 clips: light_edge 143 -> 0, leak 458 -> 8, soft 492 -> 27, pockets 16423 -> 0
+xmas__sleep sheet fixes (frame:px) {3: 1, 5: 1, 7: 1, 11: 3, 18: 1, 22: 1} | mp4-decoded fixes {14: 5}
+TOTAL 1 clips: light_edge 1 -> 0, leak 8 -> 0, soft 27 -> 2, pockets 0 -> 0
+xmas__sleep                          OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 2 max 1 bad_frames 0/24 | mp4 light_edge 0 max 0@f0 pockets 0 soft 27 max 3 bad_frames 0/24
+fringeqa xmas__sleep PASS cleaned True frames 24 max white 0 rim 3 pocket 0 worst 0
+xmas__sleep: frames 24 (2.0s) max centroid jump normal-framing 0.41px, all 0.41px (zoom dz max 0.000/frame), loop seam 0.11px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 2, rows>=393 nonzero px 0, crop-edge body pieces 0

@@ -1,0 +1,25 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__walk_saunter_right_a.mp4 -> /workspace/lillith/assets/source/video/xmas__walk_saunter_right/xmas__walk_saunter_right_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__walk_saunter_right --video /workspace/lillith/assets/source/video/xmas__walk_saunter_right/xmas__walk_saunter_right_v3_a.mp4 --start 1 --stop 2 --step 2 --fps 12.0 --mode loop --anchor-x 200 --scale 0.6353 --center body_trend --frames=39,42,44,47,49,52,55,57,60,62,65,68,70,73,75 --snap --facing=right
+xmas__walk_saunter_right 15 frames compliant True x 105 315 low [391, 392] ground src 689.6
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__walk_saunter_right
+  xmas__walk_saunter_right 1/15 vid 39 off -198,-45 reg_err 0.023
+  xmas__walk_saunter_right 2/15 vid 42 off -198,-45 reg_err 0.025
+  xmas__walk_saunter_right 3/15 vid 44 off -198,-45 reg_err 0.023
+  xmas__walk_saunter_right 4/15 vid 47 off -198,-45 reg_err 0.021
+  xmas__walk_saunter_right 5/15 vid 49 off -198,-45 reg_err 0.022
+  xmas__walk_saunter_right 6/15 vid 52 off -197,-44 reg_err 0.022
+  xmas__walk_saunter_right 7/15 vid 55 off -197,-43 reg_err 0.024
+  xmas__walk_saunter_right 8/15 vid 57 off -197,-43 reg_err 0.026
+  xmas__walk_saunter_right 9/15 vid 60 off -197,-46 reg_err 0.025
+  xmas__walk_saunter_right 10/15 vid 62 off -197,-46 reg_err 0.026
+  xmas__walk_saunter_right 11/15 vid 65 off -197,-46 reg_err 0.026
+  xmas__walk_saunter_right 12/15 vid 68 off -197,-46 reg_err 0.020
+  xmas__walk_saunter_right 13/15 vid 70 off -197,-46 reg_err 0.021
+  xmas__walk_saunter_right 14/15 vid 73 off -197,-46 reg_err 0.021
+  xmas__walk_saunter_right 15/15 vid 75 off -196,-46 reg_err 0.022
+xmas__walk_saunter_right old {'white_edge_frac': np.float64(0.0007), 'light_halo': 6.168, 'edge_flicker': 23.158, 'edge_flicker_p95_frame': 29.5, 'static_edge_flicker': 27.305, 'specks': 0, 'dirty_bg_px': 25704, 'haze_px_per_frame': 0.3, 'semi_px_per_frame': 3066.7} 
+                          new {'white_edge_frac': np.float64(0.0), 'light_halo': 0.764, 'edge_flicker': 16.229, 'edge_flicker_p95_frame': 21.496, 'static_edge_flicker': 25.213, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 2.7, 'semi_px_per_frame': 4562.1} (247s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__walk_saunter_right -> /workspace/lillith/assets/generated_v2/xmas__walk_saunter_right
+
+done: xmas__walk_saunter_right. Review /workspace/lillith/assets/generated_v2/xmas__walk_saunter_right/xmas__walk_saunter_right_preview.gif, then commit assets/generated/xmas__walk_saunter_right/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

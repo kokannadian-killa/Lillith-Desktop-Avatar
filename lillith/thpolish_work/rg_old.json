@@ -1,0 +1,57 @@
+[
+ {
+  "clip": "thirsty_bedroom_stare",
+  "base": "e08798b",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 579,
+  "eaten_px": 704,
+  "bad_frames": 7,
+  "frames": 192,
+  "bad": [
+   180,
+   181,
+   182,
+   183,
+   184,
+   185,
+   186
+  ],
+  "status": "FAIL"
+ },
+ {
+  "clip": "thirsty_fingertip_lip_drag",
+  "base": "e08798b",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 149,
+  "bad_frames": 4,
+  "frames": 192,
+  "bad": [
+   96,
+   135,
+   137,
+   185
+  ],
+  "status": "FAIL"
+ },
+ {
+  "clip": "thirsty_heart_lollipop",
+  "base": "e08798b",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ }
+]

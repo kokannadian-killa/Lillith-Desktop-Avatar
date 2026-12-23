@@ -1,0 +1,4094 @@
+[
+{
+"clip": "arch_back_over_shoulder",
+"n": 36,
+"fps": 11.5,
+"loop": true,
+"durs": false,
+"med": 3.61,
+"p90": 12.09,
+"seam": 2.41,
+"seam_ratio": 0.7,
+"spikes": [
+[
+5,
+10.9,
+3.0
+],
+[
+6,
+12.09,
+3.3
+],
+[
+8,
+13.0,
+3.6
+],
+[
+9,
+12.09,
+3.3
+],
+[
+30,
+12.75,
+3.5
+],
+[
+31,
+13.75,
+3.8
+]
+]
+},
+{
+"clip": "arch_back_over_shoulder_long",
+"n": 180,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.97,
+"p90": 5.14,
+"seam": 0.62,
+"seam_ratio": 0.3,
+"spikes": [
+[
+5,
+6.18,
+3.1
+],
+[
+6,
+6.18,
+3.1
+],
+[
+158,
+7.16,
+3.6
+],
+[
+159,
+13.71,
+6.9
+],
+[
+160,
+32.07,
+16.2
+],
+[
+161,
+26.22,
+13.3
+],
+[
+162,
+19.73,
+10.0
+],
+[
+163,
+14.03,
+7.1
+],
+[
+164,
+26.75,
+13.5
+]
+]
+},
+{
+"clip": "arch_trace",
+"n": 84,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.57,
+"p90": 5.79,
+"seam": 0.44,
+"seam_ratio": 0.8,
+"spikes": [
+[
+5,
+5.23,
+9.2
+],
+[
+6,
+6.62,
+11.7
+],
+[
+7,
+7.33,
+13.0
+],
+[
+8,
+7.11,
+12.6
+],
+[
+9,
+6.16,
+10.9
+],
+[
+10,
+5.27,
+9.3
+],
+[
+70,
+5.03,
+8.9
+],
+[
+71,
+5.95,
+10.5
+],
+[
+72,
+6.94,
+12.3
+],
+[
+73,
+7.32,
+12.9
+],
+[
+74,
+6.89,
+12.2
+],
+[
+75,
+5.92,
+10.5
+],
+[
+76,
+4.82,
+8.5
+]
+]
+},
+{
+"clip": "beam_cast",
+"n": 25,
+"fps": 8.0,
+"loop": false,
+"durs": true,
+"med": 4.47,
+"p90": 14.06,
+"seam": 0.52,
+"seam_ratio": 0.1,
+"spikes": [
+[
+3,
+14.34,
+3.2
+],
+[
+5,
+17.3,
+3.9
+],
+[
+6,
+16.33,
+3.7
+]
+]
+},
+{
+"clip": "bend_forward_wink",
+"n": 36,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 4.42,
+"p90": 7.2,
+"seam": 5.5,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "bend_forward_wink_long",
+"n": 180,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.57,
+"p90": 5.0,
+"seam": 1.16,
+"seam_ratio": 0.7,
+"spikes": [
+[
+12,
+5.65,
+3.6
+],
+[
+17,
+5.93,
+3.8
+],
+[
+18,
+5.86,
+3.7
+],
+[
+161,
+6.03,
+3.8
+],
+[
+163,
+5.66,
+3.6
+],
+[
+164,
+6.49,
+4.1
+],
+[
+165,
+7.8,
+5.0
+],
+[
+166,
+7.72,
+4.9
+],
+[
+167,
+6.72,
+4.3
+],
+[
+168,
+5.57,
+3.5
+],
+[
+172,
+5.99,
+3.8
+]
+]
+},
+{
+"clip": "blend_drag_held_to_perch_sit",
+"n": 70,
+"fps": 12.0,
+"loop": false,
+"durs": false,
+"med": 1.9,
+"p90": 7.61,
+"seam": 20.06,
+"seam_ratio": 10.6,
+"spikes": [
+[
+5,
+8.01,
+4.2
+],
+[
+6,
+10.75,
+5.7
+],
+[
+7,
+12.85,
+6.8
+],
+[
+8,
+14.13,
+7.4
+],
+[
+9,
+16.15,
+8.5
+],
+[
+10,
+17.0,
+8.9
+],
+[
+11,
+11.73,
+6.2
+],
+[
+12,
+7.51,
+4.0
+]
+]
+},
+{
+"clip": "blend_idle_to_knife_tap",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 11.52,
+"p90": 13.32,
+"seam": 15.29,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "blend_idle_to_knife_tap_neon",
+"n": 19,
+"fps": 12.0,
+"loop": false,
+"durs": false,
+"med": 3.31,
+"p90": 8.57,
+"seam": 13.57,
+"seam_ratio": 4.1,
+"spikes": [
+[
+4,
+9.99,
+3.0
+],
+[
+5,
+10.89,
+3.3
+]
+]
+},
+{
+"clip": "blend_idle_to_sit_swing",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 12.81,
+"p90": 17.45,
+"seam": 17.04,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "blend_idle_to_walk_left",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 15.26,
+"p90": 15.85,
+"seam": 17.44,
+"seam_ratio": 1.1,
+"spikes": []
+},
+{
+"clip": "blend_idle_to_walk_right",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 16.06,
+"p90": 16.8,
+"seam": 19.08,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "blend_idle_to_wave",
+"n": 4,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 13.71,
+"p90": 14.84,
+"seam": 18.62,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "blend_knife_tap_neon_to_idle",
+"n": 19,
+"fps": 12.0,
+"loop": false,
+"durs": false,
+"med": 5.19,
+"p90": 7.99,
+"seam": 13.4,
+"seam_ratio": 2.6,
+"spikes": []
+},
+{
+"clip": "blend_knife_tap_to_idle",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 9.69,
+"p90": 12.7,
+"seam": 15.4,
+"seam_ratio": 1.6,
+"spikes": []
+},
+{
+"clip": "blend_sit_swing_to_idle",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 15.13,
+"p90": 18.47,
+"seam": 20.81,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "blend_sleep_to_wake",
+"n": 5,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 1.53,
+"p90": 3.01,
+"seam": 3.58,
+"seam_ratio": 2.3,
+"spikes": []
+},
+{
+"clip": "blend_wake_to_sleep",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 16.13,
+"p90": 18.75,
+"seam": 26.9,
+"seam_ratio": 1.7,
+"spikes": []
+},
+{
+"clip": "blend_walk_left_to_idle",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 13.47,
+"p90": 18.37,
+"seam": 18.02,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "blend_walk_right_to_idle",
+"n": 6,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 16.13,
+"p90": 17.18,
+"seam": 19.76,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "blend_wave_to_idle",
+"n": 4,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 10.15,
+"p90": 11.49,
+"seam": 18.02,
+"seam_ratio": 1.8,
+"spikes": []
+},
+{
+"clip": "blink_wink",
+"n": 48,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.41,
+"p90": 2.67,
+"seam": 1.33,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "blow_kiss",
+"n": 24,
+"fps": 12.0,
+"loop": false,
+"durs": true,
+"med": 4.42,
+"p90": 6.99,
+"seam": 3.85,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "blow_kiss_hip_pop",
+"n": 36,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.35,
+"p90": 6.2,
+"seam": 1.75,
+"seam_ratio": 0.7,
+"spikes": [
+[
+6,
+7.92,
+3.4
+]
+]
+},
+{
+"clip": "blow_kiss_hip_pop_long",
+"n": 180,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.53,
+"p90": 3.04,
+"seam": 0.89,
+"seam_ratio": 0.6,
+"spikes": [
+[
+2,
+5.85,
+3.8
+],
+[
+4,
+6.94,
+4.5
+],
+[
+8,
+6.34,
+4.1
+],
+[
+168,
+5.56,
+3.6
+],
+[
+170,
+7.39,
+4.8
+],
+[
+172,
+6.58,
+4.3
+],
+[
+174,
+8.31,
+5.4
+]
+]
+},
+{
+"clip": "body_roll_slow",
+"n": 36,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.81,
+"p90": 6.8,
+"seam": 1.67,
+"seam_ratio": 0.6,
+"spikes": []
+},
+{
+"clip": "body_roll_slow_long",
+"n": 180,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.68,
+"p90": 4.22,
+"seam": 0.58,
+"seam_ratio": 0.9,
+"spikes": [
+[
+6,
+5.45,
+8.0
+],
+[
+7,
+5.82,
+8.6
+],
+[
+8,
+4.88,
+7.2
+],
+[
+14,
+5.05,
+7.5
+],
+[
+15,
+4.73,
+7.0
+],
+[
+162,
+5.63,
+8.3
+],
+[
+163,
+5.83,
+8.6
+],
+[
+164,
+5.61,
+8.3
+],
+[
+170,
+4.75,
+7.0
+],
+[
+171,
+5.17,
+7.6
+],
+[
+172,
+5.15,
+7.6
+]
+]
+},
+{
+"clip": "body_roll_to_viewer",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.95,
+"p90": 4.78,
+"seam": 0.78,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "cheeky_tongue_wink",
+"n": 24,
+"fps": 6.0,
+"loop": false,
+"durs": true,
+"med": 4.31,
+"p90": 12.25,
+"seam": 0.58,
+"seam_ratio": 0.1,
+"spikes": [
+[
+8,
+14.92,
+3.5
+]
+]
+},
+{
+"clip": "chest_press_tease",
+"n": 84,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.79,
+"p90": 1.76,
+"seam": 0.45,
+"seam_ratio": 0.6,
+"spikes": []
+},
+{
+"clip": "chin_rest_slow_wink",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.54,
+"p90": 3.71,
+"seam": 2.01,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "cleavage_beckon",
+"n": 84,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.23,
+"p90": 2.36,
+"seam": 0.42,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "come_hither_crawl",
+"n": 72,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 5.16,
+"p90": 9.0,
+"seam": 0.85,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "dance",
+"n": 48,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 7.81,
+"p90": 10.1,
+"seam": 3.64,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "dom_arms_crossed_demand",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 4.58,
+"p90": 5.74,
+"seam": 0.64,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "dom_beckon_finger",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.91,
+"p90": 1.29,
+"seam": 0.6,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "dom_chin_tilt_summon",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.55,
+"p90": 1.89,
+"seam": 0.56,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "dom_point_down",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.81,
+"p90": 4.5,
+"seam": 0.57,
+"seam_ratio": 0.7,
+"spikes": [
+[
+14,
+5.49,
+6.8
+],
+[
+15,
+6.5,
+8.0
+],
+[
+16,
+5.67,
+7.0
+],
+[
+38,
+5.9,
+7.3
+],
+[
+39,
+5.74,
+7.1
+]
+]
+},
+{
+"clip": "dom_screen_edge_whisper",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.51,
+"p90": 3.07,
+"seam": 0.76,
+"seam_ratio": 1.5,
+"spikes": []
+},
+{
+"clip": "dom_snap_kneel_order",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.72,
+"p90": 3.03,
+"seam": 0.84,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "dom_throne_lean",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.48,
+"p90": 4.53,
+"seam": 1.31,
+"seam_ratio": 0.9,
+"spikes": [
+[
+5,
+6.66,
+4.5
+],
+[
+7,
+6.01,
+4.1
+],
+[
+53,
+5.96,
+4.0
+],
+[
+55,
+6.62,
+4.5
+]
+]
+},
+{
+"clip": "drag_held",
+"n": 19,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 11.76,
+"p90": 17.19,
+"seam": 13.64,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "event_approval_needed",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 8.17,
+"p90": 14.8,
+"seam": 3.43,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "event_archiving",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 0.18,
+"p90": 0.87,
+"seam": 1.48,
+"seam_ratio": 8.3,
+"spikes": []
+},
+{
+"clip": "event_battery_low",
+"n": 12,
+"fps": 8.5,
+"loop": false,
+"durs": false,
+"med": 8.57,
+"p90": 12.3,
+"seam": 1.57,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "event_bluetooth",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.65,
+"p90": 9.85,
+"seam": 6.93,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "event_brightness",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 8.35,
+"p90": 11.41,
+"seam": 6.21,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "event_browser_bookmark",
+"n": 10,
+"fps": 8.5,
+"loop": false,
+"durs": false,
+"med": 10.16,
+"p90": 15.58,
+"seam": 14.44,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "event_browser_history",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 8.54,
+"p90": 13.13,
+"seam": 10.89,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "event_calendar",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 9.84,
+"p90": 10.28,
+"seam": 12.32,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "event_clipboard",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.2,
+"p90": 9.32,
+"seam": 5.67,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "event_clipboard_cut",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 8.89,
+"p90": 16.21,
+"seam": 1.88,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "event_cloud_sync",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 8.45,
+"p90": 12.92,
+"seam": 10.68,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "event_cpu_busy",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 4.66,
+"p90": 8.21,
+"seam": 5.14,
+"seam_ratio": 1.1,
+"spikes": []
+},
+{
+"clip": "event_diagnostics",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.03,
+"p90": 9.21,
+"seam": 5.61,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "event_error",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 4.68,
+"p90": 8.27,
+"seam": 5.51,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "event_firewall_block",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.87,
+"p90": 9.38,
+"seam": 6.67,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "event_help",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 9.77,
+"p90": 10.48,
+"seam": 13.54,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "event_hotspot_on",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 2.49,
+"p90": 3.15,
+"seam": 3.63,
+"seam_ratio": 1.5,
+"spikes": []
+},
+{
+"clip": "event_incognito",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 0.42,
+"p90": 4.11,
+"seam": 11.62,
+"seam_ratio": 27.5,
+"spikes": []
+},
+{
+"clip": "event_input_click_double",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 12.31,
+"p90": 19.61,
+"seam": 15.64,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "event_input_click_right",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 10.2,
+"p90": 16.98,
+"seam": 4.31,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "event_input_hover_long",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 6.58,
+"p90": 9.25,
+"seam": 14.94,
+"seam_ratio": 2.3,
+"spikes": []
+},
+{
+"clip": "event_loading",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 9.07,
+"p90": 9.84,
+"seam": 11.89,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "event_net_lost",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 2.63,
+"p90": 10.85,
+"seam": 1.27,
+"seam_ratio": 0.5,
+"spikes": [
+[
+2,
+10.96,
+4.2
+],
+[
+4,
+10.83,
+4.1
+]
+]
+},
+{
+"clip": "event_notification",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 9.16,
+"p90": 10.21,
+"seam": 4.61,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "event_printing",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 9.1,
+"p90": 9.97,
+"seam": 12.9,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "event_ram_high",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 8.35,
+"p90": 10.89,
+"seam": 2.87,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "event_recycle_bin",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.31,
+"p90": 9.11,
+"seam": 5.31,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "event_screenshot",
+"n": 10,
+"fps": 8.5,
+"loop": false,
+"durs": false,
+"med": 7.09,
+"p90": 14.95,
+"seam": 15.29,
+"seam_ratio": 2.2,
+"spikes": []
+},
+{
+"clip": "event_search_opened",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 9.41,
+"p90": 10.17,
+"seam": 12.36,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "event_start_menu_opened",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 10.77,
+"p90": 18.06,
+"seam": 7.56,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "event_timer_fired",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.67,
+"p90": 9.18,
+"seam": 5.61,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "event_update_available",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 0.17,
+"p90": 0.97,
+"seam": 1.65,
+"seam_ratio": 10.0,
+"spikes": []
+},
+{
+"clip": "event_usb_added",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.18,
+"p90": 10.4,
+"seam": 2.87,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "event_usb_eject",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.47,
+"p90": 10.28,
+"seam": 2.54,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "event_volume",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 6.95,
+"p90": 9.31,
+"seam": 5.79,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "event_vpn_up",
+"n": 10,
+"fps": 8.5,
+"loop": false,
+"durs": false,
+"med": 7.3,
+"p90": 9.76,
+"seam": 3.59,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "event_wifi",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 9.04,
+"p90": 9.82,
+"seam": 11.86,
+"seam_ratio": 1.3,
+"spikes": []
+},
+{
+"clip": "event_window_close",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 7.63,
+"p90": 10.35,
+"seam": 7.29,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "event_window_minimize",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 8.68,
+"p90": 12.69,
+"seam": 6.47,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "event_window_open",
+"n": 12,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 12.7,
+"p90": 19.48,
+"seam": 19.06,
+"seam_ratio": 1.5,
+"spikes": []
+},
+{
+"clip": "event_window_opened_browser",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 10.52,
+"p90": 12.7,
+"seam": 7.92,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "event_window_opened_folder",
+"n": 10,
+"fps": 10.0,
+"loop": false,
+"durs": false,
+"med": 3.52,
+"p90": 9.63,
+"seam": 20.92,
+"seam_ratio": 5.9,
+"spikes": []
+},
+{
+"clip": "event_window_opened_media",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 14.37,
+"p90": 16.56,
+"seam": 19.84,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "event_window_opened_terminal",
+"n": 10,
+"fps": 8.0,
+"loop": false,
+"durs": false,
+"med": 8.06,
+"p90": 9.32,
+"seam": 3.82,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "facepalm",
+"n": 12,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 4.09,
+"p90": 7.23,
+"seam": 0.92,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "finger_walk_on_glass",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.18,
+"p90": 3.65,
+"seam": 1.3,
+"seam_ratio": 0.6,
+"spikes": []
+},
+{
+"clip": "hair_flip",
+"n": 24,
+"fps": 12.0,
+"loop": false,
+"durs": true,
+"med": 3.37,
+"p90": 9.04,
+"seam": 0.67,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "hair_lift_stretch",
+"n": 36,
+"fps": 11.0,
+"loop": true,
+"durs": false,
+"med": 4.55,
+"p90": 7.37,
+"seam": 6.95,
+"seam_ratio": 1.5,
+"spikes": []
+},
+{
+"clip": "hair_lift_stretch_long",
+"n": 180,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.76,
+"p90": 4.49,
+"seam": 0.63,
+"seam_ratio": 0.4,
+"spikes": [
+[
+8,
+5.97,
+3.4
+],
+[
+11,
+5.96,
+3.4
+],
+[
+162,
+6.94,
+3.9
+],
+[
+163,
+6.75,
+3.8
+],
+[
+164,
+6.52,
+3.7
+]
+]
+},
+{
+"clip": "hair_twirl",
+"n": 14,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 3.28,
+"p90": 4.38,
+"seam": 1.89,
+"seam_ratio": 0.6,
+"spikes": []
+},
+{
+"clip": "hair_twirl_lip_bite",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.77,
+"p90": 2.49,
+"seam": 0.62,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "halloween_broom_sit_lollipop",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.38,
+"p90": 14.45,
+"seam": 0.88,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "halloween_cape_swirl_arch",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 5.91,
+"p90": 13.18,
+"seam": 0.46,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "halloween_hat_tip_wink",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 5.98,
+"p90": 11.48,
+"seam": 0.62,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "halloween_pumpkin_hug_candy",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 5.43,
+"p90": 11.68,
+"seam": 0.54,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "heart_hands",
+"n": 24,
+"fps": 12.0,
+"loop": false,
+"durs": true,
+"med": 2.87,
+"p90": 8.04,
+"seam": 2.68,
+"seam_ratio": 0.9,
+"spikes": [
+[
+4,
+8.69,
+3.0
+],
+[
+5,
+14.43,
+5.0
+]
+]
+},
+{
+"clip": "hip_pop_beckon",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 4.35,
+"p90": 7.08,
+"seam": 1.17,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "hip_pop_wink",
+"n": 24,
+"fps": 12.0,
+"loop": false,
+"durs": true,
+"med": 3.37,
+"p90": 8.5,
+"seam": 1.81,
+"seam_ratio": 0.5,
+"spikes": [
+[
+5,
+12.53,
+3.7
+],
+[
+6,
+12.04,
+3.6
+]
+]
+},
+{
+"clip": "hip_sway",
+"n": 23,
+"fps": 9.5,
+"loop": true,
+"durs": false,
+"med": 4.62,
+"p90": 8.55,
+"seam": 1.59,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "hip_sway_slow",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 3.1,
+"p90": 4.92,
+"seam": 1.57,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "hug_screen_possessive",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.87,
+"p90": 2.79,
+"seam": 3.37,
+"seam_ratio": 1.8,
+"spikes": []
+},
+{
+"clip": "hungry_lip_lick",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.63,
+"p90": 1.03,
+"seam": 0.89,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "idle_a",
+"n": 72,
+"fps": 11.0,
+"loop": true,
+"durs": false,
+"med": 4.35,
+"p90": 6.32,
+"seam": 0.62,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "idle_b",
+"n": 36,
+"fps": 9.0,
+"loop": true,
+"durs": false,
+"med": 5.36,
+"p90": 7.66,
+"seam": 1.38,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "idle_bored_sigh",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.97,
+"p90": 4.56,
+"seam": 2.92,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "idle_flirt_foot_tap",
+"n": 47,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 6.81,
+"p90": 10.57,
+"seam": 2.65,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "idle_flirt_glove_adjust",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.49,
+"p90": 5.84,
+"seam": 1.48,
+"seam_ratio": 1.0,
+"spikes": [
+[
+34,
+5.87,
+3.9
+],
+[
+37,
+5.81,
+3.9
+],
+[
+38,
+8.03,
+5.4
+],
+[
+39,
+6.79,
+4.6
+],
+[
+41,
+5.68,
+3.8
+],
+[
+42,
+6.65,
+4.5
+],
+[
+43,
+6.07,
+4.1
+]
+]
+},
+{
+"clip": "idle_flirt_hands_behind_sway",
+"n": 47,
+"fps": 10.5,
+"loop": true,
+"durs": false,
+"med": 4.78,
+"p90": 7.77,
+"seam": 2.54,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "idle_flirt_hip_lean",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.96,
+"p90": 5.43,
+"seam": 0.75,
+"seam_ratio": 0.8,
+"spikes": [
+[
+3,
+5.6,
+5.9
+],
+[
+4,
+6.16,
+6.4
+],
+[
+5,
+5.96,
+6.2
+],
+[
+38,
+5.25,
+5.5
+],
+[
+39,
+5.75,
+6.0
+],
+[
+40,
+5.68,
+5.9
+],
+[
+41,
+5.15,
+5.4
+]
+]
+},
+{
+"clip": "idle_flirt_lip_bite",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.55,
+"p90": 2.67,
+"seam": 0.9,
+"seam_ratio": 0.6,
+"spikes": []
+},
+{
+"clip": "idle_flirt_look_away",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.21,
+"p90": 3.47,
+"seam": 3.0,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "idle_flirt_pigtail_twirl",
+"n": 59,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.96,
+"p90": 4.4,
+"seam": 3.2,
+"seam_ratio": 1.1,
+"spikes": []
+},
+{
+"clip": "idle_flirt_shy_giggle",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.89,
+"p90": 5.66,
+"seam": 2.43,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "idle_flirt_stretch",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.6,
+"p90": 3.5,
+"seam": 3.11,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "idle_flirt_tail_curl",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.81,
+"p90": 1.95,
+"seam": 0.61,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "idle_nail_check",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.12,
+"p90": 1.82,
+"seam": 0.76,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "idle_tail_fidget",
+"n": 47,
+"fps": 11.5,
+"loop": true,
+"durs": false,
+"med": 4.01,
+"p90": 6.3,
+"seam": 1.46,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "idle_yawn_stretch",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 3.14,
+"p90": 4.37,
+"seam": 1.13,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "kiss_mark_on_glass",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.86,
+"p90": 3.06,
+"seam": 0.77,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "kiss_then_come_here",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.94,
+"p90": 2.02,
+"seam": 0.62,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "kneel_hands_on_thighs",
+"n": 36,
+"fps": 9.5,
+"loop": true,
+"durs": false,
+"med": 3.1,
+"p90": 10.02,
+"seam": 6.77,
+"seam_ratio": 2.2,
+"spikes": [
+[
+4,
+10.02,
+3.2
+],
+[
+5,
+11.16,
+3.6
+],
+[
+6,
+11.13,
+3.6
+],
+[
+7,
+10.37,
+3.3
+],
+[
+8,
+10.02,
+3.2
+]
+]
+},
+{
+"clip": "kneel_hands_on_thighs_long",
+"n": 180,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.22,
+"p90": 4.78,
+"seam": 3.23,
+"seam_ratio": 2.7,
+"spikes": [
+[
+6,
+5.32,
+4.4
+],
+[
+7,
+6.63,
+5.5
+],
+[
+8,
+7.82,
+6.4
+],
+[
+9,
+8.49,
+7.0
+],
+[
+10,
+9.22,
+7.6
+],
+[
+11,
+9.04,
+7.4
+],
+[
+12,
+8.77,
+7.2
+],
+[
+13,
+7.79,
+6.4
+],
+[
+14,
+6.67,
+5.5
+],
+[
+167,
+6.33,
+5.2
+],
+[
+168,
+6.92,
+5.7
+],
+[
+169,
+7.96,
+6.5
+],
+[
+170,
+8.19,
+6.7
+],
+[
+171,
+8.33,
+6.9
+],
+[
+172,
+7.86,
+6.5
+],
+[
+173,
+6.75,
+5.6
+],
+[
+174,
+5.84,
+4.8
+]
+]
+},
+{
+"clip": "kneel_pout_beg",
+"n": 72,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.56,
+"p90": 8.61,
+"seam": 4.61,
+"seam_ratio": 1.8,
+"spikes": [
+[
+6,
+8.61,
+3.4
+],
+[
+7,
+9.43,
+3.7
+],
+[
+8,
+10.41,
+4.1
+],
+[
+9,
+9.8,
+3.8
+],
+[
+10,
+9.78,
+3.8
+],
+[
+11,
+8.84,
+3.4
+],
+[
+64,
+8.24,
+3.2
+],
+[
+65,
+8.64,
+3.4
+],
+[
+66,
+9.15,
+3.6
+],
+[
+67,
+8.61,
+3.4
+],
+[
+68,
+8.21,
+3.2
+]
+]
+},
+{
+"clip": "kneel_sit_back_beckon",
+"n": 72,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.14,
+"p90": 1.41,
+"seam": 0.14,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "knife_tap",
+"n": 14,
+"fps": 10.5,
+"loop": true,
+"durs": false,
+"med": 4.89,
+"p90": 7.88,
+"seam": 1.37,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "knife_tap_neon",
+"n": 59,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 3.1,
+"p90": 5.33,
+"seam": 0.67,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "lean_doorframe_smolder",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.67,
+"p90": 5.85,
+"seam": 2.35,
+"seam_ratio": 1.4,
+"spikes": [
+[
+10,
+6.25,
+3.7
+],
+[
+11,
+6.61,
+4.0
+],
+[
+12,
+6.18,
+3.7
+],
+[
+52,
+6.25,
+3.7
+],
+[
+53,
+6.56,
+3.9
+],
+[
+54,
+6.75,
+4.0
+],
+[
+55,
+5.77,
+3.5
+]
+]
+},
+{
+"clip": "lean_forward",
+"n": 23,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 4.75,
+"p90": 6.23,
+"seam": 5.12,
+"seam_ratio": 1.1,
+"spikes": []
+},
+{
+"clip": "lean_tease",
+"n": 24,
+"fps": 9.92,
+"loop": false,
+"durs": true,
+"med": 6.16,
+"p90": 7.55,
+"seam": 3.99,
+"seam_ratio": 0.6,
+"spikes": []
+},
+{
+"clip": "leg_cross_slow_sit",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.88,
+"p90": 2.6,
+"seam": 0.63,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "newyear_champagne_rim_lick",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.8,
+"p90": 16.95,
+"seam": 0.61,
+"seam_ratio": 0.1,
+"spikes": [
+[
+147,
+24.45,
+3.1
+],
+[
+148,
+24.19,
+3.1
+]
+]
+},
+{
+"clip": "newyear_midnight_kiss_squeeze",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.99,
+"p90": 12.16,
+"seam": 1.6,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "newyear_strap_oops",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.85,
+"p90": 14.38,
+"seam": 0.95,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "newyear_strawberry_bite",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.34,
+"p90": 12.08,
+"seam": 1.37,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "nod",
+"n": 24,
+"fps": 11.5,
+"loop": false,
+"durs": false,
+"med": 4.02,
+"p90": 7.71,
+"seam": 1.3,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "over_shoulder_look",
+"n": 24,
+"fps": 6.0,
+"loop": false,
+"durs": true,
+"med": 3.25,
+"p90": 8.44,
+"seam": 0.6,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "peace_sign_pose",
+"n": 24,
+"fps": 12.0,
+"loop": false,
+"durs": true,
+"med": 3.85,
+"p90": 7.37,
+"seam": 4.44,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "perch_lounge",
+"n": 84,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.37,
+"p90": 1.95,
+"seam": 0.53,
+"seam_ratio": 1.4,
+"spikes": []
+},
+{
+"clip": "perch_sit",
+"n": 102,
+"fps": 12.0,
+"loop": true,
+"durs": true,
+"med": 1.34,
+"p90": 2.52,
+"seam": 0.92,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "point",
+"n": 10,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 6.49,
+"p90": 8.81,
+"seam": 4.89,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "pose_clutch_head",
+"n": 24,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 6.49,
+"p90": 8.14,
+"seam": 0.53,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "pose_hacking",
+"n": 24,
+"fps": 11.0,
+"loop": true,
+"durs": false,
+"med": 4.67,
+"p90": 5.55,
+"seam": 0.57,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "pose_pout",
+"n": 24,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.33,
+"p90": 5.78,
+"seam": 0.55,
+"seam_ratio": 0.4,
+"spikes": [
+[
+5,
+6.0,
+4.5
+],
+[
+6,
+6.0,
+4.5
+],
+[
+11,
+5.93,
+4.5
+]
+]
+},
+{
+"clip": "pose_present",
+"n": 24,
+"fps": 10.0,
+"loop": true,
+"durs": false,
+"med": 6.14,
+"p90": 8.81,
+"seam": 0.96,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "pose_shush",
+"n": 24,
+"fps": 11.0,
+"loop": true,
+"durs": false,
+"med": 4.46,
+"p90": 5.97,
+"seam": 1.87,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "pose_vsign",
+"n": 24,
+"fps": 9.5,
+"loop": true,
+"durs": false,
+"med": 4.42,
+"p90": 12.75,
+"seam": 1.43,
+"seam_ratio": 0.3,
+"spikes": [
+[
+16,
+13.8,
+3.1
+]
+]
+},
+{
+"clip": "pose_wait_palm",
+"n": 24,
+"fps": 10.0,
+"loop": true,
+"durs": false,
+"med": 5.37,
+"p90": 8.68,
+"seam": 1.62,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "predator_lean_in",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.6,
+"p90": 2.34,
+"seam": 2.94,
+"seam_ratio": 1.8,
+"spikes": []
+},
+{
+"clip": "run_left",
+"n": 10,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 18.6,
+"p90": 20.47,
+"seam": 19.37,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "run_right",
+"n": 10,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 18.61,
+"p90": 20.48,
+"seam": 19.37,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "salute",
+"n": 10,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 7.91,
+"p90": 10.19,
+"seam": 3.58,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "seduce_beckon_finger",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.64,
+"p90": 3.95,
+"seam": 0.64,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "seduce_blow_kiss_screen",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.49,
+"p90": 9.79,
+"seam": 0.57,
+"seam_ratio": 0.2,
+"spikes": [
+[
+25,
+9.64,
+3.9
+],
+[
+28,
+9.66,
+3.9
+],
+[
+30,
+13.03,
+5.2
+],
+[
+31,
+12.23,
+4.9
+],
+[
+32,
+12.13,
+4.9
+],
+[
+33,
+13.0,
+5.2
+],
+[
+35,
+8.96,
+3.6
+],
+[
+36,
+8.51,
+3.4
+],
+[
+38,
+8.05,
+3.2
+],
+[
+42,
+11.06,
+4.4
+],
+[
+43,
+10.31,
+4.1
+]
+]
+},
+{
+"clip": "seduce_lean_to_screen_whisper",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.56,
+"p90": 2.66,
+"seam": 0.61,
+"seam_ratio": 1.1,
+"spikes": []
+},
+{
+"clip": "seduce_lip_bite_glance",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.71,
+"p90": 3.37,
+"seam": 0.9,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "seduce_tap_glass",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.2,
+"p90": 1.98,
+"seam": 0.62,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "shoulder_roll",
+"n": 23,
+"fps": 11.5,
+"loop": true,
+"durs": false,
+"med": 4.33,
+"p90": 5.82,
+"seam": 1.35,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "shoulder_shimmy",
+"n": 23,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 7.03,
+"p90": 8.34,
+"seam": 2.84,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "shrug",
+"n": 36,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 8.22,
+"p90": 10.45,
+"seam": 2.37,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "sit_bored_chin",
+"n": 59,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 3.0,
+"p90": 7.26,
+"seam": 0.69,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "sit_cross_legged_bob",
+"n": 59,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.83,
+"p90": 4.35,
+"seam": 0.5,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "sit_heel_kick",
+"n": 47,
+"fps": 10.0,
+"loop": true,
+"durs": false,
+"med": 5.98,
+"p90": 9.31,
+"seam": 1.49,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "sit_stretch_yawn",
+"n": 47,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 3.47,
+"p90": 5.12,
+"seam": 1.55,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "sit_swing",
+"n": 12,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 8.79,
+"p90": 11.13,
+"seam": 8.89,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "sleep",
+"n": 24,
+"fps": 6.0,
+"loop": true,
+"durs": false,
+"med": 1.29,
+"p90": 2.34,
+"seam": 1.54,
+"seam_ratio": 1.2,
+"spikes": []
+},
+{
+"clip": "slow_turn_spin_tease",
+"n": 36,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 7.52,
+"p90": 12.69,
+"seam": 1.04,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "slow_turn_spin_tease_long",
+"n": 180,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.85,
+"p90": 5.4,
+"seam": 0.65,
+"seam_ratio": 0.3,
+"spikes": [
+[
+7,
+6.0,
+3.2
+],
+[
+8,
+6.64,
+3.6
+],
+[
+9,
+8.03,
+4.3
+],
+[
+10,
+6.83,
+3.7
+],
+[
+11,
+8.33,
+4.5
+],
+[
+12,
+9.12,
+4.9
+],
+[
+13,
+8.07,
+4.4
+],
+[
+14,
+6.72,
+3.6
+],
+[
+158,
+6.35,
+3.4
+],
+[
+159,
+7.71,
+4.2
+],
+[
+160,
+7.65,
+4.1
+],
+[
+162,
+6.43,
+3.5
+],
+[
+163,
+6.81,
+3.7
+],
+[
+164,
+5.92,
+3.2
+]
+]
+},
+{
+"clip": "smug_smirk",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.84,
+"p90": 2.93,
+"seam": 0.57,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "soul_contract_sign",
+"n": 72,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 2.16,
+"p90": 9.96,
+"seam": 0.62,
+"seam_ratio": 0.3,
+"spikes": [
+[
+9,
+22.23,
+10.3
+],
+[
+10,
+16.64,
+7.7
+],
+[
+11,
+16.67,
+7.7
+],
+[
+12,
+15.36,
+7.1
+],
+[
+13,
+10.62,
+4.9
+],
+[
+14,
+9.96,
+4.6
+],
+[
+15,
+13.72,
+6.3
+],
+[
+16,
+11.48,
+5.3
+],
+[
+17,
+7.28,
+3.4
+],
+[
+48,
+6.73,
+3.1
+],
+[
+49,
+8.06,
+3.7
+],
+[
+50,
+7.53,
+3.5
+],
+[
+51,
+7.79,
+3.6
+],
+[
+52,
+8.59,
+4.0
+],
+[
+53,
+6.89,
+3.2
+]
+]
+},
+{
+"clip": "spell_orb_cast",
+"n": 25,
+"fps": 8.0,
+"loop": false,
+"durs": true,
+"med": 7.63,
+"p90": 13.29,
+"seam": 14.0,
+"seam_ratio": 1.8,
+"spikes": []
+},
+{
+"clip": "spring_kneel_berries",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 13.21,
+"p90": 18.96,
+"seam": 1.17,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "spring_lollipop_lick",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.58,
+"p90": 13.06,
+"seam": 0.68,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "spring_petal_squeeze",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 8.43,
+"p90": 15.11,
+"seam": 0.88,
+"seam_ratio": 0.1,
+"spikes": [
+[
+131,
+27.76,
+3.3
+],
+[
+132,
+31.59,
+3.7
+],
+[
+133,
+30.17,
+3.6
+],
+[
+134,
+27.45,
+3.3
+]
+]
+},
+{
+"clip": "spring_vine_oops",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.51,
+"p90": 15.74,
+"seam": 0.93,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "squeeze_bent_over_cleavage",
+"n": 204,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 11.05,
+"p90": 19.3,
+"seam": 1.42,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "squeeze_chest_push_shimmy",
+"n": 180,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 9.42,
+"p90": 16.63,
+"seam": 2.55,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "squeeze_hands_press_tease",
+"n": 204,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.45,
+"p90": 17.24,
+"seam": 0.7,
+"seam_ratio": 0.1,
+"spikes": [
+[
+152,
+22.74,
+3.1
+],
+[
+167,
+25.46,
+3.4
+]
+]
+},
+{
+"clip": "squeeze_kneel_press_wink",
+"n": 180,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 15.86,
+"p90": 21.49,
+"seam": 1.86,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "squeeze_lean_forward_arms",
+"n": 204,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 10.03,
+"p90": 17.73,
+"seam": 5.41,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "squeeze_seated_lip_bite",
+"n": 204,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 8.0,
+"p90": 15.42,
+"seam": 0.65,
+"seam_ratio": 0.1,
+"spikes": [
+[
+166,
+24.44,
+3.1
+],
+[
+167,
+24.07,
+3.0
+]
+]
+},
+{
+"clip": "stalk_prowl_left",
+"n": 13,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 6.91,
+"p90": 7.4,
+"seam": 4.73,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "stalk_prowl_right",
+"n": 13,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 6.91,
+"p90": 7.4,
+"seam": 4.73,
+"seam_ratio": 0.7,
+"spikes": []
+},
+{
+"clip": "stretch_arch",
+"n": 24,
+"fps": 10.34,
+"loop": false,
+"durs": true,
+"med": 5.43,
+"p90": 11.05,
+"seam": 4.54,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "strut_left",
+"n": 9,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 9.01,
+"p90": 10.42,
+"seam": 4.23,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "strut_right",
+"n": 9,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 9.0,
+"p90": 10.42,
+"seam": 4.24,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "summer_lotion_squeeze",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 8.7,
+"p90": 15.43,
+"seam": 1.05,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "summer_popsicle_lick",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.85,
+"p90": 14.26,
+"seam": 1.68,
+"seam_ratio": 0.2,
+"spikes": [
+[
+159,
+20.69,
+3.0
+]
+]
+},
+{
+"clip": "summer_shades_peek_wink",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 8.51,
+"p90": 12.5,
+"seam": 0.53,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "summer_string_oops",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 8.23,
+"p90": 16.89,
+"seam": 0.51,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "sway_dance",
+"n": 59,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 7.5,
+"p90": 10.34,
+"seam": 3.65,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "tada_celebrate",
+"n": 17,
+"fps": 8.0,
+"loop": false,
+"durs": true,
+"med": 9.06,
+"p90": 16.1,
+"seam": 15.36,
+"seam_ratio": 1.7,
+"spikes": []
+},
+{
+"clip": "tail_heart_wink",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.64,
+"p90": 3.19,
+"seam": 0.55,
+"seam_ratio": 0.8,
+"spikes": []
+},
+{
+"clip": "tail_tease",
+"n": 24,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 4.17,
+"p90": 5.22,
+"seam": 1.67,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "tail_wag",
+"n": 11,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 8.2,
+"p90": 9.62,
+"seam": 4.14,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "tail_wrap_pull",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.94,
+"p90": 1.64,
+"seam": 0.56,
+"seam_ratio": 0.6,
+"spikes": []
+},
+{
+"clip": "taskbar_lounge_lie",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.66,
+"p90": 1.86,
+"seam": 0.42,
+"seam_ratio": 0.6,
+"spikes": []
+},
+{
+"clip": "tease_arms_crossed_lift",
+"n": 204,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 9.11,
+"p90": 15.29,
+"seam": 0.61,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "tease_closeup",
+"n": 36,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.63,
+"p90": 3.32,
+"seam": 1.39,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "tease_hipsway_chest_press",
+"n": 180,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.16,
+"p90": 14.61,
+"seam": 6.74,
+"seam_ratio": 1.1,
+"spikes": []
+},
+{
+"clip": "tease_shoulder_glance_arch",
+"n": 204,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.37,
+"p90": 17.55,
+"seam": 0.7,
+"seam_ratio": 0.1,
+"spikes": [
+[
+165,
+25.17,
+3.4
+],
+[
+166,
+27.86,
+3.8
+],
+[
+167,
+27.84,
+3.8
+],
+[
+168,
+24.82,
+3.4
+]
+]
+},
+{
+"clip": "tease_side_lie_cleavage",
+"n": 204,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.2,
+"p90": 28.31,
+"seam": 0.37,
+"seam_ratio": 0.1,
+"spikes": [
+[
+18,
+23.33,
+3.2
+],
+[
+19,
+24.6,
+3.4
+],
+[
+20,
+27.39,
+3.8
+],
+[
+21,
+28.8,
+4.0
+],
+[
+22,
+29.11,
+4.0
+],
+[
+23,
+29.0,
+4.0
+],
+[
+24,
+28.09,
+3.9
+],
+[
+25,
+26.62,
+3.7
+],
+[
+26,
+23.29,
+3.2
+],
+[
+45,
+23.44,
+3.3
+],
+[
+46,
+26.64,
+3.7
+],
+[
+47,
+27.63,
+3.8
+],
+[
+48,
+29.06,
+4.0
+],
+[
+49,
+29.18,
+4.1
+],
+[
+50,
+28.31,
+3.9
+],
+[
+51,
+27.12,
+3.8
+],
+[
+52,
+24.56,
+3.4
+],
+[
+53,
+22.73,
+3.2
+],
+[
+78,
+22.53,
+3.1
+],
+[
+79,
+24.68,
+3.4
+],
+[
+80,
+27.68,
+3.8
+],
+[
+81,
+28.31,
+3.9
+],
+[
+82,
+28.47,
+4.0
+],
+[
+83,
+28.83,
+4.0
+],
+[
+84,
+27.77,
+3.9
+],
+[
+85,
+26.31,
+3.7
+],
+[
+86,
+22.98,
+3.2
+],
+[
+105,
+23.36,
+3.2
+],
+[
+106,
+26.67,
+3.7
+],
+[
+107,
+28.07,
+3.9
+],
+[
+108,
+28.95,
+4.0
+],
+[
+109,
+28.32,
+3.9
+],
+[
+110,
+27.89,
+3.9
+],
+[
+111,
+27.54,
+3.8
+],
+[
+112,
+24.87,
+3.5
+],
+[
+113,
+22.88,
+3.2
+],
+[
+138,
+22.76,
+3.2
+],
+[
+139,
+24.85,
+3.5
+],
+[
+140,
+27.59,
+3.8
+],
+[
+141,
+27.86,
+3.9
+],
+[
+142,
+28.33,
+3.9
+],
+[
+143,
+28.84,
+4.0
+],
+[
+144,
+27.98,
+3.9
+],
+[
+145,
+26.71,
+3.7
+],
+[
+146,
+23.38,
+3.2
+],
+[
+164,
+23.76,
+3.3
+],
+[
+165,
+34.08,
+4.7
+],
+[
+166,
+41.28,
+5.7
+],
+[
+167,
+39.12,
+5.4
+],
+[
+168,
+35.85,
+5.0
+],
+[
+169,
+33.0,
+4.6
+],
+[
+170,
+30.9,
+4.3
+],
+[
+171,
+31.92,
+4.4
+],
+[
+172,
+33.0,
+4.6
+],
+[
+173,
+31.74,
+4.4
+],
+[
+174,
+26.85,
+3.7
+]
+]
+},
+{
+"clip": "think",
+"n": 12,
+"fps": 6.0,
+"loop": true,
+"durs": false,
+"med": 8.66,
+"p90": 9.4,
+"seam": 3.4,
+"seam_ratio": 0.4,
+"spikes": []
+},
+{
+"clip": "tiptoe_bounce",
+"n": 9,
+"fps": 8.0,
+"loop": true,
+"durs": false,
+"med": 8.08,
+"p90": 10.7,
+"seam": 3.88,
+"seam_ratio": 0.5,
+"spikes": []
+},
+{
+"clip": "trace_heart_on_glass",
+"n": 60,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 0.83,
+"p90": 2.64,
+"seam": 0.81,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "twirl",
+"n": 24,
+"fps": 9.77,
+"loop": false,
+"durs": true,
+"med": 8.67,
+"p90": 10.83,
+"seam": 14.53,
+"seam_ratio": 1.7,
+"spikes": []
+},
+{
+"clip": "valentines_heart_squeeze",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.55,
+"p90": 12.87,
+"seam": 0.6,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "valentines_kneel_chocolate",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 9.2,
+"p90": 16.27,
+"seam": 0.89,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "valentines_strap_oops",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.59,
+"p90": 12.49,
+"seam": 0.55,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "valentines_strawberry_lick",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.33,
+"p90": 12.37,
+"seam": 0.52,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "victory_jump",
+"n": 24,
+"fps": 6.0,
+"loop": false,
+"durs": true,
+"med": 8.76,
+"p90": 13.38,
+"seam": 0.76,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "wake",
+"n": 21,
+"fps": 4.0,
+"loop": false,
+"durs": true,
+"med": 8.31,
+"p90": 14.34,
+"seam": 27.36,
+"seam_ratio": 3.3,
+"spikes": []
+},
+{
+"clip": "walk_left",
+"n": 14,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 10.52,
+"p90": 11.38,
+"seam": 9.46,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "walk_right",
+"n": 14,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 10.52,
+"p90": 11.38,
+"seam": 9.46,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "walk_sassy_left",
+"n": 13,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 10.84,
+"p90": 12.32,
+"seam": 11.86,
+"seam_ratio": 1.1,
+"spikes": []
+},
+{
+"clip": "walk_sassy_right",
+"n": 13,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 10.84,
+"p90": 12.31,
+"seam": 11.86,
+"seam_ratio": 1.1,
+"spikes": []
+},
+{
+"clip": "walk_saunter_left",
+"n": 15,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 9.65,
+"p90": 10.67,
+"seam": 8.47,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "walk_saunter_right",
+"n": 15,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 9.65,
+"p90": 10.67,
+"seam": 8.48,
+"seam_ratio": 0.9,
+"spikes": []
+},
+{
+"clip": "walk_skip_left",
+"n": 11,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 14.28,
+"p90": 17.25,
+"seam": 14.45,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "walk_skip_right",
+"n": 11,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 14.28,
+"p90": 17.24,
+"seam": 14.45,
+"seam_ratio": 1.0,
+"spikes": []
+},
+{
+"clip": "wall_lean_invisible",
+"n": 36,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 3.41,
+"p90": 6.26,
+"seam": 0.77,
+"seam_ratio": 0.2,
+"spikes": []
+},
+{
+"clip": "wall_lean_invisible_long",
+"n": 180,
+"fps": 12.0,
+"loop": true,
+"durs": false,
+"med": 1.39,
+"p90": 3.65,
+"seam": 3.78,
+"seam_ratio": 2.7,
+"spikes": [
+[
+6,
+5.66,
+4.1
+],
+[
+8,
+5.74,
+4.1
+],
+[
+10,
+6.54,
+4.7
+]
+]
+},
+{
+"clip": "wave",
+"n": 12,
+"fps": 8.5,
+"loop": true,
+"durs": false,
+"med": 6.43,
+"p90": 7.57,
+"seam": 1.72,
+"seam_ratio": 0.3,
+"spikes": []
+},
+{
+"clip": "xmas_candy_cane_lick",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.75,
+"p90": 11.65,
+"seam": 0.56,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "xmas_gift_sit_crossleg",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.29,
+"p90": 14.38,
+"seam": 0.85,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "xmas_mistletoe_blow_kiss",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 6.81,
+"p90": 13.64,
+"seam": 0.63,
+"seam_ratio": 0.1,
+"spikes": []
+},
+{
+"clip": "xmas_scarf_shiver_hug",
+"n": 192,
+"fps": 12,
+"loop": true,
+"durs": false,
+"med": 7.38,
+"p90": 12.72,
+"seam": 0.82,
+"seam_ratio": 0.1,
+"spikes": []
+}
+]

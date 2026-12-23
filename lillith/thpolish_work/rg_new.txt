@@ -1,0 +1,4 @@
+thirsty_pant_lip_bite_lean           OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 41 bad_frames 0/192
+oops_bikini_tie_catch                OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 18 bad_frames 0/192
+oops_strap_snap_lean                 OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 6 eaten 73 bad_frames 0/192
+TOTAL 3 changed clips: comp_drop 0 (+0 merged, not flagged) lost 0 (0 px) holes 6 eaten 132 bad_frames 0/576; failing clips 0

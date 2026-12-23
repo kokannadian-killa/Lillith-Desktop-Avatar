@@ -1,0 +1,10 @@
+others: 2 free: 19356659712
+fmt exit 0
+others: 2 free: 19348377600
+clippy exit 0
+others: 2 free: 19265822720
+build exit 0
+others: 2 free: 19273879552
+test exit 0
+others: 2 free: 18921697280
+win exit 0

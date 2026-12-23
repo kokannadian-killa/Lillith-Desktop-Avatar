@@ -1,0 +1,20 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__run_right_a.mp4 -> /workspace/lillith/assets/source/video/xmas__run_right/xmas__run_right_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__run_right --video /workspace/lillith/assets/source/video/xmas__run_right/xmas__run_right_v3_a.mp4 --start 1 --stop 2 --step 2 --fps 12.0 --mode loop --anchor-x 200 --scale 0.6235 --center body_trend --frames=51,53,55,57,59,61,63,65,67,69 --snap --snap-thresh=12 --facing=right
+xmas__run_right 10 frames compliant True x 16 327 low [391, 392] ground src 711.2
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__run_right
+  xmas__run_right 1/10 vid 51 off -205,-20 reg_err 0.032
+  xmas__run_right 2/10 vid 53 off -205,-38 reg_err 0.026
+  xmas__run_right 3/10 vid 55 off -205,-51 reg_err 0.033
+  xmas__run_right 4/10 vid 57 off -205,-53 reg_err 0.029
+  xmas__run_right 5/10 vid 59 off -205,-51 reg_err 0.025
+  xmas__run_right 6/10 vid 61 off -204,-16 reg_err 0.025
+  xmas__run_right 7/10 vid 63 off -204,-35 reg_err 0.026
+  xmas__run_right 8/10 vid 65 off -204,-51 reg_err 0.029
+  xmas__run_right 9/10 vid 67 off -204,-51 reg_err 0.031
+  xmas__run_right 10/10 vid 69 off -204,-49 reg_err 0.025
+xmas__run_right old {'white_edge_frac': np.float64(0.0009), 'light_halo': 5.935, 'edge_flicker': 41.312, 'edge_flicker_p95_frame': 53.832, 'static_edge_flicker': 51.16, 'specks': 0, 'dirty_bg_px': 20449, 'haze_px_per_frame': 15.2, 'semi_px_per_frame': 3891.0} 
+                 new {'white_edge_frac': np.float64(0.0003), 'light_halo': 1.04, 'edge_flicker': 29.063, 'edge_flicker_p95_frame': 40.603, 'static_edge_flicker': 33.212, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 20.7, 'semi_px_per_frame': 5995.3} (216s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__run_right -> /workspace/lillith/assets/generated_v2/xmas__run_right
+
+done: xmas__run_right. Review /workspace/lillith/assets/generated_v2/xmas__run_right/xmas__run_right_preview.gif, then commit assets/generated/xmas__run_right/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

@@ -1,0 +1,22 @@
+GGUFAD 2026-12-04 14:22:33 CST start: box replaced, /var/tmp wiped (toolchain, NDK, JDK, voice kit, lillith-debug.keystore all lost); reinstalling toolchain under /var/tmp/lillith-tools
+GGUFAD 2026-12-04 14:33:29 CST commit 935dab9f on feat/android-gguf-chat; host tests (clippack-tests.sh incl. ModelChatTests) all pass; gate starting
+GGUF GATE start 2026-12-04 14:33:29 CST HEAD 935dab9f9da03649ff523e5ca8d3bc4c8274b552
+GGUF GATE fmt ok (2026-12-04 14:36:20 CST)
+GGUF GATE clippy ok (2026-12-04 14:41:52 CST)
+GGUFAD 2026-12-04 14:54:42 CST steering t557u received: abliterated option, modelfile editor, QA fixes
+GGUF GATE wincheck ok (2026-12-04 14:56:34 CST)
+GGUF GATE clippy-android ok (2026-12-04 14:57:19 CST)
+GGUFAD 2026-12-04 15:03:57 CST commit cc61504e: abliterated default + model file editor + preflight + QA fixes; host-verified real downloads (3B, 8B, 8B abliterated; 8B resumed after kill) and real JNI chat/stop on all three
+GGUF GATE test ok (2026-12-04 15:05:49 CST)
+GGUF GATE import ok (2026-12-04 15:11:34 CST)
+GGUF GATE all green (2026-12-04 15:11:34 CST) HEAD d343ced53f2dd90e0aa0582f986fb93227307a00
+GGUF GATE start 2026-12-04 15:14:21 CST HEAD d343ced53f2dd90e0aa0582f986fb93227307a00
+GGUF GATE fmt ok (2026-12-04 15:15:57 CST)
+GGUF GATE clippy ok (2026-12-04 15:16:20 CST)
+GGUF GATE wincheck ok (2026-12-04 15:20:40 CST)
+GGUF GATE clippy-android ok (2026-12-04 15:21:01 CST)
+GGUF GATE test ok (2026-12-04 15:25:24 CST)
+GGUF GATE import ok (2026-12-04 15:33:16 CST)
+GGUF GATE all green (2026-12-04 15:33:16 CST) HEAD d343ced53f2dd90e0aa0582f986fb93227307a00
+GGUFAD 2026-12-04 15:41:56 CST gate green on d343ced5 (1778 passed/0 failed/6 ignored); pushed ff c273b170..d343ced5 to main, scaffold/rust-workspace, ci/batch80, feat/android-gguf-chat; APK build starting
+GGUFAD 2026-12-04 15:57:54 CST build-apk OK at d343ced5: 1,371,646,077 B sha256 c9e1fb75...5693, cert new key 0ec61d15...9144 (old 23de8a05 key lost); NOT published per usage-freeze steer; stopped.

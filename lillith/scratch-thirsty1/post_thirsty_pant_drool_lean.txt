@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "/workspace/lillith/scratch-thirsty1/holefill.py", line 7, in <module>
+    im=np.array(Image.open(p).convert('RGBA')); N=im.shape[1]//400; log={}; boxes=[]
+                ~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/dist-packages/PIL/Image.py", line 3654, in open
+    fp = builtins.open(filename, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/lillith/wt-thirsty1/assets/generated/thirsty_pant_drool_lean/thirsty_pant_drool_lean_sheet.png'
+Traceback (most recent call last):
+  File "/workspace/lillith/scratch-thirsty1/edgefix.py", line 8, in <module>
+    im=np.array(Image.open(p).convert('RGBA')); N=im.shape[1]//400; log={}
+                ~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/dist-packages/PIL/Image.py", line 3654, in open
+    fp = builtins.open(filename, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/lillith/wt-thirsty1/assets/generated/thirsty_pant_drool_lean/thirsty_pant_drool_lean_sheet.png'
+Traceback (most recent call last):
+  File "/workspace/lillith/scratch-thirsty1/holefill.py", line 7, in <module>
+    im=np.array(Image.open(p).convert('RGBA')); N=im.shape[1]//400; log={}; boxes=[]
+                ~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/dist-packages/PIL/Image.py", line 3654, in open
+    fp = builtins.open(filename, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/lillith/wt-thirsty1/assets/generated/thirsty_pant_drool_lean/thirsty_pant_drool_lean_sheet.png'
+Traceback (most recent call last):
+  File "/workspace/lillith/scratch-thirsty1/holefill2.py", line 9, in <module>
+    im=np.array(Image.open(p).convert('RGBA')); raw=np.array(Image.open(f'/workspace/lillith/assets/generated_v2/{c}/{c}_sheet.png').convert('RGBA'))
+                ~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/dist-packages/PIL/Image.py", line 3654, in open
+    fp = builtins.open(filename, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/lillith/wt-thirsty1/assets/generated/thirsty_pant_drool_lean/thirsty_pant_drool_lean_sheet.png'
+  File "/workspace/lillith/scratch-thirsty1/popcheck.py", line 5, in <module>
+    j=json.load(open(d+f'{c}.json')); sh=np.array(Image.open(d+f'{c}_sheet.png').convert('RGBA'))
+                ~~~~^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/lillith/wt-thirsty1/assets/generated/thirsty_pant_drool_lean/thirsty_pant_drool_lean.json'

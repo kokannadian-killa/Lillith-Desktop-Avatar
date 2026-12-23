@@ -1,0 +1,9006 @@
+[
+ {
+  "grp": "batch7",
+  "clip": "come_hither_crawl",
+  "frames": 72,
+  "loop": true,
+  "verdict": "FAIL",
+  "max_white": 5,
+  "max_rim": 121,
+  "max_pocket": 5,
+  "worst_frame": 49,
+  "fail_frames": [
+   31,
+   36,
+   37,
+   39
+  ],
+  "warn_frames": [
+   49
+  ],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 1.23,
+  "pop_max_dc": 7.32,
+  "iou_median": 0.863,
+  "pops": [
+   {
+    "pair": "11->12",
+    "seam": false,
+    "dc": 2.91,
+    "dbb": 8,
+    "iou": 0.765,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "12->13",
+    "seam": false,
+    "dc": 2.84,
+    "dbb": 8,
+    "iou": 0.783,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "32->33",
+    "seam": false,
+    "dc": 3.15,
+    "dbb": 6,
+    "iou": 0.759,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "33->34",
+    "seam": false,
+    "dc": 5.16,
+    "dbb": 4,
+    "iou": 0.743,
+    "flag": [
+     "centroid>3.6",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "34->35",
+    "seam": false,
+    "dc": 0.95,
+    "dbb": 4,
+    "iou": 0.775,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "36->37",
+    "seam": false,
+    "dc": 6.39,
+    "dbb": 7,
+    "iou": 0.787,
+    "flag": [
+     "centroid>3.6"
+    ]
+   },
+   {
+    "pair": "37->38",
+    "seam": false,
+    "dc": 3.93,
+    "dbb": 22,
+    "iou": 0.772,
+    "flag": [
+     "centroid>3.6",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "42->43",
+    "seam": false,
+    "dc": 0.68,
+    "dbb": 18,
+    "iou": 0.782,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "46->47",
+    "seam": false,
+    "dc": 1.39,
+    "dbb": 9,
+    "iou": 0.753,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "47->48",
+    "seam": false,
+    "dc": 2.74,
+    "dbb": 11,
+    "iou": 0.722,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "48->49",
+    "seam": false,
+    "dc": 2.71,
+    "dbb": 7,
+    "iou": 0.733,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "49->50",
+    "seam": false,
+    "dc": 2.65,
+    "dbb": 10,
+    "iou": 0.749,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "50->51",
+    "seam": false,
+    "dc": 4.51,
+    "dbb": 25,
+    "iou": 0.713,
+    "flag": [
+     "centroid>3.6",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "51->52",
+    "seam": false,
+    "dc": 7.32,
+    "dbb": 9,
+    "iou": 0.796,
+    "flag": [
+     "centroid>3.6"
+    ]
+   }
+  ],
+  "hard_pops": 12,
+  "per": [
+   {
+    "f": 0,
+    "white": 3,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 5,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 1,
+    "rim": 37,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 2,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 1,
+    "rim": 24,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 27,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 1,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 42,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 0,
+    "rim": 44,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 42,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 3,
+    "rim": 89,
+    "pocket": 2,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "FAIL"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 30,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 1,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 3,
+    "rim": 19,
+    "pocket": 2,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 2,
+    "rim": 98,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "FAIL"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 121,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "FAIL"
+   },
+   {
+    "f": 38,
+    "white": 1,
+    "rim": 36,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 1,
+    "rim": 100,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "FAIL"
+   },
+   {
+    "f": 40,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 1,
+    "rim": 20,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 1,
+    "rim": 25,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 25,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 5,
+    "rim": 26,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 50,
+    "white": 2,
+    "rim": 15,
+    "pocket": 5,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 1,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 2,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 60,
+    "white": 1,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 61,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 62,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 63,
+    "white": 1,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 64,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 65,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 66,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 67,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 68,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 69,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 70,
+    "white": 1,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 71,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "batch7",
+  "clip": "dom_throne_lean",
+  "frames": 60,
+  "loop": true,
+  "verdict": "PASS",
+  "max_white": 3,
+  "max_rim": 29,
+  "max_pocket": 4,
+  "worst_frame": 10,
+  "fail_frames": [],
+  "warn_frames": [],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.64,
+  "pop_max_dc": 3.48,
+  "iou_median": 0.94,
+  "pops": [
+   {
+    "pair": "5->6",
+    "seam": false,
+    "dc": 2.9,
+    "dbb": 4,
+    "iou": 0.771,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "7->8",
+    "seam": false,
+    "dc": 2.4,
+    "dbb": 2,
+    "iou": 0.79,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "21->22",
+    "seam": false,
+    "dc": 0.81,
+    "dbb": 28,
+    "iou": 0.895,
+    "flag": [
+     "bbox"
+    ]
+   },
+   {
+    "pair": "27->28",
+    "seam": false,
+    "dc": 0.52,
+    "dbb": 37,
+    "iou": 0.971,
+    "flag": [
+     "bbox"
+    ]
+   },
+   {
+    "pair": "34->35",
+    "seam": false,
+    "dc": 0.8,
+    "dbb": 31,
+    "iou": 0.964,
+    "flag": [
+     "bbox"
+    ]
+   },
+   {
+    "pair": "55->56",
+    "seam": false,
+    "dc": 3.15,
+    "dbb": 4,
+    "iou": 0.763,
+    "flag": [
+     "iou_drop"
+    ]
+   }
+  ],
+  "hard_pops": 3,
+  "per": [
+   {
+    "f": 0,
+    "white": 1,
+    "rim": 27,
+    "pocket": 4,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 1,
+    "rim": 26,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 1,
+    "rim": 23,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 1,
+    "rim": 25,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 1,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 1,
+    "rim": 13,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 1,
+    "rim": 11,
+    "pocket": 1,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 3,
+    "rim": 20,
+    "pocket": 0,
+    "snap": 3,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 1,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 1,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 1,
+    "rim": 19,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 1,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 1,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 1,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 1,
+    "rim": 24,
+    "pocket": 2,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 2,
+    "rim": 29,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 29,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "batch7",
+  "clip": "hip_sway_slow",
+  "frames": 60,
+  "loop": true,
+  "verdict": "WARN",
+  "max_white": 4,
+  "max_rim": 36,
+  "max_pocket": 4,
+  "worst_frame": 56,
+  "fail_frames": [],
+  "warn_frames": [
+   56
+  ],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.91,
+  "pop_max_dc": 2.24,
+  "iou_median": 0.907,
+  "pops": [],
+  "hard_pops": 0,
+  "per": [
+   {
+    "f": 0,
+    "white": 1,
+    "rim": 18,
+    "pocket": 4,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 1,
+    "rim": 36,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 28,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 1,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 21,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 1,
+    "rim": 29,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 3,
+    "rim": 20,
+    "pocket": 1,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 2,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 2,
+    "rim": 21,
+    "pocket": 2,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 1,
+    "rim": 20,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 2,
+    "rim": 23,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 3,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 3,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 14,
+    "pocket": 3,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 1,
+    "rim": 11,
+    "pocket": 2,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 1,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 1,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 2,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 8,
+    "pocket": 2,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 18,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 2,
+    "rim": 14,
+    "pocket": 1,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 16,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 7,
+    "pocket": 4,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 8,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 18,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 1,
+    "rim": 8,
+    "pocket": 3,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 1,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 2,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 2,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 2,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 1,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 2,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 0,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 4,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 57,
+    "white": 2,
+    "rim": 18,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 1,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "batch7",
+  "clip": "kneel_sit_back_beckon",
+  "frames": 72,
+  "loop": true,
+  "verdict": "FAIL",
+  "max_white": 7,
+  "max_rim": 25,
+  "max_pocket": 114,
+  "worst_frame": 52,
+  "fail_frames": [
+   68,
+   69,
+   70
+  ],
+  "warn_frames": [
+   8,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55
+  ],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.05,
+  "pop_max_dc": 0.98,
+  "iou_median": 0.998,
+  "pops": [],
+  "hard_pops": 0,
+  "per": [
+   {
+    "f": 0,
+    "white": 1,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 3,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 3,
+    "rim": 18,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 1,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 2,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 2,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 3,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 4,
+    "rim": 24,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 9,
+    "white": 3,
+    "rim": 20,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 1,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 2,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 2,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 3,
+    "rim": 19,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 2,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 6,
+    "rim": 18,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 51,
+    "white": 6,
+    "rim": 18,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 52,
+    "white": 7,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 53,
+    "white": 4,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 54,
+    "white": 5,
+    "rim": 23,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 55,
+    "white": 6,
+    "rim": 25,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 56,
+    "white": 3,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 3,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 3,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 1,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 60,
+    "white": 2,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 61,
+    "white": 2,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 62,
+    "white": 2,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 63,
+    "white": 1,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 64,
+    "white": 2,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 65,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 66,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 67,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 68,
+    "white": 0,
+    "rim": 2,
+    "pocket": 114,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "FAIL"
+   },
+   {
+    "f": 69,
+    "white": 0,
+    "rim": 0,
+    "pocket": 97,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "FAIL"
+   },
+   {
+    "f": 70,
+    "white": 0,
+    "rim": 0,
+    "pocket": 35,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "FAIL"
+   },
+   {
+    "f": 71,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "batch7",
+  "clip": "taskbar_lounge_lie",
+  "frames": 60,
+  "loop": true,
+  "verdict": "PASS",
+  "max_white": 0,
+  "max_rim": 7,
+  "max_pocket": 0,
+  "worst_frame": 24,
+  "fail_frames": [],
+  "warn_frames": [],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.12,
+  "pop_max_dc": 1.38,
+  "iou_median": 0.974,
+  "pops": [],
+  "hard_pops": 0,
+  "per": [
+   {
+    "f": 0,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "perch_main",
+  "clip": "arch_trace",
+  "frames": 84,
+  "loop": true,
+  "verdict": "PASS",
+  "max_white": 3,
+  "max_rim": 15,
+  "max_pocket": 1,
+  "worst_frame": 63,
+  "fail_frames": [],
+  "warn_frames": [],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.15,
+  "pop_max_dc": 1.98,
+  "iou_median": 0.987,
+  "pops": [
+   {
+    "pair": "6->7",
+    "seam": false,
+    "dc": 1.23,
+    "dbb": 13,
+    "iou": 0.761,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "7->8",
+    "seam": false,
+    "dc": 1.21,
+    "dbb": 10,
+    "iou": 0.732,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "8->9",
+    "seam": false,
+    "dc": 1.8,
+    "dbb": 8,
+    "iou": 0.742,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "9->10",
+    "seam": false,
+    "dc": 1.55,
+    "dbb": 6,
+    "iou": 0.776,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "71->72",
+    "seam": false,
+    "dc": 1.98,
+    "dbb": 7,
+    "iou": 0.787,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "72->73",
+    "seam": false,
+    "dc": 1.76,
+    "dbb": 8,
+    "iou": 0.749,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "73->74",
+    "seam": false,
+    "dc": 1.94,
+    "dbb": 5,
+    "iou": 0.74,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "74->75",
+    "seam": false,
+    "dc": 1.19,
+    "dbb": 5,
+    "iou": 0.755,
+    "flag": [
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "75->76",
+    "seam": false,
+    "dc": 1.11,
+    "dbb": 5,
+    "iou": 0.787,
+    "flag": [
+     "iou_drop"
+    ]
+   }
+  ],
+  "hard_pops": 9,
+  "per": [
+   {
+    "f": 0,
+    "white": 1,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 1,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 1,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 1,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 1,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 2,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 1,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 1,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 2,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 2,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 0,
+    "rim": 12,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 12,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 2,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 1,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 60,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 61,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 62,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 63,
+    "white": 3,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 64,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 65,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 66,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 67,
+    "white": 1,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 68,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 69,
+    "white": 1,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 70,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 71,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 72,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 73,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 74,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 75,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 76,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 77,
+    "white": 1,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 78,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 79,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 80,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 81,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 82,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 83,
+    "white": 0,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "perch_main",
+  "clip": "blend_drag_held_to_perch_sit",
+  "frames": 70,
+  "loop": false,
+  "verdict": "PASS",
+  "max_white": 1,
+  "max_rim": 19,
+  "max_pocket": 1,
+  "worst_frame": 11,
+  "fail_frames": [],
+  "warn_frames": [],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.49,
+  "pop_max_dc": 25.87,
+  "iou_median": 0.941,
+  "pops": [
+   {
+    "pair": "0->1",
+    "seam": false,
+    "dc": 23.64,
+    "dbb": 34,
+    "iou": 0.037,
+    "flag": [
+     "centroid",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "1->2",
+    "seam": false,
+    "dc": 25.87,
+    "dbb": 42,
+    "iou": 0.074,
+    "flag": [
+     "centroid",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "2->3",
+    "seam": false,
+    "dc": 4.11,
+    "dbb": 35,
+    "iou": 0.081,
+    "flag": [
+     "centroid>3.6",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "3->4",
+    "seam": false,
+    "dc": 9.14,
+    "dbb": 32,
+    "iou": 0.56,
+    "flag": [
+     "centroid",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "4->5",
+    "seam": false,
+    "dc": 6.89,
+    "dbb": 77,
+    "iou": 0.608,
+    "flag": [
+     "centroid>3.6",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "5->6",
+    "seam": false,
+    "dc": 12.11,
+    "dbb": 30,
+    "iou": 0.556,
+    "flag": [
+     "centroid",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "6->7",
+    "seam": false,
+    "dc": 11.98,
+    "dbb": 30,
+    "iou": 0.502,
+    "flag": [
+     "centroid",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "7->8",
+    "seam": false,
+    "dc": 16.55,
+    "dbb": 26,
+    "iou": 0.518,
+    "flag": [
+     "centroid",
+     "bbox",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "8->9",
+    "seam": false,
+    "dc": 10.77,
+    "dbb": 23,
+    "iou": 0.546,
+    "flag": [
+     "centroid",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "9->10",
+    "seam": false,
+    "dc": 8.62,
+    "dbb": 19,
+    "iou": 0.55,
+    "flag": [
+     "centroid",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "10->11",
+    "seam": false,
+    "dc": 19.01,
+    "dbb": 22,
+    "iou": 0.55,
+    "flag": [
+     "centroid",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "11->12",
+    "seam": false,
+    "dc": 13.18,
+    "dbb": 21,
+    "iou": 0.695,
+    "flag": [
+     "centroid",
+     "iou_drop"
+    ]
+   },
+   {
+    "pair": "12->13",
+    "seam": false,
+    "dc": 3.45,
+    "dbb": 9,
+    "iou": 0.787,
+    "flag": [
+     "iou_drop"
+    ]
+   }
+  ],
+  "hard_pops": 13,
+  "per": [
+   {
+    "f": 0,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 1,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 1,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 1,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 6,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 60,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 61,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 62,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 63,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 64,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 65,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 66,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 67,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 68,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 69,
+    "white": 0,
+    "rim": 19,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "perch_main",
+  "clip": "chest_press_tease",
+  "frames": 84,
+  "loop": true,
+  "verdict": "PASS",
+  "max_white": 2,
+  "max_rim": 21,
+  "max_pocket": 0,
+  "worst_frame": 55,
+  "fail_frames": [],
+  "warn_frames": [],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.23,
+  "pop_max_dc": 0.6,
+  "iou_median": 0.976,
+  "pops": [],
+  "hard_pops": 0,
+  "per": [
+   {
+    "f": 0,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 1,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 1,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 2,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 1,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 60,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 61,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 62,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 63,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 64,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 65,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 66,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 67,
+    "white": 1,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 68,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 69,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 70,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 71,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 72,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 73,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 74,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 75,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 76,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 77,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 78,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 79,
+    "white": 1,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 80,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 81,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 82,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 83,
+    "white": 0,
+    "rim": 21,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "perch_main",
+  "clip": "cleavage_beckon",
+  "frames": 84,
+  "loop": true,
+  "verdict": "WARN",
+  "max_white": 4,
+  "max_rim": 24,
+  "max_pocket": 1,
+  "worst_frame": 7,
+  "fail_frames": [],
+  "warn_frames": [
+   7
+  ],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.28,
+  "pop_max_dc": 1.21,
+  "iou_median": 0.977,
+  "pops": [],
+  "hard_pops": 0,
+  "per": [
+   {
+    "f": 0,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 1,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 4,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "WARN"
+   },
+   {
+    "f": 8,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 1,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 2,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 2,
+    "rim": 5,
+    "pocket": 1,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 1,
+    "rim": 1,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 1,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 60,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 61,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 62,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 63,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 64,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 65,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 66,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 67,
+    "white": 0,
+    "rim": 2,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 68,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 69,
+    "white": 0,
+    "rim": 7,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 70,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 71,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 72,
+    "white": 0,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 73,
+    "white": 0,
+    "rim": 24,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 74,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 75,
+    "white": 0,
+    "rim": 20,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 76,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 77,
+    "white": 0,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 78,
+    "white": 0,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 79,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 80,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 81,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 82,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 83,
+    "white": 0,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "perch_main",
+  "clip": "perch_lounge",
+  "frames": 84,
+  "loop": true,
+  "verdict": "PASS",
+  "max_white": 1,
+  "max_rim": 8,
+  "max_pocket": 0,
+  "worst_frame": 41,
+  "fail_frames": [],
+  "warn_frames": [],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.08,
+  "pop_max_dc": 0.87,
+  "iou_median": 0.991,
+  "pops": [],
+  "hard_pops": 0,
+  "per": [
+   {
+    "f": 0,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 1,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 0,
+    "rim": 0,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 60,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 61,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 62,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 63,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 64,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 65,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 66,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 67,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 68,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 69,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 70,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 71,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 72,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 73,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 74,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 75,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 76,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 77,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 78,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 79,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 80,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 81,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 82,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 83,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ },
+ {
+  "grp": "perch_main",
+  "clip": "perch_sit",
+  "frames": 96,
+  "loop": true,
+  "verdict": "PASS",
+  "max_white": 2,
+  "max_rim": 21,
+  "max_pocket": 2,
+  "worst_frame": 77,
+  "fail_frames": [],
+  "warn_frames": [],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.24,
+  "pop_max_dc": 5.88,
+  "iou_median": 0.949,
+  "pops": [
+   {
+    "pair": "9->10",
+    "seam": false,
+    "dc": 4.17,
+    "dbb": 7,
+    "iou": 0.894,
+    "flag": [
+     "centroid>3.6"
+    ]
+   },
+   {
+    "pair": "42->43",
+    "seam": false,
+    "dc": 5.88,
+    "dbb": 7,
+    "iou": 0.886,
+    "flag": [
+     "centroid>3.6"
+    ]
+   },
+   {
+    "pair": "43->44",
+    "seam": false,
+    "dc": 3.61,
+    "dbb": 11,
+    "iou": 0.877,
+    "flag": [
+     "centroid>3.6"
+    ]
+   }
+  ],
+  "hard_pops": 0,
+  "per": [
+   {
+    "f": 0,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 1,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 2,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 3,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 4,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 5,
+    "white": 0,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 6,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 7,
+    "white": 1,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 8,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 9,
+    "white": 2,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 10,
+    "white": 2,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 11,
+    "white": 0,
+    "rim": 14,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 12,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 13,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 14,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 15,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 16,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 17,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 18,
+    "white": 0,
+    "rim": 5,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 19,
+    "white": 0,
+    "rim": 5,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 20,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 21,
+    "white": 0,
+    "rim": 8,
+    "pocket": 1,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 22,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 23,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 24,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 25,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 26,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 27,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 28,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 29,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 30,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 31,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 32,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 33,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 34,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 35,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 36,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 37,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 38,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 39,
+    "white": 1,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 40,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 41,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 42,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 43,
+    "white": 0,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 44,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 45,
+    "white": 1,
+    "rim": 18,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 46,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 47,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 48,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 49,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 50,
+    "white": 0,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 51,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 52,
+    "white": 0,
+    "rim": 16,
+    "pocket": 2,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 53,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 54,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 55,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 56,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 57,
+    "white": 0,
+    "rim": 10,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 58,
+    "white": 0,
+    "rim": 21,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 59,
+    "white": 0,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 60,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 61,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 62,
+    "white": 1,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 63,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 64,
+    "white": 0,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 65,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 66,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 67,
+    "white": 1,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 68,
+    "white": 0,
+    "rim": 3,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 69,
+    "white": 1,
+    "rim": 6,
+    "pocket": 0,
+    "snap": 1,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 70,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 71,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 72,
+    "white": 0,
+    "rim": 2,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 73,
+    "white": 0,
+    "rim": 1,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 74,
+    "white": 0,
+    "rim": 5,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 75,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 76,
+    "white": 0,
+    "rim": 4,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 77,
+    "white": 2,
+    "rim": 17,
+    "pocket": 0,
+    "snap": 2,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 78,
+    "white": 0,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 79,
+    "white": 2,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 80,
+    "white": 1,
+    "rim": 12,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 81,
+    "white": 0,
+    "rim": 8,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 82,
+    "white": 0,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 83,
+    "white": 0,
+    "rim": 7,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 84,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 85,
+    "white": 1,
+    "rim": 9,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 86,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 87,
+    "white": 0,
+    "rim": 11,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 88,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 89,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 90,
+    "white": 0,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 91,
+    "white": 0,
+    "rim": 15,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 92,
+    "white": 0,
+    "rim": 18,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 93,
+    "white": 0,
+    "rim": 16,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 94,
+    "white": 0,
+    "rim": 14,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   },
+   {
+    "f": 95,
+    "white": 0,
+    "rim": 13,
+    "pocket": 0,
+    "snap": 0,
+    "props_white": 0,
+    "props_pocket": 0,
+    "v": "PASS"
+   }
+  ]
+ }
+]

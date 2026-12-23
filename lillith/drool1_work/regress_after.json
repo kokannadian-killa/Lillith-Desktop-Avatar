@@ -1,0 +1,16 @@
+[
+ {
+  "clip": "thirsty_pant_drool_lean",
+  "base": "af1e92b4",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ }
+]

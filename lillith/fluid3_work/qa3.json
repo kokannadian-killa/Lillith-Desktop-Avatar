@@ -1,0 +1,505 @@
+{
+ "arch_back_over_shoulder_long": {
+  "frames": [
+   180,
+   202
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    6,
+    1702,
+    [
+     438,
+     1307
+    ]
+   ],
+   [
+    "seethru",
+    183,
+    1196,
+    [
+     869,
+     829
+    ]
+   ],
+   [
+    "seethru",
+    187,
+    1035,
+    [
+     982,
+     329
+    ]
+   ]
+  ],
+  "new_blobs": [],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "bend_forward_wink_long": {
+  "frames": [
+   180,
+   222
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    197,
+    703,
+    [
+     650,
+     649
+    ]
+   ],
+   [
+    "seethru",
+    201,
+    917,
+    [
+     818,
+     550
+    ]
+   ]
+  ],
+  "new_blobs": [],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "blow_kiss_hip_pop_long": {
+  "frames": [
+   180,
+   198
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    183,
+    1392,
+    [
+     1120,
+     1332
+    ]
+   ],
+   [
+    "seethru",
+    185,
+    1374,
+    [
+     1332,
+     256
+    ]
+   ]
+  ],
+  "new_blobs": [
+   [
+    "ins",
+    168,
+    [
+     0,
+     0
+    ],
+    1
+   ]
+  ],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "body_roll_slow_long": {
+  "frames": [
+   180,
+   211
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    175,
+    3313,
+    [
+     3165,
+     3053
+    ]
+   ]
+  ],
+  "new_blobs": [],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "cheeky_tongue_wink": {
+  "frames": [
+   24,
+   51
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    26,
+    1440,
+    [
+     1311,
+     1356
+    ]
+   ],
+   [
+    "seethru",
+    35,
+    1422,
+    [
+     1258,
+     359
+    ]
+   ],
+   [
+    "seethru",
+    36,
+    1374,
+    [
+     1258,
+     359
+    ]
+   ]
+  ],
+  "new_blobs": [
+   [
+    "ins",
+    16,
+    [
+     0,
+     0
+    ],
+    1
+   ],
+   [
+    "ins",
+    20,
+    [
+     0,
+     0
+    ],
+    2
+   ],
+   [
+    "ins",
+    35,
+    [
+     1,
+     0
+    ],
+    5
+   ]
+  ],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "event_brightness": {
+  "frames": [
+   10,
+   10
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [],
+  "new_blobs": [],
+  "edge_touch_before": 188,
+  "edge_touch_after": 0
+ },
+ "event_screenshot": {
+  "frames": [
+   10,
+   10
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [],
+  "new_blobs": [],
+  "edge_touch_before": 228,
+  "edge_touch_after": 0
+ },
+ "hair_lift_stretch_long": {
+  "frames": [
+   180,
+   208
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    28,
+    1253,
+    [
+     937,
+     1143
+    ]
+   ],
+   [
+    "seethru",
+    171,
+    4234,
+    [
+     4183,
+     2226
+    ]
+   ]
+  ],
+  "new_blobs": [],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "kneel_hands_on_thighs_long": {
+  "frames": [
+   180,
+   203
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    202,
+    1153,
+    [
+     968,
+     968
+    ]
+   ]
+  ],
+  "new_blobs": [],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "slow_turn_spin_tease_long": {
+  "frames": [
+   180,
+   205
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    17,
+    355,
+    [
+     243,
+     130
+    ]
+   ],
+   [
+    "seethru",
+    23,
+    962,
+    [
+     178,
+     869
+    ]
+   ],
+   [
+    "seethru",
+    178,
+    485,
+    [
+     372,
+     431
+    ]
+   ],
+   [
+    "seethru",
+    184,
+    1535,
+    [
+     1061,
+     324
+    ]
+   ]
+  ],
+  "new_blobs": [],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "tada_celebrate": {
+  "frames": [
+   17,
+   37
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    10,
+    1111,
+    [
+     1015,
+     424
+    ]
+   ],
+   [
+    "seethru",
+    11,
+    1250,
+    [
+     1015,
+     424
+    ]
+   ],
+   [
+    "comps",
+    22
+   ],
+   [
+    "seethru",
+    26,
+    1515,
+    [
+     1133,
+     1391
+    ]
+   ],
+   [
+    "seethru",
+    28,
+    1491,
+    [
+     1391,
+     429
+    ]
+   ],
+   [
+    "seethru",
+    29,
+    1434,
+    [
+     1391,
+     429
+    ]
+   ]
+  ],
+  "new_blobs": [
+   [
+    "ins",
+    7,
+    [
+     0,
+     1
+    ],
+    2
+   ],
+   [
+    "ins",
+    10,
+    [
+     1,
+     0
+    ],
+    2
+   ]
+  ],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ },
+ "wall_lean_invisible_long": {
+  "frames": [
+   180,
+   208
+  ],
+  "regress": {
+   "lost": 0,
+   "lost_px": 0,
+   "hole_px": 0,
+   "comp_drop": 0,
+   "eaten_px": 0,
+   "bad": []
+  },
+  "inserted_issues": [
+   [
+    "seethru",
+    189,
+    1925,
+    [
+     1527,
+     152
+    ]
+   ]
+  ],
+  "new_blobs": [],
+  "edge_touch_before": 0,
+  "edge_touch_after": 0
+ }
+}

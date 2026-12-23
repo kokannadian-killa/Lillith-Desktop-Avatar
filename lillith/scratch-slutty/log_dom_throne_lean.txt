@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/build_clip.py --clip dom_throne_lean --video /workspace/lillith/assets/source/video/dom_throne_lean/dom_throne_lean_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+dom_throne_lean 60 frames compliant True x 110 312 low [387, 389, 391, 392] ground src 703.0
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/matte_v2.py dom_throne_lean
+  dom_throne_lean 1/60 vid 1 off -141,12 reg_err 0.026
+  dom_throne_lean 2/60 vid 3 off -141,12 reg_err 0.027
+  dom_throne_lean 3/60 vid 5 off -141,12 reg_err 0.029
+  dom_throne_lean 4/60 vid 7 off -141,12 reg_err 0.023
+  dom_throne_lean 5/60 vid 9 off -141,12 reg_err 0.027
+  dom_throne_lean 6/60 vid 11 off -141,12 reg_err 0.027
+  dom_throne_lean 7/60 vid 13 off -141,12 reg_err 0.024
+  dom_throne_lean 8/60 vid 15 off -141,12 reg_err 0.026
+  dom_throne_lean 9/60 vid 17 off -141,12 reg_err 0.028
+  dom_throne_lean 10/60 vid 19 off -141,12 reg_err 0.027
+  dom_throne_lean 11/60 vid 21 off -141,12 reg_err 0.033
+  dom_throne_lean 12/60 vid 23 off -141,12 reg_err 0.029
+  dom_throne_lean 13/60 vid 25 off -141,12 reg_err 0.027
+  dom_throne_lean 14/60 vid 27 off -141,12 reg_err 0.025
+  dom_throne_lean 15/60 vid 29 off -141,12 reg_err 0.027
+  dom_throne_lean 16/60 vid 31 off -141,12 reg_err 0.022
+  dom_throne_lean 17/60 vid 33 off -141,12 reg_err 0.021
+  dom_throne_lean 18/60 vid 35 off -141,12 reg_err 0.022
+  dom_throne_lean 19/60 vid 37 off -141,12 reg_err 0.022
+  dom_throne_lean 20/60 vid 39 off -141,12 reg_err 0.023
+  dom_throne_lean 21/60 vid 41 off -141,12 reg_err 0.024
+  dom_throne_lean 22/60 vid 43 off -141,12 reg_err 0.024
+  dom_throne_lean 23/60 vid 45 off -141,12 reg_err 0.025
+  dom_throne_lean 24/60 vid 47 off -141,12 reg_err 0.022
+  dom_throne_lean 25/60 vid 49 off -141,12 reg_err 0.023
+  dom_throne_lean 26/60 vid 51 off -141,12 reg_err 0.025
+  dom_throne_lean 27/60 vid 53 off -141,12 reg_err 0.023
+  dom_throne_lean 28/60 vid 55 off -141,12 reg_err 0.024
+  dom_throne_lean 29/60 vid 57 off -141,12 reg_err 0.023
+  dom_throne_lean 30/60 vid 59 off -141,12 reg_err 0.018
+  dom_throne_lean 31/60 vid 61 off -141,12 reg_err 0.018
+  dom_throne_lean 32/60 vid 63 off -141,12 reg_err 0.023
+  dom_throne_lean 33/60 vid 65 off -141,12 reg_err 0.023
+  dom_throne_lean 34/60 vid 67 off -141,12 reg_err 0.021
+  dom_throne_lean 35/60 vid 69 off -141,12 reg_err 0.023
+  dom_throne_lean 36/60 vid 71 off -141,12 reg_err 0.023
+  dom_throne_lean 37/60 vid 73 off -141,12 reg_err 0.023
+  dom_throne_lean 38/60 vid 75 off -141,12 reg_err 0.023
+  dom_throne_lean 39/60 vid 77 off -141,12 reg_err 0.023
+  dom_throne_lean 40/60 vid 79 off -141,12 reg_err 0.023
+  dom_throne_lean 41/60 vid 81 off -141,12 reg_err 0.021
+  dom_throne_lean 42/60 vid 83 off -141,12 reg_err 0.021
+  dom_throne_lean 43/60 vid 85 off -141,12 reg_err 0.026
+  dom_throne_lean 44/60 vid 87 off -141,12 reg_err 0.022
+  dom_throne_lean 45/60 vid 89 off -141,12 reg_err 0.022
+  dom_throne_lean 46/60 vid 91 off -141,12 reg_err 0.022
+  dom_throne_lean 47/60 vid 93 off -141,12 reg_err 0.022
+  dom_throne_lean 48/60 vid 95 off -141,12 reg_err 0.022
+  dom_throne_lean 49/60 vid 97 off -141,12 reg_err 0.022
+  dom_throne_lean 50/60 vid 99 off -141,12 reg_err 0.021
+  dom_throne_lean 51/60 vid 101 off -141,12 reg_err 0.022
+  dom_throne_lean 52/60 vid 103 off -141,12 reg_err 0.022
+  dom_throne_lean 53/60 vid 105 off -141,12 reg_err 0.025
+  dom_throne_lean 54/60 vid 107 off -141,12 reg_err 0.027
+  dom_throne_lean 55/60 vid 109 off -141,12 reg_err 0.024
+  dom_throne_lean 56/60 vid 111 off -141,12 reg_err 0.026
+  dom_throne_lean 57/60 vid 113 off -141,12 reg_err 0.022
+  dom_throne_lean 58/60 vid 115 off -141,12 reg_err 0.026
+  dom_throne_lean 59/60 vid 117 off -141,12 reg_err 0.026
+  dom_throne_lean 60/60 vid 119 off -141,12 reg_err 0.027
+dom_throne_lean old {'white_edge_frac': np.float64(0.0036), 'light_halo': 3.375, 'edge_flicker': 11.758, 'edge_flicker_p95_frame': 18.217, 'static_edge_flicker': 4.398, 'specks': 0, 'dirty_bg_px': 90471, 'haze_px_per_frame': 0.3, 'semi_px_per_frame': 2764.5} 
+                 new {'white_edge_frac': np.float64(0.0001), 'light_halo': 0.704, 'edge_flicker': 9.819, 'edge_flicker_p95_frame': 16.354, 'static_edge_flicker': 5.191, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 1.8, 'semi_px_per_frame': 3833.8} (465s)
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/finalize_keyframed_loop.py dom_throne_lean
+dom_throne_lean scale min 0.987 lows before [387, 389, 391, 392]
++ copy /workspace/lillith/assets/generated_v2/dom_throne_lean/{json,sheet} -> /workspace/lillith/wt-slutty-poses/assets/generated/dom_throne_lean
++ register dom_throne_lean in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
+added dom_throne_lean in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-slutty-poses/assets/generated/dom_throne_lean --crf 16 --manifest /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json --force
+dom_throne_lean               60f   516.9 KiB  edge_mae 1.85 p99 14.6 halo dark +0.04 light -0.06  alpha_mae 0.066
+
+done: dom_throne_lean. Review /workspace/lillith/assets/generated_v2/dom_throne_lean/dom_throne_lean_preview.gif, then commit assets/generated/dom_throne_lean/ + manifest.*
+dom_throne_lean                      cleaned                      light_edge 186 -> 23  leak 1313 -> 11
+TOTAL 1 clips: light_edge 186 -> 23, leak 1313 -> 11

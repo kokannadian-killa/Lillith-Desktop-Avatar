@@ -1,0 +1,4 @@
+lonely_perch_kick_feet_tease dropout frames 6 px 365 {54: [11], 57: [23], 62: [12], 70: [15], 76: [247, 10], 77: [47]}
+lonely_perch_leg_cross_tease dropout frames 2 px 43 {43: [29], 55: [14]}
+lonely_perch_over_shoulder dropout frames 4 px 64 {51: [24], 53: [24], 57: [8], 64: [8]}
+lonely_sit_edge_lean_attention dropout frames 8 px 153 {42: [9], 47: [12], 49: [10, 13], 50: [8], 63: [8], 67: [66], 68: [13], 93: [14]}

@@ -1,0 +1,5 @@
+lonely_perch_kick_feet_tease {'drool': 1261, 'despill': 170, 'gap_clear': 20, 'seam_l1': 9.0, 'loop_blend': True, 'we_pocket_left': 0}
+lonely_perch_leg_cross_tease {'drool': 633, 'despill': 156, 'gap_clear': 0, 'seam_l1': 20.17, 'loop_blend': True, 'we_pocket_left': 46}
+lonely_perch_over_shoulder {'drool': 0, 'despill': 465, 'gap_clear': 0, 'seam_l1': 32.41, 'loop_blend': True, 'we_pocket_left': 0}
+lonely_sit_edge_lean_attention {'drool': 318, 'despill': 107, 'gap_clear': 0, 'seam_l1': 24.12, 'loop_blend': True, 'we_pocket_left': 0}
+DONE

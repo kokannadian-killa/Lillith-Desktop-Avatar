@@ -1,0 +1,9 @@
+thirsty_bedroom_stare        192f  2770.1 KiB  edge_mae 1.73 p99 14.0 halo dark +0.03 light -0.06  alpha_mae 0.091
+
+done: thirsty_bedroom_stare. Review /workspace/lillith/assets/generated_v2/thirsty_bedroom_stare/thirsty_bedroom_stare_preview.gif, then commit assets/generated/thirsty_bedroom_stare/ + manifest.*
+TOTAL 1 clips: light_edge 767 -> 11, leak 6719 -> 79, soft 21355 -> 44, pockets 15340 -> 550
+thirsty_bedroom_stare sheet fixes (frame:px) {3: 1, 6: 1, 7: 2, 16: 1, 19: 1, 20: 1, 21: 1, 25: 1, 26: 2, 27: 3, 29: 2, 30: 3, 31: 2, 32: 1, 33: 2, 34: 1, 37: 2, 38: 4, 39: 3, 40: 1, 42: 1, 44: 1, 50: 2, 54: 1, 56: 5, 59: 6, 60: 2, 63: 2, 64: 2, 65: 2, 68: 1, 73: 1, 78: 1, 79: 5, 80: 1, 106: 1, 109: 1, 110: 2, 112: 1, 113: 1, 115: 4, 116: 2, 117: 2, 118: 2, 119: 3, 120: 1, 122: 3, 123: 1, 124: 2, 125: 1, 126: 1, 127: 1, 130: 1, 131: 4, 133: 4, 134: 1, 135: 1, 137: 2, 138: 2, 139: 2, 140: 4, 141: 5, 142: 2, 143: 3, 144: 3, 145: 4, 146: 3, 147: 1, 148: 1, 149: 3, 150: 2, 151: 1, 153: 5, 154: 2, 155: 3, 156: 3, 157: 2, 158: 2, 159: 2, 160: 3, 161: 2, 162: 3, 163: 1, 166: 1, 167: 3, 179: 1, 184: 1, 185: 1, 189: 2} | mp4-decoded fixes {}
+TOTAL 1 clips: light_edge 11 -> 9, leak 79 -> 0, soft 44 -> 9, pockets 550 -> 0
+thirsty_bedroom_stare                OK   white-edge  png light_edge 9 max 4@f155 pockets 0 soft 9 max 3 bad_frames 0/192 | mp4 light_edge 17 max 4@f155 pockets 0 soft 421 max 12 bad_frames 0/192
+fringeqa thirsty_bedroom_stare PASS cleaned True frames 192 max white 2 rim 6 pocket 1 worst 129
+thirsty_bedroom_stare: frames 192 (16.0s) max centroid jump normal-framing 1.53px, all 5.40px (zoom dz max 0.075/frame), loop seam 0.30px, floating specks (>3px from body, a>16) 6, faint edge fragments <=3px from body 30, rows>=393 nonzero px 0

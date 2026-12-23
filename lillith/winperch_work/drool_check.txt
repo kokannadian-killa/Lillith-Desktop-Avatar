@@ -1,0 +1,4 @@
+drool_summary lonely_perch_lie_along lost_frames=0
+drool_summary lonely_perch_window_lean lost_frames=0
+drool_summary lonely_perch_window_peek lost_frames=0
+DROOL_CHECK OK

@@ -1,0 +1,75 @@
++ copy /workspace/lillith/assets/source/video/tail_wrap_pull/tail_wrap_pull_v3_b.mp4 -> /workspace/lillith/assets/source/video/tail_wrap_pull/tail_wrap_pull_v3_b.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip tail_wrap_pull --video /workspace/lillith/assets/source/video/tail_wrap_pull/tail_wrap_pull_v3_b.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+tail_wrap_pull 60 frames compliant True x 133 306 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py tail_wrap_pull
+  tail_wrap_pull 1/60 vid 1 off -141,17 reg_err 0.021
+  tail_wrap_pull 2/60 vid 3 off -141,17 reg_err 0.022
+  tail_wrap_pull 3/60 vid 5 off -141,17 reg_err 0.022
+  tail_wrap_pull 4/60 vid 7 off -141,17 reg_err 0.022
+  tail_wrap_pull 5/60 vid 9 off -141,17 reg_err 0.023
+  tail_wrap_pull 6/60 vid 11 off -141,17 reg_err 0.023
+  tail_wrap_pull 7/60 vid 13 off -141,17 reg_err 0.023
+  tail_wrap_pull 8/60 vid 15 off -141,17 reg_err 0.024
+  tail_wrap_pull 9/60 vid 17 off -141,17 reg_err 0.024
+  tail_wrap_pull 10/60 vid 19 off -141,17 reg_err 0.024
+  tail_wrap_pull 11/60 vid 21 off -141,17 reg_err 0.024
+  tail_wrap_pull 12/60 vid 23 off -141,17 reg_err 0.023
+  tail_wrap_pull 13/60 vid 25 off -141,17 reg_err 0.026
+  tail_wrap_pull 14/60 vid 27 off -141,17 reg_err 0.021
+  tail_wrap_pull 15/60 vid 29 off -141,17 reg_err 0.028
+  tail_wrap_pull 16/60 vid 31 off -141,17 reg_err 0.029
+  tail_wrap_pull 17/60 vid 33 off -141,17 reg_err 0.025
+  tail_wrap_pull 18/60 vid 35 off -141,17 reg_err 0.025
+  tail_wrap_pull 19/60 vid 37 off -141,17 reg_err 0.025
+  tail_wrap_pull 20/60 vid 39 off -141,17 reg_err 0.026
+  tail_wrap_pull 21/60 vid 41 off -141,17 reg_err 0.027
+  tail_wrap_pull 22/60 vid 43 off -141,17 reg_err 0.025
+  tail_wrap_pull 23/60 vid 45 off -141,17 reg_err 0.025
+  tail_wrap_pull 24/60 vid 47 off -141,17 reg_err 0.026
+  tail_wrap_pull 25/60 vid 49 off -141,17 reg_err 0.026
+  tail_wrap_pull 26/60 vid 51 off -141,17 reg_err 0.027
+  tail_wrap_pull 27/60 vid 53 off -141,17 reg_err 0.025
+  tail_wrap_pull 28/60 vid 55 off -141,17 reg_err 0.024
+  tail_wrap_pull 29/60 vid 57 off -141,17 reg_err 0.024
+  tail_wrap_pull 30/60 vid 59 off -141,17 reg_err 0.024
+  tail_wrap_pull 31/60 vid 61 off -141,17 reg_err 0.024
+  tail_wrap_pull 32/60 vid 63 off -141,17 reg_err 0.026
+  tail_wrap_pull 33/60 vid 65 off -141,17 reg_err 0.025
+  tail_wrap_pull 34/60 vid 67 off -141,17 reg_err 0.025
+  tail_wrap_pull 35/60 vid 69 off -141,17 reg_err 0.025
+  tail_wrap_pull 36/60 vid 71 off -141,17 reg_err 0.025
+  tail_wrap_pull 37/60 vid 73 off -141,17 reg_err 0.026
+  tail_wrap_pull 38/60 vid 75 off -141,17 reg_err 0.026
+  tail_wrap_pull 39/60 vid 77 off -141,17 reg_err 0.025
+  tail_wrap_pull 40/60 vid 79 off -141,17 reg_err 0.025
+  tail_wrap_pull 41/60 vid 81 off -141,17 reg_err 0.025
+  tail_wrap_pull 42/60 vid 83 off -141,17 reg_err 0.027
+  tail_wrap_pull 43/60 vid 85 off -141,17 reg_err 0.026
+  tail_wrap_pull 44/60 vid 87 off -141,17 reg_err 0.025
+  tail_wrap_pull 45/60 vid 89 off -141,17 reg_err 0.028
+  tail_wrap_pull 46/60 vid 91 off -141,17 reg_err 0.028
+  tail_wrap_pull 47/60 vid 93 off -141,17 reg_err 0.025
+  tail_wrap_pull 48/60 vid 95 off -141,17 reg_err 0.024
+  tail_wrap_pull 49/60 vid 97 off -141,17 reg_err 0.023
+  tail_wrap_pull 50/60 vid 99 off -141,17 reg_err 0.023
+  tail_wrap_pull 51/60 vid 101 off -141,17 reg_err 0.024
+  tail_wrap_pull 52/60 vid 103 off -141,17 reg_err 0.024
+  tail_wrap_pull 53/60 vid 105 off -141,17 reg_err 0.023
+  tail_wrap_pull 54/60 vid 107 off -141,17 reg_err 0.025
+  tail_wrap_pull 55/60 vid 109 off -141,17 reg_err 0.024
+  tail_wrap_pull 56/60 vid 111 off -141,17 reg_err 0.022
+  tail_wrap_pull 57/60 vid 113 off -141,17 reg_err 0.021
+  tail_wrap_pull 58/60 vid 115 off -141,17 reg_err 0.021
+  tail_wrap_pull 59/60 vid 117 off -141,17 reg_err 0.022
+  tail_wrap_pull 60/60 vid 119 off -141,17 reg_err 0.022
+tail_wrap_pull old {'white_edge_frac': np.float64(0.0015), 'light_halo': 2.941, 'edge_flicker': 8.426, 'edge_flicker_p95_frame': 13.851, 'static_edge_flicker': 2.553, 'specks': 0, 'dirty_bg_px': 111123, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 3394.8} 
+                new {'white_edge_frac': np.float64(0.0003), 'light_halo': 0.641, 'edge_flicker': 7.37, 'edge_flicker_p95_frame': 12.292, 'static_edge_flicker': 3.334, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 4430.6} (276s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py tail_wrap_pull
+tail_wrap_pull scale min 0.995 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/tail_wrap_pull/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/tail_wrap_pull
++ register tail_wrap_pull in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+added tail_wrap_pull in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/tail_wrap_pull --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+tail_wrap_pull                60f   524.5 KiB  edge_mae 1.93 p99 16.3 halo dark +0.02 light -0.06  alpha_mae 0.065
+
+done: tail_wrap_pull. Review /workspace/lillith/assets/generated_v2/tail_wrap_pull/tail_wrap_pull_preview.gif, then commit assets/generated/tail_wrap_pull/ + manifest.*

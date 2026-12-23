@@ -1,0 +1,82 @@
+{
+ "lean_doorframe_smolder": {
+  "grp": "generated",
+  "clip": "lean_doorframe_smolder",
+  "frames": 60,
+  "loop": true,
+  "verdict": "PASS",
+  "max_white": 3,
+  "max_rim": 31,
+  "max_pocket": 1,
+  "worst_frame": 11,
+  "fail_frames": [],
+  "warn_frames": [],
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "pop_median_dc": 0.77,
+  "pop_max_dc": 4.55,
+  "iou_median": 0.938,
+  "pops": [
+   {
+    "pair": "12->13",
+    "seam": false,
+    "dc": 4.08,
+    "dbb": 7,
+    "iou": 0.853,
+    "flag": [
+     "centroid>3.6"
+    ]
+   },
+   {
+    "pair": "13->14",
+    "seam": false,
+    "dc": 4.55,
+    "dbb": 6,
+    "iou": 0.873,
+    "flag": [
+     "centroid>3.6"
+    ]
+   },
+   {
+    "pair": "52->53",
+    "seam": false,
+    "dc": 3.63,
+    "dbb": 7,
+    "iou": 0.847,
+    "flag": [
+     "centroid>3.6"
+    ]
+   },
+   {
+    "pair": "53->54",
+    "seam": false,
+    "dc": 4.1,
+    "dbb": 13,
+    "iou": 0.828,
+    "flag": [
+     "centroid>3.6"
+    ]
+   },
+   {
+    "pair": "54->55",
+    "seam": false,
+    "dc": 3.63,
+    "dbb": 11,
+    "iou": 0.817,
+    "flag": [
+     "centroid>3.6"
+    ]
+   }
+  ],
+  "hard_pops": 0,
+  "detached_max": 1,
+  "detached_frames": [
+   9,
+   10,
+   48,
+   51
+  ],
+  "floor_shadow_max": 1,
+  "floor_shadow_frames": []
+ }
+}

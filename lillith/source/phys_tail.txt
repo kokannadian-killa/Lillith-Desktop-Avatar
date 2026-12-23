@@ -1,0 +1,51 @@
+Core Tail Physics (Recommended Base Layer – Add to Any Knife-Tap Loop)
+
+Long, smooth black demon tail with glowing heart-shaped tip.
+Base motion: Slow, fluid S-curve curling and uncurling behind her body in a lazy figure-8 pattern (cycle every 2.5–3 seconds).
+On every knife impact: heart tip brightens with a soft cyan-purple glow pulse, tail tip flicks upward sharply (5–8 cm) then settles back into the curl.
+Secondary physics: tail has gentle weight and momentum — slight lag on the tip when body sways, soft bounce when it brushes the window frame or desktop surface.
+Interaction: tail occasionally wraps loosely around the window edge for “support” during stronger taps, then releases.
+Glow behavior: embedded circuit-like lines along the tail light up sequentially from base to tip in sync with knife sparks.
+
+Prompt addition (add to your existing knife-tap prompt):
+“cyber-demon tail with glowing heart-shaped tip performs slow fluid S-curve curling and uncurling in lazy figure-8, tail tip flicks upward on each knife tap with bright cyan-purple glow pulse, gentle weight and momentum with soft bounce when brushing window frame, embedded glowing circuit lines light up sequentially toward the tip in sync with sparks, minor natural tail movements only”
+1. Playful Tail + Knife Sync (Energetic Variation)
+
+Tail rhythm matches knife taps: quick tail flick on each tap, longer excited lash on the stronger “press-stab”.
+Heart tip draws small glowing hearts in the air or traces the crack lines on the window before fading.
+Tail occasionally “assists” by pointing at nearby icons while knife taps the window.
+Pigtails and tail move in counter-balance for natural feel.
+
+2. Teasing Lazy Tail (Relaxed Flirty Variation)
+
+Very slow, hypnotic tail movements — large lazy loops and gentle swaying side-to-side.
+Heart tip glows softly and pulses like a heartbeat, occasionally forming a small glowing heart shape that drifts toward the window.
+Tail tip lightly strokes the window border in between taps, leaving faint glowing residue that fades.
+Minimal flicks — more sensual, flowing motion that contrasts the sharper knife taps.
+
+3. Reactive Tail Alert (Notification-Style Variation)
+
+Normal slow curl during idle taps.
+When a “stronger” tap or system event happens: tail suddenly stiffens, lifts high, and does a quick excited whip-lash (heart tip glows bright red-cyan for a split second).
+Then immediately returns to calm curling.
+Great for making the avatar feel responsive to desktop notifications.
+
+4. Precision Tail Assist (Focused Technical)
+
+Tail stays mostly coiled but tip hovers precisely near the knife contact point.
+On each tap, tail tip makes tiny corrective movements as if “steadying” the window.
+Heart tip glows in a steady rhythm, mimicking a loading indicator or progress pulse.
+Very controlled, almost “helpful assistant” energy.
+
+5. Dual-Arm + Tail Combo (Most Dynamic but Still Subtle)
+
+Knife continues tapping with full physics.
+Tail performs independent slow figure-8 while tip simultaneously drags or taps a second icon/folder nearby.
+Creates beautiful layered motion: sparks from knife + soft tail drag on icons + glowing heart pulses.
+Body sways connect all three elements (knife, tail, torso) naturally.
+
+Full combined prompt (knife + expanded tail) – ready to copy:
+“Highly detailed 2D anime cyber-demon desktop avatar, blonde twin pigtails with purple ribbons, glowing galaxy horns purple-blue, shiny pink black bikini, fishnet sleeves, glowing blue flame tattoos, heterochromia eyes, long black demon tail with glowing heart-shaped tip. Seeded from the knife interaction pose on the second reference sheet: right hand holding glowing cyan-purple cyber-knife, left hand on window edge, mischievous grin.
+She rhythmically taps the desktop window edge with the knife creating neon sparks, temporary glowing cracks that fade, blade flex and rebound, wrist flicks, gentle body sway and soft jiggle.
+Simultaneously her cyber-demon tail performs slow fluid S-curve curling and uncurling in lazy figure-8 pattern, heart-shaped tip flicks upward and glows bright cyan-purple on every knife impact, tail has gentle weight and soft bounce when brushing window frame, embedded circuit lines light up sequentially toward the tip in sync with sparks, tail occasionally wraps loosely around window edge or points at nearby icons.
+Subtle pigtail bounce, glowing tattoos and horns pulse in sync, playful wink and tongue peek, seamless 3.5 second loop, minor natural movements only, vibrant neon desktop environment, smooth looping animation, high consistency with knife pose reference”

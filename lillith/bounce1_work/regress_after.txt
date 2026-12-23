@@ -1,0 +1,12 @@
+blow_kiss_hip_pop                    OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/36
+body_roll_slow                       OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/36
+body_roll_to_viewer                  OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/60
+dance                                OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/48
+hip_pop_wink                         OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/24
+hip_pop_beckon                       OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/60
+hip_sway                             OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/23
+idle_flirt_shy_giggle                OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/47
+hip_sway_slow                        OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/60
+tiptoe_bounce                        OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/9
+idle_yawn_stretch                    OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/47
+TOTAL 11 changed clips: comp_drop 0 (+0 merged, not flagged) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/450; failing clips 0

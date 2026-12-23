@@ -1,0 +1,11 @@
+blow_kiss_hip_pop {"n": 36, "seam": 1.76, "med_step": 2.19, "max_step": 7.89, "argmax_step": 6, "p95": 6.33, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}
+body_roll_slow {"n": 36, "seam": 1.67, "med_step": 2.77, "max_step": 8.1, "argmax_step": 6, "p95": 7.4, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}
+body_roll_to_viewer {"n": 60, "seam": 0.77, "med_step": 2.95, "max_step": 5.53, "argmax_step": 8, "p95": 5.06, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}
+dance {"n": 48, "seam": 3.64, "med_step": 7.44, "max_step": 11.41, "argmax_step": 16, "p95": 10.35, "jerky": [], "pops": [], "dup": [], "alpha_jumps": [[22, 3.4], [28, 5.5], [31, 5.4], [38, 5.8]]}
+hip_pop_beckon {"n": 60, "seam": 0.81, "med_step": 4.36, "max_step": 8.02, "argmax_step": 48, "p95": 7.42, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}
+hip_pop_wink {"n": 24, "seam": 1.79, "med_step": 3.2, "max_step": 12.33, "argmax_step": 5, "p95": 11.54, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}
+hip_sway {"n": 23, "seam": 1.61, "med_step": 4.68, "max_step": 9.67, "argmax_step": 11, "p95": 9.09, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}
+hip_sway_slow {"n": 60, "seam": 1.58, "med_step": 3.06, "max_step": 5.88, "argmax_step": 7, "p95": 5.07, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}
+idle_flirt_shy_giggle {"n": 47, "seam": 2.42, "med_step": 2.79, "max_step": 6.61, "argmax_step": 16, "p95": 6.24, "jerky": [[35, 4.54, 2.5]], "pops": [[31, 3.56]], "dup": [], "alpha_jumps": []}
+idle_yawn_stretch {"n": 47, "seam": 1.13, "med_step": 3.16, "max_step": 4.46, "argmax_step": 21, "p95": 4.44, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}
+tiptoe_bounce {"n": 9, "seam": 3.96, "med_step": 7.42, "max_step": 10.81, "argmax_step": 5, "p95": 10.73, "jerky": [], "pops": [], "dup": [], "alpha_jumps": []}

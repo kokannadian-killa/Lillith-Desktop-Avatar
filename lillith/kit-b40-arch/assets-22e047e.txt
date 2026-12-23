@@ -1,0 +1,6 @@
+7660 INSTALL-arch.md
+52428800 Lillith-Install.p050
+17359660 Lillith-Install.p051
+18309 Lillith-Install.sh
+1006072 Lillith-Installer.AppImage
+4759 SHA256SUMS-arch.txt

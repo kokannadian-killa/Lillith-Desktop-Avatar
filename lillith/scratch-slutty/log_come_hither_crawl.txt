@@ -1,0 +1,88 @@
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/build_clip.py --clip come_hither_crawl --video /workspace/lillith/assets/source/video/come_hither_crawl/come_hither_crawl_v3_b.mp4 --start 1 --stop 145 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+come_hither_crawl 72 frames compliant True x 26 362 low [379, 380, 381, 382, 383, 384, 385, 386, 387, 388, 389, 390, 391, 392] ground src 696.0
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/matte_v2.py come_hither_crawl
+  come_hither_crawl 1/72 vid 1 off -145,16 reg_err 0.012
+  come_hither_crawl 2/72 vid 3 off -145,16 reg_err 0.013
+  come_hither_crawl 3/72 vid 5 off -145,16 reg_err 0.021
+  come_hither_crawl 4/72 vid 7 off -145,16 reg_err 0.012
+  come_hither_crawl 5/72 vid 9 off -145,16 reg_err 0.015
+  come_hither_crawl 6/72 vid 11 off -145,16 reg_err 0.013
+  come_hither_crawl 7/72 vid 13 off -145,16 reg_err 0.021
+  come_hither_crawl 8/72 vid 15 off -145,16 reg_err 0.022
+  come_hither_crawl 9/72 vid 17 off -145,16 reg_err 0.023
+  come_hither_crawl 10/72 vid 19 off -145,16 reg_err 0.020
+  come_hither_crawl 11/72 vid 21 off -145,16 reg_err 0.022
+  come_hither_crawl 12/72 vid 23 off -145,16 reg_err 0.038
+  come_hither_crawl 13/72 vid 25 off -145,16 reg_err 0.024
+  come_hither_crawl 14/72 vid 27 off -145,16 reg_err 0.034
+  come_hither_crawl 15/72 vid 29 off -145,16 reg_err 0.034
+  come_hither_crawl 16/72 vid 31 off -145,16 reg_err 0.037
+  come_hither_crawl 17/72 vid 33 off -145,16 reg_err 0.032
+  come_hither_crawl 18/72 vid 35 off -145,16 reg_err 0.039
+  come_hither_crawl 19/72 vid 37 off -145,16 reg_err 0.032
+  come_hither_crawl 20/72 vid 39 off -145,16 reg_err 0.039
+  come_hither_crawl 21/72 vid 41 off -145,16 reg_err 0.037
+  come_hither_crawl 22/72 vid 43 off -145,16 reg_err 0.042
+  come_hither_crawl 23/72 vid 45 off -145,16 reg_err 0.029
+  come_hither_crawl 24/72 vid 47 off -145,16 reg_err 0.032
+  come_hither_crawl 25/72 vid 49 off -145,16 reg_err 0.038
+  come_hither_crawl 26/72 vid 51 off -145,16 reg_err 0.041
+  come_hither_crawl 27/72 vid 53 off -145,16 reg_err 0.041
+  come_hither_crawl 28/72 vid 55 off -145,16 reg_err 0.041
+  come_hither_crawl 29/72 vid 57 off -145,16 reg_err 0.043
+  come_hither_crawl 30/72 vid 59 off -145,16 reg_err 0.030
+  come_hither_crawl 31/72 vid 61 off -145,16 reg_err 0.039
+  come_hither_crawl 32/72 vid 63 off -145,16 reg_err 0.033
+  come_hither_crawl 33/72 vid 65 off -145,16 reg_err 0.042
+  come_hither_crawl 34/72 vid 67 off -145,16 reg_err 0.038
+  come_hither_crawl 35/72 vid 69 off -145,16 reg_err 0.037
+  come_hither_crawl 36/72 vid 71 off -145,16 reg_err 0.032
+  come_hither_crawl 37/72 vid 73 off -145,16 reg_err 0.032
+  come_hither_crawl 38/72 vid 75 off -145,16 reg_err 0.036
+  come_hither_crawl 39/72 vid 77 off -145,16 reg_err 0.046
+  come_hither_crawl 40/72 vid 79 off -145,16 reg_err 0.041
+  come_hither_crawl 41/72 vid 81 off -145,16 reg_err 0.054
+  come_hither_crawl 42/72 vid 83 off -145,16 reg_err 0.041
+  come_hither_crawl 43/72 vid 85 off -145,16 reg_err 0.035
+  come_hither_crawl 44/72 vid 87 off -145,16 reg_err 0.035
+  come_hither_crawl 45/72 vid 89 off -145,16 reg_err 0.032
+  come_hither_crawl 46/72 vid 91 off -145,16 reg_err 0.041
+  come_hither_crawl 47/72 vid 93 off -145,16 reg_err 0.031
+  come_hither_crawl 48/72 vid 95 off -145,16 reg_err 0.035
+  come_hither_crawl 49/72 vid 97 off -145,16 reg_err 0.028
+  come_hither_crawl 50/72 vid 99 off -145,16 reg_err 0.026
+  come_hither_crawl 51/72 vid 101 off -145,16 reg_err 0.019
+  come_hither_crawl 52/72 vid 103 off -145,16 reg_err 0.014
+  come_hither_crawl 53/72 vid 105 off -145,16 reg_err 0.021
+  come_hither_crawl 54/72 vid 107 off -145,16 reg_err 0.028
+  come_hither_crawl 55/72 vid 109 off -145,16 reg_err 0.029
+  come_hither_crawl 56/72 vid 111 off -145,16 reg_err 0.023
+  come_hither_crawl 57/72 vid 113 off -145,16 reg_err 0.022
+  come_hither_crawl 58/72 vid 115 off -145,16 reg_err 0.021
+  come_hither_crawl 59/72 vid 117 off -145,16 reg_err 0.023
+  come_hither_crawl 60/72 vid 119 off -145,16 reg_err 0.012
+  come_hither_crawl 61/72 vid 121 off -145,16 reg_err 0.017
+  come_hither_crawl 62/72 vid 123 off -145,16 reg_err 0.017
+  come_hither_crawl 63/72 vid 125 off -145,16 reg_err 0.016
+  come_hither_crawl 64/72 vid 127 off -145,16 reg_err 0.016
+  come_hither_crawl 65/72 vid 129 off -145,16 reg_err 0.016
+  come_hither_crawl 66/72 vid 131 off -145,16 reg_err 0.019
+  come_hither_crawl 67/72 vid 133 off -145,16 reg_err 0.020
+  come_hither_crawl 68/72 vid 135 off -145,16 reg_err 0.024
+  come_hither_crawl 69/72 vid 137 off -145,16 reg_err 0.023
+  come_hither_crawl 70/72 vid 139 off -145,16 reg_err 0.028
+  come_hither_crawl 71/72 vid 141 off -145,16 reg_err 0.020
+  come_hither_crawl 72/72 vid 143 off -145,16 reg_err 0.014
+come_hither_crawl old {'white_edge_frac': np.float64(0.0026), 'light_halo': 3.534, 'edge_flicker': 17.381, 'edge_flicker_p95_frame': 28.082, 'static_edge_flicker': 13.461, 'specks': 9, 'dirty_bg_px': 88725, 'haze_px_per_frame': 22.9, 'semi_px_per_frame': 2390.9} 
+                   new {'white_edge_frac': np.float64(0.0003), 'light_halo': 1.111, 'edge_flicker': 14.879, 'edge_flicker_p95_frame': 24.041, 'static_edge_flicker': 15.307, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 74.5, 'semi_px_per_frame': 3949.0} (549s)
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/finalize_keyframed_loop.py come_hither_crawl
+come_hither_crawl scale min 0.979 lows before [379, 380, 381, 382, 383, 384, 385, 386, 387, 388, 389, 390, 391, 392]
++ copy /workspace/lillith/assets/generated_v2/come_hither_crawl/{json,sheet} -> /workspace/lillith/wt-slutty-poses/assets/generated/come_hither_crawl
++ register come_hither_crawl in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
+added come_hither_crawl in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-slutty-poses/assets/generated/come_hither_crawl --crf 16 --manifest /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json --force
+come_hither_crawl             72f   840.3 KiB  edge_mae 1.97 p99 18.0 halo dark +0.02 light -0.05  alpha_mae 0.064
+
+done: come_hither_crawl. Review /workspace/lillith/assets/generated_v2/come_hither_crawl/come_hither_crawl_preview.gif, then commit assets/generated/come_hither_crawl/ + manifest.*
+come_hither_crawl                    cleaned                      light_edge 330 -> 49  leak 2132 -> 24
+TOTAL 1 clips: light_edge 330 -> 49, leak 2132 -> 24

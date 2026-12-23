@@ -1,0 +1,727 @@
+wrote 238 clip(s) to assets/generated/manifest.toml
+ok arch_back_over_shoulder 36 frames  page 14400x400  Loop  3.13s/pass (11.5 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.11/255
+ok arch_back_over_shoulder_long 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   frame_points ["chest_point", "hip_point", "pigtail_left_point", "pigtail_right_point", "tail_tip_point"] x 180 frames
+   video 800x400 h264 180 f, alpha vs PNG max 0.11/255
+ok arch_trace  84 frames  page 33600x400  Loop  7.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(240)  seat_x_range Some((130, 238))  feet_lowest_y Some(389)
+   video 800x400 h264 84 f, alpha vs PNG max 0.09/255
+ok beam_cast   25 frames  page 10000x400  Once  3.35s/pass (per-frame ms)  anchor (200, 392)
+   frame_points ["beam_origin"] x 25 frames
+   video 800x400 h264 25 f, alpha vs PNG max 0.09/255
+   point beam_origin = (312, 103)
+ok bend_forward_wink 36 frames  page 14400x400  Loop  3.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.11/255
+ok bend_forward_wink_long 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   frame_points ["chest_point", "hip_point", "pigtail_left_point", "pigtail_right_point", "tail_tip_point"] x 180 frames
+   video 800x400 h264 180 f, alpha vs PNG max 0.10/255
+ok blend_drag_held_to_perch_sit 70 frames  page 28000x400  Once  5.83s/pass (12 fps)  anchor (200, 392)
+   blend drag_held[0] -> perch_sit[0]  t []
+   seat_y Some(240)  seat_x_range Some((159, 242))  feet_lowest_y Some(387)
+   video 800x400 h264 70 f, alpha vs PNG max 0.09/255
+ok blend_idle_to_knife_tap  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend idle[0] -> knife_tap[0]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.09/255
+ok blend_idle_to_knife_tap_neon 19 frames  page 7600x400  Once  1.58s/pass (12 fps)  anchor (200, 392)
+   blend idle[0] -> knife_tap_neon[0]  t []
+   video 800x400 h264 19 f, alpha vs PNG max 0.12/255
+ok blend_idle_to_sit_swing  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend idle[0] -> sit_swing[0]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.10/255
+ok blend_idle_to_walk_left  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend idle[0] -> walk_left[12]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.11/255
+ok blend_idle_to_walk_right  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend idle[0] -> walk_right[5]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.11/255
+ok blend_idle_to_wave  4 frames  page 1600x400  Once  0.50s/pass (8 fps)  anchor (200, 392)
+   blend idle[0] -> wave[0]  t []
+   video 800x400 h264 4 f, alpha vs PNG max 0.10/255
+ok blend_knife_tap_neon_to_idle 19 frames  page 7600x400  Once  1.58s/pass (12 fps)  anchor (200, 392)
+   blend knife_tap_neon[0] -> idle[0]  t []
+   video 800x400 h264 19 f, alpha vs PNG max 0.12/255
+ok blend_knife_tap_to_idle  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend knife_tap[13] -> idle[0]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.09/255
+ok blend_sit_swing_to_idle  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend sit_swing[11] -> idle[0]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.10/255
+ok blend_sleep_to_wake  5 frames  page 2000x400  Once  0.62s/pass (8 fps)  anchor (200, 392)
+   blend sleep[23] -> wake[0]  t []
+   video 800x400 h264 5 f, alpha vs PNG max 0.04/255
+ok blend_wake_to_sleep  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend wake[20] -> sleep[0]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.10/255
+ok blend_walk_left_to_idle  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend walk_left[10] -> idle[0]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.10/255
+ok blend_walk_right_to_idle  6 frames  page 2400x400  Once  0.75s/pass (8 fps)  anchor (200, 392)
+   blend walk_right[9] -> idle[0]  t []
+   video 800x400 h264 6 f, alpha vs PNG max 0.10/255
+ok blend_wave_to_idle  4 frames  page 1600x400  Once  0.50s/pass (8 fps)  anchor (200, 392)
+   blend wave[11] -> idle[0]  t []
+   video 800x400 h264 4 f, alpha vs PNG max 0.09/255
+ok blink_wink  48 frames  page 19200x400  Loop  4.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 48 f, alpha vs PNG max 0.09/255
+ok blow_kiss   24 frames  page 9600x400  Once  2.25s/pass (per-frame ms)  anchor (200, 392)
+   frame_points ["kiss_origin"] x 24 frames
+   video 800x400 h264 24 f, alpha vs PNG max 0.11/255
+   point kiss_origin = (184, 83)
+ok blow_kiss_hip_pop 36 frames  page 14400x400  Loop  3.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.10/255
+ok blow_kiss_hip_pop_long 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   frame_points ["chest_point", "hip_point", "pigtail_left_point", "pigtail_right_point", "tail_tip_point"] x 180 frames
+   video 800x400 h264 180 f, alpha vs PNG max 0.10/255
+ok body_roll_slow 36 frames  page 14400x400  Loop  3.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.09/255
+ok body_roll_slow_long 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   frame_points ["chest_point", "hip_point", "pigtail_left_point", "pigtail_right_point", "tail_tip_point"] x 180 frames
+   video 800x400 h264 180 f, alpha vs PNG max 0.10/255
+ok body_roll_to_viewer 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.09/255
+ok bounce_giggle 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok cheeky_tongue_wink 24 frames  page 9600x400  Once  5.05s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.08/255
+ok chest_press_tease 84 frames  page 33600x400  Loop  7.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(240)  seat_x_range Some((154, 239))  feet_lowest_y Some(387)
+   video 800x400 h264 84 f, alpha vs PNG max 0.09/255
+ok chin_rest_slow_wink 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(228)  seat_x_range Some((159, 244))  feet_lowest_y Some(392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.11/255
+ok cleavage_beckon 84 frames  page 33600x400  Loop  7.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(240)  seat_x_range Some((152, 240))  feet_lowest_y Some(387)
+   video 800x400 h264 84 f, alpha vs PNG max 0.09/255
+ok come_hither_crawl 72 frames  page 28800x400  Loop  6.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 72 f, alpha vs PNG max 0.07/255
+ok dance       48 frames  page 19200x400  Loop  6.00s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 48 f, alpha vs PNG max 0.09/255
+ok dom_arms_crossed_demand 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok dom_beckon_finger 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok dom_chin_tilt_summon 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.09/255
+ok dom_point_down 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok dom_screen_edge_whisper 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok dom_snap_kneel_order 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.09/255
+ok dom_throne_lean 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok drag_held   19 frames  page 7600x400  Loop  2.38s/pass (8 fps)  anchor (200, 392)
+   frame_points ["grab_point"] x 19 frames
+   video 800x400 h264 19 f, alpha vs PNG max 0.09/255
+   point grab_point = (195, 33)
+ok event_approval_needed 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event approval.needed <- base event_approval_needed frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["approval.needed"]
+   frame_points ["icon_origin", "palm_point"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.08/255
+   point icon_origin = (104, 35)
+   point palm_point = (140, 77)
+ok event_archiving 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event archive.created <- base spell_orb_cast frames [20, 20, 21, 21, 22, 22, 21, 21, 22, 22]
+   rule_events ["archive.created"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.07/255
+   point icon_origin = (292, 95)
+ok event_battery_low 12 frames  page 4800x400  Once  1.41s/pass (8.5 fps)  anchor (200, 392)
+   event battery.low <- base nod frames [0, 2, 4, 6, 8, 10, 13, 15, 17, 19, 21, 23]
+   rule_events ["battery.low"]
+   frame_points ["icon_origin"] x 12 frames
+   video 800x400 h264 12 f, alpha vs PNG max 0.09/255
+   point icon_origin = (292, 64)
+ok event_bluetooth 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event bt.paired <- base point frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["bt.paired"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (59, 64)
+ok event_brightness 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event brightness.changed <- base salute frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["brightness.changed"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.15/255
+   point icon_origin = (292, 66)
+ok event_browser_bookmark 10 frames  page 4000x400  Once  1.18s/pass (8.5 fps)  anchor (200, 392)
+   event browser.bookmark <- base dance frames [17, 19, 22, 25, 28, 30, 30, 30, 30, 30]
+   rule_events ["browser.bookmark"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (328, 98)
+ok event_browser_history 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event browser.history <- base hip_sway frames [0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
+   rule_events ["browser.history"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (296, 65)
+ok event_calendar 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event calendar.reminder <- base think frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["calendar.reminder"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+   point icon_origin = (300, 65)
+ok event_clipboard 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event clipboard.copied <- base point frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["clipboard.copied"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (59, 64)
+ok event_clipboard_cut 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event clipboard.cut <- base event_clipboard_cut frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["clipboard.cut"]
+   frame_points ["finger_point", "icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+   point finger_point = (135, 72)
+   point icon_origin = (94, 70)
+ok event_cloud_sync 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event cloud.sync <- base hip_sway frames [0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
+   rule_events ["cloud.sync"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (296, 65)
+ok event_cpu_busy 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event cpu.high <- base facepalm frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["cpu.high"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.14/255
+   point icon_origin = (293, 64)
+ok event_diagnostics 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event system.status <- base point frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["system.status"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (59, 64)
+ok event_error 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event journal.error <- base facepalm frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["journal.error", "app.crash"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.13/255
+   point icon_origin = (293, 64)
+ok event_firewall_block 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event firewall.blocked <- base point frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["firewall.blocked"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (59, 64)
+ok event_help  10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event help.requested <- base think frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["help.requested", "input.click.middle"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+   point icon_origin = (300, 65)
+ok event_hotspot_on 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event hotspot.on <- base spell_orb_cast frames [20, 20, 21, 21, 22, 22, 21, 21, 22, 22]
+   rule_events ["hotspot.on"]
+   frame_points ["broadcast_origin", "icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point broadcast_origin = (199, 154)
+   point icon_origin = (199, 154)
+ok event_incognito 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event window.private <- base blink_wink frames [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+   rule_events ["window.private"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (292, 65)
+ok event_input_click_double 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event input.click.double <- base tada_celebrate frames [0, 1, 2, 4, 5, 6, 7, 9, 10, 11]
+   rule_events ["input.click.double"]
+   frame_points ["click_point", "icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point click_point = (301, 109)
+   point icon_origin = (301, 109)
+ok event_input_click_right 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event input.click.right <- base event_input_click_right frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["input.click.right"]
+   frame_points ["click_point", "icon_origin", "menu_origin", "palm_point"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point click_point = (297, 89)
+   point icon_origin = (301, 103)
+   point menu_origin = (307, 99)
+   point palm_point = (297, 110)
+ok event_input_hover_long 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event input.hover_long <- base lean_forward frames [0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
+   rule_events ["input.hover_long"]
+   frame_points ["cursor_point", "icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point cursor_point = (294, 97)
+   point icon_origin = (294, 97)
+ok event_loading 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event app.loading <- base think frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["app.loading"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.08/255
+   point icon_origin = (300, 65)
+ok event_net_lost 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event net.lost <- base event_net_lost frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["net.lost"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+   point icon_origin = (293, 81)
+ok event_notification 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event notify.received <- base tail_wag frames [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]
+   rule_events ["notify.received"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (292, 67)
+ok event_printing 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event print.job <- base think frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["print.job"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.08/255
+   point icon_origin = (300, 65)
+ok event_ram_high 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event ram.high <- base event_ram_high frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["ram.high"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (292, 84)
+ok event_recycle_bin 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event trash.added <- base point frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["trash.added"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (59, 64)
+ok event_screenshot 10 frames  page 4000x400  Once  1.18s/pass (8.5 fps)  anchor (200, 392)
+   event screenshot.taken <- base lean_forward frames [0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
+   rule_events ["screenshot.taken"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.28/255
+   point icon_origin = (292, 64)
+ok event_search_opened 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event search.opened <- base think frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["search.opened"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+   point icon_origin = (300, 65)
+ok event_start_menu_opened 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event start_menu.opened <- base event_start_menu_opened frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["start_menu.opened"]
+   frame_points ["icon_origin", "menu_origin", "palm_point"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (302, 103)
+   point menu_origin = (265, 29)
+   point palm_point = (297, 110)
+ok event_timer_fired 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event timer.fired <- base point frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["timer.fired"]
+   frame_points ["clock_origin", "icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+   point clock_origin = (67, 64)
+   point icon_origin = (67, 64)
+ok event_update_available 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event update.available <- base spell_orb_cast frames [20, 20, 21, 21, 22, 22, 21, 21, 22, 22]
+   rule_events ["update.available"]
+   frame_points ["icon_origin", "package_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.07/255
+   point icon_origin = (199, 149)
+   point package_origin = (199, 149)
+ok event_usb_added 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event usb.added <- base wave frames [0, 1, 2, 4, 5, 6, 7, 9, 10, 11]
+   rule_events ["usb.added"]
+   frame_points ["icon_origin", "port_point"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (298, 68)
+   point port_point = (298, 92)
+ok event_usb_eject 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event usb.removed <- base wave frames [0, 1, 2, 4, 5, 6, 7, 9, 10, 11]
+   rule_events ["usb.removed"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (298, 68)
+ok event_volume 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event volume.changed <- base point frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["volume.changed"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (59, 64)
+ok event_vpn_up 10 frames  page 4000x400  Once  1.18s/pass (8.5 fps)  anchor (200, 392)
+   event vpn.up <- base event_vpn_up frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["vpn.up"]
+   frame_points ["finger_point", "icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point finger_point = (191, 73)
+   point icon_origin = (292, 66)
+ok event_wifi  10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event wifi.changed <- base think frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["wifi.changed", "net.restored"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+   point icon_origin = (300, 65)
+ok event_window_close 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event window.closed <- base wave frames [0, 1, 2, 4, 5, 6, 7, 9, 10, 11]
+   rule_events ["window.closed"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (298, 68)
+ok event_window_minimize 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event window.minimized <- base nod frames [0, 2, 4, 6, 8, 10, 13, 15, 17, 19]
+   rule_events ["window.minimized"]
+   frame_points ["icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+   point icon_origin = (292, 64)
+ok event_window_open 12 frames  page 4800x400  Once  1.50s/pass (8 fps)  anchor (200, 392)
+   event window.opened.app <- base tada_celebrate frames [0, 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 14]
+   rule_events ["window.opened.app"]
+   frame_points ["icon_origin"] x 12 frames
+   video 800x400 h264 12 f, alpha vs PNG max 0.10/255
+   point icon_origin = (293, 65)
+ok event_window_opened_browser 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event window.opened.browser <- base salute frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["window.opened.browser"]
+   frame_points ["icon_origin", "window_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (298, 80)
+   point window_origin = (262, 54)
+ok event_window_opened_folder 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event window.opened.folder <- base lean_forward frames [0, 2, 4, 6, 8, 10, 12, 12, 12, 14]
+   rule_events ["window.opened.folder"]
+   frame_points ["folder_origin", "icon_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point folder_origin = (304, 119)
+   point icon_origin = (304, 113)
+ok event_window_opened_media 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event window.opened.media <- base dance frames [17, 19, 22, 25, 28, 30, 17, 19, 22, 25]
+   rule_events ["window.opened.media"]
+   frame_points ["icon_origin", "window_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.11/255
+   point icon_origin = (308, 86)
+   point window_origin = (274, 62)
+ok event_window_opened_terminal 10 frames  page 4000x400  Once  1.25s/pass (8 fps)  anchor (200, 392)
+   event window.opened.terminal <- base event_window_opened_terminal frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["window.opened.terminal"]
+   frame_points ["icon_origin", "keyboard_origin", "window_origin"] x 10 frames
+   video 800x400 h264 10 f, alpha vs PNG max 0.10/255
+   point icon_origin = (305, 64)
+   point keyboard_origin = (209, 168)
+   point window_origin = (268, 39)
+ok facepalm    12 frames  page 4800x400  Loop  1.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 12 f, alpha vs PNG max 0.08/255
+ok finger_wag_tease 24 frames  page 9600x400  Once  2.82s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.10/255
+ok finger_walk_on_glass 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok hair_flip   24 frames  page 9600x400  Once  2.40s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.09/255
+ok hair_lift_stretch 36 frames  page 14400x400  Loop  3.27s/pass (11 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.10/255
+ok hair_lift_stretch_long 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   frame_points ["chest_point", "hip_point", "pigtail_left_point", "pigtail_right_point", "tail_tip_point"] x 180 frames
+   video 800x400 h264 180 f, alpha vs PNG max 0.10/255
+ok hair_twirl  14 frames  page 5600x400  Loop  1.17s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 14 f, alpha vs PNG max 0.09/255
+ok hair_twirl_lip_bite 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok halloween_broom_sit_lollipop 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok halloween_cape_swirl_arch 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+ok halloween_hat_tip_wink 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.09/255
+ok halloween_pumpkin_hug_candy 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.10/255
+ok hands_behind_head_pose 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok heart_hands 24 frames  page 9600x400  Once  2.37s/pass (per-frame ms)  anchor (200, 392)
+   frame_points ["heart_origin"] x 24 frames
+   video 800x400 h264 24 f, alpha vs PNG max 0.11/255
+   point heart_origin = (197, 116)
+ok hip_pop_beckon 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok hip_pop_wink 24 frames  page 9600x400  Once  2.05s/pass (per-frame ms)  anchor (200, 392)
+   frame_points ["sparkle_point"] x 24 frames
+   video 800x400 h264 24 f, alpha vs PNG max 0.10/255
+   point sparkle_point = (245, 52)
+ok hip_sway    23 frames  page 9200x400  Loop  2.42s/pass (9.5 fps)  anchor (200, 392)
+   video 800x400 h264 23 f, alpha vs PNG max 0.09/255
+ok hip_sway_slow 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok hug_screen_possessive 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok hungry_lip_lick 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.09/255
+ok idle        72 frames  page 28800x400  Loop  6.55s/pass (11 fps)  anchor (200, 392)
+   video 800x400 h264 72 f, alpha vs PNG max 0.10/255
+ok idle_a      72 frames  page 28800x400  Loop  6.55s/pass (11 fps)  anchor (200, 392)
+   video 800x400 h264 72 f, alpha vs PNG max 0.10/255
+ok idle_b      36 frames  page 14400x400  Loop  4.00s/pass (9 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.09/255
+ok idle_bored_sigh 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.10/255
+ok idle_flirt_foot_tap 47 frames  page 18800x400  Loop  5.88s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok idle_flirt_glove_adjust 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.10/255
+ok idle_flirt_hands_behind_sway 47 frames  page 18800x400  Loop  4.48s/pass (10.5 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok idle_flirt_hip_lean 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok idle_flirt_lip_bite 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok idle_flirt_look_away 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok idle_flirt_pigtail_twirl 59 frames  page 23600x400  Loop  4.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 59 f, alpha vs PNG max 0.09/255
+ok idle_flirt_shy_giggle 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok idle_flirt_stretch 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.09/255
+ok idle_flirt_tail_curl 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.08/255
+ok idle_nail_check 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.10/255
+ok idle_tail_fidget 47 frames  page 18800x400  Loop  4.09s/pass (11.5 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.11/255
+ok idle_yawn_stretch 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 47 f, alpha vs PNG max 0.10/255
+ok kiss_mark_on_glass 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok kiss_then_come_here 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok kneel_hands_on_thighs 36 frames  page 14400x400  Loop  3.79s/pass (9.5 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.08/255
+ok kneel_hands_on_thighs_long 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   frame_points ["chest_point", "hip_point", "pigtail_left_point", "pigtail_right_point", "tail_tip_point"] x 180 frames
+   video 800x400 h264 180 f, alpha vs PNG max 0.09/255
+ok kneel_pout_beg 72 frames  page 28800x400  Loop  6.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 72 f, alpha vs PNG max 0.09/255
+ok kneel_sit_back_beckon 72 frames  page 28800x400  Loop  6.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 72 f, alpha vs PNG max 0.06/255
+ok knife_tap   14 frames  page 5600x400  Loop  1.33s/pass (10.5 fps)  anchor (200, 392)
+   video 800x400 h264 14 f, alpha vs PNG max 0.10/255
+ok knife_tap_neon 59 frames  page 23600x400  Loop  4.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 59 f, alpha vs PNG max 0.10/255
+ok lean_doorframe_smolder 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok lean_forward 23 frames  page 9200x400  Loop  1.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 23 f, alpha vs PNG max 0.10/255
+ok lean_tease  24 frames  page 9600x400  Once  2.82s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.10/255
+ok leg_cross_slow_sit 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(226)  seat_x_range Some((156, 240))  feet_lowest_y Some(392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.09/255
+ok newyear_champagne_rim_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.15/255
+ok newyear_midnight_kiss_squeeze 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok newyear_strap_oops 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok newyear_strawberry_bite 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+ok nod         24 frames  page 9600x400  Once  2.09s/pass (11.5 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.10/255
+ok oops_bikini_tie_catch 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.13/255
+ok oops_strap_snap_lean 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.14/255
+ok over_shoulder_look 24 frames  page 9600x400  Once  4.17s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.09/255
+ok peace_sign_pose 24 frames  page 9600x400  Once  2.34s/pass (per-frame ms)  anchor (200, 392)
+   frame_points ["vsign_point"] x 24 frames
+   video 800x400 h264 24 f, alpha vs PNG max 0.11/255
+   point vsign_point = (149, 62)
+ok perch_lounge 84 frames  page 33600x400  Loop  7.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(390)  seat_x_range Some((197, 372))  feet_lowest_y Some(390)
+   video 800x400 h264 84 f, alpha vs PNG max 0.05/255
+ok perch_sit   102 frames  page 40800x400  Loop  8.00s/pass (per-frame ms)  anchor (200, 392)
+   seat_y Some(240)  seat_x_range Some((159, 238))  feet_lowest_y Some(392)
+   video 800x400 h264 102 f, alpha vs PNG max 0.08/255
+ok point       10 frames  page 4000x400  Loop  1.25s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+ok pose_clutch_head 24 frames  page 9600x400  Loop  3.00s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.07/255
+ok pose_hacking 24 frames  page 9600x400  Loop  2.18s/pass (11 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.09/255
+ok pose_pout   24 frames  page 9600x400  Loop  2.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.08/255
+ok pose_present 24 frames  page 9600x400  Loop  2.40s/pass (10 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.08/255
+ok pose_shush  24 frames  page 9600x400  Loop  2.18s/pass (11 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.08/255
+ok pose_vsign  24 frames  page 9600x400  Loop  2.53s/pass (9.5 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.09/255
+ok pose_wait_palm 24 frames  page 9600x400  Loop  2.40s/pass (10 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.08/255
+ok predator_lean_in 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.11/255
+ok run_left    10 frames  page 4000x400  Loop  0.83s/pass (12 fps)  anchor (169, 392)
+   video 800x400 h264 10 f, alpha vs PNG max 0.13/255
+ok run_right   10 frames  page 4000x400  Loop  0.83s/pass (12 fps)  anchor (231, 392)
+   video 800x400 h264 10 f, alpha vs PNG max 0.13/255
+ok salute      10 frames  page 4000x400  Loop  1.25s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 10 f, alpha vs PNG max 0.09/255
+ok seduce_beckon_finger 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok seduce_blow_kiss_screen 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.09/255
+ok seduce_lean_to_screen_whisper 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok seduce_lip_bite_glance 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.09/255
+ok seduce_tap_glass 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.10/255
+ok shoulder_roll 23 frames  page 9200x400  Loop  2.00s/pass (11.5 fps)  anchor (200, 392)
+   video 800x400 h264 23 f, alpha vs PNG max 0.10/255
+ok shoulder_shimmy 23 frames  page 9200x400  Loop  2.88s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 23 f, alpha vs PNG max 0.10/255
+ok shrug       36 frames  page 14400x400  Loop  4.50s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.09/255
+ok sit_bored_chin 59 frames  page 23600x400  Loop  4.92s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(230)  seat_x_range Some((136, 279))  feet_lowest_y Some(364)
+   video 800x400 h264 59 f, alpha vs PNG max 0.07/255
+ok sit_cross_legged_bob 59 frames  page 23600x400  Loop  4.92s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(230)  seat_x_range Some((136, 279))  feet_lowest_y Some(365)
+   video 800x400 h264 59 f, alpha vs PNG max 0.07/255
+ok sit_heel_kick 47 frames  page 18800x400  Loop  4.70s/pass (10 fps)  anchor (200, 392)
+   seat_y Some(230)  seat_x_range Some((136, 279))  feet_lowest_y Some(364)
+   video 800x400 h264 47 f, alpha vs PNG max 0.08/255
+ok sit_stretch_yawn 47 frames  page 18800x400  Loop  3.92s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(230)  seat_x_range Some((136, 279))  feet_lowest_y Some(366)
+   video 800x400 h264 47 f, alpha vs PNG max 0.08/255
+ok sit_swing   12 frames  page 4800x400  Loop  1.50s/pass (8 fps)  anchor (200, 392)
+   seat_y Some(230)  seat_x_range Some((136, 279))  feet_lowest_y Some(366)
+   video 800x400 h264 12 f, alpha vs PNG max 0.09/255
+ok sleep       24 frames  page 9600x400  Loop  4.00s/pass (6 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.04/255
+ok slow_turn_spin_tease 36 frames  page 14400x400  Loop  4.50s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.09/255
+ok slow_turn_spin_tease_long 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   frame_points ["chest_point", "hip_point", "pigtail_left_point", "pigtail_right_point", "tail_tip_point"] x 180 frames
+   video 800x400 h264 180 f, alpha vs PNG max 0.10/255
+ok smug_smirk  60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok soul_contract_sign 72 frames  page 28800x400  Loop  6.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 72 f, alpha vs PNG max 0.21/255
+ok spell_orb_cast 25 frames  page 10000x400  Once  3.40s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 25 f, alpha vs PNG max 0.10/255
+ok spring_kneel_berries 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.13/255
+ok spring_lollipop_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.13/255
+ok spring_petal_squeeze 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.13/255
+ok spring_vine_oops 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok squeeze_bent_over_cleavage 204 frames  page 81600x400  Loop  17.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 204 f, alpha vs PNG max 0.13/255
+ok squeeze_chest_push_shimmy 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 180 f, alpha vs PNG max 0.11/255
+ok squeeze_hands_press_tease 204 frames  page 81600x400  Loop  17.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 204 f, alpha vs PNG max 0.13/255
+ok squeeze_kneel_press_wink 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 180 f, alpha vs PNG max 0.14/255
+ok squeeze_lean_forward_arms 204 frames  page 81600x400  Loop  17.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 204 f, alpha vs PNG max 0.12/255
+ok squeeze_seated_lip_bite 204 frames  page 81600x400  Loop  17.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(244)  seat_x_range Some((155, 244))  feet_lowest_y Some(392)
+   video 800x400 h264 204 f, alpha vs PNG max 0.14/255
+ok stalk_prowl_left 13 frames  page 5200x400  Loop  1.08s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 13 f, alpha vs PNG max 0.11/255
+ok stalk_prowl_right 13 frames  page 5200x400  Loop  1.08s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 13 f, alpha vs PNG max 0.11/255
+ok stretch_arch 24 frames  page 9600x400  Once  2.39s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.10/255
+ok strut_left   9 frames  page 3600x400  Loop  0.75s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 9 f, alpha vs PNG max 0.09/255
+ok strut_right  9 frames  page 3600x400  Loop  0.75s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 9 f, alpha vs PNG max 0.09/255
+ok summer_lotion_squeeze 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.13/255
+ok summer_popsicle_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok summer_shades_peek_wink 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+ok summer_string_oops 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok sway_dance  59 frames  page 23600x400  Loop  7.38s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 59 f, alpha vs PNG max 0.09/255
+ok tada_celebrate 17 frames  page 6800x400  Once  2.50s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 17 f, alpha vs PNG max 0.09/255
+ok tail_heart_wink 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.07/255
+ok tail_tease  24 frames  page 9600x400  Loop  2.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.10/255
+ok tail_wag    11 frames  page 4400x400  Loop  1.38s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 11 f, alpha vs PNG max 0.10/255
+ok tail_wrap_pull 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.08/255
+ok taskbar_lounge_lie 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(391)  seat_x_range Some((180, 377))  feet_lowest_y Some(391)
+   video 800x400 h264 60 f, alpha vs PNG max 0.05/255
+ok tease_arms_crossed_lift 204 frames  page 81600x400  Loop  17.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 204 f, alpha vs PNG max 0.11/255
+ok tease_closeup 36 frames  page 14400x400  Loop  3.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.10/255
+ok tease_hipsway_chest_press 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 180 f, alpha vs PNG max 0.11/255
+ok tease_shoulder_glance_arch 204 frames  page 81600x400  Loop  17.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 204 f, alpha vs PNG max 0.13/255
+ok tease_side_lie_cleavage 204 frames  page 81600x400  Loop  17.00s/pass (12 fps)  anchor (200, 392)
+   seat_y Some(391)  seat_x_range Some((180, 383))  feet_lowest_y Some(391)
+   video 800x400 h264 204 f, alpha vs PNG max 0.13/255
+ok think       12 frames  page 4800x400  Loop  2.00s/pass (6 fps)  anchor (200, 392)
+   video 800x400 h264 12 f, alpha vs PNG max 0.07/255
+ok thirsty_bedroom_stare 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+ok thirsty_fingertip_lip_drag 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok thirsty_heart_lollipop 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok thirsty_pant_lip_bite_lean 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.14/255
+ok tiptoe_bounce  9 frames  page 3600x400  Loop  1.12s/pass (8 fps)  anchor (200, 392)
+   video 800x400 h264 9 f, alpha vs PNG max 0.07/255
+ok trace_heart_on_glass 60 frames  page 24000x400  Loop  5.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 60 f, alpha vs PNG max 0.09/255
+ok twirl       24 frames  page 9600x400  Once  3.00s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.10/255
+ok valentines_heart_squeeze 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+ok valentines_kneel_chocolate 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok valentines_strap_oops 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.12/255
+ok valentines_strawberry_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+ok victory_jump 24 frames  page 9600x400  Once  4.32s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 24 f, alpha vs PNG max 0.09/255
+ok wake        21 frames  page 8400x400  Once  5.60s/pass (per-frame ms)  anchor (200, 392)
+   video 800x400 h264 21 f, alpha vs PNG max 0.06/255
+ok walk_left   14 frames  page 5600x400  Loop  1.17s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 14 f, alpha vs PNG max 0.10/255
+ok walk_right  14 frames  page 5600x400  Loop  1.17s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 14 f, alpha vs PNG max 0.10/255
+ok walk_sassy_left 13 frames  page 5200x400  Loop  1.08s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 13 f, alpha vs PNG max 0.10/255
+ok walk_sassy_right 13 frames  page 5200x400  Loop  1.08s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 13 f, alpha vs PNG max 0.10/255
+ok walk_saunter_left 15 frames  page 6000x400  Loop  1.25s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 15 f, alpha vs PNG max 0.11/255
+ok walk_saunter_right 15 frames  page 6000x400  Loop  1.25s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 15 f, alpha vs PNG max 0.11/255
+ok walk_skip_left 11 frames  page 4400x400  Loop  0.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 11 f, alpha vs PNG max 0.11/255
+ok walk_skip_right 11 frames  page 4400x400  Loop  0.92s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 11 f, alpha vs PNG max 0.12/255
+ok wall_lean_invisible 36 frames  page 14400x400  Loop  3.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 36 f, alpha vs PNG max 0.10/255
+ok wall_lean_invisible_long 180 frames  page 72000x400  Loop  15.00s/pass (12 fps)  anchor (200, 392)
+   frame_points ["chest_point", "hip_point", "pigtail_left_point", "pigtail_right_point", "tail_tip_point"] x 180 frames
+   video 800x400 h264 180 f, alpha vs PNG max 0.11/255
+ok wave        12 frames  page 4800x400  Loop  1.41s/pass (8.5 fps)  anchor (200, 392)
+   video 800x400 h264 12 f, alpha vs PNG max 0.10/255
+ok xmas_candy_cane_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+ok xmas_gift_sit_crossleg 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+ok xmas_mistletoe_blow_kiss 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.13/255
+ok xmas_scarf_shiver_hug 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+   video 800x400 h264 192 f, alpha vs PNG max 0.11/255
+238 clip(s) loaded and in bounds (44 event, 15 blend, 58 with frame_points)
+  230 engine-clean (0 with a jiggle_variant, 44 event, 15 blend, 114 allure, 26 idle_variant) + 8 baked _jiggle (8 with disable_springs)
+  tags: 122 allure, 26 idle_variant (incl. jiggle variants); 17 with per-frame durations
+  videos: 238 clip(s) with an MP4 source (238 probed + decoded OK)

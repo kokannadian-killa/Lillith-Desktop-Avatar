@@ -1,0 +1,54 @@
+Core Horn Physics (Base Layer – Add to Every Loop)
+
+Curved demon-like horns with swirling galaxy/magic patterns inside (deep purple base flowing into bright electric blue).
+Constant gentle internal motion: slow swirling nebula clouds and tiny star-like sparkles drifting inside the horns (like a living galaxy).
+On every knife-tap impact: horns brighten with a soft outward glow pulse (cyan-purple rim light), internal swirls accelerate briefly then settle.
+Subtle secondary physics: horns have very light “weight” — they tilt 2–4 degrees in sync with head movements and body sways from the knife flicks.
+Glow behavior: embedded magical circuits along the horn ridges light up sequentially from base to tip, perfectly timed with knife sparks and tail heart-tip pulses.
+Breathing sync: horns dim and brighten very subtly with her chest rise/fall.
+
+Prompt addition (drop this into your full knife + tail prompt):
+“glowing galaxy demon horns with swirling purple-blue nebula and tiny drifting stars inside, gentle constant internal swirl, horns brighten with cyan-purple rim glow and accelerated nebula on each knife tap, subtle 2–4 degree tilt in sync with head and body sway, embedded circuits light up sequentially from base to tip matching knife sparks and tail glow, very minor natural horn movement only”
+1. Playful Horn Sync (Energetic Variation – Matches Knife Rhythm)
+
+Horns pulse brighter and faster during the quick tap sequences.
+On the stronger “press-stab”: horns flare with a bigger burst of internal stars shooting outward (then quickly sucked back in), creating a fun “power surge” feel.
+Slight horn tip twitch upward on each impact, like they’re excited.
+Internal galaxy spins clockwise on taps, counterclockwise during the brief pauses.
+
+2. Teasing Slow Horn Glow (Relaxed Flirty Variation)
+
+Very slow, hypnotic horn animation: nebula clouds drift lazily in large spirals.
+Heartbeat-style soft pulsing (dim → bright → dim) independent of knife taps but gently influenced by them.
+After every 4–5 taps, horns release a few tiny glowing particles that float toward the window and fade, like magical “kisses”.
+Horns lean slightly forward when she tilts her head curiously toward the tapped window.
+
+3. Reactive Alert Horns (Notification-Responsive)
+
+Normal gentle swirl during idle knife taps.
+On stronger taps or simulated “events”: horns suddenly spike in brightness with sharp internal lightning-like flashes (purple-blue), tips lift higher for 0.5 seconds, then smoothly return to calm.
+Creates a cute “ears perking up” effect but with demonic horns — perfect for making the avatar feel aware of desktop activity.
+
+4. Precision Technical Horns (Focused, Clean Look)
+
+Minimal movement: horns stay almost steady with only the internal galaxy slowly rotating.
+Glow intensity acts like a progress indicator — steadily building brighter with each successful tap sequence, then softly resetting.
+Tiny circuit lines pulse in a clean, rhythmic pattern exactly matching the knife-tap timing.
+Very subtle horn tip micro-vibrations when the blade makes perfect contact with the window edge.
+
+5. Full Synced Combo (Knife + Tail + Horns – Most Immersive)
+
+All three elements dance together:
+Knife tap → sparks
+Tail heart tip flicks + glows
+Horns brighten, internal swirls accelerate, circuits light up in sequence
+
+Creates a beautiful cascading glow chain: knife → tail → horns (or any order you prefer).
+Body sways connect everything naturally, pigtails bounce lightly, soft chest jiggle from arm motion.
+
+Full combined prompt (Knife + Tail + Horns) – ready to copy-paste into your 2D-to-video model, seeded from the knife pose on the second sheet:
+“Highly detailed 2D anime cyber-demon desktop avatar girl, blonde twin pigtails with purple ribbons, glowing galaxy-pattern curved demon horns in purple and blue with swirling nebula and drifting stars inside, heterochromia eyes, shiny pink and black bikini, fishnet sleeves and thigh harnesses, glowing light-blue tribal flame tattoos, long black demon tail with glowing heart-shaped tip. Seeded exactly from the knife interaction pose on the second reference sheet: right hand holding glowing cyan-purple cyber-knife, left hand resting on open desktop window edge, mischievous grin, tongue slightly out.
+She rhythmically taps the desktop browser window with the knife: bright neon cyan-magenta sparks, temporary glowing cracks that fade quickly, realistic blade micro-flex and rebound, quick wrist flicks, gentle upper body side-to-side sway, soft natural jiggle, subtle pigtail bounce.
+Her long black demon tail performs slow fluid S-curve curling and uncurling in lazy figure-8, heart tip flicks upward and pulses bright cyan-purple on each knife impact, gentle weight with soft bounce against window frame, embedded circuits light up toward tip in sync.
+Glowing galaxy demon horns show constant gentle internal nebula swirl and drifting stars, brighten with cyan-purple rim glow and accelerated swirls on every tap, subtle 2-4 degree tilt syncing with head and body movements, embedded circuits light up sequentially from base to tip matching knife sparks and tail glow.
+Playful facial expressions: mischievous smirk, quick wink, tongue tip peek, delighted eye widen on stronger taps. Very subtle breathing. Desktop window shows faint ripple glow and minor icon jitter. Seamless 3.5 second looping animation, minor natural movements only, vibrant neon cyber aesthetic, smooth 12-24 fps, high character consistency with knife pose reference, static desktop camera”

@@ -1,0 +1,3 @@
+lonely_perch_lie_along        94f  1215.0 KiB  edge_mae 2.56 p99 24.8 halo dark +0.02 light -0.08  alpha_mae 0.051
+lonely_perch_window_lean      94f  1193.0 KiB  edge_mae 2.05 p99 19.8 halo dark +0.03 light -0.09  alpha_mae 0.061
+lonely_perch_window_peek      94f  1221.7 KiB  edge_mae 2.48 p99 35.0 halo dark +0.01 light -0.16  alpha_mae 0.068

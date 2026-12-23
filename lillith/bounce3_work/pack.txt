@@ -1,0 +1,8 @@
+idle_a                        72f  1006.5 KiB  edge_mae 2.50 p99 20.0 halo dark +0.06 light -0.16  alpha_mae 0.081
+idle_b                        36f   509.2 KiB  edge_mae 2.40 p99 19.0 halo dark +0.06 light -0.15  alpha_mae 0.071
+idle_flirt_hip_lean           47f   495.7 KiB  edge_mae 2.42 p99 20.0 halo dark +0.05 light -0.16  alpha_mae 0.067
+idle_flirt_lip_bite           47f   490.6 KiB  edge_mae 2.31 p99 19.5 halo dark +0.05 light -0.14  alpha_mae 0.064
+idle_flirt_look_away          47f   456.6 KiB  edge_mae 2.38 p99 19.0 halo dark +0.04 light -0.14  alpha_mae 0.054
+hair_twirl_lip_bite           60f   636.2 KiB  edge_mae 2.05 p99 18.0 halo dark +0.05 light -0.10  alpha_mae 0.069
+lean_doorframe_smolder        60f   537.5 KiB  edge_mae 2.23 p99 18.2 halo dark +0.02 light -0.08  alpha_mae 0.056
+idle_flirt_pigtail_twirl      59f   687.2 KiB  edge_mae 2.53 p99 20.1 halo dark +0.06 light -0.17  alpha_mae 0.073

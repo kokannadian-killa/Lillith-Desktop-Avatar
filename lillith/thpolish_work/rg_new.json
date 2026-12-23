@@ -1,0 +1,44 @@
+[
+ {
+  "clip": "oops_bikini_tie_catch",
+  "base": "44eeb28",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 18,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "oops_strap_snap_lean",
+  "base": "44eeb28",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 6,
+  "eaten_px": 73,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "thirsty_pant_lip_bite_lean",
+  "base": "44eeb28",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 41,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ }
+]

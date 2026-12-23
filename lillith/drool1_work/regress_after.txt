@@ -1,0 +1,2 @@
+thirsty_pant_drool_lean              OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+TOTAL 1 changed clips: comp_drop 0 (+0 merged, not flagged) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192; failing clips 0

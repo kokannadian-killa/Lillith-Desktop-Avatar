@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/build_clip.py --clip leg_cross_slow_sit --video /workspace/lillith/assets/source/video/leg_cross_slow_sit/leg_cross_slow_sit_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+leg_cross_slow_sit 60 frames compliant True x 111 292 low [391, 392] ground src 695.0
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/matte_v2.py leg_cross_slow_sit
+  leg_cross_slow_sit 1/60 vid 1 off -140,17 reg_err 0.018
+  leg_cross_slow_sit 2/60 vid 3 off -140,17 reg_err 0.018
+  leg_cross_slow_sit 3/60 vid 5 off -140,17 reg_err 0.019
+  leg_cross_slow_sit 4/60 vid 7 off -140,17 reg_err 0.019
+  leg_cross_slow_sit 5/60 vid 9 off -140,17 reg_err 0.020
+  leg_cross_slow_sit 6/60 vid 11 off -140,17 reg_err 0.026
+  leg_cross_slow_sit 7/60 vid 13 off -140,17 reg_err 0.027
+  leg_cross_slow_sit 8/60 vid 15 off -140,17 reg_err 0.028
+  leg_cross_slow_sit 9/60 vid 17 off -140,17 reg_err 0.029
+  leg_cross_slow_sit 10/60 vid 19 off -140,17 reg_err 0.028
+  leg_cross_slow_sit 11/60 vid 21 off -140,17 reg_err 0.026
+  leg_cross_slow_sit 12/60 vid 23 off -140,17 reg_err 0.027
+  leg_cross_slow_sit 13/60 vid 25 off -140,17 reg_err 0.027
+  leg_cross_slow_sit 14/60 vid 27 off -140,17 reg_err 0.026
+  leg_cross_slow_sit 15/60 vid 29 off -140,17 reg_err 0.027
+  leg_cross_slow_sit 16/60 vid 31 off -140,17 reg_err 0.035
+  leg_cross_slow_sit 17/60 vid 33 off -140,17 reg_err 0.036
+  leg_cross_slow_sit 18/60 vid 35 off -140,17 reg_err 0.033
+  leg_cross_slow_sit 19/60 vid 37 off -140,17 reg_err 0.034
+  leg_cross_slow_sit 20/60 vid 39 off -140,17 reg_err 0.031
+  leg_cross_slow_sit 21/60 vid 41 off -140,17 reg_err 0.033
+  leg_cross_slow_sit 22/60 vid 43 off -140,17 reg_err 0.027
+  leg_cross_slow_sit 23/60 vid 45 off -140,17 reg_err 0.026
+  leg_cross_slow_sit 24/60 vid 47 off -140,17 reg_err 0.035
+  leg_cross_slow_sit 25/60 vid 49 off -140,17 reg_err 0.035
+  leg_cross_slow_sit 26/60 vid 51 off -140,17 reg_err 0.037
+  leg_cross_slow_sit 27/60 vid 53 off -140,17 reg_err 0.037
+  leg_cross_slow_sit 28/60 vid 55 off -140,17 reg_err 0.037
+  leg_cross_slow_sit 29/60 vid 57 off -140,17 reg_err 0.037
+  leg_cross_slow_sit 30/60 vid 59 off -140,17 reg_err 0.037
+  leg_cross_slow_sit 31/60 vid 61 off -140,17 reg_err 0.034
+  leg_cross_slow_sit 32/60 vid 63 off -140,17 reg_err 0.035
+  leg_cross_slow_sit 33/60 vid 65 off -140,17 reg_err 0.025
+  leg_cross_slow_sit 34/60 vid 67 off -140,17 reg_err 0.036
+  leg_cross_slow_sit 35/60 vid 69 off -140,17 reg_err 0.036
+  leg_cross_slow_sit 36/60 vid 71 off -140,17 reg_err 0.031
+  leg_cross_slow_sit 37/60 vid 73 off -140,17 reg_err 0.034
+  leg_cross_slow_sit 38/60 vid 75 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 39/60 vid 77 off -140,17 reg_err 0.022
+  leg_cross_slow_sit 40/60 vid 79 off -140,17 reg_err 0.020
+  leg_cross_slow_sit 41/60 vid 81 off -140,17 reg_err 0.027
+  leg_cross_slow_sit 42/60 vid 83 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 43/60 vid 85 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 44/60 vid 87 off -140,17 reg_err 0.026
+  leg_cross_slow_sit 45/60 vid 89 off -140,17 reg_err 0.021
+  leg_cross_slow_sit 46/60 vid 91 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 47/60 vid 93 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 48/60 vid 95 off -140,17 reg_err 0.025
+  leg_cross_slow_sit 49/60 vid 97 off -140,17 reg_err 0.023
+  leg_cross_slow_sit 50/60 vid 99 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 51/60 vid 101 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 52/60 vid 103 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 53/60 vid 105 off -140,17 reg_err 0.024
+  leg_cross_slow_sit 54/60 vid 107 off -140,17 reg_err 0.026
+  leg_cross_slow_sit 55/60 vid 109 off -140,17 reg_err 0.026
+  leg_cross_slow_sit 56/60 vid 111 off -140,17 reg_err 0.025
+  leg_cross_slow_sit 57/60 vid 113 off -140,17 reg_err 0.021
+  leg_cross_slow_sit 58/60 vid 115 off -140,17 reg_err 0.025
+  leg_cross_slow_sit 59/60 vid 117 off -140,17 reg_err 0.026
+  leg_cross_slow_sit 60/60 vid 119 off -140,17 reg_err 0.027
+leg_cross_slow_sit old {'white_edge_frac': np.float64(0.0012), 'light_halo': 3.291, 'edge_flicker': 7.447, 'edge_flicker_p95_frame': 11.32, 'static_edge_flicker': 2.202, 'specks': 0, 'dirty_bg_px': 96463, 'haze_px_per_frame': 1.0, 'semi_px_per_frame': 3251.9} 
+                    new {'white_edge_frac': np.float64(0.0001), 'light_halo': 0.421, 'edge_flicker': 6.026, 'edge_flicker_p95_frame': 9.483, 'static_edge_flicker': 3.646, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 3.7, 'semi_px_per_frame': 4346.1} (305s)
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/finalize_keyframed_loop.py leg_cross_slow_sit
+leg_cross_slow_sit scale min 0.995 lows before [391, 392]
++ copy /workspace/lillith/assets/generated_v2/leg_cross_slow_sit/{json,sheet} -> /workspace/lillith/wt-poses-18/assets/generated/leg_cross_slow_sit
++ register leg_cross_slow_sit in /workspace/lillith/wt-poses-18/assets/generated/manifest.json
+added leg_cross_slow_sit in /workspace/lillith/wt-poses-18/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-poses-18/assets/generated/leg_cross_slow_sit --crf 16 --manifest /workspace/lillith/wt-poses-18/assets/generated/manifest.json --force
+leg_cross_slow_sit            60f   520.5 KiB  edge_mae 2.03 p99 17.0 halo dark +0.02 light -0.05  alpha_mae 0.062
+
+done: leg_cross_slow_sit. Review /workspace/lillith/assets/generated_v2/leg_cross_slow_sit/leg_cross_slow_sit_preview.gif, then commit assets/generated/leg_cross_slow_sit/ + manifest.*
+leg_cross_slow_sit                   cleaned                      light_edge 359 -> 27  leak 2621 -> 86
+TOTAL 1 clips: light_edge 359 -> 27, leak 2621 -> 86

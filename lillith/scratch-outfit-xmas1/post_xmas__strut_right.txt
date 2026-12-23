@@ -1,0 +1,5 @@
+align: already applied (rerun)
+xmas__strut_right tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:strut_right'] fields copied
+xmas__strut_right: frames 9 vs 9 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 391 vs 392 (d-1), lower-body x 208.3 vs 212.8 (d-4.5), top 6 vs 18
+  last: bottom 391 vs 391 (d0), lower-body x 199.2 vs 210.3 (d-11.1), top 9 vs 17

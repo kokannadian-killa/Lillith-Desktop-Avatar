@@ -1,0 +1,9 @@
+xmas__hip_sway_slow           60f   720.3 KiB  edge_mae 1.97 p99 15.9 halo dark +0.04 light -0.07  alpha_mae 0.075
+
+done: xmas__hip_sway_slow. Review /workspace/lillith/assets/generated_v2/xmas__hip_sway_slow/xmas__hip_sway_slow_preview.gif, then commit assets/generated/xmas__hip_sway_slow/ + manifest.*
+TOTAL 1 clips: light_edge 932 -> 22, leak 13767 -> 171, soft 4683 -> 1421, pockets 65834 -> 573
+xmas__hip_sway_slow sheet fixes (frame:px) {1: 1, 2: 3, 3: 3, 4: 1, 5: 1, 6: 1, 7: 1, 9: 1, 11: 2, 12: 1, 13: 4, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 21: 3, 22: 1, 24: 2, 26: 1, 30: 2, 31: 2, 32: 1, 34: 2, 35: 37, 36: 37, 37: 2, 42: 2, 43: 1, 45: 1, 46: 1, 49: 2, 53: 2, 54: 2, 57: 1, 59: 1} | mp4-decoded fixes {16: 4, 35: 11, 36: 11}
+TOTAL 1 clips: light_edge 51 -> 0, leak 211 -> 4, soft 1431 -> 150, pockets 573 -> 0
+xmas__hip_sway_slow                  OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 150 max 18 bad_frames 0/60 | mp4 light_edge 15 max 3@f3 pockets 0 soft 567 max 41 bad_frames 0/60
+fringeqa xmas__hip_sway_slow PASS cleaned True frames 60 max white 2 rim 14 pocket 0 worst 47
+xmas__hip_sway_slow: frames 60 (5.0s) max centroid jump normal-framing 4.61px, all 4.61px (zoom dz max 0.000/frame), loop seam 0.21px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 19, rows>=393 nonzero px 0, crop-edge body pieces 0

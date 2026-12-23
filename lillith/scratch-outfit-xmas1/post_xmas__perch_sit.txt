@@ -1,0 +1,7 @@
+xmas__perch_sit vs perch_sit: shift dx=-1 dy=-1 iou=0.846
+applied
+xmas__perch_sit tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:perch_sit'] fields copied
+xmas__perch_sit: frames 102 vs 102 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 390 vs 387 (d3), lower-body x 202.3 vs 200.5 (d1.8), top 45 vs 48
+  last: bottom 390 vs 387 (d3), lower-body x 202.3 vs 200.2 (d2.1), top 45 vs 48
+motion xmas__perch_sit: jump 4.83 vs src 3.35, seam 0.41 vs src 0.23 -> OK

@@ -1,0 +1,14 @@
+drool_summary predator_lean_in lost_frames=0
+drool_summary tease_arms_crossed_lift lost_frames=0
+drool_summary tease_hipsway_chest_press lost_frames=0
+drool_summary squeeze_seated_lip_bite lost_frames=0
+drool_summary squeeze_bent_over_cleavage lost_frames=0
+drool_summary squeeze_chest_push_shimmy lost_frames=0
+drool_summary cleavage_beckon lost_frames=0
+drool_summary chest_press_tease lost_frames=0
+drool_summary lean_tease lost_frames=0
+drool_summary lean_forward lost_frames=0
+drool_summary kneel_sit_back_beckon lost_frames=0
+drool_summary bend_forward_wink lost_frames=0
+drool_summary squeeze_hands_press_tease lost_frames=0
+DROOL_CHECK OK

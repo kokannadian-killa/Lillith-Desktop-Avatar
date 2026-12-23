@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/build_clip.py --clip dom_screen_edge_whisper --video /workspace/lillith/assets/source/video/dom_screen_edge_whisper/dom_screen_edge_whisper_v3_c.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+dom_screen_edge_whisper 60 frames compliant True x 94 280 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/matte_v2.py dom_screen_edge_whisper
+  dom_screen_edge_whisper 1/60 vid 1 off -141,17 reg_err 0.020
+  dom_screen_edge_whisper 2/60 vid 3 off -141,17 reg_err 0.020
+  dom_screen_edge_whisper 3/60 vid 5 off -141,17 reg_err 0.022
+  dom_screen_edge_whisper 4/60 vid 7 off -141,17 reg_err 0.020
+  dom_screen_edge_whisper 5/60 vid 9 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 6/60 vid 11 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 7/60 vid 13 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 8/60 vid 15 off -141,17 reg_err 0.028
+  dom_screen_edge_whisper 9/60 vid 17 off -141,17 reg_err 0.028
+  dom_screen_edge_whisper 10/60 vid 19 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 11/60 vid 21 off -141,17 reg_err 0.025
+  dom_screen_edge_whisper 12/60 vid 23 off -141,17 reg_err 0.023
+  dom_screen_edge_whisper 13/60 vid 25 off -141,17 reg_err 0.024
+  dom_screen_edge_whisper 14/60 vid 27 off -141,17 reg_err 0.024
+  dom_screen_edge_whisper 15/60 vid 29 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 16/60 vid 31 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 17/60 vid 33 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 18/60 vid 35 off -141,17 reg_err 0.028
+  dom_screen_edge_whisper 19/60 vid 37 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 20/60 vid 39 off -141,17 reg_err 0.036
+  dom_screen_edge_whisper 21/60 vid 41 off -141,17 reg_err 0.025
+  dom_screen_edge_whisper 22/60 vid 43 off -141,17 reg_err 0.025
+  dom_screen_edge_whisper 23/60 vid 45 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 24/60 vid 47 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 25/60 vid 49 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 26/60 vid 51 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 27/60 vid 53 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 28/60 vid 55 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 29/60 vid 57 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 30/60 vid 59 off -141,17 reg_err 0.028
+  dom_screen_edge_whisper 31/60 vid 61 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 32/60 vid 63 off -141,17 reg_err 0.025
+  dom_screen_edge_whisper 33/60 vid 65 off -141,17 reg_err 0.022
+  dom_screen_edge_whisper 34/60 vid 67 off -141,17 reg_err 0.022
+  dom_screen_edge_whisper 35/60 vid 69 off -141,17 reg_err 0.021
+  dom_screen_edge_whisper 36/60 vid 71 off -141,17 reg_err 0.023
+  dom_screen_edge_whisper 37/60 vid 73 off -141,17 reg_err 0.025
+  dom_screen_edge_whisper 38/60 vid 75 off -141,17 reg_err 0.033
+  dom_screen_edge_whisper 39/60 vid 77 off -141,17 reg_err 0.033
+  dom_screen_edge_whisper 40/60 vid 79 off -141,17 reg_err 0.033
+  dom_screen_edge_whisper 41/60 vid 81 off -141,17 reg_err 0.033
+  dom_screen_edge_whisper 42/60 vid 83 off -141,17 reg_err 0.033
+  dom_screen_edge_whisper 43/60 vid 85 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 44/60 vid 87 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 45/60 vid 89 off -141,17 reg_err 0.025
+  dom_screen_edge_whisper 46/60 vid 91 off -141,17 reg_err 0.026
+  dom_screen_edge_whisper 47/60 vid 93 off -141,17 reg_err 0.028
+  dom_screen_edge_whisper 48/60 vid 95 off -141,17 reg_err 0.028
+  dom_screen_edge_whisper 49/60 vid 97 off -141,17 reg_err 0.025
+  dom_screen_edge_whisper 50/60 vid 99 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 51/60 vid 101 off -141,17 reg_err 0.027
+  dom_screen_edge_whisper 52/60 vid 103 off -141,17 reg_err 0.023
+  dom_screen_edge_whisper 53/60 vid 105 off -141,17 reg_err 0.021
+  dom_screen_edge_whisper 54/60 vid 107 off -141,17 reg_err 0.022
+  dom_screen_edge_whisper 55/60 vid 109 off -141,17 reg_err 0.024
+  dom_screen_edge_whisper 56/60 vid 111 off -141,17 reg_err 0.022
+  dom_screen_edge_whisper 57/60 vid 113 off -141,17 reg_err 0.024
+  dom_screen_edge_whisper 58/60 vid 115 off -141,17 reg_err 0.024
+  dom_screen_edge_whisper 59/60 vid 117 off -141,17 reg_err 0.022
+  dom_screen_edge_whisper 60/60 vid 119 off -141,17 reg_err 0.022
+dom_screen_edge_whisper old {'white_edge_frac': np.float64(0.0046), 'light_halo': 2.83, 'edge_flicker': 5.906, 'edge_flicker_p95_frame': 12.957, 'static_edge_flicker': 1.605, 'specks': 0, 'dirty_bg_px': 99230, 'haze_px_per_frame': 0.7, 'semi_px_per_frame': 3152.4} 
+                         new {'white_edge_frac': np.float64(0.0001), 'light_halo': 0.627, 'edge_flicker': 5.61, 'edge_flicker_p95_frame': 12.706, 'static_edge_flicker': 2.268, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 4222.4} (270s)
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/finalize_keyframed_loop.py dom_screen_edge_whisper
+dom_screen_edge_whisper scale min 1.000 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/dom_screen_edge_whisper/{json,sheet} -> /workspace/lillith/wt-poses-20/assets/generated/dom_screen_edge_whisper
++ register dom_screen_edge_whisper in /workspace/lillith/wt-poses-20/assets/generated/manifest.json
+added dom_screen_edge_whisper in /workspace/lillith/wt-poses-20/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-poses-20/assets/generated/dom_screen_edge_whisper --crf 16 --manifest /workspace/lillith/wt-poses-20/assets/generated/manifest.json --force
+dom_screen_edge_whisper       60f   448.6 KiB  edge_mae 2.08 p99 16.1 halo dark +0.01 light -0.05  alpha_mae 0.052
+
+done: dom_screen_edge_whisper. Review /workspace/lillith/assets/generated_v2/dom_screen_edge_whisper/dom_screen_edge_whisper_preview.gif, then commit assets/generated/dom_screen_edge_whisper/ + manifest.*
+dom_screen_edge_whisper              cleaned                      light_edge 345 -> 20  leak 2993 -> 88
+TOTAL 1 clips: light_edge 345 -> 20, leak 2993 -> 88

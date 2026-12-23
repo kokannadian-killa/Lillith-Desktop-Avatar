@@ -1,0 +1,9 @@
+xmas__seduce_lip_bite_glance  60f  1098.8 KiB  edge_mae 1.96 p99 15.1 halo dark +0.03 light -0.06  alpha_mae 0.126
+
+done: xmas__seduce_lip_bite_glance. Review /workspace/lillith/assets/generated_v2/xmas__seduce_lip_bite_glance/xmas__seduce_lip_bite_glance_preview.gif, then commit assets/generated/xmas__seduce_lip_bite_glance/ + manifest.*
+TOTAL 1 clips: light_edge 1462 -> 520, leak 21309 -> 3460, soft 23942 -> 847, pockets 77521 -> 11353
+xmas__seduce_lip_bite_glance sheet fixes (frame:px) {0: 1, 1: 2, 5: 1, 8: 4, 9: 3, 10: 17, 11: 10, 12: 6, 13: 70, 14: 2, 15: 107, 16: 79, 17: 55, 18: 12, 19: 67, 20: 43, 21: 75, 22: 24, 23: 17, 24: 94, 25: 77, 27: 34, 28: 24, 29: 83, 30: 70, 31: 71, 32: 68, 33: 5, 34: 67, 35: 127, 36: 94, 37: 79, 38: 75, 39: 75, 40: 174, 41: 5, 42: 2, 43: 24, 44: 39, 45: 85, 46: 227, 47: 188, 48: 96, 50: 10, 51: 5, 52: 57, 53: 6, 54: 3, 56: 3, 57: 3, 58: 2, 59: 6} | mp4-decoded fixes {11: 13, 12: 15, 13: 50, 14: 9, 15: 54, 16: 57, 17: 36, 18: 11, 19: 35, 20: 13, 21: 37, 24: 26, 25: 36, 27: 5, 29: 21, 30: 38, 31: 22, 32: 34, 33: 8, 34: 27, 35: 53, 36: 33, 37: 39, 38: 52, 39: 39, 40: 73, 41: 6, 43: 10, 44: 32, 45: 39, 46: 94, 47: 84, 48: 31, 49: 21, 50: 31, 51: 10, 52: 24}
+TOTAL 1 clips: light_edge 1530 -> 104, leak 7614 -> 353, soft 1180 -> 165, pockets 11353 -> 611
+xmas__seduce_lip_bite_glance         FAIL white-edge  png light_edge 104 max 24@f47 pockets 611 soft 165 max 22 bad_frames 6/60 | mp4 light_edge 260 max 26@f14 pockets 0 soft 1091 max 49 bad_frames 13/60
+fringeqa xmas__seduce_lip_bite_glance FAIL cleaned True frames 60 max white 9 rim 22 pocket 161 worst 14
+xmas__seduce_lip_bite_glance: frames 60 (5.0s) max centroid jump normal-framing 0.22px, all 12.71px (zoom dz max 0.276/frame), loop seam 0.05px, floating specks (>3px from body, a>16) 8, faint edge fragments <=3px from body 106, rows>=393 nonzero px 0, crop-edge body pieces 0

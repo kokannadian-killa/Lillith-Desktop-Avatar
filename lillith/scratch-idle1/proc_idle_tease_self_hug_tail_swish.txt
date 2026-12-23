@@ -1,0 +1,9 @@
+idle_tease_self_hug_tail_swish 192f  2702.7 KiB  edge_mae 1.82 p99 13.3 halo dark +0.03 light -0.05  alpha_mae 0.091
+
+done: idle_tease_self_hug_tail_swish. Review /workspace/lillith/assets/generated_v2/idle_tease_self_hug_tail_swish/idle_tease_self_hug_tail_swish_preview.gif, then commit assets/generated/idle_tease_self_hug_tail_swish/ + manifest.*
+TOTAL 1 clips: light_edge 1412 -> 24, leak 10669 -> 59, soft 26328 -> 162, pockets 19428 -> 12
+idle_tease_self_hug_tail_swish sheet fixes (frame:px) {7: 1, 9: 2, 12: 1, 13: 1, 23: 1, 24: 22, 26: 2, 27: 1, 28: 1, 29: 4, 32: 4, 35: 1, 36: 6, 37: 2, 38: 2, 40: 7, 42: 6, 43: 1, 44: 2, 47: 3, 48: 5, 49: 2, 50: 3, 51: 3, 52: 5, 56: 1, 57: 14, 58: 3, 59: 7, 60: 1, 61: 7, 62: 8, 63: 20, 64: 9, 65: 7, 66: 6, 67: 4, 68: 1, 70: 3, 71: 8, 72: 4, 73: 3, 74: 4, 76: 2, 78: 3, 79: 1, 80: 1, 82: 3, 83: 1, 84: 4, 86: 1, 99: 1, 100: 1, 108: 1, 112: 1, 114: 1, 116: 1, 118: 1, 119: 3, 122: 2, 124: 3, 125: 2, 128: 1, 129: 2, 130: 7, 131: 1, 132: 2, 136: 1, 137: 2, 141: 2, 142: 1, 144: 2, 145: 3, 146: 4, 148: 2, 149: 7, 150: 1, 151: 2, 154: 2, 156: 2, 157: 2, 158: 1, 159: 1, 160: 2, 161: 2, 162: 2, 163: 2, 165: 3, 166: 1, 174: 1, 175: 1, 176: 2, 178: 1, 180: 1, 190: 1, 191: 1} | mp4-decoded fixes {63: 6}
+TOTAL 1 clips: light_edge 22 -> 11, leak 59 -> 10, soft 164 -> 20, pockets 12 -> 0
+idle_tease_self_hug_tail_swish       OK   white-edge  png light_edge 11 max 5@f130 pockets 0 soft 20 max 4 bad_frames 0/192 | mp4 light_edge 41 max 5@f130 pockets 0 soft 641 max 23 bad_frames 0/192
+fringeqa idle_tease_self_hug_tail_swish FAIL cleaned True frames 192 max white 1 rim 10 pocket 27 worst 52
+idle_tease_self_hug_tail_swish: frames 192 (16.0s) max centroid jump normal-framing 2.94px, all 5.11px (zoom dz max 0.075/frame), loop seam 0.08px, floating specks (>3px from body, a>16) 9, faint edge fragments <=3px from body 87, rows>=393 nonzero px 0

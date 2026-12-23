@@ -1,0 +1,9 @@
+idle_a                               OK   white-edge  png light_edge 1 max 1@f52 pockets 0 soft 3160 max 70 bad_frames 0/72 | mp4 light_edge 7 max 2@f38 pockets 0 soft 1122 max 33 bad_frames 0/72
+idle_b                               OK   white-edge  png light_edge 11 max 2@f15 pockets 0 soft 3277 max 132 bad_frames 0/36 | mp4 light_edge 8 max 2@f13 pockets 0 soft 553 max 35 bad_frames 0/36
+idle_flirt_hip_lean                  OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1419 max 47 bad_frames 0/47 | mp4 light_edge 1 max 1@f12 pockets 0 soft 549 max 20 bad_frames 0/47
+idle_flirt_lip_bite                  OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1269 max 62 bad_frames 0/47 | mp4 light_edge 3 max 2@f11 pockets 0 soft 491 max 26 bad_frames 0/47
+idle_flirt_look_away                 OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 847 max 37 bad_frames 0/47 | mp4 light_edge 2 max 1@f16 pockets 0 soft 417 max 27 bad_frames 0/47
+hair_twirl_lip_bite                  OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1150 max 43 bad_frames 0/60 | mp4 light_edge 0 max 0@f0 pockets 0 soft 265 max 15 bad_frames 0/60
+lean_doorframe_smolder               OK   white-edge  png light_edge 5 max 3@f53 pockets 0 soft 851 max 50 bad_frames 0/60 | mp4 light_edge 9 max 3@f53 pockets 0 soft 389 max 22 bad_frames 0/60
+idle_flirt_pigtail_twirl             OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1723 max 62 bad_frames 0/59 | mp4 light_edge 5 max 1@f27 pockets 0 soft 692 max 25 bad_frames 0/59
+white-edge: 8 clips, 0 failing sources, 52 light edge px total

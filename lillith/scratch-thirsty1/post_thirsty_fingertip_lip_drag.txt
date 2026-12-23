@@ -1,0 +1,8 @@
+thirsty_fingertip_lip_drag holefill {0: 135, 1: 141, 2: 140, 3: 146, 4: 75, 5: 70, 6: 72, 7: 83, 8: 101, 9: 86, 10: 90, 11: 96, 12: 90, 13: 35, 14: 33, 15: 8, 1
+thirsty_fingertip_lip_drag edgefix {}
+thirsty_fingertip_lip_drag holefill {}
+thirsty_fingertip_lip_drag holefill2 frames 27 px 1833 | skipped(hair-ringed) frames 42
+repacked
+thirsty_fingertip_lip_drag           OK   white-edge  png light_edge 4 max 2@f39 pockets 0 soft 12 max 3 bad_frames 0/192 | mp4 light_edge 5 max 1@f28 pockets 0 soft 338 max 16 bad_frames 0/192
+fringeqa thirsty_fingertip_lip_drag PASS cleaned False frames 192 max white 2 rim 6 pocket 0 worst 58
+thirsty_fingertip_lip_drag: frames 192 (16.0s) max centroid jump normal-framing 0.45px, all 2.12px (zoom dz max 0.075/frame), loop seam 0.05px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 82, rows>=393 nonzero px 0

@@ -1,0 +1,5 @@
+align: already applied (rerun)
+xmas__stalk_prowl_right tags ['baked_motion', 'dom', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:stalk_prowl_right'] fields copied
+xmas__stalk_prowl_right: frames 13 vs 13 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 391 vs 391 (d0), lower-body x 200.3 vs 200.9 (d-0.6), top 19 vs 22
+  last: bottom 390 vs 391 (d-1), lower-body x 203.7 vs 203.6 (d0.1), top 18 vs 23

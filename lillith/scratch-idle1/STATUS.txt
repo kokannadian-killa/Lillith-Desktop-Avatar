@@ -1,0 +1,49 @@
+art/idle-tease-1 — STATUS
+2026-10-30 10:24 MDT: worktree /workspace/lillith/wt-idle1 on art/idle-tease-1 @0809bb8 (origin/main). df 11G.
+Dup check: main (232 clips) + art/*, polish/*, fix/fluid-polish-3 branches. Existing near-ideas kept untouched: idle_bored_sigh, idle_nail_check,
+  hair_twirl_lip_bite, wall_lean_invisible, idle_flirt_lip_bite, thirsty_heart_lollipop, spring_lollipop_lick, tease_arms_crossed_lift, heart_hands.
+Picked 4 new (add-only, tags idle_variant + variant_of:idle, system=false, no drool/fluids):
+  idle_tease_wrist_tap_pout  sev2  impatient wrist tap, pout + sigh, hands clasp low in front -> arms press a gentle chest squeeze, small smile
+  idle_tease_desk_chin_lean  sev3  leans on an invisible desk, chin in both hands, elbows squeeze, slow arch toward viewer, slow blink
+  idle_tease_self_hug_tail_swish sev2  (was tail_hug) giggly self-hug, arms folded under the top (squeeze), shoulder wiggle, tail swish
+  idle_tease_fan_flustered   sev3  flushed, fans herself with one hand, deep breaths (chest rise), shy bite of lip
+wt-thirsty1: kept for now (polish/thirsty-tease-1 = 891db4b, not based on 44eeb28 yet). Re-check with git ls-remote before the end.
+10:25 4 stills generated + padded 1280x720 (one tail each, feet in frame, top/shorts on)
+10:37 8 takes (2x8s each) PASS vcheck (no push-in; top 31-60, bottom fixed) + chest-crop review every 3rd frame (top/shorts on, eyes to viewer, one tail). Chained 385f. tail_hug: she self-hugs (arms crossed under top) + tail swish rather than hugging the tail -> renamed idle_tease_self_hug_tail_swish
+10:38 idle_tease_wrist_tap_pout zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174 focus 640,245)
+10:38 runi.sh pid 1978811 drives 4 clips sequentially (RENDERED_/HOLD_ gates = my reviews); diskguardi.sh pauses only my driver scripts <8G
+10:55 clip1 wrist_tap_pout render coverage: all-192 overview + chest grid every frame f14-89, f104-179: cups on/opaque every frame, shorts on. PASS
+11:07 DISK 7G <8G: paused runi.sh driver scripts (1978811
+2068650
+2070873) cleanly at step boundary
+11:08 origin polish/thirsty-tease-1 = 8e3d787 contains 44eeb28 (git ls-remote + merge-base) -> removed my worktree wt-thirsty1 (clean, nothing unpushed; local branch kept). df  8.8G
+11:08 disk 9G: resumed
+11:10 idle_tease_wrist_tap_pout QA: idle_tease_wrist_tap_pout            OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 11 max 8 bad_frames 0/192 | mp4 light_edge 3 max 1@f123 pockets 0 soft 431 max 22 bad_frames 0/192 fringeqa idle_tease_wrist_tap_pout PASS cleaned False frames 192 max white 1 rim 6 pocket 3 worst 139 idle_tease_wrist_tap_pout: frames 192 (16.0s) max centroid jump normal-framing 2.95px, all 7.20px (zoom 
+11:10 clip1 review PASS (qa_all OK, fringeqa PASS, pops 2.95px normal / 7.20 all, specks 0, rows>=393 0). Releasing HOLD.
+idle_tease_wrist_tap_pout PUSHED 087095a1569c59345e6ab80b0b753f6b025f3b2a sev=2 11:13
+11:13 idle_tease_wrist_tap_pout intermediates deleted (v2, cache, mc_orig, raw takes, still); df  9.0G
+11:13 idle_tease_desk_chin_lean zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174 focus 640,250)
+11:14 ISSUE: clip1 commit 087095a regenerated manifest.toml with the old /workspace/lillith/bin/import-manifest (pre-severity) -> dropped severity/system lines of 116 existing clips. Fixing: build main's importer in my own target dir, regenerate toml, push fix commit (no force). Clip 2+ held at HOLD gate until fixed.
+11:19 FIXED: built main's import-manifest -> /workspace/lillith/target-idle1 (286M, under cargo lock -j2); regenerated toml: vs main only adds the new clip. pushed 4c78034. batch2.sh now uses that binary.
+11:28 clip2 desk_chin_lean render coverage: all-192 overview + chest grid every frame f14-89, f104-179 + full-res f45/60/75/135/150/160: black cups visible between forearms every frame, shorts on. PASS
+11:45 idle_tease_desk_chin_lean QA: idle_tease_desk_chin_lean            OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 2 max 1 bad_frames 0/192 | mp4 light_edge 4 max 2@f49 pockets 0 soft 441 max 26 bad_frames 0/192 fringeqa idle_tease_desk_chin_lean PASS cleaned False frames 192 max white 1 rim 8 pocket 1 worst 52 idle_tease_desk_chin_lean: frames 192 (16.0s) max centroid jump normal-framing 0.89px, all 2.42px (zoom dz 
+11:45 clip2 review PASS (qa_all OK, fringeqa PASS, pops 0.89px normal / 2.42 all, specks 0, rows>=393 0). Releasing HOLD.
+11:45 idle_tease_desk_chin_lean PUSH FAILED: manifest clips 234 new in batch ['idle_tease_desk_chin_lean'] Error: "assets/generated/manifest.toml" differs from the import (39091 line(s), first at line 1); --check does not write: run without --check to regenerate it import-manifest rc=1 
+idle_tease_desk_chin_lean PUSHED e9e17a7e63322a672cdb6229795c3a575015d89c sev=3 11:49
+11:49 idle_tease_desk_chin_lean intermediates deleted; df   15G. NOTE: runi.sh exited at 11:45 on push fail (batch2 used importer --check, which with main's importer only verifies, never writes). Fixed batch2.sh: write then --check, importer run on filtered manifest under canonical path (toml header back to manifest.json), add-only guard (0 dropped toml lines vs HEAD) and toml restore on failure. Pushed clip2 by hand with the same batch2.sh. Relaunching runi.sh for clips 3-4.
+11:49 idle_tease_self_hug_tail_swish zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174 focus 640,245)
+11:49 runi.sh relaunched pid 2227933 (clips 1-2 skipped as PUSHED); diskguardi.sh relaunched
+12:03 (a) check: origin/main ad0d4d3 already merged polish/thirsty-tease-1 8e3d787 (main contains 44eeb28+8e3d787). Branch tips 44eeb28/8e3d787 toml vs current main: 169 severity/system fields absent (branches forked at 9e2446f before severity existed; built with old importer). Main itself: 0809bb8->ad0d4d3 lost 0 fields, 0 changed, 6 thirsty clips have severity 3/3/3/3/4/4. No damage on main; nothing rewritten.
+12:04 clip3 self_hug_tail_swish render coverage: all-192 overview + chest grid every frame f14-89, f104-179 + full-res f45/60/75/128/140/160: opaque black top under crossed arms every frame, shorts on, eyes on viewer (brief smiling blinks), tail stays a tail. canvas_compliant False = tail at canvas edge during peak zoom f126-147 (same as 30/40 cleavage_zoom clips on main). PASS
+12:20 idle_tease_self_hug_tail_swish QA: idle_tease_self_hug_tail_swish       OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 7 max 3 bad_frames 0/192 | mp4 light_edge 14 max 2@f54 pockets 0 soft 523 max 21 bad_frames 0/192 fringeqa idle_tease_self_hug_tail_swish PASS cleaned False frames 192 max white 1 rim 7 pocket 2 worst 146 idle_tease_self_hug_tail_swish: frames 192 (16.0s) max centroid jump normal-framing 2.89px, all 4.95
+12:23 clip3 HOLD review: post QA had 9 floating specks = detached tail tips (motion-blurred tail shaft lost already in the v2 matte, f27,127-129,133-135,143,145). New despeck.py removed the 5 non-edge pieces (f27,133,134,135,143; tail briefly hidden in those frames), kept 4 edge-touching ones (tail exits/re-enters canvas). Re-QA: qa_all OK, fringeqa PASS, pops 2.89px normal / 5.78 all, floating specks 0 non-edge, rows>=393 0. PASS. Releasing HOLD.
+idle_tease_self_hug_tail_swish PUSHED e7ee7c56ed1a459b9cda0fdcbe4d602e5536ebce sev=2 12:26
+12:26 idle_tease_self_hug_tail_swish intermediates deleted (v2, cache, mc_orig, raw takes, still); df   14G
+12:26 idle_tease_fan_flustered zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174 focus 640,245)
+12:39 clip4 fan_flustered render coverage: all-192 overview + chest grid every frame f14-89, f104-179 + full-res f45/60/75/128/140/160: black top opaque and in place through hand-fan and brow-wipe arm raises, shorts on, eyes on viewer. canvas_compliant False (arm/tail at edge at peak zoom, as most cleavage_zoom clips). PASS
+12:47 idle_tease_fan_flustered QA: idle_tease_fan_flustered             OK   white-edge  png light_edge 3 max 2@f48 pockets 0 soft 30 max 6 bad_frames 0/192 | mp4 light_edge 6 max 2@f58 pockets 0 soft 618 max 21 bad_frames 0/192 fringeqa idle_tease_fan_flustered PASS cleaned False frames 192 max white 2 rim 8 pocket 3 worst 146 idle_tease_fan_flustered: frames 192 (16.0s) max centroid jump normal-framing 2.68px, all 7.83px (zoom dz
+12:47 clip4 review PASS (qa_all OK, fringeqa PASS, pops 2.68px normal / 7.83 all, specks 0, rows>=393 0). Releasing HOLD.
+idle_tease_fan_flustered PUSHED 8e4c657bebccd43495558a00866fddd89c735e5d sev=3 12:51
+12:51 idle_tease_fan_flustered intermediates deleted (v2, cache, mc_orig, raw takes, still); df   13G
+12:51 runi.sh ALL DONE
+12:51 BATCH DONE. art/idle-tease-1 8e4c657 (4 clips: wrist_tap_pout 2, desk_chin_lean 3, self_hug_tail_swish 2, fan_flustered 3). contact chat_shots/contact_idle1.png. target-idle1 + review PNGs deleted. df   13G

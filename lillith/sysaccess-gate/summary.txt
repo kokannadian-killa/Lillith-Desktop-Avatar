@@ -1,0 +1,2 @@
+test rc=0
+import rc=0

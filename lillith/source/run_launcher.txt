@@ -1,0 +1,2 @@
+chmod +x demon_launcher.py
+./demon_launcher.py

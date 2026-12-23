@@ -1,0 +1,2 @@
+oops_bikini_tie_catch                OK   white-edge  png light_edge 2 max 2@f153 pockets 0 soft 416 max 41 bad_frames 0/192 | mp4 light_edge 14 max 2@f156 pockets 0 soft 648 max 22 bad_frames 0/192
+white-edge: 1 clips, 0 failing sources, 16 light edge px total

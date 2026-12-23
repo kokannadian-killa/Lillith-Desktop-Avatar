@@ -1,0 +1,5 @@
+idle_tease_deep_breath_hold          OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 29 max 5 bad_frames 0/192 | mp4 light_edge 13 max 5@f152 pockets 0 soft 479 max 23 bad_frames 0/192
+idle_tease_collar_tug_smirk          OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 51 max 8 bad_frames 0/192 | mp4 light_edge 10 max 2@f55 pockets 0 soft 547 max 19 bad_frames 0/192
+idle_tease_knee_sway_lip_trace       OK   white-edge  png light_edge 1 max 1@f136 pockets 0 soft 17 max 4 bad_frames 0/192 | mp4 light_edge 15 max 2@f45 pockets 0 soft 379 max 10 bad_frames 0/192
+idle_tease_heels_click_wink          OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 62 max 28 bad_frames 0/192 | mp4 light_edge 7 max 2@f44 pockets 0 soft 692 max 39 bad_frames 0/192
+white-edge: 4 clips, 0 failing sources, 46 light edge px total

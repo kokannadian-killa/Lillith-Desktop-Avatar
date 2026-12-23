@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>
+body{width:720px;height:940px;position:relative;overflow:hidden}
+.stage{position:absolute;inset:0}
+.avatar{position:absolute;left:40px;top:62px;width:120px;height:120px;border-radius:50%;border:1px dashed rgba(255,43,214,.6);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--mute);font-size:11px;text-align:center;
+  background:radial-gradient(circle,rgba(255,43,214,.10),transparent 70%)}
+.avatar .h{position:absolute;top:-16px}
+.cursor{position:absolute;left:150px;top:134px;width:14px;height:20px}
+.menu{position:absolute;width:260px;background:linear-gradient(180deg,rgba(26,6,24,.97),rgba(12,0,11,.97));border-radius:4px 4px 10px 10px}
+.m1{left:150px;top:150px}
+.m2{left:422px;top:290px;width:220px}
+.drip{position:absolute;left:0;top:0;right:0;pointer-events:none}
+.hdr{display:flex;align-items:center;gap:8px;padding:16px 14px 6px 14px;font-family:Orbitron;font-size:11px;letter-spacing:.28em;color:var(--hot)}
+.hdr .sub{margin-left:auto;font-family:'JetBrains Mono';letter-spacing:0;font-size:9.5px;color:var(--mute)}
+.items{padding:4px 6px 8px}
+.it{position:relative;height:30px;display:flex;align-items:center;padding:0 12px 0 10px;font-size:14px;font-weight:500;color:var(--text);letter-spacing:.02em}
+.it .ic{width:22px;color:var(--pink);opacity:.85;font-size:13px;text-align:center;margin-right:8px;font-family:'JetBrains Mono'}
+.it .ar{margin-left:auto;color:var(--pink);font-size:12px;text-shadow:0 0 6px var(--pink)}
+.it .kb{margin-left:auto;font-family:'JetBrains Mono';font-size:10px;color:var(--mute)}
+.box{width:14px;height:14px;border:1px solid var(--pink);border-radius:2px;margin-right:12px;margin-left:4px;box-shadow:0 0 6px rgba(255,43,214,.5)}
+.box.on{background:var(--pink)}
+.radio{width:14px;height:14px;margin-left:4px;margin-right:12px;display:flex;align-items:center;justify-content:center}
+.radio svg{overflow:visible}
+.it.quit{color:#ff6b84}
+.it.quit .ic{color:var(--red)}
+/* knife blade highlight */
+.blade{position:absolute;left:-2px;right:-4px;top:2px;bottom:2px;filter:drop-shadow(0 0 5px rgba(255,43,214,.9)) drop-shadow(0 0 14px rgba(255,43,214,.45));z-index:0}
+.blade .handle{position:absolute;left:0;top:4px;bottom:4px;width:13px;border-radius:3px 1px 1px 3px;background:repeating-linear-gradient(90deg,#3a0634 0 3px,#22041f 3px 5px);border:1px solid var(--pink)}
+.blade .guard{position:absolute;left:14px;top:-1px;bottom:-1px;width:3px;background:var(--pink);border-radius:1px}
+.blade .steel{position:absolute;left:18px;right:0;top:0;bottom:0;
+  clip-path:polygon(0 0,82% 0,100% 62%,100% 64%,0 100%);
+  background:linear-gradient(180deg,#ff7be6 0,#ff2bd6 18%,#b0106e 60%,#5e0640 100%)}
+.blade .edge{position:absolute;left:18px;right:0;top:0;bottom:0;clip-path:polygon(0 0,82% 0,100% 62%,100% 64%,0 100%);
+  background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 18%)}
+.blade .drop{position:absolute;right:14px;bottom:-9px;width:5px;height:7px;background:var(--red);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 6px var(--red)}
+.it.hl{color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.it.hl>*:not(.blade){position:relative;z-index:1}
+.it.hl .ic{color:#fff;opacity:1}
+.it.open{background:linear-gradient(90deg,rgba(255,43,214,.18),transparent);border-left:2px solid var(--pink);padding-left:8px}
+.div{padding:3px 6px 1px 8px}
+.foot{display:flex;align-items:center;gap:6px;padding:6px 14px 10px;font-family:'JetBrains Mono';font-size:9.5px;color:var(--mute);border-top:1px solid rgba(255,43,214,.15)}
+.legend{position:absolute;left:28px;bottom:22px;right:28px;font-size:11.5px;color:var(--dim);font-family:'JetBrains Mono';line-height:1.6}
+.legend b{color:var(--hot);font-weight:500}
+.label{position:absolute;left:28px;top:22px;font-family:Orbitron;font-size:13px;letter-spacing:.3em;color:var(--hot)}
+.m2 .radio{margin-left:20px}
+.m2 .it.hl .kb{text-shadow:none}.acc{margin:0 0 2px 22px;border-left:1px solid rgba(255,43,214,.35);padding-left:2px}
+.it.lf{height:28px;font-size:13px;padding-left:4px}.it.lf .radio{margin-left:20px;margin-right:10px}
+.it.lf.hl .radio{margin-left:20px}
+.notes{position:absolute;left:440px;top:170px;width:250px;font-size:11.5px;color:var(--dim);line-height:1.5}
+.nt{font-family:Orbitron;font-size:9.5px;letter-spacing:.22em;color:var(--hot);margin:12px 0 2px}
+</style></head><body>
+<div class="bgfx"></div><div class="grid"></div>
+<div class="label glowtext">LILLITH · CONTEXT MENU <span style="color:var(--mute);letter-spacing:.1em;font-size:10px">// mockup v2 · merged</span></div>
+<div class="avatar"><span class="h" data-horns="20"></span>avatar<br>(canon art,<br>untouched)</div>
+<svg class="cursor" viewBox="0 0 14 20"><path d="M1 1 L1 16 L5 12 L8 19 L10 18 L7 11 L12 11 Z" fill="#fff" stroke="#000"/></svg>
+
+<div class="menu neon m1">
+ <div class="drip" data-drips="7" data-w="260" data-len="14"></div>
+ <div class="hdr"><span data-horns="11"></span>LILLITH<span class="sub">v0.4 · awake</span></div>
+ <div class="items">
+  <div class="it"><span class="ic">✧</span>Poses<span class="kb" style="margin-right:8px">6 groups</span><span class="ar" style="margin-left:0">▸</span></div>
+  <div class="it"><span class="ic">★</span>Show off<span class="kb">4–6 allure clips</span></div>
+  <div class="it"><span class="ic">✉</span>Chat<span class="kb">Enter</span></div>
+  <div class="it"><span class="ic">⇄</span>Mode<span class="kb" style="margin-right:8px">Wander</span><span class="ar" style="margin-left:0">▸</span></div>
+  <div class="it open"><span class="ic">♥</span>Mood<span class="kb" style="margin-right:8px">Mischievous</span><span class="ar" style="margin-left:0;transform:rotate(90deg)">▸</span></div>
+  <div class="acc">
+   <div class="it lf"><span class="radio"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="none" stroke="#ff2bd6"/></svg></span>Playful</div>
+   <div class="it lf hl"><div class="blade"><div class="handle"></div><div class="guard"></div><div class="steel"></div><div class="edge"></div><div class="drop"></div></div><span class="radio"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="none" stroke="#fff"/></svg></span><span>Happy</span><span class="kb" style="color:#ffd6f5">hover</span></div>
+   <div class="it lf" style="color:#fff"><span class="radio"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="none" stroke="#ff2bd6"/><circle cx="6" cy="6" r="2.6" fill="#ff2bd6" style="filter:drop-shadow(0 0 3px #ff2bd6)"/></svg></span>Mischievous<span class="kb" style="color:var(--pink)">current</span></div>
+   <div class="it lf"><span class="radio"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="none" stroke="#ff2bd6"/></svg></span>Alert</div>
+   <div class="it lf"><span class="radio"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="none" stroke="#ff2bd6"/></svg></span>Sleepy</div>
+  </div>
+  <div class="it"><span class="box"></span>Mute voice<span class="kb">M</span></div>
+  <div class="it"><span class="box on"></span>Pause system monitor</div>
+  <div class="it"><span class="ic">⤢</span>Size / Resize<span class="kb" style="margin-right:8px">Normal · 0.55</span><span class="ar" style="margin-left:0">▸</span></div>
+  <div class="it"><span class="ic">◐</span>Avatar<span class="kb" style="margin-right:8px">Lillith</span><span class="ar" style="margin-left:0">▸</span></div>
+  <div class="div" data-knife="#ff2bd6" data-w="244"></div>
+  <div class="it"><span class="ic">▁</span>Minimize to peek</div>
+  <div class="it"><span class="ic">⌖</span>Reset position</div>
+  <div class="it"><span class="ic">⚙</span>Open settings<span class="kb">Ctrl+,</span></div>
+  <div class="it"><span class="ic" style="display:flex;justify-content:center" data-spade="10"></span>About Lillith</div>
+  <div class="div" data-knife="#ff1744" data-w="244"></div>
+  <div class="it quit"><span class="ic">✕</span>Quit<span class="kb" style="color:#a04a5c">stops llama-server</span></div>
+ </div>
+</div>
+
+<div class="notes">
+ <div class="nt">ACCORDION</div>submenus expand in place (matches overlay/menu_popup.rs) — Mood ▾ open, leaves indented, ◉ = current value.
+ <div class="nt">HOVER</div>knife-blade highlight: handle + guard + tapered magenta blade, one blood drop off the tip.
+ <div class="nt">DIVIDERS</div>blade dividers; red blade fences off Quit.
+ <div class="nt">CHROME</div>drip strip on the top edge only; neon outline glow = 3 stacked strokes at falling alpha (no blur needed in tiny-skia).
+ <div class="nt">MERGED</div>core MenuAction items + Poses / Show off / Chat / Size·Resize / Avatar / Minimize to peek.
+</div>
+<div class="legend"><b>▮</b> pink fill = checked &nbsp; <b>▸</b> collapsed submenu &nbsp; <b>▾</b> expanded<br>
+popup: override-redirect X11 / xdg_popup · tiny-skia + cosmic-text · 260px wide · drives lillith-core::menu (merged MenuAction set)</div>
+<script src="svg.js"></script>
+</body></html>

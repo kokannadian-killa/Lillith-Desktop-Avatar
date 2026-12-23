@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/workspace/lillith/scratch-thirsty1/speckinfo.py", line 5, in <module>
+    sh=np.array(Image.open(d+f'{c}_sheet.png').convert('RGBA')); N=sh.shape[1]//400; S8=np.ones((3,3),bool)
+                ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/PIL/Image.py", line 3654, in open
+    fp = builtins.open(filename, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/lillith/wt-thirsty1/assets/generated/thirsty_pant_drool_lean/thirsty_pant_drool_lean_sheet.png'

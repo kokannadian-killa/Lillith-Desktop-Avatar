@@ -1,0 +1,9 @@
+idle_tease_fan_flustered     192f  2711.0 KiB  edge_mae 1.73 p99 13.1 halo dark +0.04 light -0.05  alpha_mae 0.097
+
+done: idle_tease_fan_flustered. Review /workspace/lillith/assets/generated_v2/idle_tease_fan_flustered/idle_tease_fan_flustered_preview.gif, then commit assets/generated/idle_tease_fan_flustered/ + manifest.*
+TOTAL 1 clips: light_edge 1078 -> 17, leak 11366 -> 27, soft 23260 -> 168, pockets 27969 -> 0
+idle_tease_fan_flustered sheet fixes (frame:px) {5: 4, 6: 1, 7: 1, 12: 1, 14: 2, 17: 1, 21: 2, 23: 3, 24: 5, 27: 4, 28: 3, 29: 1, 30: 3, 31: 4, 32: 7, 33: 8, 34: 5, 35: 5, 36: 3, 37: 12, 38: 5, 39: 8, 40: 7, 41: 7, 42: 11, 43: 4, 44: 1, 45: 1, 46: 1, 47: 1, 48: 1, 49: 1, 50: 13, 53: 5, 54: 3, 55: 1, 56: 2, 57: 7, 58: 5, 59: 3, 61: 1, 65: 1, 67: 1, 68: 8, 70: 2, 74: 2, 78: 1, 82: 1, 99: 2, 103: 2, 104: 3, 111: 2, 115: 1, 117: 1, 122: 1, 123: 3, 124: 5, 125: 2, 126: 1, 127: 4, 129: 2, 130: 3, 132: 4, 133: 2, 134: 1, 135: 1, 136: 4, 137: 2, 138: 7, 139: 11, 140: 3, 141: 3, 142: 2, 143: 1, 144: 25, 145: 5, 146: 6, 148: 7, 150: 6, 151: 4, 153: 2, 154: 3, 155: 5, 156: 3, 157: 3, 158: 4, 159: 4, 161: 3, 163: 1, 164: 2, 165: 2, 167: 1, 169: 1, 171: 1, 172: 1, 175: 2, 178: 1, 185: 4, 187: 1} | mp4-decoded fixes {37: 6, 55: 6, 64: 4, 125: 5, 137: 7}
+TOTAL 1 clips: light_edge 26 -> 2, leak 27 -> 14, soft 188 -> 13, pockets 0 -> 0
+idle_tease_fan_flustered             OK   white-edge  png light_edge 2 max 2@f48 pockets 0 soft 13 max 4 bad_frames 0/192 | mp4 light_edge 8 max 2@f56 pockets 0 soft 682 max 26 bad_frames 0/192
+fringeqa idle_tease_fan_flustered PASS cleaned True frames 192 max white 1 rim 8 pocket 4 worst 19
+idle_tease_fan_flustered: frames 192 (16.0s) max centroid jump normal-framing 3.16px, all 7.87px (zoom dz max 0.075/frame), loop seam 0.32px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 102, rows>=393 nonzero px 0

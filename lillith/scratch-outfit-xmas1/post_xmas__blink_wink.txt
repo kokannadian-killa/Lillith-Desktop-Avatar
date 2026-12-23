@@ -1,0 +1,7 @@
+xmas__blink_wink vs blink_wink: shift dx=-11 dy=0 iou=0.604
+applied
+xmas__blink_wink tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:blink_wink'] fields copied
+xmas__blink_wink: frames 48 vs 48 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 391 vs 392 (d-1), lower-body x 195.4 vs 194.5 (d0.9), top 17 vs 23
+  last: bottom 391 vs 392 (d-1), lower-body x 195.4 vs 194.4 (d1.0), top 17 vs 23
+motion xmas__blink_wink: jump 0.9 vs src 1.42, seam 0.1 vs src 0.17 -> OK

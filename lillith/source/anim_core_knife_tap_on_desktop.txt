@@ -1,0 +1,46 @@
+Core Animation: Knife Tap on Desktop Window (Recommended Main Loop)
+Base pose: The confident knife-holding stance (right hand with knife, left hand on hip or window edge, body slightly angled, playful smirk).
+Subtle movements:
+
+She rhythmically taps the edge or corner of an open desktop window (browser, folder, or system panel) with the flat side or tip of her glowing cyan/purple knife.
+Each tap creates a small bright spark + tiny crack effect that quickly fades (like glass being gently hit, not broken).
+Her wrist flicks lightly with every tap (2–3 taps per second in a playful pattern).
+Body sways very gently side-to-side in time with the taps.
+Tail curls and uncurls slowly behind her, heart tip glowing softly.
+Occasional playful facial changes: mischievous grin → quick wink → tongue tip peek → back to smirk.
+Glowing blue tattoos and galaxy horns pulse in sync with each knife tap.
+Very subtle breathing (chest and shoulders rise/fall lightly).
+
+Loop length: 3–4 seconds seamless loop. Perfect as an idle desktop avatar that reacts when you click windows.
+Variation 1: Slow Teasing Tap (Relaxed Mood)
+
+Same pose, but slower taps (one every 1.5 seconds).
+She leans her upper body closer to the window, head tilted curiously.
+After every 3 taps she pauses, blows a small kiss toward the window, then resumes tapping.
+Tail swishes lazily left-right.
+Soft glowing particles drift from the knife blade.
+
+Variation 2: Energetic Stab-Tap Combo (Playful & Reactive)
+
+Starts with 2–3 quick taps, then one slightly stronger “stab” motion (knife tip presses into the window, bigger crack flash that heals instantly).
+Her pigtails bounce lightly with the stronger motion.
+Eyes widen excitedly on the stab, then she laughs (mouth opens, small fang show).
+Tail whips once with excitement, then returns to curling.
+Good for when a notification pops up or window is active.
+
+Variation 3: One-Handed Window Interaction (Focus on Knife)
+
+She holds the knife in her right hand and taps along the top or side border of the window.
+Left hand rests on the window frame or makes small “adjusting” gestures.
+She occasionally glances toward the viewer (you) with a flirty look before returning focus to the window.
+Minor hip shift and leg weight change for natural feel.
+
+Variation 4: Dual Action – Tap + Tail Assist
+
+Knife tapping the window as main action.
+Her tail tip simultaneously drags or points at icons near the window.
+Adds extra liveliness without overwhelming the knife focus.
+Tail heart tip glows brighter on each successful tap.
+
+Ready-to-use prompt skeleton for your 2D-to-video model:
+“Highly detailed 2D anime cyber-demon girl with blonde twin pigtails, purple ribbons, glowing galaxy horns, pink and black shiny bikini, fishnet sleeves, glowing blue flame tattoos on chest stomach and thighs, black heart-tipped tail, heterochromia eyes. She is tapping a desktop window with her glowing cyan knife in a playful rhythm, small sparks and fading cracks on impact, gentle side-to-side body sway, tail curling slowly, subtle breathing, mischievous smile with occasional wink and tongue peek, glowing effects pulsing in sync with taps, seamless looping animation, minor natural movements only, static camera, desktop environment, vibrant neon colors, smooth 12fps loop”

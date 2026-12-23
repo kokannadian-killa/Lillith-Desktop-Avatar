@@ -1,0 +1,44 @@
+[
+ {
+  "clip": "idle_tease_ear_cup_bop",
+  "base": "23a1aa1",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "idle_tease_hips_huff_stomp",
+  "base": "23a1aa1",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "idle_tease_jog_in_place",
+  "base": "23a1aa1",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ }
+]

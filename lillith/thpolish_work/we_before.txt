@@ -1,0 +1,4 @@
+thirsty_bedroom_stare                OK   white-edge  png light_edge 1 max 1@f16 pockets 0 soft 10 max 3 bad_frames 0/192 | mp4 light_edge 3 max 1@f16 pockets 0 soft 420 max 12 bad_frames 0/192
+thirsty_fingertip_lip_drag           OK   white-edge  png light_edge 4 max 2@f39 pockets 0 soft 12 max 3 bad_frames 0/192 | mp4 light_edge 5 max 1@f28 pockets 0 soft 338 max 16 bad_frames 0/192
+thirsty_heart_lollipop               OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 10 max 3 bad_frames 0/192 | mp4 light_edge 11 max 2@f119 pockets 0 soft 358 max 11 bad_frames 0/192
+white-edge: 3 clips, 0 failing sources, 24 light edge px total

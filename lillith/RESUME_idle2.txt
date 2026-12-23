@@ -1,0 +1,54 @@
+art/idle-tease-2 — STATUS
+2026-10-30 13:50 MDT: small worktree /workspace/lillith/wt-idle2 on art/idle-tease-2 @ad0d4d3 (origin/main), LFS skip-smudge (33M); existing clip PNG/MP4 = symlinks into the shared LFS store, skip-worktree (lfslinked.txt, 474), read-only use by the importer check. df 11G.
+Importer: main's import-manifest building in /workspace/lillith/target-idle2 (cargo lock, -j2, CARGO_INCREMENTAL=0). batch2.sh: write -> --check, add-only toml guard, toml restore on fail.
+Dup check: main 236 clips + art/*, polish/*, fluid branches (only non-main clips: idle-tease-1's 4). Near-ideas left untouched: tiptoe_bounce, victory_jump, shoulder_shimmy, squeeze_chest_push_shimmy, pose_pout, idle_bored_sigh, sway_dance, idle_flirt_stretch.
+Picked 4 new (add-only; idle_variant + variant_of:idle, system=false; bouncy chest over top + slow cleavage zoom):
+  idle_tease_jog_in_place      sev3  playful light jog/hops in place, fists by chest, bouncy
+  idle_tease_hips_huff_stomp   sev3  hands on hips, puffed-cheek huff, little impatient stomps + chest bounce, smirk
+  idle_tease_ear_cup_bop       sev2  hand cupped to ear listening to music, bops shoulders/knees to the beat, shimmy
+  idle_tease_deep_breath_hold  sev2  big deep breath (chest swells), holds it with puffed cheeks, exhale giggle bounce
+Drool: not attempted this batch (optional, max one; every earlier drool take came out as goo).
+13:50 4 stills generated + padded 1280x720 (one tail each, boots in frame, top/shorts on)
+14:06 idle_tease_jog_in_place zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174 focus 640,245)
+14:07 importer built (target-idle2), baseline --check rc=0 on wt-idle2 (238 videos OK)
+14:07 takes PASS (hips s1 push-in, s2 horn-clip jump rejected -> s1b/s2b PASS); all 4 chained 385f
+14:07 runi.sh pid 2699565 launched, diskguardi started
+diskguardi pid 2700045
+14:20 jog RENDERED review PASS (192f, top+shorts on all frames, bounce visible, face to viewer; many closed-eye laughing frames)
+14:28 idle_tease_jog_in_place QA: idle_tease_jog_in_place              OK   white-edge  png light_edge 8 max 3@f57 pockets 0 soft 5 max 2 bad_frames 0/192 | mp4 light_edge 31 max 5@f48 pockets 0 soft 653 max 23 bad_frames 0/192 fringeqa idle_tease_jog_in_place PASS cleaned False frames 192 max white 1 rim 6 pocket 3 worst 53 idle_tease_jog_in_place: frames 192 (16.0s) max centroid jump normal-framing 10.32px, all 10.43px (zoom dz 
+14:28 jog HOLD review PASS: qa OK, fringeqa PASS, specks 0, rows>=393 0, seam 0.11; normal-framing jump 10.32px (smooth ramp f129-131 = hop during zoom-out, not a single-frame pop; accepted, noted)
+idle_tease_jog_in_place PUSHED 45c10fc5339671b3f96d0983b8c6e08175139845 sev=3 14:31
+14:31 idle_tease_jog_in_place intermediates deleted (v2, cache, mc_orig, raw takes, still); df   15G
+14:31 idle_tease_hips_huff_stomp zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174 focus 640,245)
+14:38 jog 10.32px re-check: pair is actually f12->f13 (dy -10.2, feet stay on anchor row 391-392; arms/torso rise into the jog), not f129-131 (those were all-frames metric). Can't ease by translating cells without lifting feet off the anchor, and an in-between frame would mean new art -> left as is, noted.
+14:46 hips RENDERED review PASS (192f, top+shorts on all frames, eyes to viewer, shoulder-sway bounce visible)
+14:53 idle_tease_hips_huff_stomp QA: idle_tease_hips_huff_stomp           OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 12 max 3 bad_frames 0/192 | mp4 light_edge 14 max 4@f119 pockets 0 soft 418 max 11 bad_frames 0/192 fringeqa idle_tease_hips_huff_stomp PASS cleaned False frames 192 max white 2 rim 7 pocket 7 worst 41 idle_tease_hips_huff_stomp: frames 192 (16.0s) max centroid jump normal-framing 2.57px, all 4.51px (zoo
+14:53 hips HOLD review PASS: qa OK, fringeqa PASS, pop 2.57, seam 0.01, specks 0, rows>=393 0
+14:56 idle_tease_hips_huff_stomp PUSH FAILED:   $ git config lfs.https://github.com/kokannadian-killa/Lillith-Desktop-Avatar.git/info/lfs.locksverify false Post "https://github.com/kokannadian-killa/Lillith-Desktop-Avatar.git/info/lfs/locks/verify": EOF error: failed to push some refs to 'https://github.com/kokannadian-killa/Lillith-Desktop-Avatar.git' 
+idle_tease_hips_huff_stomp PUSHED 8bed698df2c24f0f6c6011545a31684df774b503 sev=3 14:57 (manual re-push after transient LFS locks/verify EOF; commit was made by batch2, toml dropped 0, import rc=0)
+14:57 idle_tease_hips_huff_stomp intermediates deleted; df   11G
+14:58 idle_tease_ear_cup_bop zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174 focus 640,245)
+14:58 runi.sh exited (rc 5) on hips push EOF; re-pushed manually; batch2.sh push now retries once after 30s; runi.sh relaunched for ear+breath pid 2863856, diskguardi pid 2864162
+15:13 ear RENDERED review PASS (192f, top+shorts on all frames, eyes to viewer, bop bounce visible)
+15:19 idle_tease_ear_cup_bop QA: idle_tease_ear_cup_bop               OK   white-edge  png light_edge 4 max 4@f166 pockets 0 soft 18 max 3 bad_frames 0/192 | mp4 light_edge 15 max 4@f166 pockets 0 soft 512 max 16 bad_frames 0/192 fringeqa idle_tease_ear_cup_bop WARN cleaned False frames 192 max white 4 rim 9 pocket 7 worst 61 idle_tease_ear_cup_bop: frames 192 (16.0s) max centroid jump normal-framing 2.03px, all 4.34px (zoom dz m
+15:25 ear HOLD: fringeqa WARN (4 white px at hair/hand edge f61) -> fixloop 1 round (fixall+matte_clean) + post.sh again -> qa OK, fringeqa PASS (white 3), pop 2.02, seam 0.37, specks 0, rows>=393 0; visual OK. PASS
+idle_tease_ear_cup_bop PUSHED 2484e93f9a4363e328a36039be8fcb8ae8f21f54 sev=2 15:29
+15:29 idle_tease_ear_cup_bop intermediates deleted (v2, cache, mc_orig, raw takes, still); df   12G
+15:29 idle_tease_deep_breath_hold zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174 focus 640,245)
+15:29 jog ease: not doable without new art (f12->f13 is pose rise with feet on anchor); left at 10.32px, noted
+15:42 breath RENDERED review PASS (192f, top+shorts on all frames, eyes to viewer, breath/giggle bounce visible)
+15:50 DISK 7G <8G: paused runi.sh driver scripts (2863856
+3000688
+3024095) cleanly at step boundary
+15:51 disk 18G: resumed
+16:14 DISK 7G <8G: paused runi.sh driver scripts (2863856
+3078941
+3092910) cleanly at step boundary
+16:21 disk 9G: resumed
+16:22 DISK 7G <8G: paused runi.sh driver scripts (2863856
+3078941
+3092910) cleanly at step boundary
+16:29 deep_breath_hold DROPPED per lead (release freeze, disk <9G): runi.sh 2863856, fixloop 3078941, qa.sh 3092910, flock/matte_clean 3092911 (was waiting on video lock held by another bot's qa_all), tail 3092912, diskguardi 2864162 stopped by PID (they were SIGSTOPped by diskguard; SIGCONT'd so TERM landed). Not pushed. Its rendered take NOT saved: wip/seasonal-backup is a remote branch owned by someone else, not a folder; saving would need a push + checkout (extra disk) -> not saved. Raw takes/still/chain deleted; to redo: regenerate still + 2 takes (prompt: deep breath, puffed-cheek hold, giggle bounce, toe rise; sev 2).
+16:29 FINAL art/idle-tease-2 = 2484e93f9a4363e328a36039be8fcb8ae8f21f54 (3 clips): jog_in_place sev3 45c10fc, hips_huff_stomp sev3 8bed698, ear_cup_bop sev2 2484e93. All variant_of:idle, idle_variant, system=false.
+16:29 final check: cargo run -p import-manifest (main's importer; tools unchanged ad0d4d3..origin/main cbc86d3) --check on 2484e93 rc=0, 241 clips, 241 videos decoded OK, worktree clean. vs origin/main cbc86d3: 238 shared clips, 169 severity/system fields on main, 0 lost, 0 changed. Branch lacks 12 clips main gained after fork (idle-tease-1's 4, perch/lonely/oops 8) -> regenerate manifest.toml with main's importer on merge.
+16:29 jog normal-framing jump 10.32px at f12->f13 (pose rise, feet on anchor) left as is (not easable without new art). contact sheet chat_shots/contact_idle2.png (3 clips).

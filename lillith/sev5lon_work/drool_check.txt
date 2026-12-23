@@ -1,0 +1,5 @@
+drool_summary lonely_perch_kick_feet_tease lost_frames=0
+drool_summary lonely_perch_leg_cross_tease lost_frames=0
+drool_summary lonely_perch_over_shoulder lost_frames=0
+drool_summary lonely_sit_edge_lean_attention lost_frames=0
+DROOL_CHECK OK

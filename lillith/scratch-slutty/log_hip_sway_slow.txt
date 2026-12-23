@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/build_clip.py --clip hip_sway_slow --video /workspace/lillith/assets/source/video/hip_sway_slow/hip_sway_slow_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+hip_sway_slow 60 frames compliant True x 133 284 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/matte_v2.py hip_sway_slow
+  hip_sway_slow 1/60 vid 1 off -141,17 reg_err 0.024
+  hip_sway_slow 2/60 vid 3 off -141,17 reg_err 0.026
+  hip_sway_slow 3/60 vid 5 off -141,17 reg_err 0.026
+  hip_sway_slow 4/60 vid 7 off -141,17 reg_err 0.025
+  hip_sway_slow 5/60 vid 9 off -141,17 reg_err 0.026
+  hip_sway_slow 6/60 vid 11 off -141,17 reg_err 0.034
+  hip_sway_slow 7/60 vid 13 off -141,17 reg_err 0.030
+  hip_sway_slow 8/60 vid 15 off -141,17 reg_err 0.031
+  hip_sway_slow 9/60 vid 17 off -141,17 reg_err 0.037
+  hip_sway_slow 10/60 vid 19 off -141,17 reg_err 0.034
+  hip_sway_slow 11/60 vid 21 off -141,17 reg_err 0.037
+  hip_sway_slow 12/60 vid 23 off -141,17 reg_err 0.037
+  hip_sway_slow 13/60 vid 25 off -141,17 reg_err 0.033
+  hip_sway_slow 14/60 vid 27 off -141,17 reg_err 0.033
+  hip_sway_slow 15/60 vid 29 off -141,17 reg_err 0.035
+  hip_sway_slow 16/60 vid 31 off -141,17 reg_err 0.037
+  hip_sway_slow 17/60 vid 33 off -141,17 reg_err 0.028
+  hip_sway_slow 18/60 vid 35 off -141,17 reg_err 0.032
+  hip_sway_slow 19/60 vid 37 off -141,17 reg_err 0.032
+  hip_sway_slow 20/60 vid 39 off -141,17 reg_err 0.034
+  hip_sway_slow 21/60 vid 41 off -141,17 reg_err 0.035
+  hip_sway_slow 22/60 vid 43 off -141,17 reg_err 0.033
+  hip_sway_slow 23/60 vid 45 off -141,17 reg_err 0.021
+  hip_sway_slow 24/60 vid 47 off -141,17 reg_err 0.021
+  hip_sway_slow 25/60 vid 49 off -141,17 reg_err 0.023
+  hip_sway_slow 26/60 vid 51 off -141,17 reg_err 0.023
+  hip_sway_slow 27/60 vid 53 off -141,17 reg_err 0.026
+  hip_sway_slow 28/60 vid 55 off -141,17 reg_err 0.025
+  hip_sway_slow 29/60 vid 57 off -141,17 reg_err 0.026
+  hip_sway_slow 30/60 vid 59 off -141,17 reg_err 0.024
+  hip_sway_slow 31/60 vid 61 off -141,17 reg_err 0.022
+  hip_sway_slow 32/60 vid 63 off -141,17 reg_err 0.021
+  hip_sway_slow 33/60 vid 65 off -141,17 reg_err 0.023
+  hip_sway_slow 34/60 vid 67 off -141,17 reg_err 0.022
+  hip_sway_slow 35/60 vid 69 off -141,17 reg_err 0.024
+  hip_sway_slow 36/60 vid 71 off -141,17 reg_err 0.025
+  hip_sway_slow 37/60 vid 73 off -141,17 reg_err 0.023
+  hip_sway_slow 38/60 vid 75 off -141,17 reg_err 0.023
+  hip_sway_slow 39/60 vid 77 off -141,17 reg_err 0.023
+  hip_sway_slow 40/60 vid 79 off -141,17 reg_err 0.021
+  hip_sway_slow 41/60 vid 81 off -141,17 reg_err 0.020
+  hip_sway_slow 42/60 vid 83 off -141,17 reg_err 0.021
+  hip_sway_slow 43/60 vid 85 off -141,17 reg_err 0.025
+  hip_sway_slow 44/60 vid 87 off -141,17 reg_err 0.021
+  hip_sway_slow 45/60 vid 89 off -141,17 reg_err 0.024
+  hip_sway_slow 46/60 vid 91 off -141,17 reg_err 0.027
+  hip_sway_slow 47/60 vid 93 off -141,17 reg_err 0.028
+  hip_sway_slow 48/60 vid 95 off -141,17 reg_err 0.026
+  hip_sway_slow 49/60 vid 97 off -141,17 reg_err 0.024
+  hip_sway_slow 50/60 vid 99 off -141,17 reg_err 0.023
+  hip_sway_slow 51/60 vid 101 off -141,17 reg_err 0.019
+  hip_sway_slow 52/60 vid 103 off -141,17 reg_err 0.021
+  hip_sway_slow 53/60 vid 105 off -141,17 reg_err 0.025
+  hip_sway_slow 54/60 vid 107 off -141,17 reg_err 0.020
+  hip_sway_slow 55/60 vid 109 off -141,17 reg_err 0.020
+  hip_sway_slow 56/60 vid 111 off -141,17 reg_err 0.020
+  hip_sway_slow 57/60 vid 113 off -141,17 reg_err 0.021
+  hip_sway_slow 58/60 vid 115 off -141,17 reg_err 0.030
+  hip_sway_slow 59/60 vid 117 off -141,17 reg_err 0.023
+  hip_sway_slow 60/60 vid 119 off -141,17 reg_err 0.026
+hip_sway_slow old {'white_edge_frac': np.float64(0.0034), 'light_halo': 3.508, 'edge_flicker': 14.771, 'edge_flicker_p95_frame': 16.875, 'static_edge_flicker': 5.728, 'specks': 0, 'dirty_bg_px': 94221, 'haze_px_per_frame': 0.5, 'semi_px_per_frame': 2919.5} 
+               new {'white_edge_frac': np.float64(0.0003), 'light_halo': 0.767, 'edge_flicker': 13.184, 'edge_flicker_p95_frame': 15.731, 'static_edge_flicker': 6.385, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 1.1, 'semi_px_per_frame': 3974.8} (493s)
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/finalize_keyframed_loop.py hip_sway_slow
+hip_sway_slow scale min 1.000 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/hip_sway_slow/{json,sheet} -> /workspace/lillith/wt-slutty-poses/assets/generated/hip_sway_slow
++ register hip_sway_slow in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
+updated hip_sway_slow in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-slutty-poses/assets/generated/hip_sway_slow --crf 16 --manifest /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json --force
+hip_sway_slow                 60f   668.3 KiB  edge_mae 1.98 p99 14.2 halo dark +0.03 light -0.07  alpha_mae 0.064
+
+done: hip_sway_slow. Review /workspace/lillith/assets/generated_v2/hip_sway_slow/hip_sway_slow_preview.gif, then commit assets/generated/hip_sway_slow/ + manifest.*
+hip_sway_slow                        cleaned                      light_edge 294 -> 56  leak 2034 -> 43
+TOTAL 1 clips: light_edge 294 -> 56, leak 2034 -> 43

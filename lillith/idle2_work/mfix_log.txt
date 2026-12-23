@@ -1,0 +1,7 @@
+idle_tease_jog_in_place mp4-flagged edge px recoloured {35: 1, 36: 4, 46: 21, 50: 24, 53: 20, 58: 21, 63: 5, 138: 20}
+idle_tease_hips_huff_stomp mp4-flagged edge px recoloured {65: 5}
+idle_tease_ear_cup_bop mp4-flagged edge px recoloured {61: 21, 144: 22, 166: 19}
+idle_tease_jog_in_place edge2 frames: 
+idle_tease_hips_huff_stomp edge2 frames: 
+idle_tease_ear_cup_bop edge2 frames: 33
+33 fixed 2 left 0

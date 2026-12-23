@@ -1,0 +1,75 @@
++ copy /workspace/lillith/assets/source/video/hungry_lip_lick/hungry_lip_lick_v3_b.mp4 -> /workspace/lillith/assets/source/video/hungry_lip_lick/hungry_lip_lick_v3_b.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip hungry_lip_lick --video /workspace/lillith/assets/source/video/hungry_lip_lick/hungry_lip_lick_v3_b.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+hungry_lip_lick 60 frames compliant True x 139 280 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py hungry_lip_lick
+  hungry_lip_lick 1/60 vid 1 off -141,17 reg_err 0.020
+  hungry_lip_lick 2/60 vid 3 off -141,17 reg_err 0.023
+  hungry_lip_lick 3/60 vid 5 off -141,17 reg_err 0.024
+  hungry_lip_lick 4/60 vid 7 off -141,17 reg_err 0.024
+  hungry_lip_lick 5/60 vid 9 off -141,17 reg_err 0.024
+  hungry_lip_lick 6/60 vid 11 off -141,17 reg_err 0.024
+  hungry_lip_lick 7/60 vid 13 off -141,17 reg_err 0.026
+  hungry_lip_lick 8/60 vid 15 off -141,17 reg_err 0.025
+  hungry_lip_lick 9/60 vid 17 off -141,17 reg_err 0.022
+  hungry_lip_lick 10/60 vid 19 off -141,17 reg_err 0.023
+  hungry_lip_lick 11/60 vid 21 off -141,17 reg_err 0.023
+  hungry_lip_lick 12/60 vid 23 off -141,17 reg_err 0.018
+  hungry_lip_lick 13/60 vid 25 off -141,17 reg_err 0.021
+  hungry_lip_lick 14/60 vid 27 off -141,17 reg_err 0.019
+  hungry_lip_lick 15/60 vid 29 off -141,17 reg_err 0.018
+  hungry_lip_lick 16/60 vid 31 off -141,17 reg_err 0.018
+  hungry_lip_lick 17/60 vid 33 off -141,17 reg_err 0.019
+  hungry_lip_lick 18/60 vid 35 off -141,17 reg_err 0.020
+  hungry_lip_lick 19/60 vid 37 off -141,17 reg_err 0.020
+  hungry_lip_lick 20/60 vid 39 off -141,17 reg_err 0.024
+  hungry_lip_lick 21/60 vid 41 off -141,17 reg_err 0.020
+  hungry_lip_lick 22/60 vid 43 off -141,17 reg_err 0.020
+  hungry_lip_lick 23/60 vid 45 off -141,17 reg_err 0.025
+  hungry_lip_lick 24/60 vid 47 off -141,17 reg_err 0.025
+  hungry_lip_lick 25/60 vid 49 off -141,17 reg_err 0.020
+  hungry_lip_lick 26/60 vid 51 off -141,17 reg_err 0.019
+  hungry_lip_lick 27/60 vid 53 off -141,17 reg_err 0.019
+  hungry_lip_lick 28/60 vid 55 off -141,17 reg_err 0.020
+  hungry_lip_lick 29/60 vid 57 off -141,17 reg_err 0.020
+  hungry_lip_lick 30/60 vid 59 off -141,17 reg_err 0.026
+  hungry_lip_lick 31/60 vid 61 off -141,17 reg_err 0.030
+  hungry_lip_lick 32/60 vid 63 off -141,17 reg_err 0.029
+  hungry_lip_lick 33/60 vid 65 off -141,17 reg_err 0.029
+  hungry_lip_lick 34/60 vid 67 off -141,17 reg_err 0.029
+  hungry_lip_lick 35/60 vid 69 off -141,17 reg_err 0.024
+  hungry_lip_lick 36/60 vid 71 off -141,17 reg_err 0.022
+  hungry_lip_lick 37/60 vid 73 off -141,17 reg_err 0.021
+  hungry_lip_lick 38/60 vid 75 off -141,17 reg_err 0.024
+  hungry_lip_lick 39/60 vid 77 off -141,17 reg_err 0.025
+  hungry_lip_lick 40/60 vid 79 off -141,17 reg_err 0.023
+  hungry_lip_lick 41/60 vid 81 off -141,17 reg_err 0.026
+  hungry_lip_lick 42/60 vid 83 off -141,17 reg_err 0.026
+  hungry_lip_lick 43/60 vid 85 off -141,17 reg_err 0.024
+  hungry_lip_lick 44/60 vid 87 off -141,17 reg_err 0.020
+  hungry_lip_lick 45/60 vid 89 off -141,17 reg_err 0.019
+  hungry_lip_lick 46/60 vid 91 off -141,17 reg_err 0.019
+  hungry_lip_lick 47/60 vid 93 off -141,17 reg_err 0.019
+  hungry_lip_lick 48/60 vid 95 off -141,17 reg_err 0.030
+  hungry_lip_lick 49/60 vid 97 off -141,17 reg_err 0.029
+  hungry_lip_lick 50/60 vid 99 off -141,17 reg_err 0.030
+  hungry_lip_lick 51/60 vid 101 off -141,17 reg_err 0.027
+  hungry_lip_lick 52/60 vid 103 off -141,17 reg_err 0.028
+  hungry_lip_lick 53/60 vid 105 off -141,17 reg_err 0.027
+  hungry_lip_lick 54/60 vid 107 off -141,17 reg_err 0.020
+  hungry_lip_lick 55/60 vid 109 off -141,17 reg_err 0.020
+  hungry_lip_lick 56/60 vid 111 off -141,17 reg_err 0.020
+  hungry_lip_lick 57/60 vid 113 off -141,17 reg_err 0.019
+  hungry_lip_lick 58/60 vid 115 off -141,17 reg_err 0.018
+  hungry_lip_lick 59/60 vid 117 off -141,17 reg_err 0.018
+  hungry_lip_lick 60/60 vid 119 off -141,17 reg_err 0.018
+hungry_lip_lick old {'white_edge_frac': np.float64(0.0006), 'light_halo': 2.869, 'edge_flicker': 6.715, 'edge_flicker_p95_frame': 9.688, 'static_edge_flicker': 1.863, 'specks': 0, 'dirty_bg_px': 104847, 'haze_px_per_frame': 0.5, 'semi_px_per_frame': 3225.9} 
+                 new {'white_edge_frac': np.float64(0.0), 'light_halo': 0.661, 'edge_flicker': 6.262, 'edge_flicker_p95_frame': 9.523, 'static_edge_flicker': 2.961, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 4180.2} (460s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py hungry_lip_lick
+hungry_lip_lick scale min 1.000 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/hungry_lip_lick/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/hungry_lip_lick
++ register hungry_lip_lick in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+added hungry_lip_lick in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/hungry_lip_lick --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+hungry_lip_lick               60f   446.4 KiB  edge_mae 2.04 p99 16.0 halo dark +0.01 light -0.06  alpha_mae 0.052
+
+done: hungry_lip_lick. Review /workspace/lillith/assets/generated_v2/hungry_lip_lick/hungry_lip_lick_preview.gif, then commit assets/generated/hungry_lip_lick/ + manifest.*

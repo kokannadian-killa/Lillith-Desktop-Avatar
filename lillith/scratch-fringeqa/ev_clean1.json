@@ -1,0 +1,674 @@
+[
+ {
+  "clip": "event_approval_needed",
+  "frames": 10,
+  "before_light_edge": 263,
+  "before_leak": 90,
+  "before_soft": 1122,
+  "before_pockets": 0,
+  "after_light_edge": 237,
+  "after_leak": 60,
+  "after_soft": 405,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 226504
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_archiving",
+  "frames": 10,
+  "before_light_edge": 30,
+  "before_leak": 2,
+  "before_soft": 562,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 20,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 218067
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_battery_low",
+  "frames": 12,
+  "before_light_edge": 25,
+  "before_leak": 16,
+  "before_soft": 855,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 266307
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_bluetooth",
+  "frames": 10,
+  "before_light_edge": 28,
+  "before_leak": 14,
+  "before_soft": 744,
+  "before_pockets": 0,
+  "after_light_edge": 10,
+  "after_leak": 0,
+  "after_soft": 39,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231048
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_brightness",
+  "frames": 10,
+  "before_light_edge": 40,
+  "before_leak": 21,
+  "before_soft": 717,
+  "before_pockets": 0,
+  "after_light_edge": 18,
+  "after_leak": 22,
+  "after_soft": 13,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 214211
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_browser_bookmark",
+  "frames": 10,
+  "before_light_edge": 12,
+  "before_leak": 95,
+  "before_soft": 506,
+  "before_pockets": 0,
+  "after_light_edge": 2,
+  "after_leak": 94,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 230074
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_browser_history",
+  "frames": 10,
+  "before_light_edge": 16,
+  "before_leak": 12,
+  "before_soft": 767,
+  "before_pockets": 0,
+  "after_light_edge": 1,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 225936
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_calendar",
+  "frames": 10,
+  "before_light_edge": 23,
+  "before_leak": 11,
+  "before_soft": 696,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 6,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 209135
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_clipboard",
+  "frames": 10,
+  "before_light_edge": 19,
+  "before_leak": 14,
+  "before_soft": 714,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231272
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_clipboard_cut",
+  "frames": 10,
+  "before_light_edge": 487,
+  "before_leak": 229,
+  "before_soft": 1051,
+  "before_pockets": 0,
+  "after_light_edge": 486,
+  "after_leak": 210,
+  "after_soft": 299,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 225968
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_cloud_sync",
+  "frames": 10,
+  "before_light_edge": 16,
+  "before_leak": 12,
+  "before_soft": 767,
+  "before_pockets": 0,
+  "after_light_edge": 1,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 225936
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_cpu_busy",
+  "frames": 10,
+  "before_light_edge": 28,
+  "before_leak": 13,
+  "before_soft": 695,
+  "before_pockets": 0,
+  "after_light_edge": 1,
+  "after_leak": 1,
+  "after_soft": 93,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 213862
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_diagnostics",
+  "frames": 10,
+  "before_light_edge": 19,
+  "before_leak": 14,
+  "before_soft": 713,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231272
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_error",
+  "frames": 10,
+  "before_light_edge": 145,
+  "before_leak": 877,
+  "before_soft": 642,
+  "before_pockets": 0,
+  "after_light_edge": 118,
+  "after_leak": 865,
+  "after_soft": 37,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 214794
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_firewall_block",
+  "frames": 10,
+  "before_light_edge": 19,
+  "before_leak": 14,
+  "before_soft": 714,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231272
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_help",
+  "frames": 10,
+  "before_light_edge": 23,
+  "before_leak": 11,
+  "before_soft": 696,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 6,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 209135
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_hotspot_on",
+  "frames": 10,
+  "before_light_edge": 1500,
+  "before_leak": 58,
+  "before_soft": 2239,
+  "before_pockets": 0,
+  "after_light_edge": 1470,
+  "after_leak": 56,
+  "after_soft": 1717,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 222356
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_incognito",
+  "frames": 10,
+  "before_light_edge": 176,
+  "before_leak": 609,
+  "before_soft": 7116,
+  "before_pockets": 0,
+  "after_light_edge": 166,
+  "after_leak": 609,
+  "after_soft": 6807,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 112706
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_input_click_double",
+  "frames": 10,
+  "before_light_edge": 203,
+  "before_leak": 133,
+  "before_soft": 800,
+  "before_pockets": 0,
+  "after_light_edge": 190,
+  "after_leak": 123,
+  "after_soft": 122,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 217556
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_input_click_right",
+  "frames": 10,
+  "before_light_edge": 19,
+  "before_leak": 3541,
+  "before_soft": 758,
+  "before_pockets": 0,
+  "after_light_edge": 2,
+  "after_leak": 2395,
+  "after_soft": 91,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231861
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_input_hover_long",
+  "frames": 10,
+  "before_light_edge": 12,
+  "before_leak": 5,
+  "before_soft": 537,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 217897
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_loading",
+  "frames": 10,
+  "before_light_edge": 23,
+  "before_leak": 11,
+  "before_soft": 696,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 6,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 209135
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_net_lost",
+  "frames": 10,
+  "before_light_edge": 13,
+  "before_leak": 0,
+  "before_soft": 573,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 219273
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_notification",
+  "frames": 10,
+  "before_light_edge": 27,
+  "before_leak": 28,
+  "before_soft": 798,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 1,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 224753
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_printing",
+  "frames": 10,
+  "before_light_edge": 23,
+  "before_leak": 11,
+  "before_soft": 696,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 6,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 209135
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_recycle_bin",
+  "frames": 10,
+  "before_light_edge": 20,
+  "before_leak": 14,
+  "before_soft": 727,
+  "before_pockets": 0,
+  "after_light_edge": 1,
+  "after_leak": 0,
+  "after_soft": 15,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231263
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_screenshot",
+  "frames": 10,
+  "before_light_edge": 6,
+  "before_leak": 182,
+  "before_soft": 510,
+  "before_pockets": 0,
+  "after_light_edge": 1,
+  "after_leak": 177,
+  "after_soft": 51,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 185812
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_search_opened",
+  "frames": 10,
+  "before_light_edge": 23,
+  "before_leak": 11,
+  "before_soft": 696,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 6,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 209135
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_start_menu_opened",
+  "frames": 10,
+  "before_light_edge": 19,
+  "before_leak": 9331,
+  "before_soft": 828,
+  "before_pockets": 0,
+  "after_light_edge": 2,
+  "after_leak": 9326,
+  "after_soft": 168,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231619
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_timer_fired",
+  "frames": 10,
+  "before_light_edge": 19,
+  "before_leak": 14,
+  "before_soft": 715,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231272
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_update_available",
+  "frames": 10,
+  "before_light_edge": 62,
+  "before_leak": 90,
+  "before_soft": 548,
+  "before_pockets": 0,
+  "after_light_edge": 32,
+  "after_leak": 88,
+  "after_soft": 8,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 225073
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_usb_added",
+  "frames": 10,
+  "before_light_edge": 21,
+  "before_leak": 5,
+  "before_soft": 702,
+  "before_pockets": 0,
+  "after_light_edge": 1,
+  "after_leak": 4,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 228784
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_usb_eject",
+  "frames": 10,
+  "before_light_edge": 21,
+  "before_leak": 5,
+  "before_soft": 702,
+  "before_pockets": 0,
+  "after_light_edge": 1,
+  "after_leak": 4,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 228784
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_volume",
+  "frames": 10,
+  "before_light_edge": 19,
+  "before_leak": 14,
+  "before_soft": 715,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 231272
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_vpn_up",
+  "frames": 10,
+  "before_light_edge": 181,
+  "before_leak": 436,
+  "before_soft": 448,
+  "before_pockets": 0,
+  "after_light_edge": 176,
+  "after_leak": 435,
+  "after_soft": 92,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 132192
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_wifi",
+  "frames": 10,
+  "before_light_edge": 23,
+  "before_leak": 11,
+  "before_soft": 696,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 6,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 209135
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_window_close",
+  "frames": 10,
+  "before_light_edge": 21,
+  "before_leak": 5,
+  "before_soft": 702,
+  "before_pockets": 0,
+  "after_light_edge": 1,
+  "after_leak": 4,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 228784
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_window_minimize",
+  "frames": 10,
+  "before_light_edge": 20,
+  "before_leak": 12,
+  "before_soft": 685,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 220377
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_window_open",
+  "frames": 12,
+  "before_light_edge": 83,
+  "before_leak": 40,
+  "before_soft": 988,
+  "before_pockets": 0,
+  "after_light_edge": 70,
+  "after_leak": 28,
+  "after_soft": 78,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 264016
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_window_opened_browser",
+  "frames": 10,
+  "before_light_edge": 22,
+  "before_leak": 5,
+  "before_soft": 708,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 6,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 215755
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_window_opened_folder",
+  "frames": 10,
+  "before_light_edge": 11,
+  "before_leak": 7,
+  "before_soft": 516,
+  "before_pockets": 0,
+  "after_light_edge": 0,
+  "after_leak": 0,
+  "after_soft": 0,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 217131
+  },
+  "status": "cleaned"
+ },
+ {
+  "clip": "event_window_opened_media",
+  "frames": 10,
+  "before_light_edge": 22,
+  "before_leak": 1963,
+  "before_soft": 827,
+  "before_pockets": 0,
+  "after_light_edge": 4,
+  "after_leak": 1961,
+  "after_soft": 320,
+  "after_pockets": 0,
+  "stats": {
+   "event_body_px_swapped": 235364
+  },
+  "status": "cleaned"
+ }
+]

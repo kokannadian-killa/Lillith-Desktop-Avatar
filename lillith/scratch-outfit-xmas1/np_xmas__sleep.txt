@@ -1,0 +1,34 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__sleep_a.mp4 -> /workspace/lillith/assets/source/video/xmas__sleep/xmas__sleep_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__sleep --video /workspace/lillith/assets/source/video/xmas__sleep/xmas__sleep_v3_a.mp4 --start 1 --stop 97 --step 4 --fps 6.0 --mode loop --anchor-x 200 --scale 0.3412 --center fixed --facing=right
+xmas__sleep 24 frames compliant True x 110 282 low [392] ground src 674.0
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__sleep
+  xmas__sleep 1/24 vid 1 off -12,162 reg_err 0.014
+  xmas__sleep 2/24 vid 5 off -12,162 reg_err 0.017
+  xmas__sleep 3/24 vid 9 off -12,162 reg_err 0.015
+  xmas__sleep 4/24 vid 13 off -12,162 reg_err 0.011
+  xmas__sleep 5/24 vid 17 off -12,162 reg_err 0.011
+  xmas__sleep 6/24 vid 21 off -12,162 reg_err 0.011
+  xmas__sleep 7/24 vid 25 off -12,162 reg_err 0.011
+  xmas__sleep 8/24 vid 29 off -12,162 reg_err 0.015
+  xmas__sleep 9/24 vid 33 off -12,162 reg_err 0.011
+  xmas__sleep 10/24 vid 37 off -12,162 reg_err 0.017
+  xmas__sleep 11/24 vid 41 off -12,162 reg_err 0.011
+  xmas__sleep 12/24 vid 45 off -12,162 reg_err 0.011
+  xmas__sleep 13/24 vid 49 off -12,162 reg_err 0.011
+  xmas__sleep 14/24 vid 53 off -12,162 reg_err 0.012
+  xmas__sleep 15/24 vid 57 off -12,162 reg_err 0.012
+  xmas__sleep 16/24 vid 61 off -12,162 reg_err 0.015
+  xmas__sleep 17/24 vid 65 off -12,162 reg_err 0.014
+  xmas__sleep 18/24 vid 69 off -12,162 reg_err 0.014
+  xmas__sleep 19/24 vid 73 off -12,162 reg_err 0.015
+  xmas__sleep 20/24 vid 77 off -12,162 reg_err 0.011
+  xmas__sleep 21/24 vid 81 off -12,162 reg_err 0.011
+  xmas__sleep 22/24 vid 85 off -12,162 reg_err 0.012
+  xmas__sleep 23/24 vid 89 off -12,162 reg_err 0.012
+  xmas__sleep 24/24 vid 93 off -12,162 reg_err 0.012
+xmas__sleep old {'white_edge_frac': np.float64(0.0006), 'light_halo': 1.334, 'edge_flicker': 7.573, 'edge_flicker_p95_frame': 9.034, 'static_edge_flicker': 2.555, 'specks': 0, 'dirty_bg_px': 19431, 'haze_px_per_frame': 0.5, 'semi_px_per_frame': 1620.7} 
+             new {'white_edge_frac': np.float64(0.0003), 'light_halo': 0.507, 'edge_flicker': 6.898, 'edge_flicker_p95_frame': 8.031, 'static_edge_flicker': 2.314, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.0, 'semi_px_per_frame': 1901.8} (235s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__sleep -> /workspace/lillith/assets/generated_v2/xmas__sleep
+
+done: xmas__sleep. Review /workspace/lillith/assets/generated_v2/xmas__sleep/xmas__sleep_preview.gif, then commit assets/generated/xmas__sleep/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

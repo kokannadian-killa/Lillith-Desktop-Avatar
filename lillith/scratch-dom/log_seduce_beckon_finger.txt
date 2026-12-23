@@ -1,0 +1,75 @@
++ copy /workspace/lillith/assets/source/video/seduce_beckon_finger/seduce_beckon_finger_v3_a.mp4 -> /workspace/lillith/assets/source/video/seduce_beckon_finger/seduce_beckon_finger_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip seduce_beckon_finger --video /workspace/lillith/assets/source/video/seduce_beckon_finger/seduce_beckon_finger_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+seduce_beckon_finger 60 frames compliant True x 109 292 low [392] ground src 695.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py seduce_beckon_finger
+  seduce_beckon_finger 1/60 vid 1 off -141,17 reg_err 0.021
+  seduce_beckon_finger 2/60 vid 3 off -141,17 reg_err 0.021
+  seduce_beckon_finger 3/60 vid 5 off -141,17 reg_err 0.022
+  seduce_beckon_finger 4/60 vid 7 off -141,17 reg_err 0.022
+  seduce_beckon_finger 5/60 vid 9 off -141,17 reg_err 0.022
+  seduce_beckon_finger 6/60 vid 11 off -141,17 reg_err 0.022
+  seduce_beckon_finger 7/60 vid 13 off -141,17 reg_err 0.025
+  seduce_beckon_finger 8/60 vid 15 off -141,17 reg_err 0.028
+  seduce_beckon_finger 9/60 vid 17 off -141,17 reg_err 0.025
+  seduce_beckon_finger 10/60 vid 19 off -141,17 reg_err 0.024
+  seduce_beckon_finger 11/60 vid 21 off -141,17 reg_err 0.024
+  seduce_beckon_finger 12/60 vid 23 off -141,17 reg_err 0.023
+  seduce_beckon_finger 13/60 vid 25 off -141,17 reg_err 0.025
+  seduce_beckon_finger 14/60 vid 27 off -141,17 reg_err 0.027
+  seduce_beckon_finger 15/60 vid 29 off -141,17 reg_err 0.024
+  seduce_beckon_finger 16/60 vid 31 off -141,17 reg_err 0.023
+  seduce_beckon_finger 17/60 vid 33 off -141,17 reg_err 0.023
+  seduce_beckon_finger 18/60 vid 35 off -141,17 reg_err 0.018
+  seduce_beckon_finger 19/60 vid 37 off -141,17 reg_err 0.024
+  seduce_beckon_finger 20/60 vid 39 off -141,17 reg_err 0.027
+  seduce_beckon_finger 21/60 vid 41 off -141,17 reg_err 0.025
+  seduce_beckon_finger 22/60 vid 43 off -141,17 reg_err 0.029
+  seduce_beckon_finger 23/60 vid 45 off -141,17 reg_err 0.027
+  seduce_beckon_finger 24/60 vid 47 off -141,17 reg_err 0.025
+  seduce_beckon_finger 25/60 vid 49 off -141,17 reg_err 0.023
+  seduce_beckon_finger 26/60 vid 51 off -141,17 reg_err 0.023
+  seduce_beckon_finger 27/60 vid 53 off -141,17 reg_err 0.022
+  seduce_beckon_finger 28/60 vid 55 off -141,17 reg_err 0.023
+  seduce_beckon_finger 29/60 vid 57 off -141,17 reg_err 0.031
+  seduce_beckon_finger 30/60 vid 59 off -141,17 reg_err 0.033
+  seduce_beckon_finger 31/60 vid 61 off -141,17 reg_err 0.023
+  seduce_beckon_finger 32/60 vid 63 off -141,17 reg_err 0.022
+  seduce_beckon_finger 33/60 vid 65 off -141,17 reg_err 0.025
+  seduce_beckon_finger 34/60 vid 67 off -141,17 reg_err 0.026
+  seduce_beckon_finger 35/60 vid 69 off -141,17 reg_err 0.029
+  seduce_beckon_finger 36/60 vid 71 off -141,17 reg_err 0.028
+  seduce_beckon_finger 37/60 vid 73 off -141,17 reg_err 0.025
+  seduce_beckon_finger 38/60 vid 75 off -141,17 reg_err 0.024
+  seduce_beckon_finger 39/60 vid 77 off -141,17 reg_err 0.022
+  seduce_beckon_finger 40/60 vid 79 off -141,17 reg_err 0.022
+  seduce_beckon_finger 41/60 vid 81 off -141,17 reg_err 0.022
+  seduce_beckon_finger 42/60 vid 83 off -141,17 reg_err 0.024
+  seduce_beckon_finger 43/60 vid 85 off -141,17 reg_err 0.027
+  seduce_beckon_finger 44/60 vid 87 off -141,17 reg_err 0.024
+  seduce_beckon_finger 45/60 vid 89 off -141,17 reg_err 0.027
+  seduce_beckon_finger 46/60 vid 91 off -141,17 reg_err 0.029
+  seduce_beckon_finger 47/60 vid 93 off -141,17 reg_err 0.027
+  seduce_beckon_finger 48/60 vid 95 off -141,17 reg_err 0.032
+  seduce_beckon_finger 49/60 vid 97 off -141,17 reg_err 0.031
+  seduce_beckon_finger 50/60 vid 99 off -141,17 reg_err 0.027
+  seduce_beckon_finger 51/60 vid 101 off -141,17 reg_err 0.024
+  seduce_beckon_finger 52/60 vid 103 off -141,17 reg_err 0.029
+  seduce_beckon_finger 53/60 vid 105 off -141,17 reg_err 0.028
+  seduce_beckon_finger 54/60 vid 107 off -141,17 reg_err 0.027
+  seduce_beckon_finger 55/60 vid 109 off -141,17 reg_err 0.028
+  seduce_beckon_finger 56/60 vid 111 off -141,17 reg_err 0.028
+  seduce_beckon_finger 57/60 vid 113 off -141,17 reg_err 0.026
+  seduce_beckon_finger 58/60 vid 115 off -141,17 reg_err 0.027
+  seduce_beckon_finger 59/60 vid 117 off -141,17 reg_err 0.027
+  seduce_beckon_finger 60/60 vid 119 off -141,17 reg_err 0.025
+seduce_beckon_finger old {'white_edge_frac': np.float64(0.0017), 'light_halo': 3.13, 'edge_flicker': 12.961, 'edge_flicker_p95_frame': 15.924, 'static_edge_flicker': 4.17, 'specks': 0, 'dirty_bg_px': 100859, 'haze_px_per_frame': 0.2, 'semi_px_per_frame': 3123.4} 
+                      new {'white_edge_frac': np.float64(0.0002), 'light_halo': 0.66, 'edge_flicker': 11.526, 'edge_flicker_p95_frame': 14.836, 'static_edge_flicker': 5.162, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.3, 'semi_px_per_frame': 4109.7} (503s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py seduce_beckon_finger
+seduce_beckon_finger scale min 0.997 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/seduce_beckon_finger/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/seduce_beckon_finger
++ register seduce_beckon_finger in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+added seduce_beckon_finger in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/seduce_beckon_finger --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+seduce_beckon_finger          60f   641.9 KiB  edge_mae 2.11 p99 17.0 halo dark +0.03 light -0.06  alpha_mae 0.063
+
+done: seduce_beckon_finger. Review /workspace/lillith/assets/generated_v2/seduce_beckon_finger/seduce_beckon_finger_preview.gif, then commit assets/generated/seduce_beckon_finger/ + manifest.*

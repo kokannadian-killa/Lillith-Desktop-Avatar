@@ -1,0 +1,17 @@
+Tue Dec  1 04:51:08 CST 2026 phase1 worktree created at aa1567a4
+phase1 audit done (see final report). Slice plan: access/risk.rs tiers + card field; write-over backs old version up to Trash; trashed/restore tools; open <file> default app. Branch feat/system-access in wt-sysaccess.
+Tue Dec  1 04:55:17 CST 2026 compiling check
+Tue Dec  1 05:00:17 CST 2026 installed CI apt deps (box was refreshed, pkg-config missing)
+Tue Dec  1 05:02:42 CST 2026 tests added; running fmt/clippy/test
+Tue Dec  1 05:06:34 CST 2026 GATE fmt start
+Tue Dec  1 05:09:26 CST 2026 GATE fmt rc=0
+Tue Dec  1 05:09:26 CST 2026 GATE clippy start
+Tue Dec  1 05:09:57 CST 2026 GATE clippy rc=0
+Tue Dec  1 05:09:57 CST 2026 GATE wincheck start
+Tue Dec  1 05:13:36 CST 2026 GATE wincheck rc=0
+Tue Dec  1 05:13:36 CST 2026 GATE test start
+Tue Dec  1 05:22:10 CST 2026 GATE test rc=0
+Tue Dec  1 05:22:10 CST 2026 GATE import start
+Tue Dec  1 05:27:33 CST 2026 GATE import rc=0
+Tue Dec  1 05:27:33 CST 2026 GATE done
+Tue Dec  1 05:27:52 CST 2026 committed+pushed feat/system-access 7c9b4e3a (gate green: fmt, clippy, wincheck, test 1669 pass/0 fail/2 ignored, import ok). DONE slice 1.

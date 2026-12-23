@@ -1,0 +1,3 @@
+idle_tease_collar_tug_smirk targets [144] restored 1 [(144, 143, 81)]
+idle_tease_heels_click_wink targets [61, 156] restored 2 [(61, 60, 649), (156, 155, 27)]
+DONE apply

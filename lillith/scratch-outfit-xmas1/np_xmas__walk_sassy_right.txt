@@ -1,0 +1,23 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__walk_sassy_right_a.mp4 -> /workspace/lillith/assets/source/video/xmas__walk_sassy_right/xmas__walk_sassy_right_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__walk_sassy_right --video /workspace/lillith/assets/source/video/xmas__walk_sassy_right/xmas__walk_sassy_right_v3_a.mp4 --start 1 --stop 2 --step 2 --fps 12.0 --mode loop --anchor-x 200 --scale 0.6353 --center body_trend --frames=12,14,17,19,22,24,27,29,32,34,37,39,42 --snap --facing=right
+xmas__walk_sassy_right 13 frames compliant True x 111 309 low [391, 392] ground src 690.8
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__walk_sassy_right
+  xmas__walk_sassy_right 1/13 vid 12 off -200,-46 reg_err 0.025
+  xmas__walk_sassy_right 2/13 vid 14 off -199,-46 reg_err 0.025
+  xmas__walk_sassy_right 3/13 vid 17 off -199,-45 reg_err 0.022
+  xmas__walk_sassy_right 4/13 vid 19 off -199,-45 reg_err 0.026
+  xmas__walk_sassy_right 5/13 vid 22 off -199,-46 reg_err 0.025
+  xmas__walk_sassy_right 6/13 vid 24 off -198,-45 reg_err 0.023
+  xmas__walk_sassy_right 7/13 vid 27 off -198,-45 reg_err 0.025
+  xmas__walk_sassy_right 8/13 vid 29 off -198,-44 reg_err 0.023
+  xmas__walk_sassy_right 9/13 vid 32 off -198,-43 reg_err 0.025
+  xmas__walk_sassy_right 10/13 vid 34 off -198,-45 reg_err 0.024
+  xmas__walk_sassy_right 11/13 vid 37 off -197,-47 reg_err 0.026
+  xmas__walk_sassy_right 12/13 vid 39 off -197,-47 reg_err 0.026
+  xmas__walk_sassy_right 13/13 vid 42 off -197,-46 reg_err 0.024
+xmas__walk_sassy_right old {'white_edge_frac': np.float64(0.0015), 'light_halo': 6.313, 'edge_flicker': 23.076, 'edge_flicker_p95_frame': 30.605, 'static_edge_flicker': 25.844, 'specks': 0, 'dirty_bg_px': 21733, 'haze_px_per_frame': 0.2, 'semi_px_per_frame': 3011.8} 
+                        new {'white_edge_frac': np.float64(0.0003), 'light_halo': 0.772, 'edge_flicker': 16.414, 'edge_flicker_p95_frame': 21.882, 'static_edge_flicker': 26.937, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 3.9, 'semi_px_per_frame': 4391.5} (336s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__walk_sassy_right -> /workspace/lillith/assets/generated_v2/xmas__walk_sassy_right
+
+done: xmas__walk_sassy_right. Review /workspace/lillith/assets/generated_v2/xmas__walk_sassy_right/xmas__walk_sassy_right_preview.gif, then commit assets/generated/xmas__walk_sassy_right/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

@@ -1,0 +1,30 @@
+{
+ "shipped_caps": {
+  "chest_up_px": 1.0,
+  "chest_down_px": 1.5,
+  "pigtail_swing_deg": 2.5,
+  "combined_worst_crack_px": 0
+ },
+ "earlier_trial_caps_up2_down3_rot4": {
+  "chest_up_2": {
+   "worst_crack_px": 5,
+   "frame": 39
+  },
+  "chest_down_3": {
+   "worst_crack_px": 3,
+   "frame": 24
+  },
+  "pig_rot_4": {
+   "worst_crack_px": 2,
+   "frame": 7
+  },
+  "combined_max": {
+   "worst_crack_px": 6,
+   "frame": 39
+  },
+  "declared_slack": {
+   "worst_crack_px": 215,
+   "frame": 36
+  }
+ }
+}

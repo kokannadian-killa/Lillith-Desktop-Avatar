@@ -1,0 +1,19 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__strut_right_a.mp4 -> /workspace/lillith/assets/source/video/xmas__strut_right/xmas__strut_right_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__strut_right --video /workspace/lillith/assets/source/video/xmas__strut_right/xmas__strut_right_v3_a.mp4 --start 1 --stop 2 --step 2 --fps 12.0 --mode loop --anchor-x 200 --scale 0.6318 --center body_trend --frames=53,55,56,58,59,61,62,64,65 --snap --facing=right
+xmas__strut_right 9 frames compliant True x 113 310 low [391, 392] ground src 694.2
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__strut_right
+  xmas__strut_right 1/9 vid 53 off -198,-47 reg_err 0.021
+  xmas__strut_right 2/9 vid 55 off -199,-47 reg_err 0.023
+  xmas__strut_right 3/9 vid 56 off -199,-46 reg_err 0.025
+  xmas__strut_right 4/9 vid 58 off -200,-46 reg_err 0.024
+  xmas__strut_right 5/9 vid 59 off -201,-46 reg_err 0.024
+  xmas__strut_right 6/9 vid 61 off -202,-46 reg_err 0.028
+  xmas__strut_right 7/9 vid 62 off -202,-47 reg_err 0.026
+  xmas__strut_right 8/9 vid 64 off -203,-47 reg_err 0.023
+  xmas__strut_right 9/9 vid 65 off -204,-46 reg_err 0.027
+xmas__strut_right old {'white_edge_frac': np.float64(0.0005), 'light_halo': 6.216, 'edge_flicker': 20.489, 'edge_flicker_p95_frame': 22.536, 'static_edge_flicker': 20.833, 'specks': 0, 'dirty_bg_px': 14947, 'haze_px_per_frame': 5.9, 'semi_px_per_frame': 2978.1} 
+                   new {'white_edge_frac': np.float64(0.0004), 'light_halo': 0.811, 'edge_flicker': 14.064, 'edge_flicker_p95_frame': 15.883, 'static_edge_flicker': 19.092, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 8.9, 'semi_px_per_frame': 4472.6} (54s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__strut_right -> /workspace/lillith/assets/generated_v2/xmas__strut_right
+
+done: xmas__strut_right. Review /workspace/lillith/assets/generated_v2/xmas__strut_right/xmas__strut_right_preview.gif, then commit assets/generated/xmas__strut_right/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

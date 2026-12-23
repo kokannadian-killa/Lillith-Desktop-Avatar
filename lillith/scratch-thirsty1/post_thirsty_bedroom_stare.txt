@@ -1,0 +1,8 @@
+thirsty_bedroom_stare holefill {0: 74, 1: 85, 2: 74, 3: 75, 4: 76, 5: 71, 6: 72, 7: 64, 8: 72, 9: 70, 10: 65, 11: 60, 12: 79, 13: 67, 15: 2, 16: 24, 17: 37, 18:
+thirsty_bedroom_stare edgefix {}
+thirsty_bedroom_stare holefill {}
+thirsty_bedroom_stare holefill2 frames 37 px 6087 | skipped(hair-ringed) frames 9
+repacked
+thirsty_bedroom_stare                OK   white-edge  png light_edge 1 max 1@f16 pockets 0 soft 10 max 3 bad_frames 0/192 | mp4 light_edge 3 max 1@f16 pockets 0 soft 420 max 12 bad_frames 0/192
+fringeqa thirsty_bedroom_stare PASS cleaned False frames 192 max white 2 rim 5 pocket 1 worst 133
+thirsty_bedroom_stare: frames 192 (16.0s) max centroid jump normal-framing 1.28px, all 5.44px (zoom dz max 0.075/frame), loop seam 0.30px, floating specks (>3px from body, a>16) 6, faint edge fragments <=3px from body 29, rows>=393 nonzero px 0

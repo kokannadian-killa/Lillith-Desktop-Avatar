@@ -1,0 +1,7 @@
+xmas__sleep vs sleep: shift dx=4 dy=2 iou=0.946
+applied
+xmas__sleep tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:sleep'] fields copied
+xmas__sleep: frames 24 vs 24 OK, fps 6.0 vs 6.0, durations same
+  first: bottom 392 vs 391 (d1), lower-body x 203.2 vs 204.8 (d-1.6), top 202 vs 202
+  last: bottom 392 vs 391 (d1), lower-body x 203.3 vs 205.1 (d-1.8), top 202 vs 204
+motion xmas__sleep: jump 0.67 vs src 1.61, seam 0.14 vs src 0.77 -> OK

@@ -1,0 +1,377 @@
+{
+  "name": "user_smoke_01",
+  "placeholder": false,
+  "frame_count": 37,
+  "frame_width": 400,
+  "frame_height": 400,
+  "canvas_w": 400,
+  "canvas_h": 400,
+  "layout": "horizontal_strip",
+  "sheet": "user_smoke_01_sheet.png",
+  "frames_dir": "frames/",
+  "fps": 12,
+  "loop": false,
+  "baseline_y": 392,
+  "anchor": [
+    200,
+    392
+  ],
+  "source": "user-video",
+  "scale": 0.54,
+  "body_anchor_x": 200,
+  "facing": "front",
+  "source_files": [
+    "smoke.mp4"
+  ],
+  "source_frame_range": {
+    "first": 0,
+    "last": 36,
+    "step": 1,
+    "video_fps": 12,
+    "note": "0-based frame numbers of the input resampled to 12 fps"
+  },
+  "generator": "tools/video-pipeline/user_import.py (user_import 1)",
+  "matte_version": "isnet: local isnet-anime model (isnet-anime.onnx) + matte_v2 edge alpha",
+  "matte_tool": "tools/video-pipeline/user_import.py (matte_v2 functions)",
+  "centering": "fixed",
+  "scale_max": 0.54,
+  "baseline_snap": "fixed (lowest frame of the movement on the baseline)",
+  "cleavage_zoom": {
+    "zmax": 1.8,
+    "focus_canvas_xy": [
+      201.09000000000003,
+      123.02000000000001
+    ],
+    "target_canvas_xy": [
+      200.0,
+      195.0
+    ],
+    "keyframes_ease_in_hold_out": [
+      [
+        5,
+        14,
+        22,
+        31
+      ]
+    ],
+    "cycles": 1,
+    "easing": "smoothstep",
+    "zoom_per_frame": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0274,
+      1.101,
+      1.2074,
+      1.3336,
+      1.4664,
+      1.5926,
+      1.699,
+      1.7726,
+      1.8,
+      1.8,
+      1.8,
+      1.8,
+      1.8,
+      1.8,
+      1.8,
+      1.8,
+      1.8,
+      1.7726,
+      1.699,
+      1.5926,
+      1.4664,
+      1.3336,
+      1.2074,
+      1.101,
+      1.0274,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "focus_rule": "upright_widest_band",
+    "focus_src_xy": [
+      633.5,
+      213.0
+    ],
+    "note": "zoom_tease.py math with automatic keyframes; focus = detected chest (user_import.chest_point)"
+  },
+  "baked_secondary_motion": [
+    "breathing",
+    "sway",
+    "pigtails",
+    "tail",
+    "chest_follow"
+  ],
+  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+  "tags": [
+    "baked_motion",
+    "cleavage_zoom",
+    "user_import"
+  ],
+  "bbox_per_frame": [
+    [
+      140,
+      277,
+      12,
+      382
+    ],
+    [
+      139,
+      277,
+      12,
+      382
+    ],
+    [
+      139,
+      277,
+      12,
+      382
+    ],
+    [
+      139,
+      276,
+      12,
+      382
+    ],
+    [
+      140,
+      273,
+      12,
+      383
+    ],
+    [
+      145,
+      275,
+      10,
+      386
+    ],
+    [
+      158,
+      293,
+      7,
+      392
+    ],
+    [
+      163,
+      323,
+      5,
+      392
+    ],
+    [
+      150,
+      348,
+      3,
+      392
+    ],
+    [
+      124,
+      346,
+      2,
+      392
+    ],
+    [
+      113,
+      310,
+      0,
+      392
+    ],
+    [
+      90,
+      300,
+      0,
+      392
+    ],
+    [
+      82,
+      311,
+      0,
+      392
+    ],
+    [
+      87,
+      314,
+      0,
+      392
+    ],
+    [
+      71,
+      312,
+      0,
+      392
+    ],
+    [
+      47,
+      308,
+      0,
+      392
+    ],
+    [
+      31,
+      306,
+      0,
+      392
+    ],
+    [
+      25,
+      306,
+      0,
+      392
+    ],
+    [
+      24,
+      307,
+      0,
+      392
+    ],
+    [
+      24,
+      308,
+      0,
+      392
+    ],
+    [
+      26,
+      308,
+      0,
+      392
+    ],
+    [
+      27,
+      309,
+      0,
+      392
+    ],
+    [
+      28,
+      309,
+      0,
+      392
+    ],
+    [
+      30,
+      307,
+      0,
+      392
+    ],
+    [
+      37,
+      303,
+      0,
+      392
+    ],
+    [
+      47,
+      296,
+      0,
+      392
+    ],
+    [
+      60,
+      289,
+      0,
+      392
+    ],
+    [
+      73,
+      281,
+      2,
+      392
+    ],
+    [
+      82,
+      267,
+      5,
+      392
+    ],
+    [
+      78,
+      256,
+      7,
+      392
+    ],
+    [
+      70,
+      263,
+      7,
+      392
+    ],
+    [
+      75,
+      242,
+      8,
+      391
+    ],
+    [
+      102,
+      245,
+      9,
+      390
+    ],
+    [
+      143,
+      255,
+      11,
+      388
+    ],
+    [
+      140,
+      259,
+      12,
+      385
+    ],
+    [
+      140,
+      260,
+      12,
+      383
+    ],
+    [
+      140,
+      273,
+      12,
+      382
+    ]
+  ],
+  "canvas_compliant": true,
+  "user_import": {
+    "version": "user_import 1",
+    "input": "/workspace/lillith/setup-build/smoke.mp4",
+    "movement": 1,
+    "post": [
+      "matte_clean.clean_cell v6",
+      "cellfix.post (holefill, edgefix, pocketfill vs the raw matte, holefill)"
+    ],
+    "matte_clean_px": 120999,
+    "holefill_px": 2581,
+    "edgefix_px": 1,
+    "pocketfill_px": 0,
+    "pocket_skipped_px": 2236
+  },
+  "video": {
+    "file": "user_smoke_01.mp4",
+    "layout": "alpha_side_by_side",
+    "codec": "h264 high yuv420p full-range bt709",
+    "crf": 16,
+    "edge_bleed_px": 0,
+    "width": 800,
+    "height": 400,
+    "frame_count": 37,
+    "fps": 12.0,
+    "bytes": 599388,
+    "quality": {
+      "edge_mae": 1.974,
+      "edge_p99": 15.0,
+      "halo_dark": 0.027,
+      "halo_light": -0.08,
+      "alpha_mae": 0.0925
+    },
+    "tool": "tools/video-pipeline/user_import.py (pack_mp4 encode)"
+  }
+}

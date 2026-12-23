@@ -1,0 +1,3 @@
+lonely_perch_lie_along drool 0 tint 0 clear 0 despill 0 we_pocket 0
+lonely_perch_window_lean drool 0 tint 0 clear 0 despill 0 we_pocket 0
+lonely_perch_window_peek drool 0 tint 0 clear 0 despill 0 we_pocket 0

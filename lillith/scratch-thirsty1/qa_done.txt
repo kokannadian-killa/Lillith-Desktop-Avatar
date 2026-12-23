@@ -1,0 +1,7 @@
+thirsty_bedroom_stare 3
+thirsty_fingertip_lip_drag 3
+thirsty_heart_lollipop 3
+thirsty_pant_drool_lean 4
+oops_bikini_tie_catch 4
+oops_strap_snap_lean 4
+thirsty_pant_lip_bite_lean 3

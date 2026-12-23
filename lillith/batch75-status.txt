@@ -1,0 +1,39 @@
+STEP75 2026-12-01 05:14:58 CST start; free=26783633408
+STEP75 2026-12-01 05:15:55 CST cloned wt-gate75 at aa1567a4, lfs assets/generated pulled
+STEP75 2026-12-01 05:16:15 CST ci/batch75 = aa1567a40ea35ad188bc0229bdffec60fbb59f71 (merged fix/android-unmoderated-chat f269bb9c + docs/quantumsec-units-install d2a1d50e)
+STEP75 2026-12-01 05:16:21 CST ci/batch75 = a38c3d9b9f97db2c5c9fd44602da65a96ead2188 (merged fix/android-unmoderated-chat f269bb9c + docs/quantumsec-units-install d2a1d50e)
+BATCH75 GATE start 2026-12-01 05:16:34 CST HEAD a38c3d9b9f97db2c5c9fd44602da65a96ead2188
+STEP75 2026-12-01 05:16:58 CST NDK r27c download started into android-tools
+STEP75 2026-12-01 05:17:21 CST NDK 27.2.12479018 restored at android-tools/ndk-27.2.12479018 (sha256 verified 59c2f6dc)
+BATCH75 GATE fmt ok (2026-12-01 05:22:43 CST)
+STEP75 2026-12-01 05:28:44 CST gate stopped during clippy to add feat/system-access 7c9b4e3a (lead steering)
+STEP75 2026-12-01 05:28:48 CST ci/batch75 = 6c0a13168eaa6ce11a7ce62d58860be87b960290 (+ feat/system-access 7c9b4e3a); gate restart
+BATCH75 GATE start 2026-12-01 05:28:48 CST HEAD 6c0a13168eaa6ce11a7ce62d58860be87b960290
+BATCH75 GATE fmt ok (2026-12-01 05:28:53 CST)
+BATCH75 GATE clippy ok (2026-12-01 05:31:58 CST)
+BATCH75 GATE wincheck ok (2026-12-01 05:35:38 CST)
+BATCH75 GATE test ok (2026-12-01 05:44:38 CST)
+BATCH75 GATE import ok (2026-12-01 05:49:44 CST)
+BATCH75 GATE all green (2026-12-01 05:49:44 CST) HEAD 6c0a13168eaa6ce11a7ce62d58860be87b960290
+BATCH75 MAIN 6c0a13168eaa6ce11a7ce62d58860be87b960290 (2026-12-01 05:52:13 CST; merges fix/android-unmoderated-chat f269bb9c + docs/quantumsec-units-install d2a1d50e + feat/system-access 7c9b4e3a on aa1567a4; gate fmt/clippy/wincheck/test 1673 passed 0 failed 2 ignored; import-manifest --check 286 clips OK; pushed ff to ci/batch75, main, scaffold/rust-workspace)
+STEP75 2026-12-01 05:52:39 CST removed own target-gate75; android build started (pkg-b75/logs/android.log), tag test-build-6c0a131-android
+STEP75 2026-12-01 06:01:13 CST APK built + smoke ok (cert 23de8a05..b67d, perms incl INTERNET only for clip pack, build-apk forbidden-permission check passed, no gguf, no socket imports in native libs, clip parts rejoin sha 44d01d03)
+STEP75 2026-12-01 06:01:38 CST stage-android ready; publish.sh started (logs/publish.log)
+ANDROID75 https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-6c0a131-android (APK 1341720123 B sha256 049dd2d9ee34b26fe9219a0b8a37eaf586abb9e7e2301c89f5f0a6163bb3a779; 26 assets verified by size+digest) 2026-12-01 06:05:33 CST
+STEP75 2026-12-01 06:06:13 CST deleted pkg-b75/android/out, stage-android, target-b75-android; free=16827813888
+STEP75 2026-12-01 06:07:24 CST pkg-b75: release build linux+windows started (logs/build.log), watchdog on
+STEP75 2026-12-01 06:08:32 CST arch tools: Arch bootstrap rootfs + base-devel/zstd in pkg-b75/tools/rootfs, zstandard venv; stage.sh fetches llama b11829 into tools/bundle-cache
+STEP75 2026-12-01 06:10:28 CST win: wine11 + Inno 6.7.3 at /var/tmp/lillith-b75/win (root fs, off /workspace); downloading test-build-aa1567a-setup payload to harvest
+STEP75 2026-12-01 06:15:50 CST win: third-party payload harvested from test-build-aa1567a-setup into stage (art dropped)
+STEP75 2026-12-01 06:22:59 CST linux release bins in pkg-b75/bin (lillith 0.0.1 @6c0a1316); target-b75-linux removed; arch stage started
+STEP75 2026-12-01 06:24:42 CST arch stage done (286 clips, 3.6G srcroot on /var/tmp); pack started
+STEP75 2026-12-01 06:29:55 CST arch pack #1 discarded: assets/source LFS was pointers (pkg 151MB short vs aa1567a); pulled assets/source LFS, re-staging
+STEP75 2026-12-01 06:35:33 CST arch pack done: 67 pieces, pkg 3461005375 B sha256 54aec579; windows exes built in b75-winbin
+STEP75 2026-12-01 06:36:12 CST arch staged at /var/tmp/lillith-b75/stage-arch (72 assets, AppImage 1006072 B); publish-arch.sh started; win stage done 4.3G (286 clips, voice aac7fecd1f18 fresh, rembg pinned, llama pin)
+ARCH75 https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-6c0a131-arch (AppImage 1006072 B, 67 pieces, pkg 3461005375 B sha256 54aec579…; 72 assets verified size+digest) 2026-12-01 06:46:44 CST
+STEP75 2026-12-01 06:50:50 CST win pass1 done: 64 slices 3344442940 B (init had 64 rows -> fixpoint first try); draft test-build-6c0a131-setup created; pass2 streaming uploads. /workspace free 9.45e9 (others' growth)
+STEP75 2026-12-01 06:56:27 CST resumed after interruption: arch published; win pass2 still running (slice 29 uploaded, stream.py pid 365108)
+STEP75 2026-12-01 07:10:59 CST win STREAM_DONE: 64 slices identical across passes, all uploaded to draft; exe 3052023 B sha256 2a2e16ca5ba094032275f39ac69b77b5714d7dc62ec8ee3d303fa3e73622d925; smoke started
+STEP75 2026-12-01 07:15:40 CST win smoke OK: 64 remote slices match; wine setup 'All data files verified'; installed lillith.exe identical to b75-winbin
+WINDOWS75 https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-6c0a131-setup (Setup.exe 3052023 B sha256 2a2e16ca5ba094032275f39ac69b77b5714d7dc62ec8ee3d303fa3e73622d925; 64 slices 3344442940 B; 67 assets size-verified; published pre-release, tag at 6c0a1316) 2026-12-01 07:16:20 CST
+STEP75 2026-12-01 07:16:20 CST cleanup: watchdog stopped, wineserver killed, smoke slices + arch srcroot removed from /var/tmp

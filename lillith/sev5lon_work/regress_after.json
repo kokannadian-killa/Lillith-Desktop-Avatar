@@ -1,0 +1,86 @@
+[
+ {
+  "clip": "lonely_perch_kick_feet_tease",
+  "base": "c737a5f6",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 1228,
+  "eaten_px": 12842,
+  "bad_frames": 6,
+  "frames": 94,
+  "bad": [
+   86,
+   87,
+   88,
+   89,
+   90,
+   91
+  ],
+  "status": "FAIL"
+ },
+ {
+  "clip": "lonely_perch_leg_cross_tease",
+  "base": "c737a5f6",
+  "comp_drop": 0,
+  "comp_merged": 5,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 1661,
+  "eaten_px": 46803,
+  "bad_frames": 6,
+  "frames": 94,
+  "bad": [
+   86,
+   87,
+   88,
+   89,
+   90,
+   91
+  ],
+  "status": "FAIL"
+ },
+ {
+  "clip": "lonely_perch_over_shoulder",
+  "base": "c737a5f6",
+  "comp_drop": 0,
+  "comp_merged": 1,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 2158,
+  "eaten_px": 27519,
+  "bad_frames": 6,
+  "frames": 94,
+  "bad": [
+   86,
+   87,
+   88,
+   89,
+   90,
+   91
+  ],
+  "status": "FAIL"
+ },
+ {
+  "clip": "lonely_sit_edge_lean_attention",
+  "base": "c737a5f6",
+  "comp_drop": 1,
+  "comp_merged": 0,
+  "lost": 1,
+  "lost_px": 25,
+  "hole_px": 1498,
+  "eaten_px": 13529,
+  "bad_frames": 6,
+  "frames": 94,
+  "bad": [
+   86,
+   87,
+   88,
+   89,
+   90,
+   91
+  ],
+  "status": "FAIL"
+ }
+]

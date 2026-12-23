@@ -1,0 +1,7 @@
+xmas__perch_lounge vs perch_lounge: shift dx=-40 dy=4 iou=0.578
+applied
+xmas__perch_lounge tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:perch_lounge'] fields copied
+xmas__perch_lounge: frames 84 vs 84 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 392 vs 390 (d2), lower-body x 216.9 vs 179.3 (d37.6), top 244 vs 242
+  last: bottom 392 vs 390 (d2), lower-body x 216.9 vs 179.3 (d37.6), top 244 vs 242
+motion xmas__perch_lounge: jump 0.48 vs src 0.95, seam 0.02 vs src 0.11 -> OK

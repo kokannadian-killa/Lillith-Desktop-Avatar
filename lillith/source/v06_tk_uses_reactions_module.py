@@ -1,0 +1,216 @@
+import tkinter as tk
+from PIL import Image, ImageTk
+import random
+import os
+import psutil
+import threading
+import time
+from reactions import ReactionManager
+
+try:
+    import pystray
+    from PIL import Image as PILImage
+    HAS_TRAY = True
+except ImportError:
+    HAS_TRAY = False
+
+class CyberDemonAvatar:
+    def __init__(self, root, config):
+        self.root = root
+        self.config = config
+        self.image_folder = "."
+
+        # Assets
+        self.base_img = self.load_image(config.get('base_pose', 'avatar.png'))
+        self.reaction_manager = ReactionManager(self.load_image)
+        self.reaction_images = self.reaction_manager.reactions
+        self.pose_list = self.reaction_manager.get_pose_list(self.base_img)
+
+        # UI
+        self.current_photo = ImageTk.PhotoImage(self.base_img)
+        self.label = tk.Label(root, image=self.current_photo, bg='black')
+        self.label.pack()
+
+        # State
+        self.angle = 0.0
+        self.x_shift = 0
+        self.y_shift = 0
+        self.scale_factor = 1.0
+        self.idle_delay = int(config.get('idle_delay', 195))
+        self.is_reacting = False
+        self.reaction_timer = None
+        self.hover_phase = 0
+        self.current_pose_index = 0
+
+        self.setup_bindings()
+        self.start_systems()
+
+    def load_image(self, filename):
+        try:
+            return Image.open(os.path.join(self.image_folder, filename)).convert("RGBA")
+        except:
+            return self.base_img if hasattr(self, 'base_img') else Image.new("RGBA", (260, 360), (0,0,0,0))
+
+    def setup_bindings(self):
+        self.label.bind("<Button-1>", lambda e: self.trigger_reaction('click'))
+        self.label.bind("<Double-Button-1>", lambda e: self.trigger_reaction('double_click', 1700))
+        self.label.bind("<Button-3>", lambda e: self.trigger_reaction('right_click'))
+        self.label.bind("<Button-2>", lambda e: self.trigger_reaction('help'))
+        self.label.bind("<Enter>", self.on_hover_enter)
+        self.label.bind("<Leave>", self.on_hover_leave)
+        self.label.bind("<Motion>", self.on_hover_motion)
+        self.label.bind("<B1-Motion>", self.drag)
+        self.root.bind("<Key>", self.keyboard)
+
+    def subtle_variation(self, boost=1.0):
+        if self.is_reacting and self.hover_phase == 0: return
+        self.angle = random.uniform(-1.4*boost, 1.4*boost)
+        self.x_shift = random.randint(-3, 3)
+        self.y_shift = random.randint(-3, 3)
+        self.scale_factor = 1.0 + random.uniform(-0.014*boost, 0.016*boost)
+
+    def jiggle_variation(self):
+        jig = random.uniform(-0.9, 0.9)
+        self.x_shift += int(jig * 0.7)
+        self.y_shift += int(jig * 0.5)
+        self.angle += jig * 0.35
+
+    def apply_transform(self, source_img):
+        img = source_img.copy()
+        w, h = img.size
+        self.jiggle_variation()
+        if abs(self.angle) > 0.3:
+            img = img.rotate(self.angle, resample=Image.BICUBIC, expand=False)
+        new_w = int(w * self.scale_factor)
+        new_h = int(h * self.scale_factor)
+        img = img.resize((new_w, new_h), Image.LANCZOS)
+        final = Image.new("RGBA", (w, h), (0,0,0,0))
+        final.paste(img, (self.x_shift, self.y_shift), img)
+        return final
+
+    def animate_idle(self):
+        boost = 1.3 if self.hover_phase == 2 else 1.0
+        self.subtle_variation(boost)
+        base = self.reaction_images.get('hover_sustained' if self.hover_phase == 2 else None,
+                                       self.pose_list[self.current_pose_index])
+        transformed = self.apply_transform(base)
+        self.current_photo = ImageTk.PhotoImage(transformed)
+        self.label.config(image=self.current_photo)
+        self.root.after(self.idle_delay, self.animate_idle)
+
+    def trigger_reaction(self, rtype, duration=1400):
+        img = self.reaction_manager.get_reaction(rtype)
+        if not img: return
+        self.is_reacting = True
+        self.subtle_variation(1.4)
+        transformed = self.apply_transform(img)
+        self.current_photo = ImageTk.PhotoImage(transformed)
+        self.label.config(image=self.current_photo)
+        if self.reaction_timer: self.root.after_cancel(self.reaction_timer)
+        self.reaction_timer = self.root.after(duration, self.end_reaction)
+
+    def end_reaction(self):
+        self.is_reacting = False
+
+    def on_hover_enter(self, e):
+        if self.is_reacting: return
+        self.hover_phase = 1
+        self.trigger_reaction('hover_enter', 900)
+        self.root.after(950, lambda: setattr(self, 'hover_phase', 2) if self.hover_phase == 1 else None)
+
+    def on_hover_leave(self, e):
+        self.hover_phase = 0
+        if self.reaction_timer: self.root.after_cancel(self.reaction_timer)
+        self.end_reaction()
+
+    def on_hover_motion(self, e):
+        if self.hover_phase == 2 and not self.is_reacting:
+            self.x_shift = (e.x - self.label.winfo_width()//2) // 28
+            self.y_shift = (e.y - self.label.winfo_height()//2) // 32
+            transformed = self.apply_transform(self.reaction_images.get('hover_sustained', self.pose_list[self.current_pose_index]))
+            self.current_photo = ImageTk.PhotoImage(transformed)
+            self.label.config(image=self.current_photo)
+
+    def keyboard(self, e):
+        k = e.keysym.lower()
+        if k == 't': self.trigger_reaction('tail_wag')
+        elif k == 'h': self.trigger_reaction('help')
+        elif k == 'k': self.trigger_reaction('hacking', 1600)
+        elif k == 'f': self.trigger_reaction('terminal', 1300)
+        elif k == 'r': self.do_random_idle()
+        elif k == 'c': self.cycle_pose()
+        elif k == 'q': self.quit_app()
+
+    def drag(self, e):
+        x = self.root.winfo_x() + (e.x - self.drag_x)
+        y = self.root.winfo_y() + (e.y - self.drag_y)
+        self.root.geometry(f"+{x}+{y}")
+        self.drag_x = e.x
+        self.drag_y = e.y
+
+    def jiggle_loop(self):
+        def loop():
+            while True:
+                time.sleep(0.11)
+        threading.Thread(target=loop, daemon=True).start()
+
+    def schedule_random_idle(self):
+        if not self.is_reacting and self.hover_phase == 0:
+            self.root.after(random.randint(8000, 25000), self.do_random_idle)
+
+    def do_random_idle(self):
+        if self.is_reacting or self.hover_phase > 0:
+            self.schedule_random_idle()
+            return
+        chosen = self.reaction_manager.get_random_idle()
+        self.trigger_reaction(chosen)
+        self.schedule_random_idle()
+
+    def schedule_pose_cycle(self):
+        self.root.after(int(self.config.get('cycle_interval', 15000)), self.cycle_pose)
+
+    def cycle_pose(self):
+        if not self.is_reacting and self.hover_phase == 0:
+            self.current_pose_index = (self.current_pose_index + 1) % len(self.pose_list)
+        self.schedule_pose_cycle()
+
+    def monitor_system_load(self):
+        try:
+            cpu = psutil.cpu_percent(interval=0.5)
+            if cpu > int(self.config.get('cpu_threshold', 72)) and not self.is_reacting:
+                self.trigger_reaction('system_high', 2100)
+        except:
+            pass
+        self.root.after(5500, self.monitor_system_load)
+
+    def create_tray(self):
+        def quit_app(icon, item): self.quit_app()
+        image = PILImage.open(os.path.join(self.image_folder, "avatar.png")).resize((64,64))
+        menu = pystray.Menu(
+            pystray.MenuItem("Show/Hide", self.toggle_window),
+            pystray.MenuItem("Random", lambda: self.do_random_idle()),
+            pystray.MenuItem("Hacking", lambda: self.trigger_reaction('hacking')),
+            pystray.MenuItem("Quit", quit_app)
+        )
+        self.tray_icon = pystray.Icon("demon", image, "Cyber-Demon", menu)
+        threading.Thread(target=self.tray_icon.run, daemon=True).start()
+
+    def toggle_window(self):
+        if self.root.state() == 'withdrawn':
+            self.root.deiconify()
+        else:
+            self.root.withdraw()
+
+    def quit_app(self):
+        if hasattr(self, 'tray_icon') and self.tray_icon:
+            self.tray_icon.stop()
+        self.root.quit()
+
+    def start_systems(self):
+        self.animate_idle()
+        self.schedule_random_idle()
+        self.schedule_pose_cycle()
+        self.monitor_system_load()
+        self.jiggle_loop()
+        if HAS_TRAY:
+            self.create_tray()

@@ -1,0 +1,4 @@
+idle_tease_ear_cup_bop               OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+idle_tease_jog_in_place              OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+idle_tease_hips_huff_stomp           OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+TOTAL 3 changed clips: comp_drop 0 (+0 merged, not flagged) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/576; failing clips 0

@@ -1,0 +1,21 @@
+idle_a mp4-flagged edge px recoloured {21: 32, 30: 22, 35: 38, 49: 22, 54: 23, 62: 33}
+idle_b mp4-flagged edge px recoloured {}
+idle_flirt_hip_lean mp4-flagged edge px recoloured {}
+idle_flirt_lip_bite mp4-flagged edge px recoloured {}
+idle_flirt_look_away mp4-flagged edge px recoloured {}
+hair_twirl_lip_bite mp4-flagged edge px recoloured {7: 34, 15: 19}
+lean_doorframe_smolder mp4-flagged edge px recoloured {0: 25, 3: 25}
+idle_flirt_pigtail_twirl mp4-flagged edge px recoloured {21: 25, 24: 23}
+idle_a edge2: 11 26 62
+11 fixed 2 left 0
+26 fixed 3 left 0
+62 fixed 1 left 0
+idle_b edge2: 
+idle_flirt_hip_lean edge2: 
+idle_flirt_lip_bite edge2: 
+idle_flirt_look_away edge2: 46
+46 fixed 1 left 0
+hair_twirl_lip_bite edge2: 1
+1 fixed 1 left 0
+lean_doorframe_smolder edge2: 
+idle_flirt_pigtail_twirl edge2: 

@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/build_clip.py --clip hip_pop_beckon --video /workspace/lillith/assets/source/video/hip_pop_beckon/hip_pop_beckon_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+hip_pop_beckon 60 frames compliant True x 71 291 low [390, 391, 392] ground src 698.0
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/matte_v2.py hip_pop_beckon
+  hip_pop_beckon 1/60 vid 1 off -141,15 reg_err 0.021
+  hip_pop_beckon 2/60 vid 3 off -141,15 reg_err 0.021
+  hip_pop_beckon 3/60 vid 5 off -141,15 reg_err 0.022
+  hip_pop_beckon 4/60 vid 7 off -141,15 reg_err 0.020
+  hip_pop_beckon 5/60 vid 9 off -141,15 reg_err 0.027
+  hip_pop_beckon 6/60 vid 11 off -141,15 reg_err 0.027
+  hip_pop_beckon 7/60 vid 13 off -141,15 reg_err 0.028
+  hip_pop_beckon 8/60 vid 15 off -141,15 reg_err 0.030
+  hip_pop_beckon 9/60 vid 17 off -141,15 reg_err 0.028
+  hip_pop_beckon 10/60 vid 19 off -141,15 reg_err 0.023
+  hip_pop_beckon 11/60 vid 21 off -141,15 reg_err 0.023
+  hip_pop_beckon 12/60 vid 23 off -141,15 reg_err 0.022
+  hip_pop_beckon 13/60 vid 25 off -141,15 reg_err 0.022
+  hip_pop_beckon 14/60 vid 27 off -141,15 reg_err 0.024
+  hip_pop_beckon 15/60 vid 29 off -141,15 reg_err 0.026
+  hip_pop_beckon 16/60 vid 31 off -141,15 reg_err 0.024
+  hip_pop_beckon 17/60 vid 33 off -141,15 reg_err 0.020
+  hip_pop_beckon 18/60 vid 35 off -141,15 reg_err 0.015
+  hip_pop_beckon 19/60 vid 37 off -141,15 reg_err 0.016
+  hip_pop_beckon 20/60 vid 39 off -141,15 reg_err 0.024
+  hip_pop_beckon 21/60 vid 41 off -141,15 reg_err 0.026
+  hip_pop_beckon 22/60 vid 43 off -141,15 reg_err 0.023
+  hip_pop_beckon 23/60 vid 45 off -141,15 reg_err 0.030
+  hip_pop_beckon 24/60 vid 47 off -141,15 reg_err 0.031
+  hip_pop_beckon 25/60 vid 49 off -141,15 reg_err 0.029
+  hip_pop_beckon 26/60 vid 51 off -141,15 reg_err 0.026
+  hip_pop_beckon 27/60 vid 53 off -141,15 reg_err 0.025
+  hip_pop_beckon 28/60 vid 55 off -141,15 reg_err 0.021
+  hip_pop_beckon 29/60 vid 57 off -141,15 reg_err 0.022
+  hip_pop_beckon 30/60 vid 59 off -141,15 reg_err 0.022
+  hip_pop_beckon 31/60 vid 61 off -141,15 reg_err 0.024
+  hip_pop_beckon 32/60 vid 63 off -141,15 reg_err 0.024
+  hip_pop_beckon 33/60 vid 65 off -141,15 reg_err 0.023
+  hip_pop_beckon 34/60 vid 67 off -141,15 reg_err 0.023
+  hip_pop_beckon 35/60 vid 69 off -141,15 reg_err 0.018
+  hip_pop_beckon 36/60 vid 71 off -141,15 reg_err 0.021
+  hip_pop_beckon 37/60 vid 73 off -141,15 reg_err 0.020
+  hip_pop_beckon 38/60 vid 75 off -141,15 reg_err 0.026
+  hip_pop_beckon 39/60 vid 77 off -141,15 reg_err 0.020
+  hip_pop_beckon 40/60 vid 79 off -141,15 reg_err 0.023
+  hip_pop_beckon 41/60 vid 81 off -141,15 reg_err 0.021
+  hip_pop_beckon 42/60 vid 83 off -141,15 reg_err 0.025
+  hip_pop_beckon 43/60 vid 85 off -141,15 reg_err 0.022
+  hip_pop_beckon 44/60 vid 87 off -141,15 reg_err 0.021
+  hip_pop_beckon 45/60 vid 89 off -141,15 reg_err 0.021
+  hip_pop_beckon 46/60 vid 91 off -141,15 reg_err 0.021
+  hip_pop_beckon 47/60 vid 93 off -141,15 reg_err 0.020
+  hip_pop_beckon 48/60 vid 95 off -141,15 reg_err 0.023
+  hip_pop_beckon 49/60 vid 97 off -141,15 reg_err 0.023
+  hip_pop_beckon 50/60 vid 99 off -141,15 reg_err 0.020
+  hip_pop_beckon 51/60 vid 101 off -141,15 reg_err 0.021
+  hip_pop_beckon 52/60 vid 103 off -141,15 reg_err 0.026
+  hip_pop_beckon 53/60 vid 105 off -141,15 reg_err 0.029
+  hip_pop_beckon 54/60 vid 107 off -141,15 reg_err 0.024
+  hip_pop_beckon 55/60 vid 109 off -141,15 reg_err 0.026
+  hip_pop_beckon 56/60 vid 111 off -141,15 reg_err 0.026
+  hip_pop_beckon 57/60 vid 113 off -141,15 reg_err 0.022
+  hip_pop_beckon 58/60 vid 115 off -141,15 reg_err 0.028
+  hip_pop_beckon 59/60 vid 117 off -141,15 reg_err 0.029
+  hip_pop_beckon 60/60 vid 119 off -141,15 reg_err 0.027
+hip_pop_beckon old {'white_edge_frac': np.float64(0.0018), 'light_halo': 3.405, 'edge_flicker': 14.984, 'edge_flicker_p95_frame': 18.668, 'static_edge_flicker': 6.754, 'specks': 0, 'dirty_bg_px': 103199, 'haze_px_per_frame': 0.7, 'semi_px_per_frame': 3101.9} 
+                new {'white_edge_frac': np.float64(0.0002), 'light_halo': 0.609, 'edge_flicker': 13.121, 'edge_flicker_p95_frame': 16.23, 'static_edge_flicker': 9.335, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.6, 'semi_px_per_frame': 4174.4} (269s)
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/finalize_keyframed_loop.py hip_pop_beckon
+hip_pop_beckon scale min 0.999 lows before [390, 391, 392]
++ copy /workspace/lillith/assets/generated_v2/hip_pop_beckon/{json,sheet} -> /workspace/lillith/wt-poses-20/assets/generated/hip_pop_beckon
++ register hip_pop_beckon in /workspace/lillith/wt-poses-20/assets/generated/manifest.json
+added hip_pop_beckon in /workspace/lillith/wt-poses-20/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-poses-20/assets/generated/hip_pop_beckon --crf 16 --manifest /workspace/lillith/wt-poses-20/assets/generated/manifest.json --force
+hip_pop_beckon                60f   735.2 KiB  edge_mae 2.08 p99 17.6 halo dark +0.03 light -0.07  alpha_mae 0.069
+
+done: hip_pop_beckon. Review /workspace/lillith/assets/generated_v2/hip_pop_beckon/hip_pop_beckon_preview.gif, then commit assets/generated/hip_pop_beckon/ + manifest.*
+hip_pop_beckon                       cleaned                      light_edge 300 -> 26  leak 1976 -> 35
+TOTAL 1 clips: light_edge 300 -> 26, leak 1976 -> 35

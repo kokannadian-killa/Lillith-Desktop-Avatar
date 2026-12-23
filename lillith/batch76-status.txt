@@ -1,0 +1,110 @@
+STEP76 2026-12-01 08:41:14 CST start; free=11187310592
+STEP76 2026-12-01 08:41:24 CST ci/batch76 = 90e91740b6ed2d6b13782831bc2bd06708b3f617 (origin/main 6c0a1316 + feat/system-actions 7f4657ac, clean merge); gate started, target /var/tmp/lillith-b76/target-gate76
+BATCH76 GATE start 2026-12-01 08:41:24 CST HEAD 90e91740b6ed2d6b13782831bc2bd06708b3f617
+BATCH76 GATE fmt ok (2026-12-01 08:41:29 CST)
+BATCH76 GATE clippy ok (2026-12-01 08:45:40 CST)
+BATCH76 GATE wincheck ok (2026-12-01 08:49:34 CST)
+BATCH76 GATE test ok (2026-12-01 08:59:05 CST)
+BATCH76 GATE import ok (2026-12-01 09:04:30 CST)
+BATCH76 GATE all green (2026-12-01 09:04:30 CST) HEAD 90e91740b6ed2d6b13782831bc2bd06708b3f617
+BATCH76 MAIN 90e91740b6ed2d6b13782831bc2bd06708b3f617 (2026-12-01 09:11:27 CST; merges feat/system-actions 7f4657ac on 6c0a1316; gate fmt/clippy/wincheck/test 1738 passed 0 failed 3 ignored; import-manifest --check 286 clips OK; pushed ff to ci/batch76, main, scaffold/rust-workspace)
+STEP76 2026-12-01 09:11:28 CST removed target-gate76; android build started (pkg-b76/logs/android.log), tag test-build-90e9174-android
+STEP76 2026-12-01 09:12:12 CST queued release build linux+windows (logs/build.log; waits on cargo flock behind another bot's test + android)
+STEP76 2026-12-01 09:31:17 CST resumed after interruption: main+scaffold+ci/batch76 at 90e91740; no 90e9174 releases yet; android build-apk now holds cargo lock (other bot's test finished), linux+win release build queued; watchdog running; free=11178729472
+STEP76 2026-12-01 09:41:30 CST android APK built 09:35 (ANDROID_RC 0, clip pack 22 pieces joined sha 44d01d03 = unchanged art); linux+win release build had died while queued (no RC in log) -> restarted (logs/build.log)
+STEP76 2026-12-01 09:42:25 CST APK smoke ok (sha256 387cc2835b2659ff075cd75d4ff16e7bd992f0e089dd90b209f94b0f7e747c10, cert 23de8a05..b67d, perms incl INTERNET only for clip pack (ClipPack.java only network code), build-apk forbidden-permission check passed, no gguf, no socket imports in native libs, clip parts rejoin sha 44d01d03); stage-android ready; publish started (logs/publish-android.log)
+ANDROID76 https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-90e9174-android (APK 1341720123 B sha256 387cc2835b2659ff075cd75d4ff16e7bd992f0e089dd90b209f94b0f7e747c10; 26 assets verified by size+digest) 2026-12-01 09:49:38 CST
+STEP76 note: first linux build (pgid 888348) was killed by own watchdog at 09:38 (free 7.45e9 < floor, others' growth), restarted 09:41
+STEP76 2026-12-01 10:09:47 CST linux release bins in pkg-b76/bin (@90e91740); target-linux removed; arch stage+pack+appimage+finalize started (logs/arch.log); windows exes building
+STEP76 2026-12-01 20:07:57 CST resumed after usage stop: main still 90e91740 (feat/system-actions already pushed); android published; arch staged but unpublished; win exes built unpublished; other job holds cargo flock at /var/tmp/lillith-clipdl (fix/android-clip-autodownload 297cf838). Adding trash-click-only change, will gate then FF onto latest origin/main. No Android rebuild.
+STEP76 2026-12-01 20:17:01 CST committed trash-click-only acf900a4 on ci/batch76 (parent 90e91740); starting gate (will wait on cargo flock if the android clip job still holds it)
+BATCH76 GATE start 2026-12-01 20:17:09 CST HEAD acf900a446a3abff34604126a90d3b9e1781c9c5
+BATCH76 GATE fmt ok (2026-12-01 20:17:14 CST)
+BATCH76 GATE clippy ok (2026-12-01 20:22:09 CST)
+BATCH76 GATE wincheck ok (2026-12-01 20:26:43 CST)
+BATCH76 GATE test FAIL rc=101 (2026-12-01 20:35:13 CST)
+BATCH76 GATE test FAIL not only known flake (2026-12-01 20:35:13 CST)
+STEP76 2026-12-01 20:37:59 CST follow-up 7f3d8300: capabilities test wording; rerunning workspace tests then import
+BATCH76 GATE test ok (2026-12-01 20:41:14 CST)
+BATCH76 GATE import ok (2026-12-01 20:46:04 CST)
+BATCH76 GATE all green (2026-12-01 20:46:04 CST) HEAD 7f3d83004db982e779de6b16c304e942ae53dc12
+STEP76 2026-12-01 20:48:18 CST origin/main moved to a09b2338 (android clip autodownload); merging into ci/batch76 before push
+STEP76 2026-12-01 20:48:25 CST clean merge of origin/main a09b2338 into ci/batch76 = 5e7b3edc428871414dd60e1a815af9b30f71e2eb (no conflicts); re-gating merge SHA before push
+BATCH76 GATE start 2026-12-01 20:48:25 CST HEAD 5e7b3edc428871414dd60e1a815af9b30f71e2eb
+BATCH76 GATE fmt ok (2026-12-01 20:52:55 CST)
+STEP76 2026-12-01 20:56:27 CST resumed: 7f4657ac already in origin/main (via 90e91740); trash-click-only + merge 5e7b3edc not pushed yet; re-gate running (fmt ok 20:52, clippy in progress); main/scaffold still a09b2338; no arch/win 5e7b3edc releases. No Android rebuild this job.
+BATCH76 GATE clippy ok (2026-12-01 20:57:05 CST)
+BATCH76 GATE wincheck ok (2026-12-01 20:57:15 CST)
+BATCH76 GATE test ok (2026-12-01 21:00:50 CST)
+BATCH76 GATE import ok (2026-12-01 21:04:46 CST)
+BATCH76 GATE all green (2026-12-01 21:04:46 CST) HEAD 5e7b3edc428871414dd60e1a815af9b30f71e2eb
+STEP76 2026-12-01 21:10:12 CST origin/main moved again to e11b7554 (slim APK); rebasing trash-click-only commits onto it (no force)
+STEP76 2026-12-01 21:10:18 CST rebased onto e11b7554 as ci/batch76=7f52af96ea9636e47f694cb49e05294c2d90ce00; re-gating before FF push
+BATCH76 GATE start 2026-12-01 21:10:18 CST HEAD 7f52af96ea9636e47f694cb49e05294c2d90ce00
+BATCH76 GATE fmt ok (2026-12-01 21:10:23 CST)
+BATCH76 GATE clippy ok (2026-12-01 21:10:53 CST)
+BATCH76 GATE wincheck ok (2026-12-01 21:11:03 CST)
+BATCH76 GATE test ok (2026-12-01 21:14:43 CST)
+BATCH76 GATE import ok (2026-12-01 21:20:42 CST)
+BATCH76 GATE all green (2026-12-01 21:20:42 CST) HEAD 7f52af96ea9636e47f694cb49e05294c2d90ce00
+BATCH76 MAIN 7f52af96ea9636e47f694cb49e05294c2d90ce00 (2026-12-01 21:22:05 CST; trash-click-only on e11b7554 which includes feat/system-actions 7f4657ac and android clip autodownload; gate fmt/clippy/wincheck/test 1738 passed 0 failed 3 ignored; import-manifest --check 286 clips OK; pushed ff to ci/batch76, main, scaffold/rust-workspace)
+STEP76 2026-12-01 21:22:06 CST removed target-gate76; starting linux+windows release builds (no android); tag test-build-7f52af9
+STEP76 2026-12-01 21:44:07 CST linux+win build was watchdog-killed at 21:28 (free 5.83e9). Moved assets, voice-kit tarball and release-clipclean to /var/tmp/lillith-b76/stash with symlinks left in place. free now 11050274816. Restarting release build.
+STEP76 2026-12-01 21:46:41 CST resumed: main still 7f52af96 (will not touch); no 7f52af9-arch/setup releases; linux release build already running (pid 1739366, flock behind or with other cargo tests); win bins still old 90e91740; workspace free=10329194496
+STEP76 2026-12-01 21:53:08 CST linux release bins OK at 21:51:17 CST for 7f52af96 (lillith 35815112, lillith-settings 20410760, wizard 1329736 in pkg-b76/bin). RC_LINUX 0. Windows build queued on flock (build-win.sh pid 1778368) behind other cargo (windows-gnu check + clipdl tests). Starting Arch stage/pack/appimage/finalize under /var/tmp/lillith-b76 (no cargo). Will not touch main. Stash symlinks kept.
+STEP76 2026-12-01 21:56:47 CST Arch staged at /var/tmp/lillith-b76/stage-arch: pkg lillith-bin-0.0.1.7f52af9-1-x86_64.pkg.tar.zst 3461168665 sha256 c1fc9b296f9622b5790b887833696a33202d9dc7e8c0c568567d5836eb55e593; 67 pieces; AppImage 1006072 sha256 da5c4a26654f5ef08a7315e543c81619f6b98036140f3dd6007a24034e903f7c; Lillith-Install.sh 19859 sha256 7b639361eba752d2ca9b62a91a24ff3117923891534fa33dfa3c79bb0c913017; SHA256SUMS OK; 286 clips. Publishing test-build-7f52af9-arch. Windows cargo compiling (build-win.sh 1794179).
+STEP76 2026-12-01 22:05:13 CST PUBLISHED test-build-7f52af9-arch (pre-release, 72 assets) https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-7f52af9-arch ; pkg 3461168665 sha256 c1fc9b296f9622b5790b887833696a33202d9dc7e8c0c568567d5836eb55e593; AppImage 1006072 sha256 da5c4a26654f5ef08a7315e543c81619f6b98036140f3dd6007a24034e903f7c
+STEP76 2026-12-01 22:05:13 CST Windows release exes OK RC_WIN 0 at 22:02:59 CST: b76-winbin lillith.exe 29736960, lillith-settings.exe 14443520, lillith-admin.exe 616960 (7f52af96). target-win removed. Starting Windows stage/stream/smoke/publish. Will not touch main.
+STEP76 2026-12-01 22:06:03 CST starting Windows stage.sh for 7f52af96
+STEP76 2026-12-01 22:06:23 CST Windows stage OK (4.3G, 286 clips, 0 missing, rembg pinned, voice aac7fecd1f18). Starting stream.py pass 1 (ISCC fixpoint) then pass 2 upload for test-build-7f52af9-setup.
+STEP76 2026-12-01 22:22:53 CST Windows stream pass 1 done: 64 slices, 3344580945 bytes. Draft test-build-7f52af9-setup created. Pass 2 started 22:21:53 CST. Arch already published. Will not touch main until after setup is published (then BATCH78: rebase r2 7536ae06 onto 4994b67c).
+STEP76 2026-12-01 22:34:14 CST Windows stream PAUSED at 22:29:39 (workspace free fell under 8.2G; now 6968975360). Freeing this-job/deletable space on /workspace: remove unused target-system-actions; move lillith-voice-kit to /var/tmp stash + symlink (keep stash pattern).
+STEP76 2026-12-01 22:34:20 CST freed /workspace: removed target-system-actions (2.4G), moved lillith-voice-kit to /var/tmp/lillith-b76/stash with symlink. free now 10583777280. Stash symlinks kept. Stream should resume pass 2 (44/64 slices uploaded).
+STEP76 2026-12-01 22:45:50 CST STREAM_DONE: 64 slices identical across passes, 3344580945 bytes. Lillith-Setup.exe 3052010 sha256 5da529c2b0502e7859ec187cc93df335ba81a2b6e56396459fc9f3571d277a32. Draft has 64 slice assets. Starting wine smoke; preparing INSTALL-windows-setup.md and SHA256SUMS.txt.
+STEP76 2026-12-01 22:54:26 CST PUBLISHED test-build-7f52af9-setup (pre-release, 67 assets) https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-7f52af9-setup ; Lillith-Setup.exe 3052010 sha256 5da529c2b0502e7859ec187cc93df335ba81a2b6e56396459fc9f3571d277a32; 64 slices 3344580945 bytes identical across two ISCC passes; wine smoke: All data files verified, lillith.exe identical to build.
+BATCH78 2026-12-01 22:55:16 CST start: 7f52af9-arch and 7f52af9-setup are published. origin/main=scaffold=4994b67c. Will merge feat/system-actions-followup-r2 7536ae06 and feat/hang-transitions 3e14fb83 onto 4994b67c as ci/batch78 in /var/tmp/lillith-b78/wt (LFS smudged), then one gate. No new releases. No force-push.
+BATCH78 2026-12-01 22:55:38 CST merged r2 7536ae06 and hang-transitions 3e14fb83 onto 4994b67c as ci/batch78=7a23f5f671c3ce3ea5c7a914a30f4db6ec0edb8a; no conflicts. LFS pull done.
+BATCH78 GATE start 2026-12-01 22:55:55 CST HEAD 7a23f5f671c3ce3ea5c7a914a30f4db6ec0edb8a
+BATCH78 GATE fmt ok (2026-12-01 22:56:00 CST)
+BATCH78 2026-12-01 22:57:31 CST stopped in-progress two-branch gate (fmt already ok) to merge art/outfit-xmas-base-2 4a81f0c0, then one combined gate.
+BATCH78 2026-12-01 22:58:34 CST merged art/outfit-xmas-base-2 4a81f0c0 onto ci/batch78 (r2+hang already in). Only conflict was assets/generated/manifest.json (both added clips at the end); resolved as union: 286 base + 2 hang + 24 xmas = 312 animations. manifest.toml auto-merged. HEAD d68eebe8cae243f3ff33dd46517d60ec242c86c3.
+BATCH78 GATE start 2026-12-01 22:58:41 CST HEAD d68eebe8cae243f3ff33dd46517d60ec242c86c3
+BATCH78 2026-12-01 22:58:43 CST starting one combined gate on d68eebe8 (4994b67c + r2 7536ae06 + hang 3e14fb83 + xmas 4a81f0c0, 312 clips, LFS smudged).
+BATCH78 GATE fmt FAIL rc=1 (2026-12-01 22:58:46 CST)
+BATCH78 2026-12-01 23:07:01 CST trivial rustfmt on catalog.rs (xmas per-outfit idle-gap assert); committed 5fabe07c. Re-running the combined gate.
+BATCH78 GATE start 2026-12-01 23:07:01 CST HEAD 5fabe07c34bd076e0128f16db5e235409962d154
+BATCH78 GATE fmt ok (2026-12-01 23:07:06 CST)
+BATCH78 2026-12-01 23:08:18 CST stopped in-progress gate on 5fabe07c (fmt ok, clippy running) to replace xmas 4a81f0c0 with polish tip art/outfit-xmas-polish-1 a1f4ea8c (4a81f0c0 + 5 polish commits). Fall back to 4a81f0c0 if polish fails.
+BATCH78 2026-12-01 23:08:30 CST merged art/outfit-xmas-polish-1 a1f4ea8c onto ci/batch78 (already had 4a81f0c0 + r2 + hang + fmt). Clean merge, 15 polish art files. HEAD 92ba2eca8967662892920ef1e79b962030e2a6b2. Restarting combined gate.
+BATCH78 GATE start 2026-12-01 23:08:36 CST HEAD 92ba2eca8967662892920ef1e79b962030e2a6b2
+BATCH78 GATE fmt ok (2026-12-01 23:08:41 CST)
+BATCH78 GATE clippy ok (2026-12-01 23:09:46 CST)
+BATCH78 GATE wincheck ok (2026-12-01 23:12:57 CST)
+BATCH78 GATE test FAIL rc=101 (2026-12-01 23:22:17 CST)
+BATCH78 GATE test FAIL not only known flake (2026-12-01 23:22:17 CST)
+BATCH78 2026-12-01 23:27:17 CST generated_set failed only because the baked-gait expected list omitted xmas walk/run/strut/stalk/skip outfit takes (not a polish-art failure; 4a81f0c0 would fail the same). Hang test already passed. Extended the expected set to include outfit_of takes of the base baked-gait clips. Commit ef2a59ec. Re-running the combined gate. Will not drop xmas.
+BATCH78 GATE start 2026-12-01 23:27:17 CST HEAD ef2a59ec1e5674ad0864f4581042f0914eb23186
+BATCH78 GATE fmt ok (2026-12-01 23:27:22 CST)
+BATCH78 GATE clippy ok (2026-12-01 23:27:27 CST)
+BATCH78 GATE wincheck ok (2026-12-01 23:27:32 CST)
+BATCH78 GATE test ok (2026-12-01 23:30:07 CST)
+BATCH78 GATE import ok (2026-12-01 23:36:22 CST)
+BATCH78 GATE all green (2026-12-01 23:36:22 CST) HEAD ef2a59ec1e5674ad0864f4581042f0914eb23186
+BATCH78 2026-12-01 23:37:17 CST GATE all green HEAD ef2a59ec1e5674ad0864f4581042f0914eb23186; tests 1750 passed, 0 failed, 3 ignored (first result line per binary; 1757/0/3 counting every result line); import-manifest --check 312 clips/videos OK; generated_set every_generated_clip_plays_and_renders ok; FF pushed to ci/batch78, main, and scaffold/rust-workspace (no force). No new releases.
+BATCH79 2026-12-02 00:34:09 CST start: origin/main still ef2a59ec; fix/cloexec-test c273b170 is one test-only commit on commands.rs in mod tests. /workspace free=4961976320 (under 8e9). Moving unused pkg-b75, android-toolchain, voice_samples to /var/tmp stash with symlinks, then gate as ci/batch79 in /var/tmp/lillith-b78/wt.
+BATCH79 2026-12-02 00:35:10 CST worktree at ci/batch79=c273b17073b4711847d718ac79a1e6a99b6b5835; /workspace free=9687879680 after stash-symlink of android-tools, android-toolchain, voice_samples, matte-dl. Starting gate (fmt, clippy, wincheck, clippy-android, test, cloexec 20x, import).
+BATCH79 GATE start 2026-12-02 00:35:10 CST HEAD c273b17073b4711847d718ac79a1e6a99b6b5835
+BATCH79 GATE fmt ok (2026-12-02 00:35:15 CST)
+BATCH79 GATE clippy ok (2026-12-02 00:35:45 CST)
+BATCH79 GATE wincheck ok (2026-12-02 00:35:55 CST)
+BATCH79 GATE clippy-android ok (2026-12-02 00:36:40 CST)
+BATCH79 GATE test ok (2026-12-02 00:40:20 CST)
+BATCH79 GATE cloexec-20x ok (20/20) (2026-12-02 00:42:30 CST)
+BATCH79 GATE import ok (2026-12-02 00:46:36 CST)
+BATCH79 GATE all green (2026-12-02 00:46:36 CST) HEAD c273b17073b4711847d718ac79a1e6a99b6b5835
+BATCH79 GATE all green 2026-12-02 00:49:34 CST HEAD c273b17073b4711847d718ac79a1e6a99b6b5835
+BATCH79 tests first-per-binary 1750 passed, 0 failed, 3 ignored; all-lines 1757/0/3; cloexec-20x 20/20
+BATCH79 import 312 clips, 312 MP4s decoded OK
+BATCH79 origin/main still ef2a59ec; pushing FF ci/batch79, main, scaffold/rust-workspace
+BATCH79 pushed FF 2026-12-02 00:49:55 CST origin/main=origin/scaffold=origin/ci/batch79=c273b17073b4711847d718ac79a1e6a99b6b5835
+BATCH79 CI main run https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/actions/runs/46827683804

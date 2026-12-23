@@ -1,0 +1,18 @@
+{
+ "chest_up_1": {
+  "worst_crack_px": 0,
+  "frame": null
+ },
+ "chest_down_2": {
+  "worst_crack_px": 1,
+  "frame": 24
+ },
+ "pig_rot_3": {
+  "worst_crack_px": 1,
+  "frame": 14
+ },
+ "combined": {
+  "worst_crack_px": 2,
+  "frame": 58
+ }
+}

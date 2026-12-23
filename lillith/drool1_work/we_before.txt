@@ -1,0 +1,2 @@
+thirsty_pant_drool_lean              OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 23 max 6 bad_frames 0/192 | mp4 light_edge 7 max 4@f128 pockets 0 soft 513 max 14 bad_frames 0/192
+white-edge: 1 clips, 0 failing sources, 7 light edge px total

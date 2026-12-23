@@ -1,0 +1,4 @@
+thirsty_fingertip_lip_drag           FAIL       comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 149 bad_frames 4/192
+thirsty_heart_lollipop               OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+thirsty_bedroom_stare                FAIL       comp_drop 0 (merged 0) lost 0 (0 px) holes 579 eaten 704 bad_frames 7/192
+TOTAL 3 changed clips: comp_drop 0 (+0 merged, not flagged) lost 0 (0 px) holes 579 eaten 853 bad_frames 11/576; failing clips 2

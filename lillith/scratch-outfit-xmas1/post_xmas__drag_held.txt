@@ -1,0 +1,6 @@
+xmas__drag_held vs drag_held: shift dx=-11 dy=-11 iou=0.535
+applied
+xmas__drag_held tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:drag_held'] fields copied
+xmas__drag_held: frames 19 vs 19 OK, fps 8.0 vs 8.0, durations same
+  first: bottom 381 vs 352 (d29), lower-body x 204.0 vs 198.3 (d5.7), top 37 vs 2
+  last: bottom 380 vs 368 (d12), lower-body x 201.1 vs 192.9 (d8.2), top 36 vs 2

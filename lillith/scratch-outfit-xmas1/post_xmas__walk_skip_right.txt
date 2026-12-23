@@ -1,0 +1,6 @@
+align: already applied (rerun)
+xmas__walk_skip_right tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:walk_skip_right'] fields copied
+xmas__walk_skip_right: frames 11 vs 11 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 391 vs 392 (d-1), lower-body x 197.0 vs 197.1 (d-0.1), top 7 vs 17
+  last: bottom 391 vs 391 (d0), lower-body x 194.3 vs 196.8 (d-2.5), top 6 vs 17
+motion xmas__walk_skip_right: jump 10.21 vs src 6.72, seam 5.93 vs src 2.34 -> OK

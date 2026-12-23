@@ -1,0 +1,9 @@
+
+done: xmas__drag_held. Review /workspace/lillith/assets/generated_v2/xmas__drag_held/xmas__drag_held_preview.gif, then commit assets/generated/xmas__drag_held/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+TOTAL 1 clips: light_edge 171 -> 38, leak 3370 -> 142, soft 1362 -> 357, pockets 14845 -> 353
+xmas__drag_held sheet fixes (frame:px) {0: 26, 1: 4, 2: 4, 3: 6, 4: 5, 5: 9, 7: 5, 9: 1, 10: 1, 12: 1, 13: 60, 14: 1, 15: 2, 16: 2, 17: 39, 18: 30} | mp4-decoded fixes {0: 5, 4: 10, 5: 7, 8: 6, 13: 30, 14: 5, 16: 9, 17: 17, 18: 13}
+TOTAL 1 clips: light_edge 104 -> 16, leak 192 -> 0, soft 362 -> 51, pockets 353 -> 114
+xmas__drag_held                      FAIL white-edge  png light_edge 16 max 12@f18 pockets 114 soft 51 max 16 bad_frames 2/19 | mp4 light_edge 24 max 19@f18 pockets 0 soft 203 max 29 bad_frames 1/19
+fringeqa xmas__drag_held WARN cleaned True frames 19 max white 2 rim 9 pocket 19 worst 18
+xmas__drag_held: frames 19 (1.6s) max centroid jump normal-framing 14.66px, all 14.66px (zoom dz max 0.000/frame), loop seam 4.40px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 20, rows>=393 nonzero px 0, crop-edge body pieces 0, detached art pieces (>= 100 px, tail/prop) 0

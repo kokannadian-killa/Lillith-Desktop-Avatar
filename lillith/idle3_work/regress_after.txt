@@ -1,0 +1,5 @@
+idle_tease_knee_sway_lip_trace       OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+idle_tease_deep_breath_hold          OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+idle_tease_collar_tug_smirk          OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+idle_tease_heels_click_wink          OK         comp_drop 0 (merged 0) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/192
+TOTAL 4 changed clips: comp_drop 0 (+0 merged, not flagged) lost 0 (0 px) holes 0 eaten 0 bad_frames 0/768; failing clips 0

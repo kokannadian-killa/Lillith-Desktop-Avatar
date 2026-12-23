@@ -1,0 +1,35 @@
+:root{
+  --bg:#050003; --panel:#080004; --panel2:#0d0106; --line:#2a0006;
+  --crim:#c4001a; --pink:#ff1a2e; --glow:#ff1a2e; --dried:#4a0008; --blood:#8a0010; --red:#ff1a2e;
+  --mag:#ff2bd6; --hot:#ff4d5e; --soft:#e0b8bd; --plum:#12020a; --plumhi:#2a0612; --violet:#7c4dff;
+  --cyan:#5ae6ff; --text:#f3e4e6; --dim:#c9a3a8; --mute:#9a7a80; --ok:#39ff88;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Chakra Petch','Inter',sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:'JetBrains Mono',monospace}
+.title{font-family:'Orbitron',sans-serif;letter-spacing:.12em}
+.bgfx{position:absolute;inset:0;background:
+  radial-gradient(ellipse 70% 60% at 50% 50%, transparent 40%, rgba(60,0,6,.5) 88%, rgba(40,0,5,.85) 100%),
+  radial-gradient(600px 300px at 10% 0%, rgba(160,0,20,.10), transparent 60%),
+  radial-gradient(600px 360px at 100% 100%, rgba(160,0,20,.12), transparent 60%),
+  repeating-linear-gradient(0deg, rgba(255,26,46,.035) 0 1px, transparent 1px 3px),
+  #050003;}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(196,0,26,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(196,0,26,.05) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(180deg,transparent,#000 70%)}
+.grime{position:absolute;inset:0;pointer-events:none;z-index:50;mix-blend-mode:screen;opacity:.3}
+.scan{position:absolute;inset:0;pointer-events:none;z-index:51;background:repeating-linear-gradient(0deg,rgba(255,26,46,.045) 0 1px,transparent 1px 4px);mix-blend-mode:screen}
+.neon{border:1px solid var(--crim);box-shadow:0 0 0 1px rgba(74,0,8,.9),0 0 12px rgba(255,26,46,.55),0 0 34px rgba(196,0,26,.3),inset 0 0 22px rgba(196,0,26,.12)}
+.neon-red{border:1px solid var(--red);box-shadow:0 0 12px rgba(255,26,46,.55),inset 0 0 10px rgba(255,26,46,.12)}
+.glowtext{text-shadow:0 0 6px rgba(255,26,46,.9),0 0 16px rgba(196,0,26,.6)}
+/* v2 blood: shared selection (magenta) + blood-smeared blade */
+.blade{filter:drop-shadow(0 0 4px rgba(255,43,214,.85)) drop-shadow(0 0 12px rgba(255,26,46,.45)) !important}
+.blade .handle{background:repeating-linear-gradient(90deg,#2a0610 0 3px,#120208 3px 5px) !important;border-color:var(--mag) !important}
+.blade .guard{background:var(--mag) !important}
+.blade .steel{background:linear-gradient(180deg,#ffd0f4 0,#ff5ae0 10%,#a0105e 45%,#4a0626 80%,#1c0210 100%) !important}
+.blade .smear{position:absolute;left:18px;right:0;top:0;bottom:0;clip-path:polygon(0 0,80% 0,100% 62%,100% 64%,0 100%);
+  background:
+   radial-gradient(40px 9px at 55% 70%, rgba(150,0,18,.95), transparent 70%),
+   radial-gradient(70px 7px at 80% 55%, rgba(196,0,26,.9), transparent 70%),
+   radial-gradient(26px 6px at 35% 85%, rgba(120,0,14,.9), transparent 70%),
+   linear-gradient(170deg, transparent 55%, rgba(110,0,14,.85) 75%, rgba(74,0,8,.9));}
+.blade .drop{display:none}
+.blade .dr{position:absolute;background:#d0001c;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;box-shadow:0 0 5px #ff1a2e}

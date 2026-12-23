@@ -1,0 +1,52 @@
+Core Knife Tap Physics (Main Recommended Loop – 3.5-second seamless cycle)
+
+Knife movement: Right hand holds the glowing cyan-purple blade. She taps the top or side edge of the open desktop window using the flat of the blade and tip alternately in a light, rhythmic pattern (tap… tap-tap… tap… with slight variation in timing so it never feels robotic).
+Impact physics: Each tap produces a bright neon spark burst (cyan + magenta) at the exact contact point. A thin, glowing crack line appears instantly and spreads 1–3 cm before fading out with a soft particle dissolve (like tempered glass under light pressure). No permanent damage — the window “heals” smoothly within 0.4 seconds.
+Blade feedback: The knife blade flexes microscopically on impact (tiny bend + rebound) and leaves a faint glowing residue trail that fades. The edge glow intensifies briefly with each hit.
+Hand & arm physics: Wrist performs a quick, snappy flick on each tap (small arc of 8–12 degrees). Forearm shows very subtle muscle tension then release. Fingers adjust grip slightly between taps for realism.
+Body reaction: Upper body sways gently side-to-side (2–3 cm range) in sync with the rhythm. Shoulders roll minimally. Hips shift weight naturally. Breasts and bikini top show very light jiggle physics (soft, not exaggerated) from the arm motion.
+Tail physics: Long black tail curls and uncurls slowly behind her, heart-shaped tip glowing brighter on each impact. The tail occasionally brushes the window frame as if steadying her.
+Face & head: Playful smirk with occasional quick wink or tongue-tip peek. Head tilts 5–8 degrees toward the window on stronger taps. Pigtails bounce lightly with each wrist flick.
+Glowing elements: Blue tattoos pulse brighter on impact. Galaxy horns shimmer with swirling internal light. Knife glow flares in time with sparks.
+Desktop reaction: Window edge gets a faint ripple glow. Cursor or icons near the tap point jitter 1–2 pixels.
+
+Prompt-ready description:
+“Cyber-demon girl tapping desktop window with glowing cyan knife, detailed impact physics: bright neon sparks, temporary glowing cracks that fade quickly, blade flex and rebound, wrist flick, gentle body sway, soft jiggle, tail curl with glowing heart tip, subtle pigtail bounce, glowing tattoos and horns pulsing in sync, playful mischievous expression with wink, seamless 3.5 second loop, minor natural movements only, vibrant anime style”
+2. Slow Teasing Tap Physics (Relaxed, Flirty Variation)
+
+Taps are slower (one every 1.2–1.8 seconds) and more deliberate.
+Knife presses slightly longer on contact (0.3 sec dwell time) before lifting, creating a longer crack glow and more particle spray.
+She leans her torso closer to the window, head tilted curiously, eyes half-lidded.
+Tail moves in lazy figure-8 patterns.
+After every 4 taps she pauses, blows a tiny heart-shaped spark toward the window, then resumes.
+Softer overall physics: minimal jiggle, smoother slower sways.
+
+3. Energetic Playful Combo Physics (Reactive & Fun)
+
+Rhythm: 3 quick light taps → one firmer “press-stab” (knife tip digs in more, bigger spark explosion, crack spreads farther before healing).
+On the strong press her pigtails whip noticeably, body rocks back slightly then forward, tail lashes once with excitement.
+Eyes widen with delight on the hard tap, mouth opens in a small excited “heh!” expression.
+Desktop window shows a brief brighter flash and slight scale wobble (as if pushed).
+Higher energy glow pulses across tattoos and horns.
+
+4. Precision Edge-Tapping Physics (Focused, Technical Feel)
+
+She taps precisely along the window’s title bar or resize handles.
+Knife angle changes slightly each time (flat, angled 30°, tip-only).
+Very controlled wrist movements, almost like she’s “debugging” the window.
+Minimal body sway — mostly arm and hand action.
+Tail stays coiled neatly but heart tip still glows and twitches on each successful tap.
+Occasional satisfied nod and small smile when a tap lands perfectly.
+
+5. Dual-Action Tap + Tail Assist Physics
+
+Main knife taps continue as above.
+Tail tip simultaneously hovers or lightly taps a nearby icon/folder.
+Creates layered physics: window sparks from knife + icon drag/jitter from tail.
+Adds depth without cluttering the main knife focus.
+
+Advanced tips for your 2D-to-video model:
+
+Emphasize “realistic physics on knife impact”, “temporary crack propagation and fade”, “subtle blade flex and rebound”, “soft body secondary motion”, “glowing particle emission on contact”.
+Use motion strength around 0.6–0.8 so movements stay minor and suitable for desktop idle.
+Seed with one of your existing images (especially the knife pose from the second sheet or the full rock-on reference) as starting frame for best character consistency.

@@ -1,0 +1,40 @@
+Breathing Cycle Breakdown (Inhale → Peak → Exhale → Settle)
+Inhale Phase (1.2–1.6 seconds, gradual rise):
+
+Chest expands softly upward 1–2 cm with smooth, controlled motion.
+Shiny pink/magenta bikini top lifts and stretches slightly; glossy highlights shift upward as fabric tension increases.
+Glowing light-blue tribal flame tattoos brighten gradually, starting from the chest and flowing outward to stomach, arms, and thighs like energy being drawn in.
+Small lazy cyan-blue particles begin drifting outward from the tattoo lines.
+Galaxy horns’ internal nebula swirls slow down and condense slightly; rim glow intensifies gently.
+Tail heart-shaped tip glow brightens in sync; tail itself performs a slow, relaxed curl.
+Shoulders rise 3–5 mm, creating a micro-ripple that adds extra soft bounce to pigtails (delayed strand movement) and a tiny stabilizing adjustment to the knife-holding wrist.
+Face: cheeks and blush deepen subtly, eyes half-lid for a moment, lips part fractionally more, preparing for a gentle tongue tip peek on the transition to exhale.
+
+Peak / Hold (0.3–0.5 seconds):
+
+Chest at maximum gentle expansion.
+Bikini top at fullest stretch with brightest gloss reflection from neon sparks.
+Tattoos reach peak brightness with more pronounced flame flicker.
+Horns and tail glow at their strongest for this cycle.
+Pigtails and tail hold their slight lifted position.
+Face shows a soft delighted micro-smile with small fang peek.
+
+Exhale Phase (1.4–1.8 seconds, slower settle):
+
+Chest lowers gradually with soft relaxation.
+Bikini top settles with a tiny natural bounce and fabric relaxation; gloss highlights shift downward.
+Tattoos dim smoothly, with more cyan-blue particles drifting lazily away and fading.
+Galaxy horns’ nebula swirls accelerate gently; rim glow softens.
+Tail heart-tip glow dims slightly; tail performs a slow uncurl or figure-8 continuation.
+Shoulders drop back down, sending a soft secondary wave through pigtails (extra gentle bounce) and arms.
+Face: blush softens, lips part a bit more allowing a brief 0.2-second tongue tip peek, eyes blink slowly or show a quick satisfied wink if timed with a knife tap.
+
+Settle / Reset (0.4–0.6 seconds):
+
+All elements return to neutral baseline.
+Breathing cycle restarts seamlessly.
+Knife taps, window sparks, and idle transitions continue uninterrupted.
+
+This cycle runs continuously in the background, influencing every other layer without breaking the main 3.5-second knife-tap loop.
+Ready-to-copy breathing physics addition (drop into your full prompt):
+“detailed subtle breathing cycle physics running continuously: full cycle 3.5-4.5 seconds. Inhale phase 1.2-1.6s — chest expands gently 1-2cm upward, shiny pink magenta bikini top lifts and stretches with glossy highlight shift, glowing blue tribal tattoos brighten from chest outward with lazy cyan particles drifting, galaxy horns nebula slows and condenses, tail heart tip brightens, shoulders rise 3-5mm creating micro-ripple through pigtails and knife wrist, cheeks blush deepen, lips part slightly. Peak hold 0.3-0.5s at maximum gentle expansion. Exhale phase 1.4-1.8s — chest settles slowly with tiny natural bounce on bikini top, tattoos dim with more drifting cyan particles, horns nebula accelerates, tail heart glow softens, shoulders drop sending soft wave through pigtails, brief 0.2s tongue tip peek and soft wink. Settle 0.4-0.6s back to neutral. All breathing motion very subtle, foundational, and perfectly synced with ongoing knife taps, tail curl, horn swirl, tattoo ripple, pigtail bounce, and facial micro-expressions without overpowering them.”

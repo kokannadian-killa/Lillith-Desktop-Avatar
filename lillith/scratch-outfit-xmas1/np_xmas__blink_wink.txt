@@ -1,0 +1,58 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__blink_wink_a.mp4 -> /workspace/lillith/assets/source/video/xmas__blink_wink/xmas__blink_wink_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__blink_wink --video /workspace/lillith/assets/source/video/xmas__blink_wink/xmas__blink_wink_v3_a.mp4 --start 1 --stop 97 --step 2 --fps 12.0 --mode loop --anchor-x 200 --scale 0.6353 --center fixed
+xmas__blink_wink 48 frames compliant True x 141 280 low [391] ground src 692.0
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__blink_wink
+  xmas__blink_wink 1/48 vid 1 off -199,-48 reg_err 0.031
+  xmas__blink_wink 2/48 vid 3 off -199,-48 reg_err 0.033
+  xmas__blink_wink 3/48 vid 5 off -199,-48 reg_err 0.033
+  xmas__blink_wink 4/48 vid 7 off -199,-48 reg_err 0.033
+  xmas__blink_wink 5/48 vid 9 off -199,-48 reg_err 0.033
+  xmas__blink_wink 6/48 vid 11 off -199,-48 reg_err 0.033
+  xmas__blink_wink 7/48 vid 13 off -199,-48 reg_err 0.033
+  xmas__blink_wink 8/48 vid 15 off -199,-48 reg_err 0.033
+  xmas__blink_wink 9/48 vid 17 off -199,-48 reg_err 0.033
+  xmas__blink_wink 10/48 vid 19 off -199,-48 reg_err 0.034
+  xmas__blink_wink 11/48 vid 21 off -199,-48 reg_err 0.034
+  xmas__blink_wink 12/48 vid 23 off -199,-48 reg_err 0.033
+  xmas__blink_wink 13/48 vid 25 off -199,-48 reg_err 0.033
+  xmas__blink_wink 14/48 vid 27 off -199,-48 reg_err 0.030
+  xmas__blink_wink 15/48 vid 29 off -199,-48 reg_err 0.028
+  xmas__blink_wink 16/48 vid 31 off -199,-48 reg_err 0.024
+  xmas__blink_wink 17/48 vid 33 off -199,-48 reg_err 0.035
+  xmas__blink_wink 18/48 vid 35 off -199,-48 reg_err 0.036
+  xmas__blink_wink 19/48 vid 37 off -199,-48 reg_err 0.034
+  xmas__blink_wink 20/48 vid 39 off -199,-48 reg_err 0.033
+  xmas__blink_wink 21/48 vid 41 off -199,-48 reg_err 0.032
+  xmas__blink_wink 22/48 vid 43 off -199,-48 reg_err 0.027
+  xmas__blink_wink 23/48 vid 45 off -199,-48 reg_err 0.026
+  xmas__blink_wink 24/48 vid 47 off -199,-48 reg_err 0.029
+  xmas__blink_wink 25/48 vid 49 off -199,-48 reg_err 0.027
+  xmas__blink_wink 26/48 vid 51 off -199,-48 reg_err 0.031
+  xmas__blink_wink 27/48 vid 53 off -199,-48 reg_err 0.031
+  xmas__blink_wink 28/48 vid 55 off -199,-48 reg_err 0.032
+  xmas__blink_wink 29/48 vid 57 off -199,-48 reg_err 0.030
+  xmas__blink_wink 30/48 vid 59 off -199,-48 reg_err 0.029
+  xmas__blink_wink 31/48 vid 61 off -199,-48 reg_err 0.033
+  xmas__blink_wink 32/48 vid 63 off -199,-48 reg_err 0.033
+  xmas__blink_wink 33/48 vid 65 off -199,-48 reg_err 0.029
+  xmas__blink_wink 34/48 vid 67 off -199,-48 reg_err 0.030
+  xmas__blink_wink 35/48 vid 69 off -199,-48 reg_err 0.030
+  xmas__blink_wink 36/48 vid 71 off -199,-48 reg_err 0.037
+  xmas__blink_wink 37/48 vid 73 off -199,-48 reg_err 0.038
+  xmas__blink_wink 38/48 vid 75 off -199,-48 reg_err 0.040
+  xmas__blink_wink 39/48 vid 77 off -199,-48 reg_err 0.037
+  xmas__blink_wink 40/48 vid 79 off -199,-48 reg_err 0.031
+  xmas__blink_wink 41/48 vid 81 off -199,-48 reg_err 0.029
+  xmas__blink_wink 42/48 vid 83 off -199,-48 reg_err 0.030
+  xmas__blink_wink 43/48 vid 85 off -199,-48 reg_err 0.033
+  xmas__blink_wink 44/48 vid 87 off -199,-48 reg_err 0.034
+  xmas__blink_wink 45/48 vid 89 off -199,-48 reg_err 0.035
+  xmas__blink_wink 46/48 vid 91 off -199,-48 reg_err 0.034
+  xmas__blink_wink 47/48 vid 93 off -199,-48 reg_err 0.034
+  xmas__blink_wink 48/48 vid 95 off -199,-48 reg_err 0.034
+xmas__blink_wink old {'white_edge_frac': np.float64(0.0083), 'light_halo': 3.865, 'edge_flicker': 9.059, 'edge_flicker_p95_frame': 14.415, 'static_edge_flicker': 3.516, 'specks': 0, 'dirty_bg_px': 77936, 'haze_px_per_frame': 1.1, 'semi_px_per_frame': 3129.3} 
+                  new {'white_edge_frac': np.float64(0.0003), 'light_halo': 0.775, 'edge_flicker': 7.5, 'edge_flicker_p95_frame': 12.189, 'static_edge_flicker': 4.005, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 8.9, 'semi_px_per_frame': 4813.4} (316s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__blink_wink -> /workspace/lillith/assets/generated_v2/xmas__blink_wink
+
+done: xmas__blink_wink. Review /workspace/lillith/assets/generated_v2/xmas__blink_wink/xmas__blink_wink_preview.gif, then commit assets/generated/xmas__blink_wink/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

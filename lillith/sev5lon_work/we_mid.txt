@@ -1,0 +1,5 @@
+lonely_perch_kick_feet_tease         FAIL white-edge  png light_edge 43 max 9@f53 pockets 21505 soft 566 max 32 bad_frames 75/94 | mp4 light_edge 100 max 11@f54 pockets 0 soft 2169 max 66 bad_frames 3/94
+lonely_perch_leg_cross_tease         FAIL white-edge  png light_edge 23 max 4@f60 pockets 14514 soft 476 max 29 bad_frames 63/94 | mp4 light_edge 47 max 7@f59 pockets 0 soft 1905 max 78 bad_frames 1/94
+lonely_perch_over_shoulder           FAIL white-edge  png light_edge 13 max 3@f50 pockets 3186 soft 818 max 137 bad_frames 25/94 | mp4 light_edge 50 max 5@f49 pockets 0 soft 2052 max 141 bad_frames 0/94
+lonely_sit_edge_lean_attention       FAIL white-edge  png light_edge 34 max 8@f53 pockets 6371 soft 820 max 183 bad_frames 35/94 | mp4 light_edge 89 max 16@f53 pockets 0 soft 2039 max 237 bad_frames 4/94
+white-edge: 4 clips, 7 failing sources, 399 light edge px total

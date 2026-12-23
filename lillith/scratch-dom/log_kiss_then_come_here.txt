@@ -1,0 +1,75 @@
++ copy /workspace/lillith/assets/source/video/kiss_then_come_here/kiss_then_come_here_v3_a.mp4 -> /workspace/lillith/assets/source/video/kiss_then_come_here/kiss_then_come_here_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip kiss_then_come_here --video /workspace/lillith/assets/source/video/kiss_then_come_here/kiss_then_come_here_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+kiss_then_come_here 60 frames compliant True x 84 281 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py kiss_then_come_here
+  kiss_then_come_here 1/60 vid 1 off -141,17 reg_err 0.019
+  kiss_then_come_here 2/60 vid 3 off -141,17 reg_err 0.019
+  kiss_then_come_here 3/60 vid 5 off -141,17 reg_err 0.022
+  kiss_then_come_here 4/60 vid 7 off -141,17 reg_err 0.025
+  kiss_then_come_here 5/60 vid 9 off -141,17 reg_err 0.023
+  kiss_then_come_here 6/60 vid 11 off -141,17 reg_err 0.027
+  kiss_then_come_here 7/60 vid 13 off -141,17 reg_err 0.023
+  kiss_then_come_here 8/60 vid 15 off -141,17 reg_err 0.025
+  kiss_then_come_here 9/60 vid 17 off -141,17 reg_err 0.026
+  kiss_then_come_here 10/60 vid 19 off -141,17 reg_err 0.025
+  kiss_then_come_here 11/60 vid 21 off -141,17 reg_err 0.025
+  kiss_then_come_here 12/60 vid 23 off -141,17 reg_err 0.023
+  kiss_then_come_here 13/60 vid 25 off -141,17 reg_err 0.022
+  kiss_then_come_here 14/60 vid 27 off -141,17 reg_err 0.020
+  kiss_then_come_here 15/60 vid 29 off -141,17 reg_err 0.019
+  kiss_then_come_here 16/60 vid 31 off -141,17 reg_err 0.020
+  kiss_then_come_here 17/60 vid 33 off -141,17 reg_err 0.022
+  kiss_then_come_here 18/60 vid 35 off -141,17 reg_err 0.026
+  kiss_then_come_here 19/60 vid 37 off -141,17 reg_err 0.025
+  kiss_then_come_here 20/60 vid 39 off -141,17 reg_err 0.028
+  kiss_then_come_here 21/60 vid 41 off -141,17 reg_err 0.026
+  kiss_then_come_here 22/60 vid 43 off -141,17 reg_err 0.026
+  kiss_then_come_here 23/60 vid 45 off -141,17 reg_err 0.024
+  kiss_then_come_here 24/60 vid 47 off -141,17 reg_err 0.019
+  kiss_then_come_here 25/60 vid 49 off -141,17 reg_err 0.022
+  kiss_then_come_here 26/60 vid 51 off -141,17 reg_err 0.024
+  kiss_then_come_here 27/60 vid 53 off -141,17 reg_err 0.026
+  kiss_then_come_here 28/60 vid 55 off -141,17 reg_err 0.027
+  kiss_then_come_here 29/60 vid 57 off -141,17 reg_err 0.018
+  kiss_then_come_here 30/60 vid 59 off -141,17 reg_err 0.021
+  kiss_then_come_here 31/60 vid 61 off -141,17 reg_err 0.026
+  kiss_then_come_here 32/60 vid 63 off -141,17 reg_err 0.021
+  kiss_then_come_here 33/60 vid 65 off -141,17 reg_err 0.019
+  kiss_then_come_here 34/60 vid 67 off -141,17 reg_err 0.023
+  kiss_then_come_here 35/60 vid 69 off -141,17 reg_err 0.024
+  kiss_then_come_here 36/60 vid 71 off -141,17 reg_err 0.019
+  kiss_then_come_here 37/60 vid 73 off -141,17 reg_err 0.017
+  kiss_then_come_here 38/60 vid 75 off -141,17 reg_err 0.022
+  kiss_then_come_here 39/60 vid 77 off -141,17 reg_err 0.022
+  kiss_then_come_here 40/60 vid 79 off -141,17 reg_err 0.017
+  kiss_then_come_here 41/60 vid 81 off -141,17 reg_err 0.020
+  kiss_then_come_here 42/60 vid 83 off -141,17 reg_err 0.022
+  kiss_then_come_here 43/60 vid 85 off -141,17 reg_err 0.022
+  kiss_then_come_here 44/60 vid 87 off -141,17 reg_err 0.023
+  kiss_then_come_here 45/60 vid 89 off -141,17 reg_err 0.023
+  kiss_then_come_here 46/60 vid 91 off -141,17 reg_err 0.025
+  kiss_then_come_here 47/60 vid 93 off -141,17 reg_err 0.028
+  kiss_then_come_here 48/60 vid 95 off -141,17 reg_err 0.028
+  kiss_then_come_here 49/60 vid 97 off -141,17 reg_err 0.027
+  kiss_then_come_here 50/60 vid 99 off -141,17 reg_err 0.020
+  kiss_then_come_here 51/60 vid 101 off -141,17 reg_err 0.023
+  kiss_then_come_here 52/60 vid 103 off -141,17 reg_err 0.020
+  kiss_then_come_here 53/60 vid 105 off -141,17 reg_err 0.027
+  kiss_then_come_here 54/60 vid 107 off -141,17 reg_err 0.028
+  kiss_then_come_here 55/60 vid 109 off -141,17 reg_err 0.025
+  kiss_then_come_here 56/60 vid 111 off -141,17 reg_err 0.024
+  kiss_then_come_here 57/60 vid 113 off -141,17 reg_err 0.024
+  kiss_then_come_here 58/60 vid 115 off -141,17 reg_err 0.024
+  kiss_then_come_here 59/60 vid 117 off -141,17 reg_err 0.024
+  kiss_then_come_here 60/60 vid 119 off -141,17 reg_err 0.023
+kiss_then_come_here old {'white_edge_frac': np.float64(0.0009), 'light_halo': 3.039, 'edge_flicker': 7.486, 'edge_flicker_p95_frame': 13.748, 'static_edge_flicker': 1.971, 'specks': 0, 'dirty_bg_px': 99425, 'haze_px_per_frame': 0.2, 'semi_px_per_frame': 3049.3} 
+                     new {'white_edge_frac': np.float64(0.0001), 'light_halo': 0.599, 'edge_flicker': 6.876, 'edge_flicker_p95_frame': 13.195, 'static_edge_flicker': 2.963, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.3, 'semi_px_per_frame': 4004.0} (263s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py kiss_then_come_here
+kiss_then_come_here scale min 0.997 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/kiss_then_come_here/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/kiss_then_come_here
++ register kiss_then_come_here in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+added kiss_then_come_here in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/kiss_then_come_here --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+kiss_then_come_here           60f   470.6 KiB  edge_mae 2.00 p99 17.0 halo dark +0.02 light -0.06  alpha_mae 0.060
+
+done: kiss_then_come_here. Review /workspace/lillith/assets/generated_v2/kiss_then_come_here/kiss_then_come_here_preview.gif, then commit assets/generated/kiss_then_come_here/ + manifest.*

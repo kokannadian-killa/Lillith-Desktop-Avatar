@@ -1,0 +1,5 @@
+03:44:48 (1) checked: my cargo test (pid 3779418, run_tests.sh, nohup, log scratch-fluid-test3.log) already holds /tmp/lillith-video.lock and is compiling; other bots' cargo started after it. Disk free 28G.
+03:44:48 (2) cargo fmt --check rc 0; tests running in scratch-fluid-test3.log (reused instead of a duplicate run; will copy to test4.log)
+03:56:55 (2) tests green: 421 passed, 0 failed, 1 ignored (anim 105+2, core 293+21); log copied to scratch-fluid-test4.log
+03:57:08 (3) pushed f06d2fe2430ef59242723f5e16feacf5f1829b93 to origin art/fluid-bounce (ls-remote verified)
+03:57:08 (4) deleted target-fluid, scratch-fluid/old, pid files; worktree wt-fluid-bounce removed

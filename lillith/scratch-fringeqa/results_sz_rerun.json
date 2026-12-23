@@ -1,0 +1,6858 @@
+[
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "salute",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/salute",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 10,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "motion_frames": [
+   2,
+   7
+  ],
+  "worst_frame": 9,
+  "white_px": 1,
+  "light_rim_px": 16,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 16,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 26,
+  "perframe": {
+   "0": [
+    1,
+    10,
+    0,
+    0,
+    1,
+    0
+   ],
+   "1": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    20,
+    0,
+    1,
+    0,
+    1
+   ],
+   "4": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    26,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    1,
+    15,
+    1,
+    0,
+    1,
+    0
+   ],
+   "8": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    1,
+    16,
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 1,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "WARN",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/fails/sexyvoice-sz-rerun/salute_WARN_f009_white1_rim16.png",
+  "crop_xy": [
+   142,
+   52
+  ]
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "seduce_beckon_finger",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/seduce_beckon_finger",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 60,
+  "sampled": [
+   0,
+   8,
+   17,
+   25,
+   34,
+   42,
+   43,
+   44,
+   45,
+   46,
+   51,
+   59
+  ],
+  "motion_frames": [
+   44,
+   45,
+   43,
+   46
+  ],
+  "worst_frame": 17,
+  "white_px": 0,
+  "light_rim_px": 19,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 19,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 19,
+  "perframe": {
+   "0": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    17,
+    0,
+    1,
+    0,
+    1
+   ],
+   "34": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "42": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "43": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "44": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "45": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "46": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "59": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 1,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "seduce_blow_kiss_screen",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/seduce_blow_kiss_screen",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 60,
+  "sampled": [
+   0,
+   8,
+   17,
+   25,
+   31,
+   32,
+   33,
+   34,
+   42,
+   43,
+   51,
+   59
+  ],
+  "motion_frames": [
+   31,
+   32,
+   33,
+   43
+  ],
+  "worst_frame": 32,
+  "white_px": 1,
+  "light_rim_px": 3,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 3,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 15,
+  "perframe": {
+   "0": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "31": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "32": [
+    1,
+    3,
+    0,
+    0,
+    1,
+    0
+   ],
+   "33": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "34": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "42": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "43": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "59": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "seduce_lean_to_screen_whisper",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/seduce_lean_to_screen_whisper",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 60,
+  "sampled": [
+   0,
+   8,
+   9,
+   10,
+   17,
+   25,
+   34,
+   40,
+   41,
+   42,
+   51,
+   59
+  ],
+  "motion_frames": [
+   41,
+   9,
+   40,
+   10
+  ],
+  "worst_frame": 0,
+  "white_px": 0,
+  "light_rim_px": 16,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 16,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 16,
+  "perframe": {
+   "0": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    9,
+    0,
+    1,
+    0,
+    1
+   ],
+   "10": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "34": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "40": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "41": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "42": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "59": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 1,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "seduce_lip_bite_glance",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/seduce_lip_bite_glance",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 60,
+  "sampled": [
+   0,
+   8,
+   17,
+   25,
+   26,
+   34,
+   41,
+   42,
+   43,
+   44,
+   51,
+   59
+  ],
+  "motion_frames": [
+   26,
+   43,
+   44,
+   41
+  ],
+  "worst_frame": 43,
+  "white_px": 1,
+  "light_rim_px": 12,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 12,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 17,
+  "perframe": {
+   "0": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "26": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "34": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "41": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "42": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "43": [
+    1,
+    12,
+    0,
+    0,
+    1,
+    0
+   ],
+   "44": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "59": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "seduce_tap_glass",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/seduce_tap_glass",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 60,
+  "sampled": [
+   0,
+   8,
+   17,
+   25,
+   34,
+   42,
+   48,
+   49,
+   50,
+   51,
+   52,
+   59
+  ],
+  "motion_frames": [
+   48,
+   49,
+   50,
+   52
+  ],
+  "worst_frame": 59,
+  "white_px": 0,
+  "light_rim_px": 17,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 17,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 17,
+  "perframe": {
+   "0": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "34": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "42": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "48": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "49": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "50": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "52": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "59": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "shoulder_roll",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/shoulder_roll",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 23,
+  "sampled": [
+   0,
+   3,
+   6,
+   7,
+   9,
+   13,
+   14,
+   15,
+   16,
+   18,
+   19,
+   22
+  ],
+  "motion_frames": [
+   15,
+   14,
+   7,
+   18
+  ],
+  "worst_frame": 16,
+  "white_px": 1,
+  "light_rim_px": 12,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 12,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 22,
+  "perframe": {
+   "0": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    22,
+    0,
+    0,
+    0,
+    0
+   ],
+   "15": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "16": [
+    1,
+    12,
+    1,
+    0,
+    1,
+    0
+   ],
+   "18": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "19": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "22": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "shoulder_shimmy",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/shoulder_shimmy",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 23,
+  "sampled": [
+   0,
+   3,
+   4,
+   6,
+   8,
+   9,
+   13,
+   15,
+   16,
+   19,
+   20,
+   22
+  ],
+  "motion_frames": [
+   15,
+   8,
+   20,
+   4
+  ],
+  "worst_frame": 9,
+  "white_px": 0,
+  "light_rim_px": 18,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 18,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 18,
+  "perframe": {
+   "0": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "15": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "16": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "19": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "22": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "shrug",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/shrug",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 36,
+  "sampled": [
+   0,
+   5,
+   9,
+   10,
+   14,
+   15,
+   20,
+   21,
+   25,
+   28,
+   30,
+   35
+  ],
+  "motion_frames": [
+   9,
+   14,
+   28,
+   21
+  ],
+  "worst_frame": 21,
+  "white_px": 1,
+  "light_rim_px": 12,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 12,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 20,
+  "perframe": {
+   "0": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    20,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "15": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "21": [
+    1,
+    12,
+    1,
+    0,
+    1,
+    0
+   ],
+   "25": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "28": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "30": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "35": [
+    1,
+    11,
+    1,
+    0,
+    1,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "sit_bored_chin",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/sit_bored_chin",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 59,
+  "sampled": [
+   0,
+   8,
+   11,
+   17,
+   25,
+   33,
+   41,
+   47,
+   48,
+   49,
+   50,
+   58
+  ],
+  "motion_frames": [
+   49,
+   48,
+   47,
+   11
+  ],
+  "worst_frame": 48,
+  "white_px": 0,
+  "light_rim_px": 11,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 11,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 11,
+  "perframe": {
+   "0": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "33": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "41": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "47": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "48": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "49": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "50": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "58": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "sit_cross_legged_bob",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/sit_cross_legged_bob",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 59,
+  "sampled": [
+   0,
+   8,
+   9,
+   10,
+   17,
+   22,
+   23,
+   25,
+   33,
+   41,
+   50,
+   58
+  ],
+  "motion_frames": [
+   9,
+   23,
+   10,
+   22
+  ],
+  "worst_frame": 33,
+  "white_px": 1,
+  "light_rim_px": 10,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 10,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 13,
+  "perframe": {
+   "0": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "22": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "23": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "33": [
+    1,
+    10,
+    1,
+    0,
+    1,
+    0
+   ],
+   "41": [
+    1,
+    7,
+    0,
+    0,
+    1,
+    0
+   ],
+   "50": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "58": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "sit_heel_kick",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/sit_heel_kick",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 47,
+  "sampled": [
+   0,
+   6,
+   7,
+   10,
+   13,
+   17,
+   20,
+   26,
+   29,
+   33,
+   39,
+   46
+  ],
+  "motion_frames": [
+   17,
+   10,
+   29,
+   6
+  ],
+  "worst_frame": 17,
+  "white_px": 0,
+  "light_rim_px": 15,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 15,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 15,
+  "perframe": {
+   "0": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "26": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "29": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "33": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "39": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "46": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "sit_stretch_yawn",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/sit_stretch_yawn",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 47,
+  "sampled": [
+   0,
+   7,
+   13,
+   18,
+   19,
+   20,
+   26,
+   33,
+   39,
+   41,
+   42,
+   46
+  ],
+  "motion_frames": [
+   19,
+   41,
+   18,
+   42
+  ],
+  "worst_frame": 18,
+  "white_px": 4,
+  "light_rim_px": 15,
+  "white_per_bg": {
+   "dark": 4,
+   "green": 4,
+   "magenta": 4,
+   "white_all": 4,
+   "rim_all": 15,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 2,
+  "max_light_rim_any_frame": 18,
+  "perframe": {
+   "0": [
+    1,
+    6,
+    1,
+    0,
+    1,
+    0
+   ],
+   "7": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "18": [
+    4,
+    15,
+    2,
+    0,
+    4,
+    0
+   ],
+   "19": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "26": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "33": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "39": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "41": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "42": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "46": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 4,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "WARN",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/fails/sexyvoice-sz-rerun/sit_stretch_yawn_WARN_f018_white4_rim15.png",
+  "crop_xy": [
+   181,
+   80
+  ]
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "sit_swing",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/sit_swing",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 12,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "motion_frames": [
+   7,
+   10,
+   4,
+   1
+  ],
+  "worst_frame": 2,
+  "white_px": 1,
+  "light_rim_px": 12,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 1,
+   "rim_all": 12,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 12,
+  "perframe": {
+   "0": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    1,
+    12,
+    1,
+    0,
+    1,
+    0
+   ],
+   "3": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "sleep",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/sleep",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 24,
+  "sampled": [
+   0,
+   3,
+   5,
+   6,
+   7,
+   9,
+   10,
+   11,
+   13,
+   16,
+   20,
+   23
+  ],
+  "motion_frames": [
+   9,
+   5,
+   11,
+   6
+  ],
+  "worst_frame": 5,
+  "white_px": 0,
+  "light_rim_px": 9,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 9,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 9,
+  "perframe": {
+   "0": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "16": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "23": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "slow_turn_spin_tease",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/slow_turn_spin_tease",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 36,
+  "sampled": [
+   0,
+   5,
+   10,
+   11,
+   12,
+   15,
+   20,
+   22,
+   23,
+   25,
+   30,
+   35
+  ],
+  "motion_frames": [
+   11,
+   22,
+   12,
+   23
+  ],
+  "worst_frame": 35,
+  "white_px": 0,
+  "light_rim_px": 19,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 19,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 19,
+  "perframe": {
+   "0": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "15": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "22": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "23": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "30": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "35": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "slow_turn_spin_tease_long",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/slow_turn_spin_tease_long",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 180,
+  "sampled": [
+   0,
+   12,
+   13,
+   14,
+   26,
+   51,
+   77,
+   102,
+   128,
+   153,
+   161,
+   179
+  ],
+  "motion_frames": [
+   13,
+   12,
+   14,
+   161
+  ],
+  "worst_frame": 77,
+  "white_px": 0,
+  "light_rim_px": 22,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 22,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 22,
+  "perframe": {
+   "0": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "26": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "77": [
+    0,
+    22,
+    0,
+    0,
+    0,
+    0
+   ],
+   "102": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "128": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "153": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "161": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "179": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "smug_smirk",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/smug_smirk",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 60,
+  "sampled": [
+   0,
+   8,
+   9,
+   10,
+   11,
+   17,
+   25,
+   34,
+   42,
+   50,
+   51,
+   59
+  ],
+  "motion_frames": [
+   10,
+   50,
+   9,
+   11
+  ],
+  "worst_frame": 17,
+  "white_px": 1,
+  "light_rim_px": 11,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 11,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 15,
+  "perframe": {
+   "0": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    1,
+    11,
+    0,
+    0,
+    1,
+    0
+   ],
+   "25": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "34": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "42": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "50": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    1,
+    7,
+    1,
+    0,
+    1,
+    0
+   ],
+   "59": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "soul_contract_sign",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/soul_contract_sign",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 72,
+  "sampled": [
+   0,
+   10,
+   11,
+   12,
+   13,
+   17,
+   20,
+   30,
+   41,
+   51,
+   61,
+   71
+  ],
+  "motion_frames": [
+   11,
+   12,
+   13,
+   17
+  ],
+  "worst_frame": 51,
+  "white_px": 0,
+  "light_rim_px": 18,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 18,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 18,
+  "perframe": {
+   "0": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    6,
+    0,
+    1,
+    0,
+    1
+   ],
+   "20": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "30": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "41": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ],
+   "61": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "71": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 1,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "spell_orb_cast",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/spell_orb_cast",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 25,
+  "sampled": [
+   0,
+   3,
+   7,
+   8,
+   10,
+   11,
+   12,
+   13,
+   14,
+   17,
+   21,
+   24
+  ],
+  "motion_frames": [
+   11,
+   8,
+   12,
+   13
+  ],
+  "worst_frame": 17,
+  "white_px": 1,
+  "light_rim_px": 24,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 26,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 24,
+  "perframe": {
+   "0": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    1,
+    4,
+    0,
+    0,
+    1,
+    0
+   ],
+   "13": [
+    1,
+    15,
+    1,
+    0,
+    1,
+    0
+   ],
+   "14": [
+    0,
+    12,
+    0,
+    0,
+    1,
+    0
+   ],
+   "17": [
+    1,
+    24,
+    0,
+    0,
+    1,
+    0
+   ],
+   "21": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "24": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 1,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "stalk_prowl_left",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/stalk_prowl_left",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 13,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "motion_frames": [
+   11,
+   8,
+   4,
+   1
+  ],
+  "worst_frame": 8,
+  "white_px": 1,
+  "light_rim_px": 5,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 5,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 13,
+  "perframe": {
+   "0": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    1,
+    5,
+    0,
+    0,
+    1,
+    0
+   ],
+   "9": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "stalk_prowl_right",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/stalk_prowl_right",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 13,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "motion_frames": [
+   11,
+   8,
+   4,
+   1
+  ],
+  "worst_frame": 7,
+  "white_px": 1,
+  "light_rim_px": 7,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 7,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 14,
+  "perframe": {
+   "0": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    1,
+    7,
+    0,
+    0,
+    1,
+    0
+   ],
+   "8": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "stretch_arch",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/stretch_arch",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 24,
+  "sampled": [
+   0,
+   3,
+   5,
+   6,
+   7,
+   10,
+   13,
+   16,
+   19,
+   20,
+   21,
+   23
+  ],
+  "motion_frames": [
+   6,
+   5,
+   21,
+   19
+  ],
+  "worst_frame": 5,
+  "white_px": 1,
+  "light_rim_px": 11,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 11,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 27,
+  "perframe": {
+   "0": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    1,
+    11,
+    0,
+    0,
+    1,
+    0
+   ],
+   "6": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    20,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "16": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "19": [
+    0,
+    27,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "21": [
+    0,
+    22,
+    0,
+    0,
+    0,
+    0
+   ],
+   "23": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "WARN",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/fails/sexyvoice-sz-rerun/stretch_arch_WARN_f005_white1_rim11.png",
+  "crop_xy": [
+   128,
+   74
+  ]
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "strut_left",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/strut_left",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 9,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "motion_frames": [
+   4
+  ],
+  "worst_frame": 8,
+  "white_px": 1,
+  "light_rim_px": 20,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 20,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 20,
+  "perframe": {
+   "0": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    1,
+    8,
+    0,
+    0,
+    1,
+    0
+   ],
+   "3": [
+    1,
+    13,
+    0,
+    0,
+    1,
+    0
+   ],
+   "4": [
+    1,
+    13,
+    0,
+    0,
+    1,
+    0
+   ],
+   "5": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    1,
+    20,
+    1,
+    0,
+    1,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "strut_right",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/strut_right",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 9,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "motion_frames": [
+   4
+  ],
+  "worst_frame": 3,
+  "white_px": 1,
+  "light_rim_px": 15,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 15,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 21,
+  "perframe": {
+   "0": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    1,
+    15,
+    0,
+    0,
+    1,
+    0
+   ],
+   "4": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    21,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "sway_dance",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/sway_dance",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 59,
+  "sampled": [
+   0,
+   8,
+   9,
+   13,
+   17,
+   19,
+   25,
+   31,
+   33,
+   41,
+   50,
+   58
+  ],
+  "motion_frames": [
+   9,
+   31,
+   19,
+   13
+  ],
+  "worst_frame": 9,
+  "white_px": 2,
+  "light_rim_px": 23,
+  "white_per_bg": {
+   "dark": 2,
+   "green": 2,
+   "magenta": 2,
+   "white_all": 2,
+   "rim_all": 23,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 2,
+  "max_light_rim_any_frame": 28,
+  "perframe": {
+   "0": [
+    0,
+    28,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    2,
+    23,
+    2,
+    0,
+    2,
+    0
+   ],
+   "13": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "19": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "31": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "33": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ],
+   "41": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ],
+   "50": [
+    1,
+    13,
+    0,
+    0,
+    1,
+    0
+   ],
+   "58": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 2,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "WARN",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/fails/sexyvoice-sz-rerun/sway_dance_WARN_f009_white2_rim23.png",
+  "crop_xy": [
+   200,
+   82
+  ]
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "tada_celebrate",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/tada_celebrate",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 17,
+  "sampled": [
+   0,
+   2,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   14,
+   16
+  ],
+  "motion_frames": [
+   8,
+   6,
+   4,
+   10
+  ],
+  "worst_frame": 14,
+  "white_px": 2,
+  "light_rim_px": 15,
+  "white_per_bg": {
+   "dark": 2,
+   "green": 2,
+   "magenta": 2,
+   "white_all": 2,
+   "rim_all": 15,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 16,
+  "perframe": {
+   "0": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    1,
+    7,
+    0,
+    0,
+    1,
+    0
+   ],
+   "7": [
+    1,
+    14,
+    0,
+    0,
+    1,
+    0
+   ],
+   "8": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    2,
+    15,
+    1,
+    0,
+    2,
+    0
+   ],
+   "16": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 2,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "tail_tease",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/tail_tease",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 23,
+  "sampled": [
+   0,
+   3,
+   5,
+   6,
+   9,
+   13,
+   14,
+   15,
+   16,
+   18,
+   19,
+   22
+  ],
+  "motion_frames": [
+   14,
+   5,
+   15,
+   18
+  ],
+  "worst_frame": 5,
+  "white_px": 1,
+  "light_rim_px": 15,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 15,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 24,
+  "perframe": {
+   "0": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    1,
+    15,
+    1,
+    0,
+    1,
+    0
+   ],
+   "6": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "15": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "16": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "18": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "19": [
+    0,
+    24,
+    0,
+    0,
+    0,
+    0
+   ],
+   "22": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "tail_wag",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/tail_wag",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 11,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "motion_frames": [
+   2,
+   8,
+   5
+  ],
+  "worst_frame": 5,
+  "white_px": 1,
+  "light_rim_px": 24,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 24,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 24,
+  "perframe": {
+   "0": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    1,
+    17,
+    1,
+    0,
+    1,
+    0
+   ],
+   "4": [
+    0,
+    20,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    1,
+    24,
+    0,
+    0,
+    1,
+    0
+   ],
+   "6": [
+    0,
+    20,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "tail_wrap_pull",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/tail_wrap_pull",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 60,
+  "sampled": [
+   0,
+   8,
+   14,
+   15,
+   16,
+   17,
+   18,
+   25,
+   34,
+   42,
+   51,
+   59
+  ],
+  "motion_frames": [
+   16,
+   14,
+   15,
+   18
+  ],
+  "worst_frame": 51,
+  "white_px": 0,
+  "light_rim_px": 23,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 23,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 23,
+  "perframe": {
+   "0": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "15": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "16": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "18": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "34": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "42": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    23,
+    0,
+    0,
+    0,
+    0
+   ],
+   "59": [
+    0,
+    21,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "tease_closeup",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/tease_closeup",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 36,
+  "sampled": [
+   0,
+   3,
+   5,
+   10,
+   15,
+   20,
+   25,
+   27,
+   28,
+   29,
+   30,
+   35
+  ],
+  "motion_frames": [
+   29,
+   28,
+   3,
+   27
+  ],
+  "worst_frame": 0,
+  "white_px": 0,
+  "light_rim_px": 23,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 23,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 23,
+  "perframe": {
+   "0": [
+    0,
+    23,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "15": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "27": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "28": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "29": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "30": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "35": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "think",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/think",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 12,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "motion_frames": [
+   7,
+   10,
+   1,
+   4
+  ],
+  "worst_frame": 3,
+  "white_px": 1,
+  "light_rim_px": 5,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 5,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 19,
+  "perframe": {
+   "0": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    1,
+    5,
+    0,
+    0,
+    1,
+    0
+   ],
+   "4": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "tiptoe_bounce",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/tiptoe_bounce",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 9,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "motion_frames": [
+   4
+  ],
+  "worst_frame": 7,
+  "white_px": 1,
+  "light_rim_px": 11,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 11,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 14,
+  "perframe": {
+   "0": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    1,
+    9,
+    0,
+    0,
+    1,
+    0
+   ],
+   "2": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    1,
+    11,
+    1,
+    0,
+    1,
+    0
+   ],
+   "8": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "twirl",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/twirl",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 24,
+  "sampled": [
+   0,
+   3,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   16,
+   20,
+   23
+  ],
+  "motion_frames": [
+   12,
+   11,
+   9,
+   8
+  ],
+  "worst_frame": 12,
+  "white_px": 1,
+  "light_rim_px": 16,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 16,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 23,
+  "perframe": {
+   "0": [
+    0,
+    20,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    1,
+    6,
+    1,
+    0,
+    1,
+    0
+   ],
+   "11": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    1,
+    16,
+    1,
+    0,
+    1,
+    0
+   ],
+   "13": [
+    0,
+    23,
+    0,
+    0,
+    0,
+    0
+   ],
+   "16": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "23": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "victory_jump",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/victory_jump",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 24,
+  "sampled": [
+   0,
+   3,
+   4,
+   7,
+   8,
+   10,
+   12,
+   13,
+   14,
+   16,
+   20,
+   23
+  ],
+  "motion_frames": [
+   8,
+   4,
+   14,
+   12
+  ],
+  "worst_frame": 23,
+  "white_px": 0,
+  "light_rim_px": 27,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 27,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 27,
+  "perframe": {
+   "0": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "16": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "23": [
+    0,
+    27,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "WARN",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/fails/sexyvoice-sz-rerun/victory_jump_WARN_f023_white0_rim27.png",
+  "crop_xy": [
+   204,
+   168
+  ]
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "wake",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/wake",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 21,
+  "sampled": [
+   0,
+   3,
+   6,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   17,
+   20
+  ],
+  "motion_frames": [
+   12,
+   13,
+   10,
+   8
+  ],
+  "worst_frame": 6,
+  "white_px": 3,
+  "light_rim_px": 10,
+  "white_per_bg": {
+   "dark": 3,
+   "green": 3,
+   "magenta": 3,
+   "white_all": 3,
+   "rim_all": 10,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 21,
+  "perframe": {
+   "0": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    3,
+    10,
+    0,
+    0,
+    3,
+    0
+   ],
+   "8": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "17": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    21,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 3,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "walk_left",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/walk_left",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 14,
+  "sampled": [
+   0,
+   1,
+   2,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   11,
+   12,
+   13
+  ],
+  "motion_frames": [
+   12,
+   8,
+   5,
+   1
+  ],
+  "worst_frame": 0,
+  "white_px": 1,
+  "light_rim_px": 10,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 10,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 27,
+  "perframe": {
+   "0": [
+    1,
+    10,
+    1,
+    0,
+    1,
+    0
+   ],
+   "1": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    27,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "WARN",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/fails/sexyvoice-sz-rerun/walk_left_WARN_f000_white1_rim10.png",
+  "crop_xy": [
+   146,
+   70
+  ]
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "walk_right",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/walk_right",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 14,
+  "sampled": [
+   0,
+   1,
+   2,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   11,
+   12,
+   13
+  ],
+  "motion_frames": [
+   8,
+   12,
+   5,
+   1
+  ],
+  "worst_frame": 11,
+  "white_px": 1,
+  "light_rim_px": 30,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 30,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 30,
+  "perframe": {
+   "0": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    20,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    1,
+    30,
+    1,
+    0,
+    1,
+    0
+   ],
+   "12": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "WARN",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/fails/sexyvoice-sz-rerun/walk_right_WARN_f011_white1_rim30.png",
+  "crop_xy": [
+   231,
+   174
+  ]
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "walk_sassy_left",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/walk_sassy_left",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 13,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "motion_frames": [
+   11,
+   1,
+   8,
+   4
+  ],
+  "worst_frame": 2,
+  "white_px": 1,
+  "light_rim_px": 9,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 9,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 16,
+  "perframe": {
+   "0": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    1,
+    9,
+    0,
+    0,
+    1,
+    0
+   ],
+   "3": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    1,
+    8,
+    1,
+    0,
+    1,
+    0
+   ],
+   "10": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "walk_sassy_right",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/walk_sassy_right",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 13,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "motion_frames": [
+   1,
+   8,
+   11,
+   4
+  ],
+  "worst_frame": 11,
+  "white_px": 1,
+  "light_rim_px": 12,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 12,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 18,
+  "perframe": {
+   "0": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    1,
+    10,
+    1,
+    0,
+    1,
+    0
+   ],
+   "3": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    1,
+    12,
+    1,
+    0,
+    1,
+    0
+   ],
+   "12": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "walk_saunter_left",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/walk_saunter_left",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 15,
+  "sampled": [
+   0,
+   1,
+   2,
+   4,
+   5,
+   6,
+   8,
+   9,
+   10,
+   12,
+   13,
+   14
+  ],
+  "motion_frames": [
+   5,
+   13,
+   9,
+   1
+  ],
+  "worst_frame": 0,
+  "white_px": 0,
+  "light_rim_px": 21,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 21,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 21,
+  "perframe": {
+   "0": [
+    0,
+    21,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    19,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "walk_saunter_right",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/walk_saunter_right",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 15,
+  "sampled": [
+   0,
+   1,
+   2,
+   4,
+   5,
+   6,
+   8,
+   9,
+   10,
+   12,
+   13,
+   14
+  ],
+  "motion_frames": [
+   5,
+   13,
+   9,
+   1
+  ],
+  "worst_frame": 8,
+  "white_px": 2,
+  "light_rim_px": 15,
+  "white_per_bg": {
+   "dark": 2,
+   "green": 2,
+   "magenta": 2,
+   "white_all": 2,
+   "rim_all": 15,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 16,
+  "perframe": {
+   "0": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    1,
+    11,
+    1,
+    0,
+    1,
+    0
+   ],
+   "8": [
+    2,
+    15,
+    0,
+    0,
+    2,
+    0
+   ],
+   "9": [
+    0,
+    16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "12": [
+    0,
+    11,
+    0,
+    0,
+    0,
+    0
+   ],
+   "13": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "14": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 2,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "walk_skip_left",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/walk_skip_left",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 11,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "motion_frames": [
+   5,
+   2,
+   8
+  ],
+  "worst_frame": 9,
+  "white_px": 1,
+  "light_rim_px": 15,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 15,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 21,
+  "perframe": {
+   "0": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    21,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "9": [
+    1,
+    15,
+    1,
+    0,
+    1,
+    0
+   ],
+   "10": [
+    1,
+    6,
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "walk_skip_right",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/walk_skip_right",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 11,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "motion_frames": [
+   5,
+   2,
+   8
+  ],
+  "worst_frame": 6,
+  "white_px": 1,
+  "light_rim_px": 19,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 1,
+   "rim_all": 19,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 21,
+  "perframe": {
+   "0": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    13,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ],
+   "4": [
+    1,
+    9,
+    0,
+    0,
+    1,
+    0
+   ],
+   "5": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    1,
+    19,
+    1,
+    0,
+    1,
+    0
+   ],
+   "7": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    1,
+    14,
+    0,
+    1,
+    1,
+    1
+   ],
+   "9": [
+    0,
+    21,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 1,
+  "max_white_any_frame": 1,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "wall_lean_invisible",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/wall_lean_invisible",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 36,
+  "sampled": [
+   0,
+   5,
+   6,
+   7,
+   10,
+   15,
+   20,
+   25,
+   29,
+   30,
+   31,
+   35
+  ],
+  "motion_frames": [
+   6,
+   7,
+   29,
+   31
+  ],
+  "worst_frame": 35,
+  "white_px": 0,
+  "light_rim_px": 22,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 22,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 22,
+  "perframe": {
+   "0": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "5": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    0,
+    9,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0
+   ],
+   "10": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "15": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "20": [
+    0,
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "25": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "29": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "30": [
+    0,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "31": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "35": [
+    0,
+    22,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "wall_lean_invisible_long",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/wall_lean_invisible_long",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 180,
+  "sampled": [
+   0,
+   7,
+   9,
+   11,
+   26,
+   51,
+   77,
+   102,
+   128,
+   153,
+   173,
+   179
+  ],
+  "motion_frames": [
+   11,
+   9,
+   7,
+   173
+  ],
+  "worst_frame": 179,
+  "white_px": 0,
+  "light_rim_px": 24,
+  "white_per_bg": {
+   "dark": 0,
+   "green": 0,
+   "magenta": 0,
+   "white_all": 0,
+   "rim_all": 24,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 0,
+  "max_light_rim_any_frame": 24,
+  "perframe": {
+   "0": [
+    0,
+    22,
+    0,
+    0,
+    0,
+    0
+   ],
+   "7": [
+    0,
+    4,
+    0,
+    1,
+    0,
+    1
+   ],
+   "9": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "26": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "51": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "77": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "102": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "128": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "153": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0
+   ],
+   "173": [
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "179": [
+    0,
+    24,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 1,
+  "max_white_any_frame": 0,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "PASS",
+  "changed_during_qa": false
+ },
+ {
+  "owner": "sexyvoice-sz-rerun",
+  "clip": "wave",
+  "dir": "/workspace/lillith/wt-nowhite-sz/assets/generated/wave",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 12,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "motion_frames": [
+   7,
+   4,
+   10,
+   1
+  ],
+  "worst_frame": 3,
+  "white_px": 3,
+  "light_rim_px": 18,
+  "white_per_bg": {
+   "dark": 3,
+   "green": 3,
+   "magenta": 3,
+   "white_all": 3,
+   "rim_all": 18,
+   "pocket_all": 0,
+   "pocket": 0
+  },
+  "snapwhite_px": 2,
+  "max_light_rim_any_frame": 39,
+  "perframe": {
+   "0": [
+    0,
+    12,
+    0,
+    0,
+    0,
+    0
+   ],
+   "1": [
+    0,
+    22,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2": [
+    0,
+    22,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3": [
+    3,
+    18,
+    2,
+    0,
+    3,
+    0
+   ],
+   "4": [
+    2,
+    39,
+    0,
+    0,
+    2,
+    0
+   ],
+   "5": [
+    0,
+    17,
+    0,
+    0,
+    0,
+    0
+   ],
+   "6": [
+    2,
+    21,
+    1,
+    0,
+    2,
+    0
+   ],
+   "7": [
+    0,
+    18,
+    0,
+    0,
+    0,
+    0
+   ],
+   "8": [
+    1,
+    19,
+    1,
+    0,
+    1,
+    0
+   ],
+   "9": [
+    2,
+    15,
+    2,
+    0,
+    2,
+    0
+   ],
+   "10": [
+    0,
+    14,
+    0,
+    0,
+    0,
+    0
+   ],
+   "11": [
+    1,
+    22,
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 3,
+  "props_white_max": 0,
+  "props_pocket_max": 0,
+  "verdict": "WARN",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/fails/sexyvoice-sz-rerun/wave_WARN_f003_white3_rim18.png",
+  "crop_xy": [
+   127,
+   35
+  ]
+ }
+]

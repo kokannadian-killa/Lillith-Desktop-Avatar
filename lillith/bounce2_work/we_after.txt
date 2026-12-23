@@ -1,0 +1,14 @@
+cleavage_beckon                      OK   white-edge  png light_edge 2 max 2@f75 pockets 0 soft 2697 max 103 bad_frames 0/84 | mp4 light_edge 0 max 0@f0 pockets 0 soft 1062 max 47 bad_frames 0/84
+chest_press_tease                    OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1329 max 37 bad_frames 0/84 | mp4 light_edge 0 max 0@f0 pockets 0 soft 559 max 23 bad_frames 0/84
+lean_tease                           OK   white-edge  png light_edge 1 max 1@f5 pockets 0 soft 600 max 74 bad_frames 0/24 | mp4 light_edge 3 max 2@f7 pockets 0 soft 323 max 24 bad_frames 0/24
+lean_forward                         OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 801 max 67 bad_frames 0/23 | mp4 light_edge 4 max 2@f11 pockets 0 soft 251 max 22 bad_frames 0/23
+predator_lean_in                     OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1183 max 46 bad_frames 0/60 | mp4 light_edge 3 max 2@f6 pockets 0 soft 285 max 17 bad_frames 0/60
+kneel_sit_back_beckon                OK   white-edge  png light_edge 25 max 3@f2 pockets 0 soft 876 max 36 bad_frames 0/72 | mp4 light_edge 14 max 3@f20 pockets 0 soft 386 max 18 bad_frames 0/72
+bend_forward_wink                    OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 574 max 34 bad_frames 0/36 | mp4 light_edge 2 max 1@f16 pockets 0 soft 192 max 20 bad_frames 0/36
+tease_arms_crossed_lift              OK   white-edge  png light_edge 10 max 2@f39 pockets 0 soft 1630 max 38 bad_frames 0/204 | mp4 light_edge 121 max 6@f144 pockets 0 soft 1177 max 36 bad_frames 0/204
+tease_hipsway_chest_press            FAIL white-edge  png light_edge 9 max 2@f119 pockets 0 soft 2265 max 46 bad_frames 0/180 | mp4 light_edge 122 max 11@f140 pockets 0 soft 1098 max 22 bad_frames 3/180
+squeeze_hands_press_tease            FAIL white-edge  png light_edge 15 max 4@f165 pockets 0 soft 2369 max 29 bad_frames 0/204 | mp4 light_edge 116 max 12@f55 pockets 0 soft 1200 max 24 bad_frames 1/204
+squeeze_seated_lip_bite              OK   white-edge  png light_edge 13 max 6@f164 pockets 0 soft 1811 max 73 bad_frames 0/204 | mp4 light_edge 40 max 3@f41 pockets 0 soft 1005 max 33 bad_frames 0/204
+squeeze_bent_over_cleavage           OK   white-edge  png light_edge 27 max 3@f33 pockets 0 soft 117 max 7 bad_frames 0/204 | mp4 light_edge 73 max 6@f33 pockets 0 soft 1330 max 31 bad_frames 0/204
+squeeze_chest_push_shimmy            OK   white-edge  png light_edge 12 max 2@f52 pockets 0 soft 134 max 18 bad_frames 0/180 | mp4 light_edge 97 max 6@f56 pockets 0 soft 1292 max 41 bad_frames 0/180
+white-edge: 13 clips, 2 failing sources, 709 light edge px total

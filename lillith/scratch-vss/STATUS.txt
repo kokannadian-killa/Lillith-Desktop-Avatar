@@ -1,0 +1,9 @@
+valentines_kneel_chocolate PASSED - pushed e8e48f8
+spring_vine_oops PASSED - pushed 9a4ecbc
+summer_popsicle_lick PASSED - pushed 014b177
+valentines_heart_squeeze PASSED (Ko-approved) - pushed 652fda0
+valentines_strap_oops PASSED (Ko-approved) - pushed 652fda0
+spring_petal_squeeze PASSED after pop fix (8.85px) - see git log
+spring_kneel_berries HELD - drool strand spans f30-56 incl. zoom ramp (1.58->2.3); hold/blend cannot cover without freeze or breaking zoom; needs re-gen. Render in seasonal_refs/hold_vss/
+summer_lotion_squeeze PASSED after targeted hole fill - see git log
+thumbnails outfits/spring.png + summer.png PASSED 34154e9 (final tip)

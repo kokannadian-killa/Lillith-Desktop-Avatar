@@ -1,0 +1,94 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__perch_lounge_b.mp4 -> /workspace/lillith/assets/source/video/xmas__perch_lounge/xmas__perch_lounge_v3_b.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__perch_lounge --video /workspace/lillith/assets/source/video/xmas__perch_lounge/xmas__perch_lounge_v3_b.mp4 --start 1 --stop 169 --step 2 --fps 12.0 --mode loop --anchor-x 200 --scale 0.6211 --center fixed
+xmas__perch_lounge 84 frames compliant False x 120 399 low [392] ground src 388.0
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__perch_lounge
+  xmas__perch_lounge 1/84 vid 1 off -96,151 reg_err 0.022
+  xmas__perch_lounge 2/84 vid 3 off -96,151 reg_err 0.021
+  xmas__perch_lounge 3/84 vid 5 off -96,151 reg_err 0.021
+  xmas__perch_lounge 4/84 vid 7 off -96,151 reg_err 0.021
+  xmas__perch_lounge 5/84 vid 9 off -96,151 reg_err 0.021
+  xmas__perch_lounge 6/84 vid 11 off -96,151 reg_err 0.015
+  xmas__perch_lounge 7/84 vid 13 off -96,151 reg_err 0.014
+  xmas__perch_lounge 8/84 vid 15 off -96,151 reg_err 0.018
+  xmas__perch_lounge 9/84 vid 17 off -96,151 reg_err 0.038
+  xmas__perch_lounge 10/84 vid 19 off -96,151 reg_err 0.021
+  xmas__perch_lounge 11/84 vid 21 off -96,151 reg_err 0.019
+  xmas__perch_lounge 12/84 vid 23 off -96,151 reg_err 0.018
+  xmas__perch_lounge 13/84 vid 25 off -96,151 reg_err 0.037
+  xmas__perch_lounge 14/84 vid 27 off -96,151 reg_err 0.040
+  xmas__perch_lounge 15/84 vid 29 off -96,151 reg_err 0.041
+  xmas__perch_lounge 16/84 vid 31 off -96,151 reg_err 0.040
+  xmas__perch_lounge 17/84 vid 33 off -96,151 reg_err 0.041
+  xmas__perch_lounge 18/84 vid 35 off -96,151 reg_err 0.041
+  xmas__perch_lounge 19/84 vid 37 off -96,151 reg_err 0.036
+  xmas__perch_lounge 20/84 vid 39 off -96,151 reg_err 0.038
+  xmas__perch_lounge 21/84 vid 41 off -96,151 reg_err 0.036
+  xmas__perch_lounge 22/84 vid 43 off -96,151 reg_err 0.021
+  xmas__perch_lounge 23/84 vid 45 off -96,151 reg_err 0.022
+  xmas__perch_lounge 24/84 vid 47 off -96,151 reg_err 0.020
+  xmas__perch_lounge 25/84 vid 49 off -96,151 reg_err 0.020
+  xmas__perch_lounge 26/84 vid 51 off -96,151 reg_err 0.021
+  xmas__perch_lounge 27/84 vid 53 off -96,151 reg_err 0.021
+  xmas__perch_lounge 28/84 vid 55 off -96,151 reg_err 0.018
+  xmas__perch_lounge 29/84 vid 57 off -96,151 reg_err 0.019
+  xmas__perch_lounge 30/84 vid 59 off -96,151 reg_err 0.019
+  xmas__perch_lounge 31/84 vid 61 off -96,151 reg_err 0.020
+  xmas__perch_lounge 32/84 vid 63 off -96,151 reg_err 0.019
+  xmas__perch_lounge 33/84 vid 65 off -96,151 reg_err 0.021
+  xmas__perch_lounge 34/84 vid 67 off -96,151 reg_err 0.019
+  xmas__perch_lounge 35/84 vid 69 off -96,151 reg_err 0.022
+  xmas__perch_lounge 36/84 vid 71 off -96,151 reg_err 0.022
+  xmas__perch_lounge 37/84 vid 73 off -96,151 reg_err 0.022
+  xmas__perch_lounge 38/84 vid 75 off -96,151 reg_err 0.022
+  xmas__perch_lounge 39/84 vid 77 off -96,151 reg_err 0.022
+  xmas__perch_lounge 40/84 vid 79 off -96,151 reg_err 0.021
+  xmas__perch_lounge 41/84 vid 81 off -96,151 reg_err 0.020
+  xmas__perch_lounge 42/84 vid 83 off -96,151 reg_err 0.017
+  xmas__perch_lounge 43/84 vid 85 off -96,151 reg_err 0.016
+  xmas__perch_lounge 44/84 vid 87 off -96,151 reg_err 0.016
+  xmas__perch_lounge 45/84 vid 89 off -96,151 reg_err 0.018
+  xmas__perch_lounge 46/84 vid 91 off -96,151 reg_err 0.018
+  xmas__perch_lounge 47/84 vid 93 off -96,151 reg_err 0.018
+  xmas__perch_lounge 48/84 vid 95 off -96,151 reg_err 0.018
+  xmas__perch_lounge 49/84 vid 97 off -96,151 reg_err 0.018
+  xmas__perch_lounge 50/84 vid 99 off -96,151 reg_err 0.019
+  xmas__perch_lounge 51/84 vid 101 off -96,151 reg_err 0.018
+  xmas__perch_lounge 52/84 vid 103 off -96,151 reg_err 0.018
+  xmas__perch_lounge 53/84 vid 105 off -96,151 reg_err 0.019
+  xmas__perch_lounge 54/84 vid 107 off -96,151 reg_err 0.019
+  xmas__perch_lounge 55/84 vid 109 off -96,151 reg_err 0.019
+  xmas__perch_lounge 56/84 vid 111 off -96,151 reg_err 0.020
+  xmas__perch_lounge 57/84 vid 113 off -96,151 reg_err 0.020
+  xmas__perch_lounge 58/84 vid 115 off -96,151 reg_err 0.020
+  xmas__perch_lounge 59/84 vid 117 off -96,151 reg_err 0.020
+  xmas__perch_lounge 60/84 vid 119 off -96,151 reg_err 0.020
+  xmas__perch_lounge 61/84 vid 121 off -96,151 reg_err 0.019
+  xmas__perch_lounge 62/84 vid 123 off -96,151 reg_err 0.017
+  xmas__perch_lounge 63/84 vid 125 off -96,151 reg_err 0.017
+  xmas__perch_lounge 64/84 vid 127 off -96,151 reg_err 0.018
+  xmas__perch_lounge 65/84 vid 129 off -96,151 reg_err 0.020
+  xmas__perch_lounge 66/84 vid 131 off -96,151 reg_err 0.020
+  xmas__perch_lounge 67/84 vid 133 off -96,151 reg_err 0.021
+  xmas__perch_lounge 68/84 vid 135 off -96,151 reg_err 0.027
+  xmas__perch_lounge 69/84 vid 137 off -96,151 reg_err 0.016
+  xmas__perch_lounge 70/84 vid 139 off -96,151 reg_err 0.017
+  xmas__perch_lounge 71/84 vid 141 off -96,151 reg_err 0.019
+  xmas__perch_lounge 72/84 vid 143 off -96,151 reg_err 0.020
+  xmas__perch_lounge 73/84 vid 145 off -96,151 reg_err 0.020
+  xmas__perch_lounge 74/84 vid 147 off -96,151 reg_err 0.020
+  xmas__perch_lounge 75/84 vid 149 off -96,151 reg_err 0.021
+  xmas__perch_lounge 76/84 vid 151 off -96,151 reg_err 0.020
+  xmas__perch_lounge 77/84 vid 153 off -96,151 reg_err 0.018
+  xmas__perch_lounge 78/84 vid 155 off -96,151 reg_err 0.018
+  xmas__perch_lounge 79/84 vid 157 off -96,151 reg_err 0.018
+  xmas__perch_lounge 80/84 vid 159 off -96,151 reg_err 0.018
+  xmas__perch_lounge 81/84 vid 161 off -96,151 reg_err 0.019
+  xmas__perch_lounge 82/84 vid 163 off -96,151 reg_err 0.021
+  xmas__perch_lounge 83/84 vid 165 off -96,151 reg_err 0.021
+  xmas__perch_lounge 84/84 vid 167 off -96,151 reg_err 0.021
+xmas__perch_lounge old {'white_edge_frac': np.float64(0.0011), 'light_halo': 2.868, 'edge_flicker': 3.76, 'edge_flicker_p95_frame': 9.248, 'static_edge_flicker': 1.551, 'specks': 0, 'dirty_bg_px': 74618, 'haze_px_per_frame': 23.4, 'semi_px_per_frame': 1849.4} 
+                    new {'white_edge_frac': np.float64(0.0032), 'light_halo': 1.091, 'edge_flicker': 3.372, 'edge_flicker_p95_frame': 8.251, 'static_edge_flicker': 3.405, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 54.2, 'semi_px_per_frame': 2695.7} (548s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__perch_lounge -> /workspace/lillith/assets/generated_v2/xmas__perch_lounge
+
+done: xmas__perch_lounge. Review /workspace/lillith/assets/generated_v2/xmas__perch_lounge/xmas__perch_lounge_preview.gif, then commit assets/generated/xmas__perch_lounge/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

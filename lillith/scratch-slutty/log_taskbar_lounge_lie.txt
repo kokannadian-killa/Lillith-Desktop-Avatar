@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/build_clip.py --clip taskbar_lounge_lie --video /workspace/lillith/assets/source/video/taskbar_lounge_lie/taskbar_lounge_lie_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.43 --center fixed --cx-src=692
+taskbar_lounge_lie 60 frames compliant True x 17 380 low [391] ground src 546.0
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/matte_v2.py taskbar_lounge_lie
+  taskbar_lounge_lie 1/60 vid 1 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 2/60 vid 3 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 3/60 vid 5 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 4/60 vid 7 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 5/60 vid 9 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 6/60 vid 11 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 7/60 vid 13 off -98,157 reg_err 0.018
+  taskbar_lounge_lie 8/60 vid 15 off -98,157 reg_err 0.018
+  taskbar_lounge_lie 9/60 vid 17 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 10/60 vid 19 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 11/60 vid 21 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 12/60 vid 23 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 13/60 vid 25 off -98,157 reg_err 0.018
+  taskbar_lounge_lie 14/60 vid 27 off -98,157 reg_err 0.019
+  taskbar_lounge_lie 15/60 vid 29 off -98,157 reg_err 0.018
+  taskbar_lounge_lie 16/60 vid 31 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 17/60 vid 33 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 18/60 vid 35 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 19/60 vid 37 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 20/60 vid 39 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 21/60 vid 41 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 22/60 vid 43 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 23/60 vid 45 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 24/60 vid 47 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 25/60 vid 49 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 26/60 vid 51 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 27/60 vid 53 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 28/60 vid 55 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 29/60 vid 57 off -98,157 reg_err 0.017
+  taskbar_lounge_lie 30/60 vid 59 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 31/60 vid 61 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 32/60 vid 63 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 33/60 vid 65 off -98,157 reg_err 0.013
+  taskbar_lounge_lie 34/60 vid 67 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 35/60 vid 69 off -98,157 reg_err 0.013
+  taskbar_lounge_lie 36/60 vid 71 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 37/60 vid 73 off -98,157 reg_err 0.013
+  taskbar_lounge_lie 38/60 vid 75 off -98,157 reg_err 0.013
+  taskbar_lounge_lie 39/60 vid 77 off -98,157 reg_err 0.013
+  taskbar_lounge_lie 40/60 vid 79 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 41/60 vid 81 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 42/60 vid 83 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 43/60 vid 85 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 44/60 vid 87 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 45/60 vid 89 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 46/60 vid 91 off -98,157 reg_err 0.012
+  taskbar_lounge_lie 47/60 vid 93 off -98,157 reg_err 0.012
+  taskbar_lounge_lie 48/60 vid 95 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 49/60 vid 97 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 50/60 vid 99 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 51/60 vid 101 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 52/60 vid 103 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 53/60 vid 105 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 54/60 vid 107 off -98,157 reg_err 0.014
+  taskbar_lounge_lie 55/60 vid 109 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 56/60 vid 111 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 57/60 vid 113 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 58/60 vid 115 off -98,157 reg_err 0.015
+  taskbar_lounge_lie 59/60 vid 117 off -98,157 reg_err 0.016
+  taskbar_lounge_lie 60/60 vid 119 off -98,157 reg_err 0.016
+taskbar_lounge_lie old {'white_edge_frac': np.float64(0.001), 'light_halo': 3.22, 'edge_flicker': 6.116, 'edge_flicker_p95_frame': 9.115, 'static_edge_flicker': 2.002, 'specks': 0, 'dirty_bg_px': 69547, 'haze_px_per_frame': 0.4, 'semi_px_per_frame': 2331.4} 
+                    new {'white_edge_frac': np.float64(0.0), 'light_halo': 0.85, 'edge_flicker': 5.511, 'edge_flicker_p95_frame': 8.21, 'static_edge_flicker': 2.546, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 1.1, 'semi_px_per_frame': 3018.4} (381s)
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/finalize_keyframed_loop.py taskbar_lounge_lie
+taskbar_lounge_lie scale min 1.000 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/taskbar_lounge_lie/{json,sheet} -> /workspace/lillith/wt-slutty-poses/assets/generated/taskbar_lounge_lie
++ register taskbar_lounge_lie in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
+updated taskbar_lounge_lie in /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-slutty-poses/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-slutty-poses/assets/generated/taskbar_lounge_lie --crf 16 --manifest /workspace/lillith/wt-slutty-poses/assets/generated/manifest.json --force
+taskbar_lounge_lie            60f   372.6 KiB  edge_mae 2.11 p99 17.9 halo dark +0.01 light -0.04  alpha_mae 0.039
+
+done: taskbar_lounge_lie. Review /workspace/lillith/assets/generated_v2/taskbar_lounge_lie/taskbar_lounge_lie_preview.gif, then commit assets/generated/taskbar_lounge_lie/ + manifest.*
+taskbar_lounge_lie                   cleaned                      light_edge 261 -> 0  leak 1570 -> 0
+TOTAL 1 clips: light_edge 261 -> 0, leak 1570 -> 0

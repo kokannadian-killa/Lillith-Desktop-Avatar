@@ -1,0 +1,8 @@
+wrote 235 clip(s) to assets/generated/manifest.toml
+Error: arch_back_over_shoulder: "assets/generated/arch_back_over_shoulder/arch_back_over_shoulder_sheet.png"
+
+Caused by:
+    0: image: Format error decoding Png: Invalid PNG signature.
+    1: Format error decoding Png: Invalid PNG signature.
+    2: Invalid PNG signature.
+im 1

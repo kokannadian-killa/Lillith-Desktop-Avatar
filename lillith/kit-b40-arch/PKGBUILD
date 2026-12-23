@@ -1,0 +1,28 @@
+# Maintainer: Ko Kannadian
+# lillith-bin: the all-in-one Lillith build (main @@SHORT@@), repackaged from the prebuilt,
+# staged tree in /work/srcroot (release binaries, 232 clips + art, art-kit, offline voice kit,
+# pinned llama-server b11829, Pose Builder's isnet-anime.onnx cut-out model in /opt/lillith/models/rembg).
+# No .gguf, ever. Nothing downloads at run time;
+# Lillith only talks to llama-server on 127.0.0.1:8080.
+pkgname=lillith-bin
+pkgver=0.0.1.@@SHORT@@
+pkgrel=1
+pkgdesc="Lillith: animated desktop companion for KDE Plasma 6 (local-only LLM chat), all-in-one"
+arch=('x86_64')
+url="https://github.com/kokannadian-killa/Lillith-Desktop-Avatar"
+license=('MIT')
+provides=('lillith')
+conflicts=('lillith')
+depends=('gcc-libs' 'glibc' 'libxkbcommon' 'wayland' 'dbus' 'libpulse' 'systemd-libs' 'alsa-lib'
+         'ffmpeg' 'python' 'python-numpy' 'python-scipy' 'python-opencv' 'python-pillow' 'python-onnxruntime')
+optdepends=('pipewire-audio: voice playback / microphone (pw-play, pw-record)'
+            'kwin: window perching via the KWin bridge script (Plasma 6)'
+            'vulkan-icd-loader: GPU llama-server (bundle/llama/linux-x64-vulkan)'
+            'python-psutil: art-kit memory guard'
+            'espeak-ng: fallback speech when the voice kit is not set up')
+options=('!strip' '!debug' '!lto' '!emptydirs')
+install=lillith-bin.install
+source=()
+package() {
+  cp -lRP --preserve=mode,timestamps /work/srcroot/. "$pkgdir/"
+}

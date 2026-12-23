@@ -1,0 +1,15 @@
+PASS: flock /tmp/lillith-cargo.lock cargo +1.85 run -q --locked -j 2 -p import-manifest -- --input assets/generated/manifest.json --tag canonical --check
+PASS: bash -c n=$(grep -c "^\[clips\.[^].]*\]$" assets/generated/manifest.toml); echo "clips=$n"; [ "$n" -eq 253 ]
+PASS: flock /tmp/lillith-cargo.lock cargo +1.85 fmt --all -- --check
+PASS: flock /tmp/lillith-cargo.lock cargo +1.85 clippy --workspace --all-targets --locked -j 2 -- -D warnings
+PASS: flock /tmp/lillith-cargo.lock cargo +1.85 build --workspace --locked -j 2
+PASS: flock /tmp/lillith-cargo.lock cargo +1.85 test --workspace --locked --no-fail-fast -j 2
+PASS: bash -c cd tools && python3 -m pytest -q -p no:cacheprovider check_release_zip_test.py
+PASS: git lfs fsck
+PASS: bash -c git diff --name-status --diff-filter=DR cbc86d3 HEAD -- assets art | tee /dev/stderr | grep -q . && exit 1 || exit 0
+PASS: bash -c n=$(git ls-tree -r --name-only HEAD assets art | wc -l); m=$(git ls-tree -r --name-only cbc86d3 assets art | wc -l); echo "files $n vs $m"; [ "$n" -ge "$m" ]
+PASS: bash -c git status --short --untracked-files=no; git diff --exit-code --stat
+PASS: flock /tmp/lillith-cargo.lock cargo +1.85 check -p lillith-settings-gui --target x86_64-pc-windows-gnu --locked -j 2
+PASS: flock /tmp/lillith-cargo.lock cargo +1.85 check -p lillith-admin --target x86_64-pc-windows-gnu --locked -j 2
+PASS: flock /tmp/lillith-cargo.lock cargo +1.85 clippy -p lillith-core -p lillith-voice --all-targets --target x86_64-pc-windows-gnu --locked -j 2 -- -D warnings
+=== FINAL (17:42:12) PASS=14 FAIL=0

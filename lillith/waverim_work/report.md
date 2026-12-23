@@ -1,0 +1,4 @@
+- fmt --all --check: OK
+- clippy --workspace --all-targets --locked -D warnings: OK
+- build --locked: OK
+- test --locked: OK

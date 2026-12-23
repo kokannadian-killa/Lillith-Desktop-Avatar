@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/build_clip.py --clip trace_heart_on_glass --video /workspace/lillith/assets/source/video/trace_heart_on_glass/trace_heart_on_glass_v3_b.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+trace_heart_on_glass 60 frames compliant True x 132 278 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/matte_v2.py trace_heart_on_glass
+  trace_heart_on_glass 1/60 vid 1 off -141,17 reg_err 0.020
+  trace_heart_on_glass 2/60 vid 3 off -141,17 reg_err 0.022
+  trace_heart_on_glass 3/60 vid 5 off -141,17 reg_err 0.022
+  trace_heart_on_glass 4/60 vid 7 off -141,17 reg_err 0.023
+  trace_heart_on_glass 5/60 vid 9 off -141,17 reg_err 0.023
+  trace_heart_on_glass 6/60 vid 11 off -141,17 reg_err 0.026
+  trace_heart_on_glass 7/60 vid 13 off -141,17 reg_err 0.027
+  trace_heart_on_glass 8/60 vid 15 off -141,17 reg_err 0.028
+  trace_heart_on_glass 9/60 vid 17 off -141,17 reg_err 0.024
+  trace_heart_on_glass 10/60 vid 19 off -141,17 reg_err 0.033
+  trace_heart_on_glass 11/60 vid 21 off -141,17 reg_err 0.029
+  trace_heart_on_glass 12/60 vid 23 off -141,17 reg_err 0.027
+  trace_heart_on_glass 13/60 vid 25 off -141,17 reg_err 0.026
+  trace_heart_on_glass 14/60 vid 27 off -141,17 reg_err 0.023
+  trace_heart_on_glass 15/60 vid 29 off -141,17 reg_err 0.018
+  trace_heart_on_glass 16/60 vid 31 off -141,17 reg_err 0.021
+  trace_heart_on_glass 17/60 vid 33 off -141,17 reg_err 0.020
+  trace_heart_on_glass 18/60 vid 35 off -141,17 reg_err 0.022
+  trace_heart_on_glass 19/60 vid 37 off -141,17 reg_err 0.023
+  trace_heart_on_glass 20/60 vid 39 off -141,17 reg_err 0.020
+  trace_heart_on_glass 21/60 vid 41 off -141,17 reg_err 0.020
+  trace_heart_on_glass 22/60 vid 43 off -141,17 reg_err 0.021
+  trace_heart_on_glass 23/60 vid 45 off -141,17 reg_err 0.017
+  trace_heart_on_glass 24/60 vid 47 off -141,17 reg_err 0.017
+  trace_heart_on_glass 25/60 vid 49 off -141,17 reg_err 0.020
+  trace_heart_on_glass 26/60 vid 51 off -141,17 reg_err 0.022
+  trace_heart_on_glass 27/60 vid 53 off -141,17 reg_err 0.022
+  trace_heart_on_glass 28/60 vid 55 off -141,17 reg_err 0.022
+  trace_heart_on_glass 29/60 vid 57 off -141,17 reg_err 0.019
+  trace_heart_on_glass 30/60 vid 59 off -141,17 reg_err 0.019
+  trace_heart_on_glass 31/60 vid 61 off -141,17 reg_err 0.020
+  trace_heart_on_glass 32/60 vid 63 off -141,17 reg_err 0.021
+  trace_heart_on_glass 33/60 vid 65 off -141,17 reg_err 0.021
+  trace_heart_on_glass 34/60 vid 67 off -141,17 reg_err 0.017
+  trace_heart_on_glass 35/60 vid 69 off -141,17 reg_err 0.019
+  trace_heart_on_glass 36/60 vid 71 off -141,17 reg_err 0.019
+  trace_heart_on_glass 37/60 vid 73 off -141,17 reg_err 0.021
+  trace_heart_on_glass 38/60 vid 75 off -141,17 reg_err 0.021
+  trace_heart_on_glass 39/60 vid 77 off -141,17 reg_err 0.017
+  trace_heart_on_glass 40/60 vid 79 off -141,17 reg_err 0.020
+  trace_heart_on_glass 41/60 vid 81 off -141,17 reg_err 0.021
+  trace_heart_on_glass 42/60 vid 83 off -141,17 reg_err 0.021
+  trace_heart_on_glass 43/60 vid 85 off -141,17 reg_err 0.018
+  trace_heart_on_glass 44/60 vid 87 off -141,17 reg_err 0.020
+  trace_heart_on_glass 45/60 vid 89 off -141,17 reg_err 0.022
+  trace_heart_on_glass 46/60 vid 91 off -141,17 reg_err 0.021
+  trace_heart_on_glass 47/60 vid 93 off -141,17 reg_err 0.021
+  trace_heart_on_glass 48/60 vid 95 off -141,17 reg_err 0.019
+  trace_heart_on_glass 49/60 vid 97 off -141,17 reg_err 0.020
+  trace_heart_on_glass 50/60 vid 99 off -141,17 reg_err 0.020
+  trace_heart_on_glass 51/60 vid 101 off -141,17 reg_err 0.020
+  trace_heart_on_glass 52/60 vid 103 off -141,17 reg_err 0.023
+  trace_heart_on_glass 53/60 vid 105 off -141,17 reg_err 0.026
+  trace_heart_on_glass 54/60 vid 107 off -141,17 reg_err 0.027
+  trace_heart_on_glass 55/60 vid 109 off -141,17 reg_err 0.027
+  trace_heart_on_glass 56/60 vid 111 off -141,17 reg_err 0.027
+  trace_heart_on_glass 57/60 vid 113 off -141,17 reg_err 0.030
+  trace_heart_on_glass 58/60 vid 115 off -141,17 reg_err 0.024
+  trace_heart_on_glass 59/60 vid 117 off -141,17 reg_err 0.024
+  trace_heart_on_glass 60/60 vid 119 off -141,17 reg_err 0.024
+trace_heart_on_glass old {'white_edge_frac': np.float64(0.0015), 'light_halo': 2.919, 'edge_flicker': 8.396, 'edge_flicker_p95_frame': 13.229, 'static_edge_flicker': 2.108, 'specks': 0, 'dirty_bg_px': 89091, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 2742.5} 
+                      new {'white_edge_frac': np.float64(0.0002), 'light_halo': 0.665, 'edge_flicker': 7.496, 'edge_flicker_p95_frame': 12.135, 'static_edge_flicker': 3.148, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.3, 'semi_px_per_frame': 3678.9} (368s)
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/finalize_keyframed_loop.py trace_heart_on_glass
+trace_heart_on_glass scale min 0.997 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/trace_heart_on_glass/{json,sheet} -> /workspace/lillith/wt-poses-18/assets/generated/trace_heart_on_glass
++ register trace_heart_on_glass in /workspace/lillith/wt-poses-18/assets/generated/manifest.json
+added trace_heart_on_glass in /workspace/lillith/wt-poses-18/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-poses-18/assets/generated/trace_heart_on_glass --crf 16 --manifest /workspace/lillith/wt-poses-18/assets/generated/manifest.json --force
+trace_heart_on_glass          60f   522.0 KiB  edge_mae 1.99 p99 16.9 halo dark +0.02 light -0.06  alpha_mae 0.051
+
+done: trace_heart_on_glass. Review /workspace/lillith/assets/generated_v2/trace_heart_on_glass/trace_heart_on_glass_preview.gif, then commit assets/generated/trace_heart_on_glass/ + manifest.*
+trace_heart_on_glass                 cleaned                      light_edge 463 -> 14  leak 3066 -> 16
+TOTAL 1 clips: light_edge 463 -> 14, leak 3066 -> 16

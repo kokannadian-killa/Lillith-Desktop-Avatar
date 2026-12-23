@@ -1,0 +1,1 @@
+SMOKE PASS: window mapped, first frame 11.0% lit, right-click menu opened (artifacts: /workspace/lillith/qa43/smoke)

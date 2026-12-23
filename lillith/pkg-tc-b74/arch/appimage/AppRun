@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Lillith-Installer.AppImage: a double-click front end for Lillith-Install.sh (inside this
+# AppImage). kdialog (Plasma) shows the progress, zenity is the fallback, and with neither
+# it opens a terminal running the script. Same resumable, SHA-256-checked piece download,
+# same install steps; pacman runs through sudo with a graphical password prompt (or pkexec).
+set -uo pipefail
+HERE="$(dirname "$(readlink -f "$0")")"
+SRC="$HERE/usr/share/lillith-installer/Lillith-Install.sh"
+T="Lillith installer"
+have(){ command -v "$1" >/dev/null 2>&1; }
+# from a terminal (or no desktop): just run the script there
+if [[ ${1:-} == --cli || -t 1 && -z ${LILLITH_FORCE_GUI:-} || -z ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
+  [[ ${1:-} == --cli ]] && shift; exec bash "$SRC" "$@"
+fi
+# the AppImage mount goes away when we exit, so the script runs from a copy
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/lillith-install"; mkdir -p "$CACHE"
+SCRIPT="$CACHE/Lillith-Install.sh"; cp -f "$SRC" "$SCRIPT"; chmod +x "$SCRIPT"
+LOG="$CACHE/installer.log"; : > "$LOG"
+QDBUS=""; for q in qdbus6 qdbus-qt6 qdbus; do have $q && { QDBUS=$q; break; }; done
+if have kdialog && [[ -n $QDBUS ]]; then UI=kdialog; elif have zenity; then UI=zenity; else UI=term; fi
+[[ -n ${LILLITH_UI:-} ]] && UI=$LILLITH_UI
+
+if [[ $UI == term ]]; then
+  for t in konsole kgx gnome-terminal xfce4-terminal alacritty kitty foot xterm; do
+    have $t || continue
+    case $t in
+      gnome-terminal|kgx) exec $t -- bash -c 'bash "$0"; read -rp "Press Enter to close" _' "$SCRIPT" ;;
+      *) exec $t -e bash -c 'bash "$0"; read -rp "Press Enter to close" _' "$SCRIPT" ;;
+    esac
+  done
+  echo "No kdialog, zenity or terminal found; run: bash $SCRIPT" >&2; exit 1
+fi
+
+ask(){ # question yes-label no-label
+  if [[ $UI == kdialog ]]; then kdialog --title "$T" --yes-label "$2" --no-label "$3" --yesno "$1"
+  else zenity --question --title="$T" --ok-label="$2" --cancel-label="$3" --text="$1"; fi; }
+err(){ if [[ $UI == kdialog ]]; then kdialog --title "$T" --error "$1"; else zenity --error --title="$T" --text="$1"; fi; }
+password(){ if [[ $UI == kdialog ]]; then kdialog --title "$T" --password "$1"; else zenity --password --title="$T"; fi; }
+
+ask "Install Lillith (about 2.4 GB, downloaded in ~50 MB pieces)?
+
+A bad connection is fine: each piece resumes, retries and is checked. If you stop it, run this again and it continues where it stopped.
+pacman will ask for your password to install her into /opt/lillith." "Install" "Cancel" || exit 0
+
+# GitHub sign-in for the private repo: gh's login, GH_TOKEN, or a token pasted here (not saved)
+if [[ -z ${GH_TOKEN:-${GITHUB_TOKEN:-}} ]] && ! { have gh && gh auth token >/dev/null 2>&1; }; then
+  if tok=$(password "The Lillith repo is private. Paste a read-only GitHub token (it is not saved).
+Or press Cancel to use pieces you already downloaded into ~/Downloads."); then
+    [[ -n $tok ]] && export GH_TOKEN="$tok"
+  fi
+fi
+
+# pacman: sudo with a graphical password prompt, or pkexec
+ASKPASS="$CACHE/askpass.sh"
+if [[ $UI == kdialog ]]; then printf '#!/bin/sh\nexec kdialog --title "Lillith installer" --password "Password for pacman (installing Lillith):"\n' > "$ASKPASS"
+else printf '#!/bin/sh\nexec zenity --password --title="Lillith installer: password for pacman"\n' > "$ASKPASS"; fi
+chmod 700 "$ASKPASS"
+if have sudo; then export SUDO_ASKPASS="$ASKPASS" LILLITH_SUDO="sudo -A"; elif have pkexec; then export LILLITH_SUDO=pkexec; fi
+
+# progress window
+if [[ $UI == kdialog ]]; then
+  ref=$(kdialog --title "$T" --progressbar "Starting ..." 100) || exit 1
+  SVC=${ref%% *}; OBJ=${ref#* }
+  $QDBUS $SVC $OBJ showCancelButton true >/dev/null 2>&1
+  setp(){ $QDBUS $SVC $OBJ Set "" value "$1" >/dev/null 2>&1; $QDBUS $SVC $OBJ setLabelText "$2" >/dev/null 2>&1; }
+  cancelled(){ [[ $($QDBUS $SVC $OBJ wasCancelled 2>/dev/null) == true ]]; }
+  closep(){ $QDBUS $SVC $OBJ close >/dev/null 2>&1; }
+else
+  exec 3> >(zenity --progress --title="$T" --text="Starting ..." --percentage=0 --auto-close 2>/dev/null; echo cancelled > "$CACHE/.gui-cancel")
+  rm -f "$CACHE/.gui-cancel"
+  setp(){ printf '%s\n# %s\n' "$1" "$2" >&3 2>/dev/null; }
+  cancelled(){ [[ -f $CACHE/.gui-cancel ]]; }
+  closep(){ exec 3>&-; }
+fi
+
+setsid bash "$SCRIPT" --yes "$@" > "$LOG" 2>&1 < /dev/null &
+PID=$!
+( while kill -0 $PID 2>/dev/null; do if cancelled; then kill -TERM -- -$PID 2>/dev/null; break; fi; sleep 1; done ) &
+WATCH=$!
+pct=0
+while IFS= read -r line; do
+  line=$(sed 's/\x1b\[[0-9;]*m//g' <<<"$line")
+  if [[ $line =~ piece\ ([0-9]+)/([0-9]+)\ \(.*,\ ([0-9]+)/([0-9]+)\ MB ]]; then
+    n=${BASH_REMATCH[1]} m=${BASH_REMATCH[2]}; pct=$(( (n - 1) * 85 / m ))
+    [[ $line == *checksum\ OK* ]] && pct=$(( n * 85 / m ))
+    setp $pct "Downloading piece $n of $m (${BASH_REMATCH[3]} of ${BASH_REMATCH[4]} MB done)"
+  elif [[ $line == *"retrying in"* ]]; then setp $pct "Connection dropped; retrying piece ${n:-?} of ${m:-?} ... (finished pieces are kept)"
+  elif [[ $line == *"all "*" pieces:"* ]]; then setp 85 "All pieces downloaded and checked"
+  elif [[ $line == *joining* ]]; then setp 86 "Joining and checking the package ..."
+  elif [[ $line == *"==> [2/6]"* ]]; then setp 88 "Installing system packages (pacman) ..."
+  elif [[ $line == *"==> [3/6]"* ]]; then setp 91 "Installing Lillith (pacman -U) ..."
+  elif [[ $line == *"==> [4/6]"* ]]; then setp 95 "Setting up her voice, your model and Plasma ..."
+  elif [[ $line == *"==> [5/6]"* ]]; then setp 98 "Checking the install ..."
+  elif [[ $line == *"==> [6/6]"* ]]; then setp 100 "Done"; fi
+done < <(tail -n +1 -F --pid=$PID "$LOG" 2>/dev/null)
+wait $PID; rc=$?
+kill $WATCH 2>/dev/null; closep; rm -f "$ASKPASS"
+if [[ $rc == 0 ]]; then
+  clips=$(grep -oE '[0-9]+ clips installed' "$LOG" | tail -1)
+  if ask "Lillith is installed (${clips:-done}).
+
+Start her from the app menu (Lillith) any time. Uninstall: lillith-uninstall
+Log: $LOG" "Launch Lillith" "Close"; then setsid /usr/bin/lillith >/dev/null 2>&1 < /dev/null & fi
+  exit 0
+fi
+if cancelled; then msg="Stopped. The pieces downloaded so far are kept; run the installer again to continue."
+else msg="The install stopped (exit $rc). Run the installer again: it continues where it stopped.
+
+$(sed 's/\x1b\[[0-9;]*m//g' "$LOG" | grep -v '^\s*$' | tail -n 12)
+
+Full log: $LOG"; fi
+err "$msg"; exit $rc

@@ -1,0 +1,11 @@
+blow_kiss_hip_pop dropout frames 0 px 0 {}
+body_roll_slow dropout frames 0 px 0 {}
+body_roll_to_viewer dropout frames 0 px 0 {}
+dance dropout frames 0 px 0 {}
+hip_pop_beckon dropout frames 0 px 0 {}
+hip_pop_wink dropout frames 0 px 0 {}
+hip_sway dropout frames 0 px 0 {}
+hip_sway_slow dropout frames 0 px 0 {}
+idle_flirt_shy_giggle dropout frames 0 px 0 {}
+idle_yawn_stretch dropout frames 0 px 0 {}
+tiptoe_bounce dropout frames 0 px 0 {}

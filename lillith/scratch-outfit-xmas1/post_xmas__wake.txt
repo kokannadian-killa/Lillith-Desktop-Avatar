@@ -1,0 +1,7 @@
+xmas__wake vs wake: shift dx=1 dy=7 iou=0.941
+applied
+xmas__wake tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:wake'] fields copied
+xmas__wake: frames 21 vs 21 OK, fps 4.0 vs 4.0, durations same
+  first: bottom 392 vs 390 (d2), lower-body x 205.2 vs 205.3 (d-0.1), top 195 vs 200
+  last: bottom 389 vs 390 (d-1), lower-body x 201.5 vs 199.4 (d2.1), top 15 vs 21
+motion xmas__wake: jump 49.51 vs src 36.2, seam 121.77 vs src 122.11 -> OK

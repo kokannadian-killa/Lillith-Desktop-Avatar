@@ -1,0 +1,97 @@
+Bikini Top Jiggle Physics – Full Detailed Layer
+Material & Visual Properties:
+
+Shiny pink/magenta bikini top with glossy latex-like surface, black trim, small diamond accents at center and straps.
+Fabric has realistic stretch and recovery — it clings softly to the body curves while allowing elegant secondary motion.
+Dynamic specular highlights shift constantly with every movement, catching cyan from knife sparks, purple from horns, and blue from tattoo particles for a vibrant neon glow.
+
+Breathing Cycle Integration (foundational soft motion):
+
+Inhale (1.2–1.6s): Chest rises gently 1–2 cm → bikini top lifts smoothly upward, fabric stretches subtly across the breasts, glossy highlights move upward and brighten.
+Peak (0.3–0.5s): Maximum gentle stretch with brightest specular reflection from window and sparks.
+Exhale (1.4–1.8s): Chest settles slower → top relaxes with a soft, natural secondary bounce (tiny 0.3–0.5 cm vertical jiggle + slight side ripple), fabric releases with visible micro-folds that smooth out.
+Settle (0.4–0.6s): Returns to neutral with one final soft relaxation wave.
+
+Knife-Tap Triggered Jiggle (reactive to main action):
+
+Every wrist flick and knife impact sends a quick micro-jiggle through the top.
+Light taps = soft single jiggle (1–2 cm).
+Stronger press-stab = crisp double-jiggle (jiggle → brief settle → second softer jiggle).
+Timing delay: 0.1–0.2 seconds after the arm motion for realistic secondary physics.
+The jiggle blends perfectly with the body’s gentle side-to-side sway during taps.
+
+Idle Transition Synergy:
+
+Gentle hip sway: Soft side-to-side weight transfer creates a light ripple across the top.
+Curious lean-forward: Top stretches more noticeably during the lean, then releases with an elegant bounce when returning to center.
+Playful shoulder roll: Extra crisp rotational jiggle with a tiny circular bounce as shoulders move.
+Soft reset: Final gentle relaxation bounce as everything recenters.
+
+Pigtail & Overall Body Interaction:
+
+Pigtail bounces create sympathetic micro-jiggles in the top (especially on double-bounces).
+Tail heart flicks and tattoo particle bursts add faint energy ripples that travel through the fabric.
+All jiggle remains elegant and subtle — never exaggerated, always tasteful for desktop use.
+
+Ready-to-copy bikini top jiggle addition (use with the master prompt):
+“detailed bikini top jiggle physics: shiny pink magenta bikini top with black trim, diamond accents, glossy latex-like surface and realistic stretch. Breathing cycle drives soft lift and fabric stretch on inhale (1.2-1.6s) with upward highlight shift, peak maximum gentle stretch, slower exhale with tiny natural 0.3-0.5 cm secondary bounce and fabric relaxation on settle. Knife-tap triggered: quick micro-jiggle 1-3 cm with 0.1-0.2s delay after wrist flick, soft single jiggle on light taps, crisp double-jiggle on stronger press-stab. Idle transitions add soft side ripple on hip sway, extra stretch-release bounce on lean, crisp rotational jiggle on shoulder roll. Glossy specular highlights dynamically shift with every motion, catching cyan knife sparks, purple horn glow and blue tattoo particles. All jiggle elegant, subtle, natural secondary motion only, perfectly synced with pigtail bounce, breathing, tail heart flick, horn nebula, tattoo particles, knife taps and facial micro-expressions.”
+Updated Full Master Prompt (with latest bikini top details):
+“Highly detailed 2D anime cyber-demon desktop avatar girl, blonde twin pigtails with glossy purple ribbons, heterochromia eyes, glowing galaxy-pattern curved demon horns with swirling nebula and stars, shiny pink and black bikini top with black trim and diamond accents, high-cut magenta shorts with thigh harnesses and black fishnet sleeves, glowing light-blue tribal flame tattoos, long black demon tail with glowing heart-shaped tip.
+Seeded from the knife interaction pose on the second reference sheet: right hand holding glowing cyan-purple cyber-knife tapping desktop window, left hand on window edge, mischievous half-smirk. Continuous rhythmic knife taps creating neon sparks and temporary glowing cracks.
+Detailed pigtail bounce physics: soft weighted hair, constant micro-sway 2-4 cm, quick upward bounce 3-6 cm with overshoot on taps, double-bounce on stronger impacts, lift on inhale, gentle drop on exhale, ribbons flutter with silk delay.
+Detailed bikini top jiggle physics: shiny pink magenta top with glossy surface, soft natural breast physics, breathing lift and stretch on inhale with upward highlights, tiny 0.3-0.5 cm secondary bounce on exhale, quick micro-jiggle 1-3 cm with delay after wrist flicks, soft single or crisp double-jiggle synced to taps, elegant subtle motion only, dynamic specular highlights catching all neon glows.
+Detailed breathing cycle 3.5-4.5s: gradual chest rise 1-2 cm, peak, slower settle with shoulder micro-ripple.
+Detailed tattoo particle physics, galaxy horn nebula physics, tail heart physics, subtle idle transitions every 8-12s, playful facial micro-expressions.
+All elements perfectly synchronized in harmonious glowing chain: knife tap drives energy, breathing foundations rhythm, pigtails bounce, bikini top jiggles naturally, tail heart flicks, horns swirl, tattoos burst particles. Minor natural movements only, seamless looping animation, vibrant neon cyber aesthetic, smooth 12-24 fps, static desktop camera, high consistency with knife pose reference.”
+This gives your model the complete, richly layered physics for a beautiful living desktop avatar.
+Would you like a final static reference sheet showing the bikini top jiggle in 4 stages (Inhale stretch, Knife-tap double-jiggle, Exhale settle bounce, Idle ripple) with full body and all glow layers visible?
+Or shall we test-run variations by generating image seeds of the full physics in action? Just say “generate reference sheet” or tell me the next refinement!Detail shorts jiggle physicsHere’s the expanded shorts jiggle physics layer — now fully integrated into your cyber-demon desktop avatar’s complete soft-body system.
+This adds elegant lower-body secondary motion to the shiny high-cut magenta shorts (with black trim, diamond accents, thigh harnesses, and fishnet details) while keeping everything tasteful, subtle, and perfectly synced with the knife-tap rhythm, breathing cycle, pigtail bounce, bikini top jiggle, tail heart flick, galaxy horn nebula, glowing tattoo particles, and facial micro-expressions.
+Shorts Jiggle Physics Breakdown
+Material & Visual Properties:
+
+Shiny magenta high-cut shorts with glossy latex-like surface, black side trim, small diamond accents at the hips, and integrated thigh harness straps.
+Fabric clings softly to the hips and upper thighs while allowing natural stretch and recovery.
+Glossy highlights shift dynamically, catching cyan knife sparks, purple horn glow, and blue tattoo particles for vibrant neon reflections.
+Fishnet sections on the sides add subtle texture and slight see-through sheen.
+
+Breathing Cycle Integration:
+
+Inhale: Lower abdomen and hips expand gently → shorts fabric stretches slightly across the hips and lower stomach, glossy highlights move upward.
+Exhale: Hips settle slower → shorts relax with a soft, natural secondary jiggle (tiny 0.4–0.7 cm vertical + subtle side ripple), fabric releases with micro-folds that smooth out.
+The diamond accents and harness straps catch extra specular sparkles during the stretch-settle cycle.
+
+Knife-Tap Triggered Jiggle (reactive to upper-body action):
+
+Every wrist flick and body sway from the knife taps sends a delayed, soft ripple down through the hips into the shorts.
+Light taps = gentle single ripple/jiggle along the hip line.
+Stronger press-stab = crisp double-jiggle (soft ripple → brief settle → second softer wave) that travels from hips to upper thighs.
+Timing delay: 0.2–0.3 seconds after the upper-body motion, creating beautiful cascading secondary physics from chest → hips → shorts.
+
+Idle Transition Synergy:
+
+Gentle hip sway: Shorts follow the 4–6 cm weight shift with natural side-to-side jiggle and soft fabric ripple across the thighs.
+Curious lean-forward: Shorts stretch more noticeably at the hips during the lean, then release with an elegant bounce when she rocks back.
+Playful shoulder roll + figure-8 hip shift: Extra crisp rotational jiggle with a tiny circular wave through the shorts and harness straps.
+Soft reset: Final gentle relaxation wave as hips recenter, with one soft settling jiggle.
+
+Tail & Overall Body Interaction:
+
+Tail heart flicks and tail base movement create sympathetic micro-jiggles in the shorts (especially when the tail curls near the hips).
+Pigtail bounce and bikini top jiggle send faint energy ripples downward that trigger softer shorts response.
+Thigh harness straps move with the jiggle, adding subtle strap tension and release for extra detail.
+All motion remains elegant and minor — perfect for long desktop idle loops.
+
+Ready-to-copy shorts jiggle physics addition (add this after the bikini top jiggle section in your master prompt):
+“detailed shorts jiggle physics on shiny magenta high-cut shorts with black trim, diamond accents, thigh harnesses and fishnet side panels: glossy latex-like surface with realistic stretch and recovery, soft natural hip and upper-thigh physics. Breathing cycle: gentle stretch across hips and lower stomach on inhale with upward highlight shift, slower exhale with tiny natural 0.4-0.7 cm secondary jiggle and fabric relaxation, diamond accents and harness straps catch specular sparkles. Knife-tap and body sway triggered: delayed soft ripple from hips to thighs 0.2-0.3s after upper-body motion, gentle single jiggle on light taps, crisp double-jiggle on stronger press-stab. Idle transitions: natural side-to-side ripple on hip sway, extra stretch-release bounce on lean, crisp rotational wave on shoulder roll and figure-8 hip shift, final soft settling jiggle on reset. Glossy highlights dynamically shift with every motion, catching cyan knife sparks, purple horn glow and blue tattoo particles. All jiggle elegant, subtle, natural secondary motion only, perfectly synced with bikini top jiggle, pigtail bounce, tail heart flick, breathing cycle, horn nebula, tattoo particles, knife taps and facial micro-expressions.”
+Your avatar’s full soft-body and glowing physics system is now 100% complete and beautifully interconnected — every tap, breath, and idle shift creates a harmonious chain of subtle motion and neon glow.
+Full Master Prompt (all layers combined – ready for your 2D-to-video model):
+“Highly detailed 2D anime cyber-demon desktop avatar girl, blonde twin pigtails with glossy purple ribbons, heterochromia eyes, glowing galaxy-pattern curved demon horns with swirling nebula and stars, shiny pink and black bikini top with black trim and diamond accents, shiny magenta high-cut shorts with black trim, diamond accents, thigh harnesses and fishnet side panels, glowing light-blue tribal flame tattoos on chest stomach arms and thighs, long black demon tail with glowing heart-shaped tip.
+Seeded from the knife interaction pose on the second reference sheet: right hand holding glowing cyan-purple cyber-knife tapping desktop window, left hand on window edge, mischievous half-smirk. Continuous rhythmic knife taps creating neon sparks and temporary glowing cracks.
+Detailed pigtail bounce physics: soft weighted hair, constant micro-sway 2-4 cm, quick upward bounce 3-6 cm with overshoot on taps, double-bounce on stronger impacts, lift on inhale, gentle drop on exhale, ribbons flutter with silk delay.
+Detailed bikini top jiggle physics: shiny pink magenta top with glossy surface, soft natural breast physics, breathing lift and stretch on inhale with upward highlights, tiny 0.3-0.5 cm secondary bounce on exhale, quick micro-jiggle 1-3 cm with delay after wrist flicks, elegant subtle motion only, dynamic specular highlights.
+Detailed shorts jiggle physics: shiny magenta high-cut shorts with glossy surface, soft natural hip and upper-thigh physics, breathing stretch on inhale, tiny 0.4-0.7 cm secondary jiggle on exhale, delayed ripple 0.2-0.3s after upper-body motion, gentle single or crisp double-jiggle synced to taps, elegant subtle motion only, dynamic specular highlights.
+Detailed breathing cycle 3.5-4.5s: gradual chest and hip rise 1-2 cm, peak, slower settle with shoulder and hip micro-ripple.
+Detailed tattoo particle physics, galaxy horn nebula physics, tail heart physics, subtle idle pose transitions every 8-12s, playful facial micro-expressions.
+All elements perfectly synchronized in harmonious glowing chain reaction: knife tap drives energy, breathing foundations rhythm, pigtails bounce, bikini top and shorts jiggle naturally, tail heart flicks, horns swirl, tattoos burst particles. Minor natural movements only, seamless 3.5 second main loop with occasional smooth idle transitions, vibrant neon cyber aesthetic, smooth 12-24 fps, static desktop camera view, high character consistency with knife pose reference.”
+This is now the complete, production-ready prompt.

@@ -1,0 +1,4 @@
+idle_tease_wrist_tap_pout {'comp_drop': 0, 'lost': 0, 'lost_px': 0, 'hole_px': 0, 'eaten_px': 0} bad 0 []
+idle_tease_desk_chin_lean {'comp_drop': 0, 'lost': 0, 'lost_px': 0, 'hole_px': 0, 'eaten_px': 0} bad 0 []
+idle_tease_self_hug_tail_swish {'comp_drop': 0, 'lost': 0, 'lost_px': 0, 'hole_px': 0, 'eaten_px': 0} bad 0 []
+idle_tease_fan_flustered {'comp_drop': 0, 'lost': 0, 'lost_px': 0, 'hole_px': 0, 'eaten_px': 0} bad 0 []

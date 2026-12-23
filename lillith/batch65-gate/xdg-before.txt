@@ -1,0 +1,18 @@
+time=Sun, 15 Nov 2026 22:55:01 -0600
+XDG_RUNTIME_DIR=/tmp/xdg-runtime-box-16
+XDG_STATE_HOME=
+XDG_DATA_HOME=
+--- runtime listing ---
+   509500      4 drwx------   3 box      box          4096 Nov 15 22:50 /tmp/xdg-runtime-box-16
+   509505      0 srwxrwxrwx   1 box      box             0 Nov 15 22:50 /tmp/xdg-runtime-box-16/bus
+   509507      4 -rw-r--r--   1 box      box            37 Nov 15 22:50 /tmp/xdg-runtime-box-16/dbus-session-address
+   509502      4 -rw-r--r--   1 box      box             7 Nov 15 22:50 /tmp/xdg-runtime-box-16/bus.lock
+   509508      0 -rw-r--r--   1 box      box             0 Nov 15 22:50 /tmp/xdg-runtime-box-16/sand-desktop-panel
+   509509      4 drwx------   2 box      box          4096 Nov 15 22:50 /tmp/xdg-runtime-box-16/pulse
+   509513      4 -rw-r--r--   1 box      box           355 Nov 15 22:50 /tmp/xdg-runtime-box-16/pulse/box-audio.pa
+   509510      4 -rw-r--r--   1 box      box             7 Nov 15 22:50 /tmp/xdg-runtime-box-16/pulse/box-audio.lock
+   509512      4 -rw-r--r--   1 box      box            58 Nov 15 22:50 /tmp/xdg-runtime-box-16/pulse/daemon.conf
+   509515      0 srwxrwxrwx   1 box      box             0 Nov 15 22:50 /tmp/xdg-runtime-box-16/pulse/native
+--- lillith/stop search ---
+no $XDG_RUNTIME_DIR/lillith
+no $XDG_RUNTIME_DIR/lillith/stop

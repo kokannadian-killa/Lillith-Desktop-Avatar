@@ -1,0 +1,20 @@
+~/cyber-demon/
+├── demon_avatar.py      # Launcher
+├── config.py
+├── avatar_core.py
+├── reactions.py         # NEW - All reaction logic
+├── config.ini
+├── *.png                # your poses
+
+
+
+
+
+
+to runn
+
+
+cd ~/cyber-demon
+chmod +x demon_avatar.py
+./demon_avatar.py
+

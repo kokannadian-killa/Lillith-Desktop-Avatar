@@ -1,0 +1,9 @@
+
+done: xmas_mistletoe_candycane_lean. Review /workspace/lillith/assets/generated_v2/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean_preview.gif, then commit assets/generated/xmas_mistletoe_candycane_lean/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+TOTAL 1 clips: light_edge 0 -> 0, leak 0 -> 0, soft 5665 -> 38, pockets 0 -> 0
+xmas_mistletoe_candycane_lean sheet fixes (frame:px) {0: 3, 4: 2, 7: 2, 13: 1, 14: 1, 15: 1, 19: 1, 20: 1, 21: 2, 22: 4, 23: 3, 25: 5, 26: 10, 27: 11, 28: 8, 29: 6, 30: 2, 31: 6, 32: 3, 33: 6, 34: 15, 35: 16, 36: 5, 37: 1, 38: 3, 39: 11, 40: 2, 41: 11, 42: 4, 43: 4, 44: 8, 45: 6, 46: 3, 47: 3, 48: 9, 49: 3, 50: 6, 51: 6, 52: 9, 53: 5, 54: 4, 55: 3, 56: 9, 57: 19, 58: 6, 59: 2, 60: 7, 61: 21, 62: 9, 63: 4, 64: 4, 65: 8, 66: 4, 67: 9, 68: 3, 69: 15, 70: 6, 71: 8, 72: 3, 73: 9, 74: 9, 75: 1, 76: 1, 77: 1, 78: 3, 80: 4, 82: 1, 83: 3, 85: 1, 95: 2} | mp4-decoded fixes {}
+TOTAL 1 clips: light_edge 0 -> 0, leak 0 -> 0, soft 38 -> 7, pockets 0 -> 0
+xmas_mistletoe_candycane_lean        OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 7 max 5 bad_frames 0/96 | mp4 light_edge 2 max 1@f29 pockets 0 soft 262 max 13 bad_frames 0/96
+fringeqa xmas_mistletoe_candycane_lean PASS cleaned True frames 96 max white 2 rim 20 pocket 1 worst 43
+xmas_mistletoe_candycane_lean: frames 96 (8.0s) max centroid jump normal-framing 1.75px, all 9.29px (zoom dz max 0.075/frame), loop seam 0.32px, floating specks (>3px from body, a>16) 35, faint edge fragments <=3px from body 81, rows>=393 nonzero px 0, crop-edge body pieces 0

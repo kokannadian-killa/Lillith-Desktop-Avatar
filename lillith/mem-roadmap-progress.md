@@ -1,0 +1,36 @@
+# Memory roadmap progress (executor; times CST = America/Edmonton)
+- base main: 9c7f7b04
+- item1 fix/memory-p7-verify PUSHED 466dd76f (merge of main into 6898b8bc). Gate log mem-p7-gate2.log: fmt/clippy/build/test/wincheck all rc=0; 1491 pass / 0 fail / 2 ignored.
+- item2 feat/fullscreen-busy-sensor PUSHED bfb5d962 (c9b39021 + test fix bfb5d962). Gate mem-fs-gate2.log all rc=0; 1495/0/2. (1st gate: test fail proactive_lines_stay_quiet_while_fullscreen from shared hush epoch -> fixed)
+- item3 feat/knowledge-panel-tab PUSHED 02a0510d. Gate mem-kn-gate.log all rc=0; 1495/0/2.
+- item4 feat/shared-pages d60d2f9c committed, gate mem-sp-gate.log started 22:28 (fmt rc=0 22:28:59, clippy running)
+- item5 drafts: /workspace/lillith/mem-item5 (apply.py). item6 draft: /workspace/lillith/mem-item6/llm_extract.rs (chat.rs wiring + MemoryConfig llm_extract TODO)
+- item4 gate1: clippy rc=101 (share_tests nonminimal_bool) -> fixed; rerun gate mem-sp-gate2.log
+- item4 feat/shared-pages PUSHED cecb9dbb. Gate mem-sp-gate2.log all rc=0 (fmt 22:32:57 clippy 22:33:09 build 22:40:02 test 22:42:59 win 22:47:13); 1495/0/2
+- item5 feat/memory-compaction committed 058fea1f; target-memory deleted for space; gate mem-mc-gate.log starting 22:50:58
+- gate mem-mc-gate.log 058fea1f fmt rc=0 22:52:51
+- gate mem-mc-gate.log 058fea1f clippy rc=101 22:55:16
+- item5 gate1 clippy rc=101 (let_and_return) -> fixed 531fbdc5; rerun mem-mc-gate2.log 22:56:50
+- gate mem-mc-gate2.log 531fbdc5 fmt rc=0 22:56:51
+- gate mem-mc-gate2.log 531fbdc5 clippy rc=0 22:58:17
+- gate mem-mc-gate2.log 531fbdc5 build rc=0 23:05:13
+- gate mem-mc-gate2.log 531fbdc5 test rc=0 23:07:59
+- gate mem-mc-gate2.log 531fbdc5 wincheck(retry) rc=0 23:11:45
+- item5 feat/memory-compaction PUSHED 531fbdc5; gate mem-mc-gate2.log fmt/clippy/build/test rc=0, wincheck rc=0 on retry after clearing host debug/ (disk); 1494/0/2
+- item6 feat/llm-extraction committed 91706d46; gate mem-le-gate.log start 23:16:34
+- gate mem-le-gate.log 91706d46 fmt rc=0 23:17:59
+- gate mem-le-gate.log 91706d46 clippy rc=101 23:21:03
+- 23:21:43 STOPPED per lead (ci/batch65 uses target-memory). item6 91706d46: fmt rc=0, clippy rc=101 (type_complexity llm_extract.rs:92). Uncommitted fix (type Prepared alias) left in wt-mem-p7, untested. No cargo of mine running.
+- 00:28:18 item6: worktree wt-mem-le, merged origin/main da0da61b (16e2e9c5, MEMORY.md conflict resolved keeping both); slim gate mem-le-gate2.log
+- gate mem-le-gate2.log 16e2e9c5 fmt rc=0 00:28:23
+- gate mem-le-gate2.log 16e2e9c5 clippy rc=0 00:30:26
+- gate mem-le-gate2.log 16e2e9c5 build rc=0 00:35:48
+- gate mem-le-gate2.log 16e2e9c5 test rc=101 00:41:59
+- gate mem-le-gate2.log 16e2e9c5 wincheck rc=0 00:44:38
+- 2026-11-16 00:53 CST item6: config example fix committed babb8f0c; bots-tab stop_drops test passes 3/3 in isolation (flaky under parallel run); re-gating -> mem-le-gate3.log
+- gate mem-le-gate3.log babb8f0c fmt rc=0 00:55:21
+- gate mem-le-gate3.log babb8f0c clippy rc=0 00:55:23
+- gate mem-le-gate3.log babb8f0c build rc=0 00:55:23
+- gate mem-le-gate3.log babb8f0c test rc=0 00:57:27
+- gate mem-le-gate3.log babb8f0c wincheck rc=0 00:57:28
+- 2026-11-16 01:06 CST item6: gate3 on babb8f0c all green (fmt/clippy/build/test 1527 pass 0 fail 2 ignored/wincheck); pushed feat/llm-extraction babb8f0c (base main da0da61b); removed wt-mem-le and target-memory

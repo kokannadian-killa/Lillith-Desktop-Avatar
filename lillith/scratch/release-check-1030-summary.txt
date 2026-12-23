@@ -1,0 +1,30 @@
+Lillith release check, 2026-10-30 (MDT). origin/main = cbc86d3. Results dir deleted at the parent's request (disk).
+
+UNPUSHED VOICE WORK: none of value. wip/voice-test-harness 196a73e is pushed. These local-only branches are all superseded or patch-equivalent in main: backup/v2-wip-18eab58, ci/batch3-voice*, test/voice-daemon-on-46ed853.
+
+LINUX  test-build-22e047e-arch (pkg sha abd1545c..49d6 matched)
+  Bundled: YES. Kit is about 1.10 GB with Pocket 'lillith', p1 Kokoro and STT; models/SHA256SUMS 19/19 OK; offline wheels; nothing fetched at runtime; systemd unit allows AF_UNIX only.
+  Fresh-install plays: YES. Clean HOME/XDG, 0 network interfaces; install.sh rc=0. Pocket 'lillith' RMS 4119, 4.2 s; p1 RMS 4349.
+  Safeword hush: YES. 'red' and 'OOC: stop', both typed (stop cmd) and spoken (STT): hush within 1-3 ms, queued lines dropped, daemon stays alive. Test result 12/0 PASS.
+  App code (22e047e, static review): the safeword calls kill_switch::hush() only; stop_all is reached only from Ctrl-C/SIGTERM and the Stop buttons. Running commands are not killed.
+
+WINDOWS  test-build-9e2446f-setup (Inno; exes cross-built from ec00366)
+  Bundled: YES for the models. Fresh prefix, offline install rc=0; models 19/19 OK.
+    BUT the voice CODE is STALE: lib/lillith_voice = a446db9 (2026-10-24). micgate.py and launchguard.py are missing (no mic consent card or token gate, no safeword capture-drop), and chat/core/daemon/stt/textnorm/transport are older than main.
+  Fresh-install plays: YES under Wine 11 (Wine 10 lacks ucrtbase crealf). 0 network interfaces; Pocket and p1 non-silent.
+  Safeword hush: YES (old daemon). Typed and spoken 'red' and 'OOC: stop': hush within 0-2 ms, queued lines dropped. 12/0 PASS.
+  Verdict: HOLD. Rebuild the voice payload from main (build-voice-win.sh) and repack the setup.
+  Not tested: real Windows hardware; the mic consent flow (the shipped daemon doesn't have it).
+
+ANDROID  test-build-22e047e-android (APK sha 3c12eb3b..dd79 OK)
+  Bundled: YES. assets/voice/pocket/* 8/8 sha OK, byte-identical to the desktop kit; libonnxruntime.so and the ORT jni lib are in the APK. The clip zip has 0 voice files (35 sheets only), so the voice does not need the pack. No p1 Kokoro, by design (kokoro_p1=0; fallback is Android TTS). STT is off. Permissions: INTERNET (clip pack only), overlay, FGS and notifications; no RECORD_AUDIO.
+  Fresh-install plays: PARTIAL. Static check only, no device or emulator. The JVM run of voice-tests.sh --smoke (22e047e, offline) passed 6243/0; real ONNX synthesis matches Python (corr 1.000000, 4.23 s).
+  Safeword hush: YES in unit tests and code. The speech-queue stop/drop tests pass; ChatActivity calls LillithVoice.stop() only, and the AI keeps running.
+  Not tested: on a device or emulator.
+
+FIX BRANCH: fix/win-voice-payload-stale-guard @ 4eaf273838bf70fcb1bfa988653512b72f320078 (off origin/main, pushed; main not touched).
+  Adds tools/lillith-voice/windows/check-payload-fresh.sh and calls it from windows/build.sh. The build now refuses a payload whose lib/lillith_voice differs from the tree; VOICE_ALLOW_STALE=1 overrides.
+  Tests: it flags the shipped 9e2446f install as stale (rc=1, 8 files). It passes a fresh dir and a fresh zip (rc=0), flags a stale zip (rc=1), the override works (rc=0), and bad input gives rc=2.
+  Note: the out-of-repo Inno pipeline (/workspace/lillith/setup-build) has to call it too.
+
+VERDICT for the lead and New Bot: Linux GO. Android GO for a test build (not device-tested). Windows HOLD until the setup is rebuilt with a fresh voice payload (the models are fine; the daemon code is stale).

@@ -1,0 +1,14 @@
+cleavage_beckon {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+chest_press_tease {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+lean_tease {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+lean_forward {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+predator_lean_in {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+kneel_sit_back_beckon {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+bend_forward_wink {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+tease_arms_crossed_lift {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+tease_hipsway_chest_press {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+squeeze_hands_press_tease {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+squeeze_seated_lip_bite {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+squeeze_bent_over_cleavage {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+squeeze_chest_push_shimmy {'despill': 0, 'clear': 0, 'drool': 0, 'tint': 0, 'we_pocket_left': 0}
+DONE

@@ -1,0 +1,34 @@
+{
+ "lonely_perch_kick_feet_tease": {
+  "drool_restored": 35827,
+  "seam_l1": 8.83,
+  "loop_blend": false,
+  "fringe": 26496,
+  "gap": 118805,
+  "protect": 15665
+ },
+ "lonely_perch_leg_cross_tease": {
+  "drool_restored": 20551,
+  "seam_l1": 19.6,
+  "loop_blend": false,
+  "fringe": 19560,
+  "gap": 80395,
+  "protect": 14063
+ },
+ "lonely_perch_over_shoulder": {
+  "drool_restored": 5797,
+  "seam_l1": 32.22,
+  "loop_blend": true,
+  "fringe": 9226,
+  "gap": 32622,
+  "protect": 38109
+ },
+ "lonely_sit_edge_lean_attention": {
+  "drool_restored": 9244,
+  "seam_l1": 23.44,
+  "loop_blend": true,
+  "fringe": 11008,
+  "gap": 42506,
+  "protect": 16832
+ }
+}

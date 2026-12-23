@@ -1,0 +1,914 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index aad8b87..efede44 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2448,6 +2448,7 @@ dependencies = [
+  "serde",
+  "thiserror 2.0.21",
+  "toml",
++ "toml_edit 0.22.27",
+  "tracing",
+  "windows-sys 0.59.0",
+ ]
+diff --git a/crates/lillith-core/Cargo.toml b/crates/lillith-core/Cargo.toml
+index 9e10a07..032f20c 100644
+--- a/crates/lillith-core/Cargo.toml
++++ b/crates/lillith-core/Cargo.toml
+@@ -12,6 +12,8 @@ publish.workspace = true
+ [dependencies]
+ serde.workspace = true
+ toml.workspace = true
++# update_config keeps comments and formatting (already in the lock via toml).
++toml_edit = "0.22"
+ glam.workspace = true
+ thiserror.workspace = true
+ tracing.workspace = true
+diff --git a/crates/lillith-core/src/config.rs b/crates/lillith-core/src/config.rs
+index 53173e9..be25dd4 100644
+--- a/crates/lillith-core/src/config.rs
++++ b/crates/lillith-core/src/config.rs
+@@ -1227,7 +1227,16 @@ impl Config {
+     /// Loads `path`; a missing file gives the defaults.
+     pub fn load(path: &Path) -> Result<Self, ConfigError> {
+         match std::fs::read_to_string(path) {
+-            Ok(s) => Ok(Self::from_toml_str(&s)?),
++            Ok(s) => {
++                let cfg = Self::from_toml_str(&s)?;
++                for k in unknown_keys(&s) {
++                    tracing::warn!(
++                        "{}: unknown key `{k}` is ignored (typo? see assets/config.example.toml)",
++                        path.display()
++                    );
++                }
++                Ok(cfg)
++            }
+             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+             Err(e) => Err(e.into()),
+         }
+@@ -1243,10 +1252,12 @@ pub enum ConfigError {
+     Parse(#[from] toml::de::Error),
+     #[error("config write: {0}")]
+     Ser(#[from] toml::ser::Error),
++    #[error("config edit: {0}")]
++    Edit(String),
+ }
+ 
+ /// Writes `pos` into the `[overlay]` table of `path`, creating the file and
+-/// its directory if needed. Other keys are kept (comments are not).
++/// its directory if needed. Other keys and comments are kept.
+ pub fn save_overlay(path: &Path, pos: &OverlayPos) -> Result<(), ConfigError> {
+     update_config(path, |t| {
+         let entry = t
+@@ -1333,24 +1344,144 @@ pub fn save_loneliness_mode(path: &Path, on: bool) -> Result<(), ConfigError> {
+     })
+ }
+ 
++/// Persists the mute toggle (right-click ▸ Mute voice, the M key) as the
++/// top-level `muted`, and `[voice] mute` too when the file sets it (start-up
++/// mutes when either is true, so an unmute has to clear both).
++pub fn save_muted(path: &Path, muted: bool) -> Result<(), ConfigError> {
++    update_config(path, |t| {
++        t.insert("muted".into(), toml::Value::Boolean(muted));
++        if let Some(v) = t.get_mut("voice").and_then(toml::Value::as_table_mut) {
++            if v.contains_key("mute") {
++                v.insert("mute".into(), toml::Value::Boolean(muted));
++            }
++        }
++    })
++}
++
+ /// Read-modify-write of the config file as a TOML table (atomic rename;
+-/// creates the file and directory; comments are not kept).
++/// creates the file and directory). Only the keys `f` changes are
++/// rewritten: comments, blank lines and the order of everything else are
++/// kept (`toml_edit`).
+ pub fn update_config(path: &Path, f: impl FnOnce(&mut toml::Table)) -> Result<(), ConfigError> {
+-    let mut table: toml::Table = match std::fs::read_to_string(path) {
+-        Ok(s) => s.parse()?,
+-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => toml::Table::new(),
++    let text = match std::fs::read_to_string(path) {
++        Ok(s) => s,
++        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+         Err(e) => return Err(e.into()),
+     };
+-    f(&mut table);
++    let out = update_config_text(&text, f)?;
+     if let Some(dir) = path.parent() {
+         std::fs::create_dir_all(dir)?;
+     }
+     let tmp = path.with_extension("toml.tmp");
+-    std::fs::write(&tmp, toml::to_string_pretty(&table)?)?;
++    std::fs::write(&tmp, out)?;
+     std::fs::rename(&tmp, path)?;
+     Ok(())
+ }
+ 
++/// [`update_config`] on the file's text: the new text.
++pub fn update_config_text(
++    text: &str,
++    f: impl FnOnce(&mut toml::Table),
++) -> Result<String, ConfigError> {
++    let old: toml::Table = text.parse()?;
++    let mut doc: toml_edit::DocumentMut = text
++        .parse()
++        .map_err(|e: toml_edit::TomlError| ConfigError::Edit(e.to_string()))?;
++    let mut new = old.clone();
++    f(&mut new);
++    sync_table(doc.as_table_mut(), &old, &new)?;
++    Ok(doc.to_string())
++}
++
++/// Makes `doc` hold `new` (it held `old`), touching only what changed.
++fn sync_table(
++    doc: &mut toml_edit::Table,
++    old: &toml::Table,
++    new: &toml::Table,
++) -> Result<(), ConfigError> {
++    let gone: Vec<String> = old
++        .keys()
++        .filter(|k| !new.contains_key(*k))
++        .cloned()
++        .collect();
++    for k in gone {
++        doc.remove(&k);
++    }
++    let empty = toml::Table::new();
++    for (k, v) in new {
++        if old.get(k) == Some(v) {
++            continue;
++        }
++        let was = old.get(k).and_then(toml::Value::as_table).unwrap_or(&empty);
++        match (v, doc.get_mut(k)) {
++            (toml::Value::Table(nt), Some(toml_edit::Item::Table(t))) => sync_table(t, was, nt)?,
++            (toml::Value::Table(nt), _) => {
++                let mut t = toml_edit::Table::new();
++                t.set_implicit(true);
++                sync_table(&mut t, &empty, nt)?;
++                doc.insert(k, toml_edit::Item::Table(t));
++            }
++            (v, Some(toml_edit::Item::Value(cur))) => {
++                let decor = cur.decor().clone();
++                let mut nv = edit_value(v)?;
++                *nv.decor_mut() = decor;
++                *cur = nv;
++            }
++            (v, _) => {
++                doc.insert(k, toml_edit::Item::Value(edit_value(v)?));
++            }
++        }
++    }
++    Ok(())
++}
++
++fn edit_value(v: &toml::Value) -> Result<toml_edit::Value, ConfigError> {
++    v.to_string()
++        .parse::<toml_edit::Value>()
++        .map_err(|e| ConfigError::Edit(e.to_string()))
++}
++
++/// Top-level tables of `config.toml` other crates own (`[voice]`:
++/// lillith-voice, `[llm]`: the setup wizard); [`unknown_keys`] skips them.
++pub const FOREIGN_TABLES: &[&str] = &["voice", "llm"];
++
++/// Keys in `text` that [`Config`] does not know (typos like `scael`, a
++/// table in the wrong place), as dotted paths. Empty when the text does not
++/// parse (the parse error says more). [`Config::load`] logs a warning for
++/// each one; the file still loads (unknown keys are ignored).
++pub fn unknown_keys(text: &str) -> Vec<String> {
++    let (Ok(input), Ok(cfg)) = (text.parse::<toml::Table>(), Config::from_toml_str(text)) else {
++        return Vec::new();
++    };
++    let Ok(known) = toml::Table::try_from(&cfg) else {
++        return Vec::new();
++    };
++    let mut out = Vec::new();
++    unknown_in("", &input, &known, &mut out);
++    out
++}
++
++fn unknown_in(prefix: &str, input: &toml::Table, known: &toml::Table, out: &mut Vec<String>) {
++    for (k, v) in input {
++        if prefix.is_empty() && FOREIGN_TABLES.contains(&k.as_str()) {
++            continue;
++        }
++        let path = if prefix.is_empty() {
++            k.clone()
++        } else {
++            format!("{prefix}.{k}")
++        };
++        match known.get(k) {
++            None => out.push(path),
++            Some(kv) => {
++                if let (Some(it), Some(kt)) = (v.as_table(), kv.as_table()) {
++                    unknown_in(&path, it, kt, out);
++                }
++            }
++        }
++    }
++}
++
+ /// `$XDG_CONFIG_HOME/autostart` (else `~/.config/autostart`).
+ pub fn autostart_dir() -> Option<PathBuf> {
+     std::env::var_os("XDG_CONFIG_HOME")
+@@ -1389,6 +1520,118 @@ pub fn set_autostart(
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn update_config_keeps_comments_and_order() {
++        let text = "# Lillith config\n\
++scale = 0.5   # how big she is\n\
++\n\
++# where she sits\n\
++[overlay]\n\
++margin_left = 10 # px\n\
++\n\
++[behavior.loneliness]\n\
++# lonely poses\n\
++mode = \"auto\"\n";
++        let out = update_config_text(text, |t| {
++            t.insert("scale".into(), toml::Value::Float(0.75));
++            let b = t["behavior"].as_table_mut().unwrap();
++            let l = b["loneliness"].as_table_mut().unwrap();
++            l.insert("mode".into(), toml::Value::String("off".into()));
++        })
++        .unwrap();
++        assert_eq!(
++            out,
++            text.replace("0.5", "0.75").replace("\"auto\"", "\"off\""),
++            "only the two values change"
++        );
++    }
++
++    #[test]
++    fn update_config_adds_and_removes_keys() {
++        let text =
++            "# keep me\nscale = 0.5\nicon = \"classic\"\n[overlay]\noutput = \"DP-1\" # monitor\n";
++        let out = update_config_text(text, |t| {
++            t.remove("icon");
++            t["overlay"].as_table_mut().unwrap().remove("output");
++            let mut v = toml::Table::new();
++            v.insert("enabled".into(), toml::Value::Boolean(false));
++            t.insert("voice".into(), toml::Value::Table(v));
++            t.insert("muted".into(), toml::Value::Boolean(true));
++        })
++        .unwrap();
++        assert!(out.starts_with("# keep me\nscale = 0.5\n"), "{out}");
++        assert!(!out.contains("icon") && !out.contains("DP-1"), "{out}");
++        let back: toml::Table = out.parse().unwrap();
++        assert_eq!(back["voice"]["enabled"].as_bool(), Some(false));
++        assert_eq!(back["muted"].as_bool(), Some(true));
++        assert!(back["overlay"].as_table().unwrap().is_empty());
++        // From nothing (a missing file).
++        let out = update_config_text("", |t| {
++            t.insert("scale".into(), toml::Value::Float(0.55));
++        })
++        .unwrap();
++        assert_eq!(out.trim(), "scale = 0.55");
++    }
++
++    #[test]
++    fn save_muted_persists_and_clears_voice_mute() {
++        let dir = std::env::temp_dir().join(format!("lillith-mute-{}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&dir);
++        let p = dir.join("config.toml");
++        save_muted(&p, true).unwrap();
++        assert!(Config::load(&p).unwrap().muted);
++        std::fs::write(&p, "# mine\nmuted = true\n[voice]\nmute = true # quiet\n").unwrap();
++        save_muted(&p, false).unwrap();
++        let t = std::fs::read_to_string(&p).unwrap();
++        assert_eq!(t, "# mine\nmuted = false\n[voice]\nmute = false # quiet\n");
++        // No [voice] mute in the file: none is added.
++        std::fs::write(&p, "[voice]\nenabled = true\n").unwrap();
++        save_muted(&p, true).unwrap();
++        let t = std::fs::read_to_string(&p).unwrap();
++        assert!(!t.contains("mute ="), "{t}");
++        let _ = std::fs::remove_dir_all(&dir);
++    }
++
++    #[test]
++    fn unknown_keys_are_reported() {
++        let text = "scael = 0.5\nscale = 0.6\n[overlay]\nmargin_lefft = 3\n[voice]\nwhatever = 1\n[llm]\nx = 2\n[behavior.loneliness]\nmode = \"auto\"\nmood = 3\n";
++        assert_eq!(
++            unknown_keys(text),
++            ["behavior.loneliness.mood", "overlay.margin_lefft", "scael"]
++        );
++        assert!(unknown_keys("scale = 0.5\n").is_empty());
++        assert!(unknown_keys("not toml [").is_empty());
++    }
++
++    #[test]
++    fn example_and_portable_configs_have_no_unknown_keys() {
++        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
++        // The example is all comments: uncomment its key and table lines.
++        let ex = std::fs::read_to_string(root.join("assets/config.example.toml")).unwrap();
++        let mut un = String::new();
++        for line in ex.lines() {
++            let l = line.strip_prefix("# ").unwrap_or(line);
++            let k = l.split('=').next().unwrap_or("").trim();
++            let key_line = l.contains('=')
++                && !k.is_empty()
++                && k.chars()
++                    .all(|c| c.is_ascii_alphanumeric() || "_.-\"".contains(c));
++            if l.starts_with('[') || key_line {
++                un.push_str(l);
++                un.push('\n');
++            }
++        }
++        let t: toml::Table = un.parse().expect("uncommented example parses");
++        assert!(t.len() > 20, "{un}");
++        assert_eq!(
++            unknown_keys(&un),
++            Vec::<String>::new(),
++            "example config:\n{un}"
++        );
++        let port = std::fs::read_to_string(root.join("linux/portable/config.toml")).unwrap();
++        assert_eq!(unknown_keys(&port), Vec::<String>::new());
++    }
++
+     #[test]
+     fn data_dir_has_a_windows_fallback() {
+         use std::ffi::OsString;
+diff --git a/crates/lillith-overlay/src/run.rs b/crates/lillith-overlay/src/run.rs
+index 36b86c9..4cee63f 100644
+--- a/crates/lillith-overlay/src/run.rs
++++ b/crates/lillith-overlay/src/run.rs
+@@ -1756,7 +1756,15 @@ impl Controller {
+                 Action::MoodChanged(m) => tracing::info!(mood = ?m, "mood"),
+                 Action::ContextMenu => self.open_menu(),
+                 Action::OpenChat => self.open_chat(),
+-                Action::Muted(m) => tracing::info!(muted = m, "sound"),
++                Action::Muted(m) => {
++                    tracing::info!(muted = m, "sound");
++                    // Right-click ▸ Mute voice / the M key survive a restart.
++                    if let Some(path) = &self.config_path {
++                        if let Err(e) = lillith_core::config::save_muted(path, m) {
++                            tracing::warn!("could not save mute to {}: {e}", path.display());
++                        }
++                    }
++                }
+                 Action::ModeChanged(m) => tracing::info!(mode = ?m, "movement mode"),
+                 Action::Quit => {
+                     tracing::info!("quit requested");
+@@ -3888,6 +3896,26 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
+         let _ = std::fs::remove_dir_all(dir);
+     }
+ 
++    #[test]
++    fn mute_toggle_is_saved_to_config() {
++        let (dir, mut c) = m3_controller("mutesave", MoveMode::Stay);
++        let path = dir.join("config.toml");
++        std::fs::write(&path, "# Ko's config\nscale = 2.0\n").unwrap();
++        c.config_path = Some(path.clone());
++        c.menu_pick(MenuAction::ToggleMute);
++        assert!(c.brain.muted());
++        assert!(
++            Config::load(&path).unwrap().muted,
++            "mute survives a restart"
++        );
++        let text = std::fs::read_to_string(&path).unwrap();
++        assert!(text.starts_with("# Ko's config\n"), "comments kept: {text}");
++        c.menu_pick(MenuAction::ToggleMute);
++        assert!(!c.brain.muted());
++        assert!(!Config::load(&path).unwrap().muted, "unmute is saved too");
++        let _ = std::fs::remove_dir_all(dir);
++    }
++
+     #[test]
+     fn lonely_poses_toggle_persists_and_chat_is_attention() {
+         let (dir, mut c) = m3_controller("lonely", MoveMode::Stay);
+diff --git a/crates/lillith-settings-gui/Cargo.toml b/crates/lillith-settings-gui/Cargo.toml
+index 28f1e01..522d9c6 100644
+--- a/crates/lillith-settings-gui/Cargo.toml
++++ b/crates/lillith-settings-gui/Cargo.toml
+@@ -23,6 +23,8 @@ file-dialog = ["dep:rfd"]
+ lillith-core.workspace = true
+ lillith-anim.workspace = true
+ lillith-setup.workspace = true
++# Bots tab: the live dream-learning status and its per-item Forget.
++lillith-learn.workspace = true
+ lillith-theme = { workspace = true, features = ["egui"] }
+ eframe.workspace = true
+ egui = { version = "0.31", default-features = false }
+diff --git a/crates/lillith-settings-gui/src/bots/mod.rs b/crates/lillith-settings-gui/src/bots/mod.rs
+index 62e82a5..e8a225b 100644
+--- a/crates/lillith-settings-gui/src/bots/mod.rs
++++ b/crates/lillith-settings-gui/src/bots/mod.rs
+@@ -821,23 +821,45 @@ impl BotStatus {
+ 
+ // ---------------------------------------------------------------- dream hook
+ 
+-/// A dream-learning session as the Bots tab shows it (read-only).
++/// A dream-learning session as the Bots tab shows it.
+ #[derive(Debug, Clone, Default, PartialEq, Eq)]
+ pub struct DreamStatus {
+     pub session: String,
+-    /// `running`, `ending`, `done`, `stopped`...
++    /// `running`, `ending`, `ended`, `proposed`...
+     pub state: String,
+     pub minutes_left: u64,
+     pub jobs_done: u32,
+     pub jobs_total: u32,
+     pub note: String,
++    /// The hard deadline as she says it (`7:30 PM MDT`).
++    pub deadline_local: Option<String>,
++    /// What the session saved (newest last).
++    pub items: Vec<DreamItem>,
++    /// The local-model digest of the saved notes, when there is one.
++    pub digest: Option<String>,
+ }
+ 
+-/// Hook for Memory Engine's session-status API. The Bots tab only reads
+-/// it; dream sessions are started (Ko-gated, Tor-only) elsewhere.
++/// One note a dream saved (the live log: title, where from, Forget).
++#[derive(Debug, Clone, Default, PartialEq, Eq)]
++pub struct DreamItem {
++    /// The note id [`DreamStatusSource::forget`] takes.
++    pub id: String,
++    pub title: String,
++    /// The source host (`doc.rust-lang.org`).
++    pub host: String,
++}
++
++/// Hook for Memory Engine's session-status API. The Bots tab reads it and
++/// can forget one saved item; dream sessions are started (Ko-gated,
++/// Tor-only) elsewhere, never from here.
+ pub trait DreamStatusSource: Send {
+     /// The current or last session, `None` when there was none.
+     fn status(&self) -> Option<DreamStatus>;
++    /// Forgets one dream-saved note (its file and memory row); the note's
++    /// title on success.
++    fn forget(&mut self, _id: &str) -> Result<String, String> {
++        Err("forgetting is not available here".into())
++    }
+ }
+ 
+ /// The default source until Memory Engine plugs in: no session.
+@@ -849,6 +871,137 @@ impl DreamStatusSource for NoDream {
+     }
+ }
+ 
++/// The real source: the status file the app running the dream writes
++/// (`<runtime dir>/dream-status.json`, re-read at most once a second) and
++/// [`lillith_learn::workers::orchestrator::forget_dream_item`] (audited).
++pub struct LiveDream {
++    config_path: PathBuf,
++    cache: std::sync::Mutex<(Option<std::time::Instant>, Option<DreamStatus>)>,
++}
++
++impl LiveDream {
++    pub fn new(config_path: &Path) -> Self {
++        Self {
++            config_path: config_path.to_path_buf(),
++            cache: std::sync::Mutex::new((None, None)),
++        }
++    }
++}
++
++/// Minutes from `now` (unix seconds) until a `YYYY-MM-DDTHH:MM:SSZ` time
++/// (0 when past or unreadable).
++pub fn minutes_until(deadline_utc: &str, now: i64) -> u64 {
++    let b = deadline_utc.as_bytes();
++    let num = |r: std::ops::Range<usize>| -> Option<i64> { deadline_utc.get(r)?.parse().ok() };
++    if b.len() < 19 {
++        return 0;
++    }
++    let (Some(y), Some(mo), Some(d), Some(h), Some(mi), Some(s)) = (
++        num(0..4),
++        num(5..7),
++        num(8..10),
++        num(11..13),
++        num(14..16),
++        num(17..19),
++    ) else {
++        return 0;
++    };
++    // Days from the civil date (Howard Hinnant's algorithm).
++    let y2 = if mo <= 2 { y - 1 } else { y };
++    let era = y2.div_euclid(400);
++    let yoe = y2 - era * 400;
++    let mp = (mo + 9) % 12;
++    let doy = (153 * mp + 2) / 5 + d - 1;
++    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
++    let days = era * 146_097 + doe - 719_468;
++    let t = days * 86_400 + h * 3600 + mi * 60 + s;
++    u64::try_from((t - now + 59) / 60).unwrap_or(0)
++}
++
++/// The Bots tab's view of the learn crate's status (`None` when idle).
++pub fn from_learn(
++    s: &lillith_learn::workers::orchestrator::DreamStatus,
++    now: i64,
++) -> Option<DreamStatus> {
++    use lillith_learn::workers::orchestrator::DreamState;
++    if s.state == DreamState::Idle {
++        return None;
++    }
++    let live = matches!(s.state, DreamState::Running | DreamState::Ending);
++    let mut note = format!(
++        "{} page{} visited, {} saved",
++        s.visited.len(),
++        if s.visited.len() == 1 { "" } else { "s" },
++        s.saved_count
++    );
++    if s.quarantined_count > 0 {
++        note.push_str(&format!(", {} quarantined", s.quarantined_count));
++    }
++    if live {
++        if let Some(w) = &s.where_now {
++            note.push_str(&format!(", now: {w}"));
++        }
++    } else if let Some(r) = s.stop_reason {
++        note.push_str(&format!(", ended: {}", r.word()));
++    }
++    Some(DreamStatus {
++        session: s.session.clone().unwrap_or_else(|| "-".into()),
++        state: s.state.word().into(),
++        minutes_left: if live {
++            s.deadline
++                .as_deref()
++                .map(|d| minutes_until(d, now))
++                .unwrap_or(0)
++        } else {
++            0
++        },
++        jobs_done: 0,
++        jobs_total: 0,
++        note,
++        deadline_local: s.deadline_local.clone(),
++        items: s
++            .items
++            .iter()
++            .map(|i| DreamItem {
++                id: i.id.clone(),
++                title: i.title.clone(),
++                host: i.host.clone(),
++            })
++            .collect(),
++        digest: s.digest.clone().filter(|d| !d.trim().is_empty()),
++    })
++}
++
++fn unix_now() -> i64 {
++    std::time::SystemTime::now()
++        .duration_since(std::time::UNIX_EPOCH)
++        .map(|d| d.as_secs() as i64)
++        .unwrap_or(0)
++}
++
++impl DreamStatusSource for LiveDream {
++    fn status(&self) -> Option<DreamStatus> {
++        let mut c = self.cache.lock().unwrap_or_else(|e| e.into_inner());
++        let fresh =
++            c.0.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(1));
++        if !fresh {
++            let st = lillith_learn::workers::orchestrator::read_status_file();
++            c.1 = st.and_then(|s| from_learn(&s, unix_now()));
++            c.0 = Some(std::time::Instant::now());
++        }
++        c.1.clone()
++    }
++
++    fn forget(&mut self, id: &str) -> Result<String, String> {
++        let cfg =
++            lillith_core::config::Config::load(&self.config_path).map_err(|e| e.to_string())?;
++        let r = lillith_learn::workers::orchestrator::forget_dream_item(&cfg, id);
++        // Re-read the status on the next frame (the item drops out).
++        self.cache.lock().unwrap_or_else(|e| e.into_inner()).0 = None;
++        r
++    }
++}
++
+ // ---------------------------------------------------------------- Ctrl-C
+ 
+ #[cfg(unix)]
+diff --git a/crates/lillith-settings-gui/src/tabs/bots.rs b/crates/lillith-settings-gui/src/tabs/bots.rs
+index 3296e33..a13b1f3 100644
+--- a/crates/lillith-settings-gui/src/tabs/bots.rs
++++ b/crates/lillith-settings-gui/src/tabs/bots.rs
+@@ -14,7 +14,7 @@
+ use super::{SettingsTab, Shared};
+ use crate::bots::worker::{self, BotEvent, Exec, ModelAccess, Thinking};
+ use crate::bots::{
+-    self, BotDef, BotKind, BotStatus, DreamStatus, DreamStatusSource, NoDream, Step,
++    self, BotDef, BotKind, BotStatus, DreamItem, DreamStatus, DreamStatusSource, NoDream, Step,
+ };
+ use crate::chrome;
+ use egui::{pos2, vec2, Align, Align2, FontId, Layout, RichText, Sense, Stroke};
+@@ -33,6 +33,34 @@ pub const CARD_ID: &str = "bots-soul-contract";
+ const MAX_CHAT: usize = 400;
+ /// Width of the roster column.
+ const ROSTER_W: f32 = 260.0;
++/// Saved dream items listed (newest first).
++const MAX_DREAM_ITEMS: usize = 30;
++
++/// A small Forget button: senses clicks but is not focusable, so only a
++/// real mouse click (`clicked_by(Primary)`) forgets, never Tab + Enter.
++fn forget_button(ui: &mut egui::Ui, id: &str) -> egui::Response {
++    let font = FontId::proportional(11.0);
++    let galley = ui
++        .painter()
++        .layout_no_wrap("Forget".into(), font, c32(pal::TEXT));
++    let size = galley.size() + vec2(10.0, 4.0);
++    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
++    let r = ui.interact(rect, ui.id().with(("dream-forget", id)), Sense::CLICK);
++    let col = if r.hovered() {
++        pal::BLOOD
++    } else {
++        pal::TEXT_MUTE
++    };
++    ui.painter().rect_stroke(
++        rect,
++        3.0,
++        Stroke::new(1.0, c32(col)),
++        egui::StrokeKind::Inside,
++    );
++    ui.painter()
++        .galley(rect.center() - galley.size() / 2.0, galley, c32(col));
++    r.on_hover_text("Delete this saved note and its memory (audited)")
++}
+ 
+ /// Who said a chat line.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+@@ -90,6 +118,8 @@ pub struct BotsTab {
+     journal: PathBuf,
+     model: Option<ModelAccess>,
+     dream: Box<dyn DreamStatusSource>,
++    /// Where each saved dream item's Forget button was drawn last frame.
++    dream_hits: Vec<(String, egui::Rect)>,
+     new_kind: BotKind,
+     new_name: String,
+     folder_buf: String,
+@@ -126,6 +156,7 @@ impl BotsTab {
+                 .unwrap_or_else(|| std::env::temp_dir().join("lillith-organize-journal")),
+             model,
+             dream: Box::new(NoDream),
++            dream_hits: Vec::new(),
+             new_kind: BotKind::FileOrganizer,
+             new_name: String::new(),
+             folder_buf: String::new(),
+@@ -411,7 +442,7 @@ impl BotsTab {
+         Some((action, detail))
+     }
+ 
+-    fn roster_ui(&mut self, ui: &mut egui::Ui) {
++    fn roster_ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+         for i in 0..self.roster.len() {
+             let w = ui.available_width();
+             let (rect, resp) = ui.allocate_exact_size(vec2(w, 56.0), Sense::click());
+@@ -478,9 +509,62 @@ impl BotsTab {
+         chrome::hint(ui, "Stop all = the kill switch (Ctrl-C does the same).");
+         ui.add_space(6.0);
+         let line = self.dream_line();
++        let status = self.dream.status();
++        let mut forget: Option<DreamItem> = None;
++        let mut hits = Vec::new();
+         chrome::section(ui, "DREAM LEARNING", None, |ui| {
+             ui.label(RichText::new(line).small().color(c32(pal::TEXT_DIM)));
++            let Some(st) = &status else {
++                return;
++            };
++            if let Some(d) = &st.deadline_local {
++                ui.label(
++                    RichText::new(format!("Ends by {d}"))
++                        .small()
++                        .color(c32(pal::TEXT_DIM)),
++                );
++            }
++            if let Some(d) = &st.digest {
++                ui.add_space(4.0);
++                ui.label(RichText::new("Digest").small().color(c32(pal::VIOLET)));
++                ui.label(RichText::new(d).small().color(c32(pal::TEXT)));
++            }
++            if !st.items.is_empty() {
++                ui.add_space(4.0);
++                ui.label(
++                    RichText::new(format!("Saved ({})", st.items.len()))
++                        .small()
++                        .color(c32(pal::VIOLET)),
++                );
++                for it in st.items.iter().rev().take(MAX_DREAM_ITEMS) {
++                    ui.horizontal(|ui| {
++                        let b = forget_button(ui, &it.id);
++                        hits.push((it.id.clone(), b.rect));
++                        if b.clicked_by(egui::PointerButton::Primary) {
++                            forget = Some(it.clone());
++                        }
++                        let t = if it.host.is_empty() {
++                            it.title.clone()
++                        } else {
++                            format!("{} — {}", it.title, it.host)
++                        };
++                        ui.label(RichText::new(t).small().color(c32(pal::TEXT_DIM)));
++                    });
++                }
++            }
+         });
++        self.dream_hits = hits;
++        if let Some(it) = forget {
++            self.forget_dream(&it, shared);
++        }
++    }
++
++    /// The live log's Forget (a mouse click on that item's button).
++    fn forget_dream(&mut self, it: &DreamItem, shared: &mut Shared) {
++        match self.dream.forget(&it.id) {
++            Ok(title) => shared.toast(format!("Forgot “{title}”"), pal::VIOLET),
++            Err(e) => shared.toast(format!("Could not forget “{}”: {e}", it.title), pal::BLOOD),
++        }
+     }
+ 
+     fn chat_ui(&mut self, ui: &mut egui::Ui) {
+@@ -731,19 +815,19 @@ fn off_run(b: &BotDef) -> Run {
+ pub fn dream_text(s: Option<DreamStatus>) -> String {
+     match s {
+         None => "No dream session. Online research only happens in a dream session you approve (Tor, mouse Yes); bots never go online.".into(),
+-        Some(d) => format!(
+-            "Session {}: {} · {} min left · {}/{} jobs{}",
+-            d.session,
+-            d.state,
+-            d.minutes_left,
+-            d.jobs_done,
+-            d.jobs_total,
+-            if d.note.is_empty() {
+-                String::new()
+-            } else {
+-                format!(" · {}", d.note)
++        Some(d) => {
++            let mut t = format!("Session {}: {}", d.session, d.state);
++            if d.minutes_left > 0 {
++                t.push_str(&format!(" · {} min left", d.minutes_left));
++            }
++            if d.jobs_total > 0 {
++                t.push_str(&format!(" · {}/{} jobs", d.jobs_done, d.jobs_total));
+             }
+-        ),
++            if !d.note.is_empty() {
++                t.push_str(&format!(" · {}", d.note));
++            }
++            t
++        }
+     }
+ }
+ 
+@@ -857,7 +941,7 @@ impl SettingsTab for BotsTab {
+                 egui::ScrollArea::vertical()
+                     .id_salt("bots-roster")
+                     .max_height(h)
+-                    .show(ui, |ui| self.roster_ui(ui));
++                    .show(ui, |ui| self.roster_ui(ui, shared));
+             });
+             ui.add_space(10.0);
+             let w = ui.available_width();
+diff --git a/crates/lillith-settings-gui/src/tabs/bots/tests.rs b/crates/lillith-settings-gui/src/tabs/bots/tests.rs
+index 6df731a..8391c0a 100644
+--- a/crates/lillith-settings-gui/src/tabs/bots/tests.rs
++++ b/crates/lillith-settings-gui/src/tabs/bots/tests.rs
+@@ -235,6 +235,7 @@ impl DreamStatusSource for FakeDream {
+             jobs_done: 3,
+             jobs_total: 5,
+             note: String::new(),
++            ..Default::default()
+         })
+     }
+ }
+@@ -267,3 +268,124 @@ fn draws_every_view_headless() {
+     }
+     let _ = std::fs::remove_dir_all(&d);
+ }
++
++struct ItemsDream(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
++impl DreamStatusSource for ItemsDream {
++    fn status(&self) -> Option<DreamStatus> {
++        let gone = self.0.lock().unwrap().clone();
++        Some(DreamStatus {
++            session: "s-9".into(),
++            state: "running".into(),
++            minutes_left: 12,
++            note: "3 pages visited, 2 saved".into(),
++            deadline_local: Some("7:30 PM MDT".into()),
++            digest: Some("Rust lifetimes, in short.".into()),
++            items: ["a1", "b2"]
++                .into_iter()
++                .filter(|i| !gone.iter().any(|g| g == i))
++                .map(|i| crate::bots::DreamItem {
++                    id: i.into(),
++                    title: format!("note {i}"),
++                    host: "doc.rust-lang.org".into(),
++                })
++                .collect(),
++            ..Default::default()
++        })
++    }
++    fn forget(&mut self, id: &str) -> Result<String, String> {
++        self.0.lock().unwrap().push(id.into());
++        Ok(format!("note {id}"))
++    }
++}
++
++fn click(at: egui::Pos2) -> Vec<egui::Event> {
++    let b = |pressed| egui::Event::PointerButton {
++        pos: at,
++        button: egui::PointerButton::Primary,
++        pressed,
++        modifiers: egui::Modifiers::NONE,
++    };
++    vec![egui::Event::PointerMoved(at), b(true), b(false)]
++}
++
++fn key(k: egui::Key) -> Vec<egui::Event> {
++    let e = |pressed| egui::Event::Key {
++        key: k,
++        physical_key: None,
++        pressed,
++        repeat: false,
++        modifiers: egui::Modifiers::NONE,
++    };
++    vec![e(true), e(false)]
++}
++
++#[test]
++fn dream_items_show_and_forget_is_mouse_only() {
++    let d = tmp("dreamitems");
++    let mut t = tab_in(&d);
++    let gone = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
++    t.set_dream_source(Box::new(ItemsDream(gone.clone())));
++    assert_eq!(
++        t.dream_line(),
++        "Session s-9: running · 12 min left · 3 pages visited, 2 saved"
++    );
++    let mut s = shared();
++    let ctx = egui::Context::default();
++    lillith_theme::egui_theme::install(&ctx);
++    for _ in 0..2 {
++        frame(&ctx, &mut t, &mut s, vec![]);
++    }
++    assert_eq!(t.dream_hits.len(), 2, "both saved items are listed");
++    // Keyboard never forgets: Tab around and press Enter / Space.
++    for _ in 0..40 {
++        frame(&ctx, &mut t, &mut s, key(egui::Key::Tab));
++        frame(&ctx, &mut t, &mut s, key(egui::Key::Enter));
++        frame(&ctx, &mut t, &mut s, key(egui::Key::Space));
++    }
++    assert!(gone.lock().unwrap().is_empty(), "a key forgot a note");
++    // A mouse click on the newest item's Forget does (newest is listed first).
++    let (id, r) = t.dream_hits[0].clone();
++    assert_eq!(id, "b2");
++    frame(&ctx, &mut t, &mut s, click(r.center()));
++    frame(&ctx, &mut t, &mut s, vec![]);
++    assert_eq!(*gone.lock().unwrap(), ["b2"]);
++    assert_eq!(t.dream_hits.len(), 1, "the forgotten item drops out");
++    let _ = std::fs::remove_dir_all(&d);
++}
++
++#[test]
++fn live_status_maps_the_learn_status() {
++    use lillith_learn::workers::orchestrator as o;
++    let mut st = o::DreamStatus {
++        state: o::DreamState::Running,
++        session: Some("s-1".into()),
++        deadline: Some("2026-10-30T22:00:00Z".into()),
++        deadline_local: Some("4:00 PM MDT".into()),
++        where_now: Some("lifetimes — doc.rust-lang.org".into()),
++        visited: vec!["https://doc.rust-lang.org/a".into()],
++        saved_count: 1,
++        items: vec![o::DreamItem {
++            id: "n1".into(),
++            title: "Lifetimes".into(),
++            host: "doc.rust-lang.org".into(),
++            path: String::new(),
++        }],
++        digest: Some("short digest".into()),
++        ..Default::default()
++    };
++    // 2026-10-30T21:30:00Z = 1793395800.
++    let v = crate::bots::from_learn(&st, 1_793_395_800).unwrap();
++    assert_eq!(v.minutes_left, 30);
++    assert_eq!(v.deadline_local.as_deref(), Some("4:00 PM MDT"));
++    assert_eq!(v.items.len(), 1);
++    assert_eq!(v.items[0].id, "n1");
++    assert_eq!(v.digest.as_deref(), Some("short digest"));
++    assert_eq!(
++        dream_text(Some(v)),
++        "Session s-1: running · 30 min left · 1 page visited, 1 saved, now: lifetimes — doc.rust-lang.org"
++    );
++    st.state = o::DreamState::Idle;
++    assert!(crate::bots::from_learn(&st, 0).is_none());
++    assert_eq!(crate::bots::minutes_until("garbage", 0), 0);
++    assert_eq!(crate::bots::minutes_until("1970-01-01T01:00:00Z", 0), 60);
++}
+diff --git a/crates/lillith-settings-gui/src/tabs/mod.rs b/crates/lillith-settings-gui/src/tabs/mod.rs
+index 12303e9..87b2707 100644
+--- a/crates/lillith-settings-gui/src/tabs/mod.rs
++++ b/crates/lillith-settings-gui/src/tabs/mod.rs
+@@ -105,7 +105,9 @@ impl TabRegistry {
+         r.register(Box::new(icon::IconTab::new()));
+         r.register(Box::new(knobs::KnobTab::voice()));
+         r.register(Box::new(build::BuildTab::new(shared)));
+-        r.register(Box::new(bots::BotsTab::new(shared)));
++        let mut bots_tab = bots::BotsTab::new(shared);
++        bots_tab.set_dream_source(Box::new(crate::bots::LiveDream::new(&shared.config_path)));
++        r.register(Box::new(bots_tab));
+         r.register(Box::new(about::AboutTab));
+         for n in 1..=2 {
+             r.register(Box::new(sealed::SealedTab::new(n)));

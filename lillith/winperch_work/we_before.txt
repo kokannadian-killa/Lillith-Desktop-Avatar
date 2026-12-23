@@ -1,0 +1,4 @@
+lonely_perch_lie_along               OK   white-edge  png light_edge 1 max 1@f87 pockets 0 soft 1326 max 136 bad_frames 0/94 | mp4 light_edge 19 max 6@f51 pockets 0 soft 1598 max 146 bad_frames 0/94
+lonely_perch_window_lean             FAIL white-edge  png light_edge 1 max 1@f53 pockets 65 soft 547 max 45 bad_frames 5/94 | mp4 light_edge 21 max 6@f32 pockets 0 soft 1053 max 48 bad_frames 0/94
+lonely_perch_window_peek             FAIL white-edge  png light_edge 18 max 14@f13 pockets 4170 soft 502 max 190 bad_frames 23/94 | mp4 light_edge 11 max 2@f29 pockets 0 soft 1198 max 215 bad_frames 0/94
+white-edge: 3 clips, 2 failing sources, 71 light edge px total

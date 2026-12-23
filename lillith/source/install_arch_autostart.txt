@@ -1,0 +1,28 @@
+sudo pacman -S python python-pillow python-psutil
+pip install pystray
+
+
+Save script as ~/cyber-demon/demon_avatar.py
+Put all your cropped PNGs in the same folder
+Create config.ini (same folder) with the content from previous messages
+
+Make Executable
+
+chmod +x ~/cyber-demon/demon_avatar.py
+
+
+mkdir -p ~/.config/autostart
+cat > ~/.config/autostart/cyber-demon.desktop << EOF
+[Desktop Entry]
+Type=Application
+Name=Cyber-Demon Avatar
+Exec=python3 $HOME/cyber-demon/demon_avatar.py
+Hidden=false
+X-GNOME-Autostart-enabled=true
+EOF
+
+
+
+
+cd ~/cyber-demon
+./demon_avatar.py

@@ -1,0 +1,87 @@
++ copy /workspace/lillith/assets/source/video/soul_contract_sign/soul_contract_sign_v3_a.mp4 -> /workspace/lillith/assets/source/video/soul_contract_sign/soul_contract_sign_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip soul_contract_sign --video /workspace/lillith/assets/source/video/soul_contract_sign/soul_contract_sign_v3_a.mp4 --start 1 --stop 145 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+soul_contract_sign 72 frames compliant True x 31 342 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py soul_contract_sign
+  soul_contract_sign 1/72 vid 1 off -141,17 reg_err 0.020
+  soul_contract_sign 2/72 vid 3 off -141,17 reg_err 0.022
+  soul_contract_sign 3/72 vid 5 off -141,17 reg_err 0.022
+  soul_contract_sign 4/72 vid 7 off -141,17 reg_err 0.027
+  soul_contract_sign 5/72 vid 9 off -141,17 reg_err 0.025
+  soul_contract_sign 6/72 vid 11 off -141,17 reg_err 0.025
+  soul_contract_sign 7/72 vid 13 off -141,17 reg_err 0.026
+  soul_contract_sign 8/72 vid 15 off -141,17 reg_err 0.019
+  soul_contract_sign 9/72 vid 17 off -140,17 reg_err 0.090
+  soul_contract_sign 10/72 vid 19 off -141,17 reg_err 0.055
+  soul_contract_sign 11/72 vid 21 off -111,23 reg_err 0.899
+  soul_contract_sign 12/72 vid 23 off -121,17 reg_err 0.679
+  soul_contract_sign 13/72 vid 25 off -133,17 reg_err 0.291
+  soul_contract_sign 14/72 vid 27 off -141,17 reg_err 0.048
+  soul_contract_sign 15/72 vid 29 off -141,17 reg_err 0.048
+  soul_contract_sign 16/72 vid 31 off -141,17 reg_err 0.058
+  soul_contract_sign 17/72 vid 33 off -141,17 reg_err 0.100
+  soul_contract_sign 18/72 vid 35 off -141,17 reg_err 0.076
+  soul_contract_sign 19/72 vid 37 off -141,17 reg_err 0.068
+  soul_contract_sign 20/72 vid 39 off -141,17 reg_err 0.110
+  soul_contract_sign 21/72 vid 41 off -141,17 reg_err 0.034
+  soul_contract_sign 22/72 vid 43 off -141,17 reg_err 0.029
+  soul_contract_sign 23/72 vid 45 off -141,17 reg_err 0.031
+  soul_contract_sign 24/72 vid 47 off -141,17 reg_err 0.032
+  soul_contract_sign 25/72 vid 49 off -141,17 reg_err 0.032
+  soul_contract_sign 26/72 vid 51 off -141,17 reg_err 0.032
+  soul_contract_sign 27/72 vid 53 off -141,17 reg_err 0.032
+  soul_contract_sign 28/72 vid 55 off -141,17 reg_err 0.033
+  soul_contract_sign 29/72 vid 57 off -141,17 reg_err 0.034
+  soul_contract_sign 30/72 vid 59 off -141,17 reg_err 0.033
+  soul_contract_sign 31/72 vid 61 off -141,17 reg_err 0.032
+  soul_contract_sign 32/72 vid 63 off -141,17 reg_err 0.030
+  soul_contract_sign 33/72 vid 65 off -141,17 reg_err 0.031
+  soul_contract_sign 34/72 vid 67 off -141,17 reg_err 0.034
+  soul_contract_sign 35/72 vid 69 off -141,17 reg_err 0.032
+  soul_contract_sign 36/72 vid 71 off -141,17 reg_err 0.030
+  soul_contract_sign 37/72 vid 73 off -141,17 reg_err 0.027
+  soul_contract_sign 38/72 vid 75 off -141,17 reg_err 0.033
+  soul_contract_sign 39/72 vid 77 off -141,17 reg_err 0.029
+  soul_contract_sign 40/72 vid 79 off -141,17 reg_err 0.031
+  soul_contract_sign 41/72 vid 81 off -141,17 reg_err 0.033
+  soul_contract_sign 42/72 vid 83 off -141,17 reg_err 0.032
+  soul_contract_sign 43/72 vid 85 off -141,17 reg_err 0.033
+  soul_contract_sign 44/72 vid 87 off -141,17 reg_err 0.032
+  soul_contract_sign 45/72 vid 89 off -141,17 reg_err 0.032
+  soul_contract_sign 46/72 vid 91 off -141,17 reg_err 0.033
+  soul_contract_sign 47/72 vid 93 off -141,17 reg_err 0.033
+  soul_contract_sign 48/72 vid 95 off -141,17 reg_err 0.031
+  soul_contract_sign 49/72 vid 97 off -141,17 reg_err 0.036
+  soul_contract_sign 50/72 vid 99 off -141,17 reg_err 0.031
+  soul_contract_sign 51/72 vid 101 off -141,17 reg_err 0.024
+  soul_contract_sign 52/72 vid 103 off -141,17 reg_err 0.035
+  soul_contract_sign 53/72 vid 105 off -141,17 reg_err 0.110
+  soul_contract_sign 54/72 vid 107 off -141,17 reg_err 0.162
+  soul_contract_sign 55/72 vid 109 off -141,17 reg_err 0.134
+  soul_contract_sign 56/72 vid 111 off -116,11 reg_err 0.916
+  soul_contract_sign 57/72 vid 113 off -28,23 reg_err 1.992
+  soul_contract_sign 58/72 vid 115 off 20,28 reg_err 1.940
+  soul_contract_sign 59/72 vid 117 off 55,28 reg_err 1.534
+  soul_contract_sign 60/72 vid 119 off 80,23 reg_err 1.286
+  soul_contract_sign 61/72 vid 121 off 110,27 reg_err 1.049
+  soul_contract_sign 62/72 vid 123 off 116,25 reg_err 1.031
+  soul_contract_sign 63/72 vid 125 off 101,28 reg_err 1.041
+  soul_contract_sign 64/72 vid 127 off 115,13 reg_err 1.019
+  soul_contract_sign 65/72 vid 129 off -141,17 reg_err 0.020
+  soul_contract_sign 66/72 vid 131 off -141,17 reg_err 0.021
+  soul_contract_sign 67/72 vid 133 off -141,17 reg_err 0.020
+  soul_contract_sign 68/72 vid 135 off -141,17 reg_err 0.020
+  soul_contract_sign 69/72 vid 137 off -141,17 reg_err 0.020
+  soul_contract_sign 70/72 vid 139 off -141,17 reg_err 0.021
+  soul_contract_sign 71/72 vid 141 off -141,17 reg_err 0.021
+  soul_contract_sign 72/72 vid 143 off -141,17 reg_err 0.021
+soul_contract_sign old {'white_edge_frac': np.float64(0.0079), 'light_halo': 4.411, 'edge_flicker': 10.651, 'edge_flicker_p95_frame': 19.806, 'static_edge_flicker': 3.277, 'specks': 21, 'dirty_bg_px': 128035, 'haze_px_per_frame': 95.5, 'semi_px_per_frame': 3721.6} 
+                    new {'white_edge_frac': np.float64(0.0021), 'light_halo': 1.086, 'edge_flicker': 10.005, 'edge_flicker_p95_frame': 23.785, 'static_edge_flicker': 3.006, 'specks': 802, 'dirty_bg_px': 0, 'haze_px_per_frame': 1646.1, 'semi_px_per_frame': 8499.7} (329s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py soul_contract_sign
+soul_contract_sign scale min 0.992 lows before [216, 392]
++ copy /workspace/lillith/assets/generated_v2/soul_contract_sign/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/soul_contract_sign
++ register soul_contract_sign in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+added soul_contract_sign in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/soul_contract_sign --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+soul_contract_sign            72f  1057.1 KiB  edge_mae 1.70 p99 17.6 halo dark -0.01 light +0.01  alpha_mae 0.103
+
+done: soul_contract_sign. Review /workspace/lillith/assets/generated_v2/soul_contract_sign/soul_contract_sign_preview.gif, then commit assets/generated/soul_contract_sign/ + manifest.*

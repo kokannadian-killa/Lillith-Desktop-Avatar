@@ -1,0 +1,55 @@
+BRANCH fix/windows-no-console b2c788cf7827cda8635ae022800e38697f70a344 (2026-11-19 22:38:15 CST)
+BRANCH fix/windows-no-console f7462cf7d3c2c4cbd7a4ef0df3df9e092739baf5 (QA fixes folded in, 2026-11-19 22:41:54 CST)
+MAIN 857d55e4e680580b347891f5e83534ee09590786 (2026-11-19 22:56:32 CST; ci/batch71 = merge of fix/windows-no-console f7462cf7 on 315789d8; gate: fmt/clippy/wincheck/test 1615 passed 0 failed)
+NOTE 2026-11-19 23:24:41 CST Windows installer: exes built + stage ready; ISCC compile waits for >=11.2e9 B free (needs ~2.9 GB for slices on top of the 8e9 floor). Free now 9040687104 B.
+NOTE 2026-11-19 23:36:45 CST Windows ISCC now streams slices (~100 MB on disk) and pauses whenever free < 8.2e9. Free is 5155336192 B: other jobs (companion gradle / android builds) have the disk under the 8e9 floor.
+BATCH72 GATE fmt ok (2026-11-19 23:25:41 CST)
+BATCH72 GATE clippy ok (2026-11-20 00:10:15 CST)
+BATCH72 GATE wincheck ok (2026-11-20 00:15:51 CST)
+BATCH72 GATE test running (2026-11-20 00:16:47 CST; cargo test --workspace --no-fail-fast, pid flock 2774849)
+ARCH https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-857d55e-arch
+ANDROID https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-857d55e-android
+STEP 2026-11-20 00:20:48 CST WIN: exes built (b71-winbin), stage ready, ISCC pass1 done (62 slices, setup-build/slices-857d55e.json); pass2 streaming (verify vs pass1 + upload to draft test-build-857d55e-setup), slices 1-9 verified+uploaded. Resume: cd setup-build && python3 stream-b71.py --resume2
+BATCH72 GATE test watchdog (2026-11-20 00:27:08 CST; compiled ok 11m15s, killed at 7.96e9 free during first crate tests)
+BATCH72 GATE test resume 2026-11-20 00:32:41 CST; free=15253082112
+BATCH72 GATE test ok (2026-11-20 00:36:07 CST; 1615 passed, 0 failed, 2 ignored)
+BATCH72 MAIN 3c3a12a41efcf03c97e2a126b42ce56e1f4022d6 (2026-11-20 00:36 CST; merge of art/hang-sit-stand-1 5bfc081f on 857d55e4; 265→268 clips; gate: fmt/clippy/wincheck/test 1615 passed 0 failed 2 ignored)
+STEP 2026-11-20 00:59:24 CST WIN: pass2 done, 62 slices identical to pass1, all uploaded to draft; exe out/Lillith-Setup.exe sha c7001ec8…
+STEP 2026-11-20 01:01:03 CST WIN: smoke: 62 slices downloaded from draft match pass-1 SHA-256s; wine setup run found all 62 and logged 'All data files verified.', then extracted lillith.exe (stopped there to keep the 8e9 floor)
+WINDOWS https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-857d55e-setup (2026-11-20 01:01:48 CST; pre-release, 65 assets: Lillith-Setup.exe 3045673 B, Lillith-Setup-1..62.bin (3209092945 B total), INSTALL-windows-setup.md, SHA256SUMS.txt)
+BATCH73 GATE start 2026-11-20 05:37:43 CST HEAD c65821623c2918cc69b5ba935cb4f2b0edf03d8a
+BATCH73 GATE fmt ok (2026-11-20 05:37:48 CST)
+BATCH73 GATE clippy ok (2026-11-20 05:43:04 CST)
+BATCH73 GATE wincheck ok (2026-11-20 05:51:40 CST)
+BATCH73 GATE test ok (2026-11-20 06:09:31 CST)
+BATCH73 GATE import ok (2026-11-20 06:20:22 CST)
+BATCH73 GATE all green (2026-11-20 06:20:22 CST) HEAD c65821623c2918cc69b5ba935cb4f2b0edf03d8a
+BATCH73 MAIN c65821623c2918cc69b5ba935cb4f2b0edf03d8a (2026-11-20 06:21:46 CST; merge of feat/seasonal-flirt-set 5ebcfe03 on b8a35de3 / PR #16; 268→286 clips; gate: fmt/clippy/wincheck/test 1652 passed 0 failed 2 ignored; import-manifest --check 286 clips 286 videos OK; no warnings)
+BATCH74 GATE start 2026-11-20 06:22:19 CST HEAD ce4b838eaecca11e39d261caf327ba37adf15686
+BATCH74 GATE fmt FAIL rc=1 (2026-11-20 06:22:24 CST)
+BATCH74 GATE start 2026-11-20 06:25:12 CST HEAD aa1567a40ea35ad188bc0229bdffec60fbb59f71
+BATCH74 GATE fmt ok (2026-11-20 06:25:17 CST)
+BATCH74 GATE clippy ok (2026-11-20 06:25:32 CST)
+BATCH74 GATE wincheck ok (2026-11-20 06:25:37 CST)
+BATCH74 GATE test ok (2026-11-20 06:28:47 CST)
+BATCH74 GATE import ok (2026-11-20 06:33:23 CST)
+BATCH74 GATE all green (2026-11-20 06:33:23 CST) HEAD aa1567a40ea35ad188bc0229bdffec60fbb59f71
+BATCH74 MAIN aa1567a40ea35ad188bc0229bdffec60fbb59f71 (2026-11-20 06:35:48 CST; merge of feat/sit-stand-hang-wiring bbbe67bd on c6582162 + rustfmt eprintln wrap; 286 clips; gate: fmt/clippy/wincheck/test 1658 passed 0 failed 2 ignored; import-manifest --check 286 clips 286 videos OK; no warnings)
+ARCH74 https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-aa1567a-arch
+ANDROID74 https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-aa1567a-android
+STEP74 2026-11-20 07:18:36 CST worktree wt-win74 (sparse, no art) at aa1567a4
+STEP74 2026-11-20 07:19:36 CST wine11 + Inno 6.7.3 (github is-6_7_3) installed in win74/wpfx C:\iscc
+STEP74 2026-11-20 07:31:13 CST exes built in b74-winbin (all GUI subsystem 2)
+STEP74 2026-11-20 07:37:09 CST third-party payload harvested from test-build-857d55e-setup into win74/stage (installed art dropped)
+STEP74 2026-11-20 07:37:47 CST stage refreshed to aa1567a4 (286 clips, voice fresh, rembg pinned, llama pin)
+STEP74 2026-11-20 07:38:22 CST ISCC stream started (win74/stream.py; resume pass2 with --resume2 once slices-aa1567a.json exists)
+STEP74 07:54 ISCC pass1 done: 64 slices 3344492950 B; draft release created; pass2 streaming uploads
+STEP74 2026-11-20 08:08:21 CST pass2 aborted SLICE_DIFFERS (pass1 used 1-row placeholder init -> exe smaller -> slice1 boundary shift); out/ slices deleted; restarting pass1 with 64-row init, then pass2 (stream.py patched to repeat pass1 until init row count matches)
+STEP74 2026-11-20 08:33:39 CST PAUSED on disk: free ~7.25e9 < floor 8e9 (+0.4G start margin) from others' growth; stream.py (pid 101184) waiting, auto-starts pass1 when free>=8.4e9; draft test-build-aa1567a-setup has 0 assets
+STEP74 2026-11-20 08:35:26 CST disk freed by QA (10.29e9); pass1 (sized init) started 08:34:46
+STEP74 2026-11-20 08:50:04 CST pass1 done 64 slices 3344492950 B (sized init); pass2 started 08:49:46
+STEP74 2026-11-20 09:11:34 CST STREAM_DONE: 64 slices identical across passes, uploaded to draft; exe 3051979 8ea818e6
+STEP74 2026-11-20 09:14:34 CST smoke OK: 64 remote slices match pass hashes; wine setup 'All data files verified'; installed lillith.exe identical to b74-winbin
+STEP74 2026-11-20 09:15:16 CST published pre-release, tag at aa1567a4, 67/67 assets sizes verified
+WINDOWS74 https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-aa1567a-setup
+STEP74 2026-11-20 09:15:30 CST cleanup done: wt-win74 (worktree remove), win74, b74-winbin removed; recipe kept in bot store lillith-windows-setup/current

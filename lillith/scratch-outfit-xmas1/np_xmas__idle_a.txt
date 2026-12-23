@@ -1,0 +1,82 @@
++ copy /workspace/lillith/scratch-outfit-xmas1/raw/xmas__idle_a_a.mp4 -> /workspace/lillith/assets/source/video/xmas__idle_a/xmas__idle_a_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/build_clip.py --clip xmas__idle_a --video /workspace/lillith/assets/source/video/xmas__idle_a/xmas__idle_a_v3_a.mp4 --start 1 --stop 145 --step 2 --fps 11.0 --mode loop --anchor-x 200 --scale 0.6353 --center fixed
+xmas__idle_a 72 frames compliant True x 131 301 low [391] ground src 692.0
++ /usr/bin/python3 /workspace/lillith/wt-outfit-xmas1/tools/video-pipeline/matte_v2.py xmas__idle_a
+  xmas__idle_a 1/72 vid 1 off -199,-48 reg_err 0.028
+  xmas__idle_a 2/72 vid 3 off -199,-48 reg_err 0.031
+  xmas__idle_a 3/72 vid 5 off -199,-48 reg_err 0.032
+  xmas__idle_a 4/72 vid 7 off -199,-48 reg_err 0.032
+  xmas__idle_a 5/72 vid 9 off -199,-48 reg_err 0.032
+  xmas__idle_a 6/72 vid 11 off -199,-48 reg_err 0.042
+  xmas__idle_a 7/72 vid 13 off -199,-48 reg_err 0.042
+  xmas__idle_a 8/72 vid 15 off -199,-48 reg_err 0.042
+  xmas__idle_a 9/72 vid 17 off -199,-48 reg_err 0.039
+  xmas__idle_a 10/72 vid 19 off -199,-48 reg_err 0.045
+  xmas__idle_a 11/72 vid 21 off -199,-48 reg_err 0.047
+  xmas__idle_a 12/72 vid 23 off -199,-48 reg_err 0.032
+  xmas__idle_a 13/72 vid 25 off -199,-48 reg_err 0.031
+  xmas__idle_a 14/72 vid 27 off -199,-48 reg_err 0.030
+  xmas__idle_a 15/72 vid 29 off -199,-48 reg_err 0.026
+  xmas__idle_a 16/72 vid 31 off -199,-48 reg_err 0.024
+  xmas__idle_a 17/72 vid 33 off -199,-48 reg_err 0.026
+  xmas__idle_a 18/72 vid 35 off -199,-48 reg_err 0.028
+  xmas__idle_a 19/72 vid 37 off -199,-48 reg_err 0.025
+  xmas__idle_a 20/72 vid 39 off -199,-48 reg_err 0.033
+  xmas__idle_a 21/72 vid 41 off -199,-48 reg_err 0.032
+  xmas__idle_a 22/72 vid 43 off -199,-48 reg_err 0.031
+  xmas__idle_a 23/72 vid 45 off -199,-48 reg_err 0.033
+  xmas__idle_a 24/72 vid 47 off -199,-48 reg_err 0.030
+  xmas__idle_a 25/72 vid 49 off -199,-48 reg_err 0.031
+  xmas__idle_a 26/72 vid 51 off -199,-48 reg_err 0.034
+  xmas__idle_a 27/72 vid 53 off -199,-48 reg_err 0.033
+  xmas__idle_a 28/72 vid 55 off -199,-48 reg_err 0.033
+  xmas__idle_a 29/72 vid 57 off -199,-48 reg_err 0.033
+  xmas__idle_a 30/72 vid 59 off -199,-48 reg_err 0.038
+  xmas__idle_a 31/72 vid 61 off -199,-48 reg_err 0.039
+  xmas__idle_a 32/72 vid 63 off -199,-48 reg_err 0.038
+  xmas__idle_a 33/72 vid 65 off -199,-48 reg_err 0.032
+  xmas__idle_a 34/72 vid 67 off -199,-48 reg_err 0.024
+  xmas__idle_a 35/72 vid 69 off -199,-48 reg_err 0.041
+  xmas__idle_a 36/72 vid 71 off -199,-48 reg_err 0.031
+  xmas__idle_a 37/72 vid 73 off -199,-48 reg_err 0.029
+  xmas__idle_a 38/72 vid 75 off -199,-48 reg_err 0.038
+  xmas__idle_a 39/72 vid 77 off -199,-48 reg_err 0.024
+  xmas__idle_a 40/72 vid 79 off -199,-48 reg_err 0.032
+  xmas__idle_a 41/72 vid 81 off -199,-48 reg_err 0.036
+  xmas__idle_a 42/72 vid 83 off -199,-48 reg_err 0.034
+  xmas__idle_a 43/72 vid 85 off -199,-48 reg_err 0.044
+  xmas__idle_a 44/72 vid 87 off -199,-48 reg_err 0.046
+  xmas__idle_a 45/72 vid 89 off -199,-48 reg_err 0.047
+  xmas__idle_a 46/72 vid 91 off -199,-48 reg_err 0.047
+  xmas__idle_a 47/72 vid 93 off -199,-48 reg_err 0.049
+  xmas__idle_a 48/72 vid 95 off -199,-48 reg_err 0.044
+  xmas__idle_a 49/72 vid 97 off -199,-48 reg_err 0.042
+  xmas__idle_a 50/72 vid 99 off -199,-48 reg_err 0.041
+  xmas__idle_a 51/72 vid 101 off -199,-48 reg_err 0.040
+  xmas__idle_a 52/72 vid 103 off -199,-48 reg_err 0.044
+  xmas__idle_a 53/72 vid 105 off -199,-48 reg_err 0.041
+  xmas__idle_a 54/72 vid 107 off -199,-48 reg_err 0.038
+  xmas__idle_a 55/72 vid 109 off -199,-48 reg_err 0.044
+  xmas__idle_a 56/72 vid 111 off -199,-48 reg_err 0.034
+  xmas__idle_a 57/72 vid 113 off -199,-48 reg_err 0.035
+  xmas__idle_a 58/72 vid 115 off -199,-48 reg_err 0.032
+  xmas__idle_a 59/72 vid 117 off -199,-48 reg_err 0.035
+  xmas__idle_a 60/72 vid 119 off -199,-48 reg_err 0.029
+  xmas__idle_a 61/72 vid 121 off -199,-48 reg_err 0.031
+  xmas__idle_a 62/72 vid 123 off -199,-48 reg_err 0.031
+  xmas__idle_a 63/72 vid 125 off -199,-48 reg_err 0.031
+  xmas__idle_a 64/72 vid 127 off -199,-48 reg_err 0.030
+  xmas__idle_a 65/72 vid 129 off -199,-48 reg_err 0.031
+  xmas__idle_a 66/72 vid 131 off -199,-48 reg_err 0.031
+  xmas__idle_a 67/72 vid 133 off -199,-48 reg_err 0.032
+  xmas__idle_a 68/72 vid 135 off -199,-48 reg_err 0.031
+  xmas__idle_a 69/72 vid 137 off -199,-48 reg_err 0.032
+  xmas__idle_a 70/72 vid 139 off -199,-48 reg_err 0.033
+  xmas__idle_a 71/72 vid 141 off -199,-48 reg_err 0.032
+  xmas__idle_a 72/72 vid 143 off -199,-48 reg_err 0.032
+xmas__idle_a old {'white_edge_frac': np.float64(0.012), 'light_halo': 3.921, 'edge_flicker': 10.471, 'edge_flicker_p95_frame': 15.196, 'static_edge_flicker': 3.98, 'specks': 0, 'dirty_bg_px': 124447, 'haze_px_per_frame': 0.5, 'semi_px_per_frame': 3335.3} 
+              new {'white_edge_frac': np.float64(0.0008), 'light_halo': 0.769, 'edge_flicker': 8.594, 'edge_flicker_p95_frame': 12.093, 'static_edge_flicker': 4.516, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 6.6, 'semi_px_per_frame': 5077.1} (1665s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/xmas__idle_a -> /workspace/lillith/assets/generated_v2/xmas__idle_a
+
+done: xmas__idle_a. Review /workspace/lillith/assets/generated_v2/xmas__idle_a/xmas__idle_a_preview.gif, then commit assets/generated/xmas__idle_a/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)

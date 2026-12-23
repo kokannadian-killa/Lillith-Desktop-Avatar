@@ -1,0 +1,290 @@
+{
+ "arch_back_over_shoulder_long": {
+  "before": {
+   "n": 180,
+   "max_step": 32.07,
+   "med_step": 1.97,
+   "seam": 0.62,
+   "seam_speed": 0.75,
+   "max_speed": 38.48,
+   "p95_speed": 7.14,
+   "med_speed": 2.36,
+   "loop_ms": 15000
+  },
+  "after": {
+   "n": 202,
+   "max_step": 4.56,
+   "med_step": 2.17,
+   "seam": 0.62,
+   "seam_speed": 0.75,
+   "max_speed": 5.47,
+   "p95_speed": 4.61,
+   "med_speed": 2.59,
+   "loop_ms": 16833
+  }
+ },
+ "bend_forward_wink_long": {
+  "before": {
+   "n": 180,
+   "max_step": 7.8,
+   "med_step": 1.57,
+   "seam": 1.16,
+   "seam_speed": 1.39,
+   "max_speed": 9.36,
+   "p95_speed": 6.78,
+   "med_speed": 1.88,
+   "loop_ms": 15000
+  },
+  "after": {
+   "n": 222,
+   "max_step": 4.53,
+   "med_step": 1.8,
+   "seam": 1.16,
+   "seam_speed": 1.39,
+   "max_speed": 5.44,
+   "p95_speed": 4.04,
+   "med_speed": 2.16,
+   "loop_ms": 18500
+  }
+ },
+ "blow_kiss_hip_pop_long": {
+  "before": {
+   "n": 180,
+   "max_step": 8.31,
+   "med_step": 1.53,
+   "seam": 0.89,
+   "seam_speed": 1.07,
+   "max_speed": 9.97,
+   "p95_speed": 6.16,
+   "med_speed": 1.83,
+   "loop_ms": 15000
+  },
+  "after": {
+   "n": 198,
+   "max_step": 4.77,
+   "med_step": 1.61,
+   "seam": 0.89,
+   "seam_speed": 1.07,
+   "max_speed": 5.73,
+   "p95_speed": 3.78,
+   "med_speed": 1.94,
+   "loop_ms": 16500
+  }
+ },
+ "body_roll_slow_long": {
+  "before": {
+   "n": 180,
+   "max_step": 5.83,
+   "med_step": 0.68,
+   "seam": 0.58,
+   "seam_speed": 0.7,
+   "max_speed": 6.99,
+   "p95_speed": 5.71,
+   "med_speed": 0.81,
+   "loop_ms": 15000
+  },
+  "after": {
+   "n": 211,
+   "max_step": 3.34,
+   "med_step": 0.75,
+   "seam": 0.58,
+   "seam_speed": 0.7,
+   "max_speed": 4.01,
+   "p95_speed": 3.43,
+   "med_speed": 0.89,
+   "loop_ms": 17583
+  }
+ },
+ "cheeky_tongue_wink": {
+  "before": {
+   "n": 24,
+   "max_step": 14.92,
+   "med_step": 4.31,
+   "seam": null,
+   "seam_speed": null,
+   "max_speed": 15.88,
+   "p95_speed": 9.98,
+   "med_speed": 2.83,
+   "loop_ms": 5046
+  },
+  "after": {
+   "n": 51,
+   "max_step": 9.12,
+   "med_step": 2.91,
+   "seam": null,
+   "seam_speed": null,
+   "max_speed": 18.24,
+   "p95_speed": 17.11,
+   "med_speed": 5.0,
+   "loop_ms": 5530
+  }
+ },
+ "event_brightness": {
+  "before": {
+   "n": 10,
+   "max_step": 11.6,
+   "med_step": 8.35,
+   "seam": null,
+   "seam_speed": null,
+   "max_speed": 9.28,
+   "p95_speed": 9.2,
+   "med_speed": 6.68,
+   "loop_ms": 1250
+  },
+  "after": {
+   "n": 10,
+   "max_step": 11.6,
+   "med_step": 8.35,
+   "seam": null,
+   "seam_speed": null,
+   "max_speed": 9.28,
+   "p95_speed": 9.2,
+   "med_speed": 6.68,
+   "loop_ms": 1250
+  }
+ },
+ "event_screenshot": {
+  "before": {
+   "n": 10,
+   "max_step": 17.45,
+   "med_step": 7.09,
+   "seam": null,
+   "seam_speed": null,
+   "max_speed": 14.83,
+   "p95_speed": 13.77,
+   "med_speed": 6.03,
+   "loop_ms": 1176
+  },
+  "after": {
+   "n": 10,
+   "max_step": 17.44,
+   "med_step": 7.06,
+   "seam": null,
+   "seam_speed": null,
+   "max_speed": 14.82,
+   "p95_speed": 13.76,
+   "med_speed": 6.0,
+   "loop_ms": 1176
+  }
+ },
+ "hair_lift_stretch_long": {
+  "before": {
+   "n": 180,
+   "max_step": 6.94,
+   "med_step": 1.76,
+   "seam": 0.63,
+   "seam_speed": 0.75,
+   "max_speed": 8.33,
+   "p95_speed": 6.14,
+   "med_speed": 2.11,
+   "loop_ms": 15000
+  },
+  "after": {
+   "n": 208,
+   "max_step": 4.02,
+   "med_step": 1.99,
+   "seam": 0.63,
+   "seam_speed": 0.75,
+   "max_speed": 4.83,
+   "p95_speed": 4.13,
+   "med_speed": 2.37,
+   "loop_ms": 17333
+  }
+ },
+ "kneel_hands_on_thighs_long": {
+  "before": {
+   "n": 180,
+   "max_step": 9.22,
+   "med_step": 1.22,
+   "seam": 3.23,
+   "seam_speed": 3.87,
+   "max_speed": 11.06,
+   "p95_speed": 9.35,
+   "med_speed": 1.47,
+   "loop_ms": 15000
+  },
+  "after": {
+   "n": 203,
+   "max_step": 6.36,
+   "med_step": 1.36,
+   "seam": 1.88,
+   "seam_speed": 2.25,
+   "max_speed": 7.63,
+   "p95_speed": 6.7,
+   "med_speed": 1.64,
+   "loop_ms": 16916
+  }
+ },
+ "slow_turn_spin_tease_long": {
+  "before": {
+   "n": 180,
+   "max_step": 9.12,
+   "med_step": 1.85,
+   "seam": 0.65,
+   "seam_speed": 0.77,
+   "max_speed": 10.95,
+   "p95_speed": 7.97,
+   "med_speed": 2.22,
+   "loop_ms": 15000
+  },
+  "after": {
+   "n": 205,
+   "max_step": 5.28,
+   "med_step": 1.96,
+   "seam": 0.65,
+   "seam_speed": 0.77,
+   "max_speed": 6.34,
+   "p95_speed": 4.93,
+   "med_speed": 2.36,
+   "loop_ms": 17083
+  }
+ },
+ "tada_celebrate": {
+  "before": {
+   "n": 17,
+   "max_step": 18.64,
+   "med_step": 9.06,
+   "seam": null,
+   "seam_speed": null,
+   "max_speed": 18.82,
+   "p95_speed": 16.97,
+   "med_speed": 8.35,
+   "loop_ms": 2501
+  },
+  "after": {
+   "n": 37,
+   "max_step": 11.78,
+   "med_step": 6.17,
+   "seam": null,
+   "seam_speed": null,
+   "max_speed": 23.56,
+   "p95_speed": 22.76,
+   "med_speed": 11.62,
+   "loop_ms": 2932
+  }
+ },
+ "wall_lean_invisible_long": {
+  "before": {
+   "n": 180,
+   "max_step": 6.54,
+   "med_step": 1.39,
+   "seam": 3.78,
+   "seam_speed": 4.54,
+   "max_speed": 7.85,
+   "p95_speed": 5.19,
+   "med_speed": 1.67,
+   "loop_ms": 15000
+  },
+  "after": {
+   "n": 208,
+   "max_step": 3.71,
+   "med_step": 1.47,
+   "seam": 2.04,
+   "seam_speed": 2.44,
+   "max_speed": 4.45,
+   "p95_speed": 3.35,
+   "med_speed": 1.77,
+   "loop_ms": 17333
+  }
+ }
+}

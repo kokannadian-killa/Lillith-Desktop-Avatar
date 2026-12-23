@@ -1,0 +1,12 @@
+arch_back_over_shoulder_long         OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 0 max 0 bad_frames 0/202
+wall_lean_invisible_long             OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1 max 1 bad_frames 0/208
+Traceback (most recent call last):
+  File "/workspace/lillith/wt-polish-white-edge/tools/video-pipeline/qa_all.py", line 197, in <module>
+    sys.exit(white_edge_check([a for a in sys.argv[1:] if a != '--white-edge']))
+             ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/lillith/wt-polish-white-edge/tools/video-pipeline/qa_all.py", line 174, in white_edge_check
+    E = np.asarray(Image.open(eo).convert('RGBA')); B = np.asarray(Image.open(bo).convert('RGBA'))
+                                                                   ~~~~~~~~~~^^^^
+  File "/usr/local/lib/python3.13/dist-packages/PIL/Image.py", line 3730, in open
+    raise UnidentifiedImageError(msg)
+PIL.UnidentifiedImageError: cannot identify image file '/workspace/lillith/wt-polish-white-edge/assets/generated/salute/salute_sheet.png'

@@ -1,0 +1,4 @@
+spring__seduce_lip_bite_glance holefill {0: 32, 1: 2, 2: 100, 3: 102, 4: 102, 5: 96, 6: 79, 7: 126, 8: 98, 9: 153, 10: 89, 11: 3, 12: 7, 13: 142, 14: 17, 15: 13, 16: 25, 17: 80, 18: 19, 19: 97, 20: 11
+spring__seduce_lip_bite_glance       OK   white-edge  png light_edge 1 max 1@f13 pockets 0 soft 1 max 1 bad_frames 0/60 | mp4 light_edge 27 max 4@f20 pockets 0 soft 445 max 26 bad_frames 0/60
+fringeqa spring__seduce_lip_bite_glance PASS cleaned False frames 60 max white 2 rim 7 pocket 8 worst 16
+spring__seduce_lip_bite_glance: frames 60 (5.0s) max centroid jump normal-framing 0.20px, all 15.67px (zoom dz max 0.276/frame), loop seam 0.09px, floating specks (>3px from body, a>16) 7, faint edge fragments <=3px from body 70, rows>=393 nonzero px 0, crop-edge body pieces 0

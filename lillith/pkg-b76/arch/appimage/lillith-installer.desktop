@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lillith Installer
+Comment=Install Lillith, the animated desktop companion (Arch / Garuda)
+Exec=AppRun
+Icon=lillith-installer
+Terminal=false
+Categories=Utility;

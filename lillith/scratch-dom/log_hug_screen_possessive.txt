@@ -1,0 +1,75 @@
++ copy /workspace/lillith/assets/source/video/hug_screen_possessive/hug_screen_possessive_v3_b.mp4 -> /workspace/lillith/assets/source/video/hug_screen_possessive/hug_screen_possessive_v3_b.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip hug_screen_possessive --video /workspace/lillith/assets/source/video/hug_screen_possessive/hug_screen_possessive_v3_b.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+hug_screen_possessive 60 frames compliant True x 108 294 low [392] ground src 695.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py hug_screen_possessive
+  hug_screen_possessive 1/60 vid 1 off -141,17 reg_err 0.021
+  hug_screen_possessive 2/60 vid 3 off -141,17 reg_err 0.021
+  hug_screen_possessive 3/60 vid 5 off -141,17 reg_err 0.021
+  hug_screen_possessive 4/60 vid 7 off -141,17 reg_err 0.023
+  hug_screen_possessive 5/60 vid 9 off -141,17 reg_err 0.024
+  hug_screen_possessive 6/60 vid 11 off -141,17 reg_err 0.027
+  hug_screen_possessive 7/60 vid 13 off -141,17 reg_err 0.028
+  hug_screen_possessive 8/60 vid 15 off -141,17 reg_err 0.026
+  hug_screen_possessive 9/60 vid 17 off -141,17 reg_err 0.028
+  hug_screen_possessive 10/60 vid 19 off -141,17 reg_err 0.024
+  hug_screen_possessive 11/60 vid 21 off -141,17 reg_err 0.016
+  hug_screen_possessive 12/60 vid 23 off -141,17 reg_err 0.017
+  hug_screen_possessive 13/60 vid 25 off -141,17 reg_err 0.016
+  hug_screen_possessive 14/60 vid 27 off -141,17 reg_err 0.014
+  hug_screen_possessive 15/60 vid 29 off -141,17 reg_err 0.015
+  hug_screen_possessive 16/60 vid 31 off -141,17 reg_err 0.016
+  hug_screen_possessive 17/60 vid 33 off -141,17 reg_err 0.016
+  hug_screen_possessive 18/60 vid 35 off -141,17 reg_err 0.017
+  hug_screen_possessive 19/60 vid 37 off -141,17 reg_err 0.016
+  hug_screen_possessive 20/60 vid 39 off -141,17 reg_err 0.016
+  hug_screen_possessive 21/60 vid 41 off -141,17 reg_err 0.016
+  hug_screen_possessive 22/60 vid 43 off -141,17 reg_err 0.018
+  hug_screen_possessive 23/60 vid 45 off -141,17 reg_err 0.015
+  hug_screen_possessive 24/60 vid 47 off -141,17 reg_err 0.014
+  hug_screen_possessive 25/60 vid 49 off -141,17 reg_err 0.014
+  hug_screen_possessive 26/60 vid 51 off -141,17 reg_err 0.014
+  hug_screen_possessive 27/60 vid 53 off -141,17 reg_err 0.015
+  hug_screen_possessive 28/60 vid 55 off -141,17 reg_err 0.016
+  hug_screen_possessive 29/60 vid 57 off -141,17 reg_err 0.021
+  hug_screen_possessive 30/60 vid 59 off -141,17 reg_err 0.022
+  hug_screen_possessive 31/60 vid 61 off -141,17 reg_err 0.022
+  hug_screen_possessive 32/60 vid 63 off -141,17 reg_err 0.021
+  hug_screen_possessive 33/60 vid 65 off -141,17 reg_err 0.020
+  hug_screen_possessive 34/60 vid 67 off -141,17 reg_err 0.020
+  hug_screen_possessive 35/60 vid 69 off -141,17 reg_err 0.018
+  hug_screen_possessive 36/60 vid 71 off -141,17 reg_err 0.019
+  hug_screen_possessive 37/60 vid 73 off -141,17 reg_err 0.016
+  hug_screen_possessive 38/60 vid 75 off -141,17 reg_err 0.018
+  hug_screen_possessive 39/60 vid 77 off -141,17 reg_err 0.017
+  hug_screen_possessive 40/60 vid 79 off -141,17 reg_err 0.017
+  hug_screen_possessive 41/60 vid 81 off -141,17 reg_err 0.018
+  hug_screen_possessive 42/60 vid 83 off -141,17 reg_err 0.017
+  hug_screen_possessive 43/60 vid 85 off -141,17 reg_err 0.016
+  hug_screen_possessive 44/60 vid 87 off -141,17 reg_err 0.016
+  hug_screen_possessive 45/60 vid 89 off -141,17 reg_err 0.016
+  hug_screen_possessive 46/60 vid 91 off -141,17 reg_err 0.016
+  hug_screen_possessive 47/60 vid 93 off -141,17 reg_err 0.017
+  hug_screen_possessive 48/60 vid 95 off -141,17 reg_err 0.021
+  hug_screen_possessive 49/60 vid 97 off -141,17 reg_err 0.021
+  hug_screen_possessive 50/60 vid 99 off -141,17 reg_err 0.021
+  hug_screen_possessive 51/60 vid 101 off -141,17 reg_err 0.022
+  hug_screen_possessive 52/60 vid 103 off -141,17 reg_err 0.022
+  hug_screen_possessive 53/60 vid 105 off -141,17 reg_err 0.022
+  hug_screen_possessive 54/60 vid 107 off -141,17 reg_err 0.020
+  hug_screen_possessive 55/60 vid 109 off -141,17 reg_err 0.024
+  hug_screen_possessive 56/60 vid 111 off -141,17 reg_err 0.029
+  hug_screen_possessive 57/60 vid 113 off -141,17 reg_err 0.025
+  hug_screen_possessive 58/60 vid 115 off -141,17 reg_err 0.026
+  hug_screen_possessive 59/60 vid 117 off -141,17 reg_err 0.026
+  hug_screen_possessive 60/60 vid 119 off -141,17 reg_err 0.026
+hug_screen_possessive old {'white_edge_frac': np.float64(0.0011), 'light_halo': 3.467, 'edge_flicker': 10.986, 'edge_flicker_p95_frame': 15.522, 'static_edge_flicker': 2.469, 'specks': 0, 'dirty_bg_px': 91169, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 2792.7} 
+                       new {'white_edge_frac': np.float64(0.0002), 'light_halo': 0.556, 'edge_flicker': 9.809, 'edge_flicker_p95_frame': 14.077, 'static_edge_flicker': 3.345, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.4, 'semi_px_per_frame': 3672.5} (267s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py hug_screen_possessive
+hug_screen_possessive scale min 0.999 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/hug_screen_possessive/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/hug_screen_possessive
++ register hug_screen_possessive in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+added hug_screen_possessive in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/hug_screen_possessive --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+hug_screen_possessive         60f   588.3 KiB  edge_mae 2.04 p99 16.0 halo dark +0.02 light -0.07  alpha_mae 0.054
+
+done: hug_screen_possessive. Review /workspace/lillith/assets/generated_v2/hug_screen_possessive/hug_screen_possessive_preview.gif, then commit assets/generated/hug_screen_possessive/ + manifest.*

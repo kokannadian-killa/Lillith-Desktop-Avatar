@@ -1,0 +1,4 @@
+idle_tease_wrist_tap_pout dropout frames 0 px 0 {}
+idle_tease_desk_chin_lean dropout frames 0 px 0 {}
+idle_tease_self_hug_tail_swish dropout frames 6 px 149 {23: [12], 57: [34], 62: [8], 63: [79], 70: [8], 132: [8]}
+idle_tease_fan_flustered dropout frames 1 px 39 {149: [39]}

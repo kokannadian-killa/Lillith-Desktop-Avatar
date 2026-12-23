@@ -1,0 +1,6 @@
+27 size 608 at 290 370 dist 31.4 amax 255
+28 size 476 at 294 381 dist 32.6 amax 255
+29 size 149 at 301 386 dist 38.5 amax 255
+69 size 107 at 295 387 dist 36.2 amax 255
+70 size 363 at 288 383 dist 26.9 amax 255
+71 size 572 at 284 375 dist 28.0 amax 255

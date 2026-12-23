@@ -1,0 +1,5 @@
+idle_tease_wrist_tap_pout            OK   white-edge  png light_edge 3 max 2@f124 pockets 0 soft 86 max 16 bad_frames 0/192 | mp4 light_edge 10 max 3@f124 pockets 0 soft 479 max 19 bad_frames 0/192
+idle_tease_desk_chin_lean            OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 14 max 5 bad_frames 0/192 | mp4 light_edge 3 max 1@f36 pockets 0 soft 394 max 16 bad_frames 0/192
+idle_tease_self_hug_tail_swish       OK   white-edge  png light_edge 1 max 1@f63 pockets 0 soft 93 max 9 bad_frames 0/192 | mp4 light_edge 14 max 3@f55 pockets 0 soft 553 max 31 bad_frames 0/192
+idle_tease_fan_flustered             OK   white-edge  png light_edge 5 max 2@f48 pockets 0 soft 81 max 10 bad_frames 0/192 | mp4 light_edge 7 max 2@f140 pockets 0 soft 653 max 18 bad_frames 0/192
+white-edge: 4 clips, 0 failing sources, 43 light edge px total

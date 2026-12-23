@@ -1,0 +1,9 @@
+mirrored 14 cells
+
+done: xmas__walk_left. Review /workspace/lillith/assets/generated_v2/xmas__walk_left/xmas__walk_left_preview.gif, then commit assets/generated/xmas__walk_left/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+./mirror.sh: line 18: /workspace/lillith/scratch-outfit-xmas1/qa.sh: No such file or directory
+xmas__walk_left tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:walk_left'] fields copied
+xmas__walk_left: frames 14 vs 14 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 390 vs 392 (d-2), lower-body x 194.8 vs 195.8 (d-1.0), top 9 vs 21
+  last: bottom 391 vs 391 (d0), lower-body x 195.8 vs 195.8 (d0.0), top 11 vs 20

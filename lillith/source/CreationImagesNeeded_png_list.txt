@@ -1,0 +1,64 @@
+List of required png for avatar
+
+
+Filename,Purpose,Recommended Source Pose from Your Sheets,Size Suggestion
+avatar.png,Main idle / default pose,Rock-on pose (best clear full body),260x360+
+rockon_pose.png,Left click reaction,Rock-on / playful pose,260x360
+knife_pose.png,Double click reaction,Knife interaction pose,260x360
+cleaning_pose.png,Right click reaction,Screen clean / duster pose,260x360
+help_pose.png,Middle click reaction,Confused / help / question mark pose,260x360
+tail_drag.png,Tail wag + mouse follow,Tail drag or tail heavy pose,260x360
+wink_pose.png,Blink / random idle,Wink or playful face pose,260x360
+error_pose.png,Glitch / system high / hacking,Error handling or glitch pose,260x360
+sitting_swinging.png,Hover enter,Sitting & swinging pose,260x360
+peeking.png,Hover sustained,Peeking pose,260x360
+
+
+
+
+Filename,                       Purpose,Source                          Suggestion
+file_unlock.png,         Extra file system interaction,         File unlock pose from sheet 1
+browser_pose.png,           Browser /terminal typing,               Browser navigation pose
+system_log.png,              System log reading,System log              reading pose
+
+
+
+
+
+
+
+
+
+
+Quick Creation Guide (using your existing sheets)
+
+Open your original pose sheets in Photopea.com or GIMP.
+For each pose above, crop the demon character with transparent background (remove grid/background).
+Resize to 260x360 (or keep original if bigger — code handles it).
+Export as PNG with transparency.
+Put all files in the same folder as demon_launcher.py.
+
+Example config.ini (optional but useful)
+inibase_pose = avatar.png
+idle_delay = 195
+cycle_interval = 15000
+alpha = 0.94
+window_size = 250x360+80+60
+cpu_threshold = 72
+jiggle_intensity = 0.9
+Minimal Working Set (if you want to start fast):
+
+avatar.png
+rockon_pose.png
+knife_pose.png
+cleaning_pose.png
+help_pose.png
+tail_drag.png
+wink_pose.png
+error_pose.png
+sitting_swinging.png
+peeking.png
+
+Once you have these 10 PNGs, just run the demon_launcher.py from the previous message.
+Would you like me to give you the final combined single-file script again with the latest mouse/system interactions, or do you want help creating any specific PNG (description for editing)?
+Just drop the images in the folder and run — your cyber-demon will come alive with all jiggle, bounce,

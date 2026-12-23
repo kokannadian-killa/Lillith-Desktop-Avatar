@@ -1,0 +1,58 @@
+[
+ {
+  "clip": "idle_tease_desk_chin_lean",
+  "base": "cbc86d3",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "idle_tease_fan_flustered",
+  "base": "cbc86d3",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "idle_tease_self_hug_tail_swish",
+  "base": "cbc86d3",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "idle_tease_wrist_tap_pout",
+  "base": "cbc86d3",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 192,
+  "bad": [],
+  "status": "OK"
+ }
+]

@@ -1,0 +1,7 @@
+release smoke (cbc86d3) - STEP log  [ALL DONE 17:14 MDT]
+[done] smoke: 250 clips consistency/seam/jump (smoke_res.json), qa_all white-edge 246 clips (smoke-qa_all.log)
+[done] fix/matte-pockets-v6 e8c548b (pushed before the interrupt: 27 long-standing pocket clips, matte_clean v6) - lead decides on merging
+[done] step 1: fix/perch-stretch-arch-place ca04671 (f24-25 33px jump -> 4.3px); no owner branch touched it
+[done] step 2: triage - 38 long-standing (Oct 23-24) and 5 new (Oct 30: perch_sit, blend_drag_held_to_perch_sit, arch_back_over_shoulder_long, wall_lean_invisible_long, event_brightness); all white-edge only, left with their owners
+[done] step 3: foot_tap fine on main (12 fps, 70 frames, sheet/mp4/json/manifest agree)
+[done] step 4: wt-release-smoke, smoke-main, scratch-mp6 and /tmp scratch deleted; no target dirs created

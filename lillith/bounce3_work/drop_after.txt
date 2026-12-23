@@ -1,0 +1,8 @@
+idle_a dropout frames 0 px 0 {}
+idle_b dropout frames 0 px 0 {}
+idle_flirt_hip_lean dropout frames 0 px 0 {}
+idle_flirt_lip_bite dropout frames 0 px 0 {}
+idle_flirt_look_away dropout frames 0 px 0 {}
+hair_twirl_lip_bite dropout frames 0 px 0 {}
+lean_doorframe_smolder dropout frames 0 px 0 {}
+idle_flirt_pigtail_twirl dropout frames 0 px 0 {}

@@ -1,0 +1,5 @@
+align: already applied (rerun)
+xmas__walk_right tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:walk_right'] fields copied
+xmas__walk_right: frames 14 vs 14 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 390 vs 392 (d-2), lower-body x 204.2 vs 203.2 (d1.0), top 9 vs 21
+  last: bottom 391 vs 391 (d0), lower-body x 203.2 vs 203.2 (d0.0), top 11 vs 20

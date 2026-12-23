@@ -1,0 +1,4 @@
+oops_bikini_tie_catch                OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 4 max 2 bad_frames 0/192 | mp4 light_edge 9 max 2@f22 pockets 0 soft 440 max 15 bad_frames 0/192
+oops_strap_snap_lean                 OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 9 max 4 bad_frames 0/192 | mp4 light_edge 26 max 3@f42 pockets 0 soft 419 max 28 bad_frames 0/192
+thirsty_pant_lip_bite_lean           OK   white-edge  png light_edge 2 max 2@f30 pockets 0 soft 6 max 2 bad_frames 0/192 | mp4 light_edge 6 max 2@f30 pockets 0 soft 459 max 15 bad_frames 0/192
+white-edge: 3 clips, 0 failing sources, 43 light edge px total

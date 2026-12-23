@@ -1,0 +1,9 @@
+valentines__seduce_lip_bite_glance  60f  1066.5 KiB  edge_mae 2.01 p99 16.6 halo dark +0.02 light -0.05  alpha_mae 0.108
+
+done: valentines__seduce_lip_bite_glance. Review /workspace/lillith/assets/generated_v2/valentines__seduce_lip_bite_glance/valentines__seduce_lip_bite_glance_preview.gif, then commit assets/generated/valentines__seduce_lip_bite_glance/ + manifest.*
+TOTAL 1 clips: light_edge 392 -> 19, leak 8822 -> 97, soft 14131 -> 39, pockets 40921 -> 142
+valentines__seduce_lip_bite_glance sheet fixes (frame:px) {1: 1, 4: 1, 10: 8, 12: 6, 13: 2, 14: 1, 15: 8, 17: 2, 18: 6, 19: 11, 20: 2, 21: 3, 22: 2, 24: 3, 25: 5, 26: 7, 27: 3, 28: 18, 29: 6, 30: 21, 31: 3, 32: 8, 33: 1, 35: 1, 36: 4, 37: 1, 38: 8, 39: 14, 41: 4, 42: 5, 43: 3, 44: 4, 45: 1, 46: 2, 47: 4, 48: 3, 49: 2, 50: 2, 51: 4, 56: 1, 57: 1} | mp4-decoded fixes {30: 5, 42: 6}
+TOTAL 1 clips: light_edge 26 -> 7, leak 97 -> 79, soft 39 -> 8, pockets 142 -> 0
+valentines__seduce_lip_bite_glance   OK   white-edge  png light_edge 7 max 3@f44 pockets 0 soft 8 max 3 bad_frames 0/60 | mp4 light_edge 15 max 5@f18 pockets 0 soft 547 max 59 bad_frames 0/60
+fringeqa valentines__seduce_lip_bite_glance FAIL cleaned True frames 60 max white 6 rim 19 pocket 29 worst 18
+valentines__seduce_lip_bite_glance: frames 60 (5.0s) max centroid jump normal-framing 0.18px, all 13.67px (zoom dz max 0.276/frame), loop seam 0.06px, floating specks (>3px from body, a>16) 9, faint edge fragments <=3px from body 76, rows>=393 nonzero px 0, crop-edge body pieces 0

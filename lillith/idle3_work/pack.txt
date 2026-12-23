@@ -1,0 +1,4 @@
+idle_tease_deep_breath_hold  192f  2997.3 KiB  edge_mae 1.84 p99 15.0 halo dark +0.04 light -0.09  alpha_mae 0.090
+idle_tease_collar_tug_smirk  192f  2909.9 KiB  edge_mae 1.87 p99 14.9 halo dark +0.03 light -0.08  alpha_mae 0.080
+idle_tease_knee_sway_lip_trace 192f  2806.4 KiB  edge_mae 1.75 p99 15.0 halo dark +0.04 light -0.08  alpha_mae 0.083
+idle_tease_heels_click_wink  192f  2938.6 KiB  edge_mae 1.89 p99 15.0 halo dark +0.03 light -0.08  alpha_mae 0.082

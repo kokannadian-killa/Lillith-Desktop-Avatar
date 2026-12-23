@@ -1,0 +1,12 @@
+blow_kiss_hip_pop                    OK   white-edge  png light_edge 1 max 1@f34 pockets 0 soft 445 max 38 bad_frames 0/36 | mp4 light_edge 3 max 1@f5 pockets 0 soft 134 max 20 bad_frames 0/36
+body_roll_slow                       OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 462 max 42 bad_frames 0/36 | mp4 light_edge 2 max 1@f9 pockets 0 soft 194 max 16 bad_frames 0/36
+body_roll_to_viewer                  OK   white-edge  png light_edge 1 max 1@f21 pockets 0 soft 1357 max 50 bad_frames 0/60 | mp4 light_edge 3 max 1@f16 pockets 0 soft 300 max 23 bad_frames 0/60
+dance                                OK   white-edge  png light_edge 2 max 2@f39 pockets 0 soft 1529 max 70 bad_frames 0/48 | mp4 light_edge 1 max 1@f24 pockets 0 soft 743 max 42 bad_frames 0/48
+hip_pop_beckon                       OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1008 max 34 bad_frames 0/60 | mp4 light_edge 8 max 2@f9 pockets 0 soft 354 max 17 bad_frames 0/60
+hip_pop_wink                         OK   white-edge  png light_edge 9 max 3@f17 pockets 0 soft 1989 max 146 bad_frames 0/24 | mp4 light_edge 4 max 2@f17 pockets 0 soft 417 max 47 bad_frames 0/24
+hip_sway                             OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 909 max 63 bad_frames 0/23 | mp4 light_edge 0 max 0@f0 pockets 0 soft 311 max 24 bad_frames 0/23
+hip_sway_slow                        OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 1068 max 40 bad_frames 0/60 | mp4 light_edge 3 max 1@f33 pockets 0 soft 448 max 26 bad_frames 0/60
+idle_flirt_shy_giggle                OK   white-edge  png light_edge 1 max 1@f37 pockets 0 soft 1577 max 51 bad_frames 0/47 | mp4 light_edge 2 max 1@f22 pockets 0 soft 549 max 25 bad_frames 0/47
+idle_yawn_stretch                    OK   white-edge  png light_edge 1 max 1@f15 pockets 0 soft 2137 max 76 bad_frames 0/47 | mp4 light_edge 3 max 1@f10 pockets 0 soft 602 max 29 bad_frames 0/47
+tiptoe_bounce                        OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 203 max 69 bad_frames 0/9 | mp4 light_edge 2 max 1@f4 pockets 0 soft 71 max 14 bad_frames 0/9
+white-edge: 11 clips, 0 failing sources, 46 light edge px total

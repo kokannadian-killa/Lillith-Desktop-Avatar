@@ -1,0 +1,69 @@
+art/thirsty-tease-1 — STATUS
+2026-10-30 03:10 MDT: worktree /workspace/lillith/wt-thirsty1 on art/thirsty-tease-1 @9e2446f (local, not pushed yet). df 11G.
+Kit copied+sed'd into scratch-thirsty1 (importer: /workspace/lillith/bin/import-manifest). Severity -> tag severity:N + json fields severity/system.
+Order: thirsty_bedroom_stare, thirsty_fingertip_lip_drag, thirsty_heart_lollipop, thirsty_pant_drool_lean, oops_bikini_tie_catch, oops_strap_snap_lean
+clip 1 thirsty_bedroom_stare: generating still
+clip 1 thirsty_bedroom_stare: takes s1+s2b OK (s2 rejected push-in), chest coverage checked; zoom_tease running 03:08
+03:15 clip1 zoom_tease queued on /tmp/lillith-video.lock behind another bot's new_pose (pid 3694436). clip2 takes OK+chained (focus 650,250). clip3 takes OK+chained.
+03:17 clip4 s1 (drool) OK; s2 regenerating. Steering: oops clips more suggestive (slow slip to edge, closer zoom on hold, gasp, lip bite, squeeze), sev 4; add oops alluring-pass plan.
+03:21 oops_bikini_tie_catch take1 REJECTED+deleted (top fell away, hand-covered) - rewording: cups never leave chest
+03:25 oops_bikini_tie_catch s1b+s2 PASS every-2nd-frame + zoom checks (cups on), chained
+03:28 oops_strap_snap_lean s1+s2 PASS coverage checks, chained. All 6 chains ready; renders sequential under lock.
+03:52 clip1 zoom_tease rc=0; proc.sh queued 4th on video lock (other bots' new_pose/qa3/sheet_take ahead). run.sh pid 3853995 drives all 6 sequentially; HOLD_<clip> = my review gate before push.
+04:18 clip1 matte_clean done, fixall running; render coverage all 192f checked (rs1.png) - cups on every frame. df 18G
+04:26 thirsty_bedroom_stare QA: thirsty_bedroom_stare                OK   white-edge  png light_edge 1 max 1@f16 pockets 0 soft 10 max 3 bad_frames 0/192 | mp4 light_edge 3 max 1@f16 pockets 0 soft 420 max 12 bad_frames 0/192 fringeqa thirsty_bedroom_stare PASS cleaned False frames 192 max white 2 rim 5 pocket 1 worst 133 thirsty_bedroom_stare: frames 192 (16.0s) max centroid jump normal-framing 1.28px, all 5.44px (zoom dz max 0
+04:27 clip1 review PASS (pops 1.28px, rows>=393 0, 6 specks = tail tip split by 393 crop line f27-29/69-71 -> crop-edge OK). Releasing HOLD.
+thirsty_bedroom_stare PUSHED 40e42b32a41aaab25dd818d13dd675609282e465 sev=3 04:31
+04:31 thirsty_fingertip_lip_drag zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174)
+04:58 clip1 leftovers deleted (takes/chain/review pngs). df 8.3G (others' builds). diskguard.sh pid 4186322 pauses my driver scripts <8G, resumes >=9G
+04:58 clip2 render coverage 192f checked - top on every frame
+05:01 DISK 7G <8G: paused run.sh driver scripts () cleanly at step boundary
+05:05 disk 10G: resumed
+05:12 diskguard fixed (comm match run.sh/proc.sh; first version paused nothing at 05:01 dip). df 13G
+05:24 thirsty_fingertip_lip_drag QA: thirsty_fingertip_lip_drag           OK   white-edge  png light_edge 4 max 2@f39 pockets 0 soft 12 max 3 bad_frames 0/192 | mp4 light_edge 5 max 1@f28 pockets 0 soft 338 max 16 bad_frames 0/192 fringeqa thirsty_fingertip_lip_drag PASS cleaned False frames 192 max white 2 rim 6 pocket 0 worst 58 thirsty_fingertip_lip_drag: frames 192 (16.0s) max centroid jump normal-framing 0.45px, all 2.12px (zoom
+05:24 clip2 review PASS (pops 0.45px, specks 0, rows>=393 0, final 192f coverage ok). Releasing HOLD.
+thirsty_fingertip_lip_drag PUSHED 34dbb4600494aa898c8255ecfb189c6d4b2d2aee sev=3 05:28
+05:28 thirsty_heart_lollipop zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174)
+05:29 clip2 leftovers deleted; df   15G
+05:45 clip3 render coverage 192f checked - top on every frame, heart lollipop
+05:48 PLAN.md (e) batch 2 candidates added (12 polish-bot reshoots, add-only, not rendered)
+05:56 DISK 6G <8G: paused run.sh driver scripts (3853995
+231698
+260705) cleanly at step boundary
+05:56 disk 9G: resumed
+05:58 DISK 7G <8G: paused run.sh driver scripts (3853995
+294327) cleanly at step boundary
+06:00 disk 20G: resumed
+06:08 thirsty_heart_lollipop QA: thirsty_heart_lollipop holefill {0: 35, 1: 33, 2: 33, 3: 30, 4: 31, 5: 38, 6: 33, 7: 31, 8: 32, 9: 26, 10: 27, 11: 32, 12: 2, 18: 1, 19: 33, 20: 34, 21: 43, 22: thirsty_heart_lollipop edgefix {} thirsty_heart_lollipop holefill {} thirsty_heart_lollipop holefill2 frames 11 px 1444 | skipped(hair-ringed) frames 58 thirsty_heart_lollipop               FAIL white-edge  png light_edge 0 max 0@f0 pocket
+06:14 clip3 post-QA mp4 FAIL f36 (H.264 alpha noise on near-white inner-thigh highlight at y393 crop line) -> toned 97px highlight x0.9 in f36, repacked crf16, holefill+holefill2 rerun last: qa_all OK, fringeqa PASS, pops 0.49, specks 0, rows>=393 0. Releasing HOLD.
+thirsty_heart_lollipop PUSHED e08798bdae93a174503111dedd915b43d797530e sev=3 06:20
+06:20 thirsty_pant_drool_lean zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174)
+06:20 clip3 leftovers deleted; df   15G
+06:33 clip4 zoom_tease matting (OOM kill on box ~06:3x was not mine; my pids alive)
+06:55 clip4 thirsty_pant_drool_lean REJECTED at render review: f~118-140 a cyan goo strand hangs in her mouth (not the approved clear drool; reads as 'something in her mouth') -> SKIP_ set, killed my queued proc.sh 554867/new_pose flock 554868 (not holding lock). Not committed.
+06:55 thirsty_pant_drool_lean QA:   File "/workspace/lillith/scratch-thirsty1/popcheck.py", line 5, in <module> 
+06:55 clip4 render + s2/chain deleted (cyan strand); s1 kept for a possible reshoot of s2
+06:56 thirsty_pant_drool_lean SKIPPED by review
+06:56 oops_bikini_tie_catch zoom_tease start (--zmax 2.5 --zoom 10,24,70,90,104,130,148,174)
+06:57 clip4 reshoot s2c REJECTED+deleted (camera push-in to face + heavy white drips from mouth = too close to fluid limit). Not retrying drool; needs owner decision (e.g. pant/lip-bite without drool).
+07:26 clip5 render coverage checked at full sheet res f14-89 + f104-175 (chest grid every frame) + all-192 overview: cups on/opaque every frame, shorts on
+07:30 clip4 final drool retake s2d (from kept s1 still, spring_kneel_berries-style wording) REJECTED+deleted: thick white goo pooling on chin + cheek drips + push-in toward face. Per owner: no more drool retries -> replacing with thirsty_pant_lip_bite_lean (pant, lip bite, chest squeeze, no drool, sev 3)
+07:35 thirsty_pant_lip_bite_lean (replaces drool clip, sev 3, no drool): s1 push-in rejected, s1b+s2 PASS (stable, top on, squeeze over top with cups visible, mouth clean), chained 384f. run4.sh pid 743559 waits for run.sh to exit, then same render/QA/HOLD/push flow
+08:02 oops_bikini_tie_catch QA: oops_bikini_tie_catch                OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 4 max 2 bad_frames 0/192 | mp4 light_edge 9 max 2@f22 pockets 0 soft 440 max 15 bad_frames 0/192 fringeqa oops_bikini_tie_catch PASS cleaned False frames 192 max white 1 rim 7 pocket 2 worst 44 oops_bikini_tie_catch: frames 192 (16.0s) max centroid jump normal-framing 2.85px, all 6.48px (zoom dz max 0.16
+08:03 clip5 review PASS (fixloop 3 rounds then post: qa_all OK, fringeqa PASS, pops 2.85px normal framing, rows>=393 0, 46 specks all touch canvas edge = tail split by zoom crop -> 0 floating). Releasing HOLD.
+oops_bikini_tie_catch PUSHED 5d366c15828f0119a4ffb612e3e4f812145dfb4a sev=4 08:06
+08:06 oops_strap_snap_lean zoom_tease start (--zmax 2.5 --zoom 10,24,70,90,104,130,148,174)
+08:07 clip5 leftovers deleted; df   11G
+08:19 note: clips 1-3 frames now owned by polish bot (polish/thirsty-tease-1 891db4b) - not touching them. main=22e047e, severity scale 0..5; keeping idle 3 / oops 4.
+08:28 clip6 render coverage: all-192 overview + chest grid every frame f10-91,f104-177 at sheet res + 2x zoom f112-126: cups on/opaque under palms every frame
+08:42 oops_strap_snap_lean QA: oops_strap_snap_lean                 OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 9 max 4 bad_frames 0/192 | mp4 light_edge 26 max 3@f42 pockets 0 soft 419 max 28 bad_frames 0/192 fringeqa oops_strap_snap_lean PASS cleaned False frames 192 max white 3 rim 8 pocket 5 worst 139 oops_strap_snap_lean: frames 192 (16.0s) max centroid jump normal-framing 1.34px, all 3.87px (zoom dz max 0.16
+08:43 clip6 review PASS (qa_all OK, fringeqa PASS, pops 1.34px, specks 0, rows>=393 0). Releasing HOLD.
+oops_strap_snap_lean PUSHED a30fc7ad8ea21b57fb551e8484d916136e1cae8e sev=4 08:46
+08:46 run.sh ALL DONE
+08:46 thirsty_pant_lip_bite_lean zoom_tease start (--zmax 2.3 --zoom 14,40,58,84,104,130,148,174)
+08:46 clip6 leftovers deleted; df   20G
+09:01 lip_bite_lean render coverage: all-192 overview + chest grid every frame f104-149 + samples: cups visible under hands every frame, mouth clean (no drool)
+09:15 thirsty_pant_lip_bite_lean QA: thirsty_pant_lip_bite_lean           OK   white-edge  png light_edge 2 max 2@f30 pockets 0 soft 6 max 2 bad_frames 0/192 | mp4 light_edge 6 max 2@f30 pockets 0 soft 459 max 15 bad_frames 0/192 fringeqa thirsty_pant_lip_bite_lean PASS cleaned False frames 192 max white 1 rim 12 pocket 0 worst 24 thirsty_pant_lip_bite_lean: frames 192 (16.0s) max centroid jump normal-framing 0.70px, all 2.14px (zoom
+thirsty_pant_lip_bite_lean PUSHED 44eeb288f6ea5a0f1e28e25765741b965beea002 sev=3 09:20
+09:20 run4.sh (lip_bite_lean) DONE
+09:28 lip_bite_lean pushed 44eeb28; leftovers deleted (raw takes, stills, review PNGs); contact sheet chat_shots/contact_thirsty1.png; df 6.3G (below 8G floor, from other jobs; nothing of mine running). BATCH 1 DONE

@@ -1,0 +1,9 @@
+spring__seduce_lip_bite_glance  60f  1117.6 KiB  edge_mae 1.95 p99 15.0 halo dark +0.04 light -0.05  alpha_mae 0.134
+
+done: spring__seduce_lip_bite_glance. Review /workspace/lillith/assets/generated_v2/spring__seduce_lip_bite_glance/spring__seduce_lip_bite_glance_preview.gif, then commit assets/generated/spring__seduce_lip_bite_glance/ + manifest.*
+TOTAL 1 clips: light_edge 578 -> 64, leak 14461 -> 115, soft 20916 -> 81, pockets 16550 -> 204
+spring__seduce_lip_bite_glance sheet fixes (frame:px) {3: 1, 4: 3, 6: 2, 7: 1, 11: 1, 12: 1, 13: 3, 14: 3, 15: 4, 16: 9, 17: 9, 18: 1, 19: 3, 20: 4, 21: 8, 22: 1, 23: 6, 24: 2, 25: 4, 26: 1, 27: 7, 28: 5, 29: 27, 30: 32, 31: 26, 32: 3, 33: 2, 35: 1, 36: 9, 37: 6, 38: 13, 39: 6, 40: 4, 41: 4, 42: 2, 43: 8, 44: 4, 46: 6, 47: 56, 48: 30, 50: 4, 51: 1, 54: 1, 55: 1, 57: 1} | mp4-decoded fixes {18: 5, 19: 9, 22: 7, 37: 8, 38: 11, 39: 6, 40: 6, 42: 6, 43: 8, 45: 5, 47: 5, 48: 21}
+TOTAL 1 clips: light_edge 63 -> 10, leak 92 -> 21, soft 117 -> 18, pockets 204 -> 100
+spring__seduce_lip_bite_glance       FAIL white-edge  png light_edge 10 max 3@f12 pockets 100 soft 18 max 6 bad_frames 1/60 | mp4 light_edge 30 max 5@f13 pockets 0 soft 508 max 30 bad_frames 0/60
+fringeqa spring__seduce_lip_bite_glance WARN cleaned True frames 60 max white 5 rim 11 pocket 7 worst 13
+spring__seduce_lip_bite_glance: frames 60 (5.0s) max centroid jump normal-framing 0.19px, all 15.64px (zoom dz max 0.276/frame), loop seam 0.04px, floating specks (>3px from body, a>16) 6, faint edge fragments <=3px from body 86, rows>=393 nonzero px 0, crop-edge body pieces 0

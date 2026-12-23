@@ -1,0 +1,56 @@
+1. Peeking from Folder (Subtle Head Tilt + Tail Swish)
+
+Base: The cute peeking pose from the top sheet.
+Motion: She slowly tilts her head side-to-side with a mischievous smile, eyes blinking playfully. Her long tail gently sways left-right behind the folder. One hand lightly taps the folder edge. Very light breathing/chest rise. Loop: 2–3 seconds smooth cycle.
+
+2. Tail Icon Drag (Tail Curl + Drag Motion)
+
+Base: Icon Drag (Tail) from sheet 2.
+Motion: Her tail tip curls around a desktop icon (yellow folder or file), slowly dragging it 1–2 cm across the screen. She leans her body slightly forward with a focused expression, then relaxes when the icon drops. Minor ear twitch and tail flick at the end. Perfect for cursor-following feel.
+
+3. Screen Cleaning (Gentle Wipe + Spray Effect)
+
+Base: Screen Clean pose.
+Motion: She holds a glowing blue spray bottle in one hand and a cloth in the other. She makes small circular wiping motions on the monitor glass, with tiny water droplet particles sparkling and fading. Her hips shift weight side-to-side, tail swishing happily. Light sparkle on her tattoos when she “cleans.”
+
+4. Sitting on Taskbar / Browser Navigation (Leg Swing + Typing)
+
+Base: Browser Navigation or Pretends to Type.
+Motion: She sits on the edge of an open browser window or taskbar, one leg gently swinging back and forth. Fingers make tiny realistic typing motions on a floating keyboard (or she “scrolls” with one finger on the window). Occasional head nod and satisfied smile. Tail curls around the window border.
+
+5. Help Request (Confused) → Loading Complete (Happy Transition)
+
+Base: Confused ? pose + Loading Complete.
+Motion: Starts with big question-mark float, head tilted, hand scratching horn, confused pout. Then the “SYSTEM LOAD: COMPLETE 100%” bar fills, her face lights up with a big grin, she pumps a fist, tail wags fast. Smooth 4-second transition loop.
+
+6. File Unlock / Shortcut Activation (Key Glow + Sparkle)
+
+Base: File Unlock or Activate Shortcut.
+Motion: She holds a glowing blue key, inserts it into a locked folder icon. Small sparkles and unlock particles burst out. She then pulls the key back with a triumphant wink. Minor body bounce and tail heart-tip glow pulse.
+
+7. Knife Interaction / Browser Crack (Playful Stab + Crack Glow)
+
+Base: Knife pose from second sheet.
+Motion: She playfully “stabs” the browser window edge with her glowing cyber-knife. A small animated crack appears and slowly heals with neon lines. She laughs (mouth open), tongue out slightly, then pulls the knife back and spins it once on her finger. Tail excited swish.
+
+8. Dynamic Rock-On Pose (Full Body Sway + Energy Pulse)
+
+Base: The main full-body rock-on pose (from avatar.png and reference sheet).
+Motion: She sways her hips and raised leg very subtly left-right in a rhythmic idle. Hand making rock-on gesture bobs slightly. Glowing blue tattoos and galaxy horns pulse with soft light. Tongue-out playful expression with occasional wink. Perfect as a central idle avatar that reacts to music or system events.
+
+9. Sleeping on Icon / Yawn Stretch
+
+Base: Sleeping pose.
+Motion: Curled up on a folder or recycle bin, she breathes slowly, tail curled around her. Every 4 seconds she does a tiny yawn-stretch: arms extend, back arches slightly, then she settles back with a content smile. Very soft glowing particles around her horns.
+
+10. Running / Alert! (Quick Dash + Exclamation)
+
+Base: Running pose or 'Alert!' pose.
+Motion: Short looping dash across the bottom of the screen (left to right), tail streaming behind. When she stops, she strikes a quick alert pose with floating red exclamation marks. Then repeats. Great for notifications.
+
+Tips for your 2D-to-video model:
+
+Keep camera static (desktop view), only the character moves.
+Add very subtle desktop interactions: icons slightly shift when touched, windows get minor glows or particles.
+Use 8–16 frame loops at 12–24 fps for smooth idle feel without being too busy.
+Prompt keywords that work well: “subtle idle animation, gentle tail sway, soft breathing, glowing effects pulse, minor head tilt, playful expression, seamless loop, 2D anime style, cyber demon girl on desktop”

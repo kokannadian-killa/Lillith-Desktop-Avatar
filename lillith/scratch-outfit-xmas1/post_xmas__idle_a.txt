@@ -1,0 +1,5 @@
+align: already applied (rerun)
+xmas__idle_a tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:idle_a'] fields copied
+xmas__idle_a: frames 72 vs 72 OK, fps 11.0 vs 11.0, durations same
+  first: bottom 391 vs 392 (d-1), lower-body x 195.4 vs 194.5 (d0.9), top 17 vs 23
+  last: bottom 391 vs 392 (d-1), lower-body x 195.4 vs 194.5 (d0.9), top 17 vs 23

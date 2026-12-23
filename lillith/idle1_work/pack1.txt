@@ -1,0 +1,4 @@
+idle_tease_wrist_tap_pout    192f  2821.1 KiB  edge_mae 1.84 p99 15.0 halo dark +0.03 light -0.08  alpha_mae 0.083
+idle_tease_desk_chin_lean    192f  2835.5 KiB  edge_mae 1.84 p99 14.1 halo dark +0.04 light -0.07  alpha_mae 0.066
+idle_tease_self_hug_tail_swish 192f  2755.1 KiB  edge_mae 1.88 p99 14.5 halo dark +0.03 light -0.07  alpha_mae 0.077
+idle_tease_fan_flustered     192f  2778.6 KiB  edge_mae 1.79 p99 13.4 halo dark +0.04 light -0.07  alpha_mae 0.081

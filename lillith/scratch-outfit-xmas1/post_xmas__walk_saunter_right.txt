@@ -1,0 +1,6 @@
+align: already applied (rerun)
+xmas__walk_saunter_right tags ['baked_motion', 'seasonal', 'outfit:xmas', 'season:xmas', 'outfit_of:walk_saunter_right'] fields copied
+xmas__walk_saunter_right: frames 15 vs 15 OK, fps 12.0 vs 12.0, durations same
+  first: bottom 390 vs 391 (d-1), lower-body x 199.8 vs 202.4 (d-2.6), top 19 vs 23
+  last: bottom 390 vs 391 (d-1), lower-body x 204.8 vs 205.0 (d-0.2), top 14 vs 21
+motion xmas__walk_saunter_right: jump 10.51 vs src 7.23, seam 4.89 vs src 3.34 -> OK

@@ -1,0 +1,11 @@
+blow_kiss_hip_pop             36f   370.0 KiB  edge_mae 1.90 p99 15.2 halo dark +0.04 light -0.09  alpha_mae 0.070
+body_roll_slow                36f   397.2 KiB  edge_mae 1.90 p99 15.6 halo dark +0.04 light -0.09  alpha_mae 0.075
+body_roll_to_viewer           60f   728.4 KiB  edge_mae 2.11 p99 18.0 halo dark +0.04 light -0.10  alpha_mae 0.070
+dance                         48f   744.2 KiB  edge_mae 2.24 p99 18.0 halo dark +0.06 light -0.15  alpha_mae 0.071
+hip_pop_beckon                60f   740.8 KiB  edge_mae 2.14 p99 18.0 halo dark +0.03 light -0.09  alpha_mae 0.069
+hip_pop_wink                  24f   318.9 KiB  edge_mae 2.51 p99 20.0 halo dark +0.05 light -0.16  alpha_mae 0.082
+hip_sway                      23f   333.4 KiB  edge_mae 2.46 p99 20.0 halo dark +0.06 light -0.15  alpha_mae 0.076
+hip_sway_slow                 60f   677.9 KiB  edge_mae 2.03 p99 15.6 halo dark +0.04 light -0.09  alpha_mae 0.064
+idle_flirt_shy_giggle         47f   516.2 KiB  edge_mae 2.37 p99 19.5 halo dark +0.05 light -0.16  alpha_mae 0.069
+idle_yawn_stretch             47f   565.3 KiB  edge_mae 2.27 p99 20.8 halo dark +0.05 light -0.16  alpha_mae 0.073
+tiptoe_bounce                  9f   139.1 KiB  edge_mae 2.23 p99 17.0 halo dark +0.05 light -0.16  alpha_mae 0.060

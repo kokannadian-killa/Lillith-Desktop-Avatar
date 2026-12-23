@@ -1,0 +1,34 @@
+manifest clips 237 new in batch ['oops_strap_snap_lean']
+wrote 237 clip(s) to assets/generated/manifest.toml
+ok event_error 10 frames  page 4000x400  Once  1.00s/pass (10 fps)  anchor (200, 392)
+   event journal.error <- base facepalm frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+   rule_events ["journal.error", "app.crash"]
+ok halloween_broom_sit_lollipop 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok halloween_cape_swirl_arch 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok halloween_hat_tip_wink 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok halloween_pumpkin_hug_candy 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok newyear_champagne_rim_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok newyear_midnight_kiss_squeeze 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok newyear_strap_oops 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok newyear_strawberry_bite 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok spring_kneel_berries 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok spring_lollipop_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok spring_petal_squeeze 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok spring_vine_oops 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok summer_lotion_squeeze 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok summer_popsicle_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok summer_shades_peek_wink 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok summer_string_oops 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok valentines_heart_squeeze 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok valentines_kneel_chocolate 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok valentines_strap_oops 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok valentines_strawberry_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok xmas_candy_cane_lick 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok xmas_gift_sit_crossleg 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok xmas_mistletoe_blow_kiss 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+ok xmas_scarf_shiver_hug 192 frames  page 76800x400  Loop  16.00s/pass (12 fps)  anchor (200, 392)
+import-manifest rc=0
+lfs files in batch: 2
+To https://github.com/kokannadian-killa/Lillith-Desktop-Avatar.git
+   5d366c1..a30fc7a  HEAD -> art/thirsty-tease-1
+PUSHED a30fc7ad8ea21b57fb551e8484d916136e1cae8e

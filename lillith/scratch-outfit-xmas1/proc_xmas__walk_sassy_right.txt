@@ -1,0 +1,9 @@
+
+done: xmas__walk_sassy_right. Review /workspace/lillith/assets/generated_v2/xmas__walk_sassy_right/xmas__walk_sassy_right_preview.gif, then commit assets/generated/xmas__walk_sassy_right/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+TOTAL 1 clips: light_edge 109 -> 18, leak 2277 -> 130, soft 535 -> 107, pockets 9004 -> 306
+xmas__walk_sassy_right sheet fixes (frame:px) {0: 37, 1: 4, 3: 2, 6: 1, 7: 2, 10: 1, 12: 32} | mp4-decoded fixes {0: 18, 12: 11}
+TOTAL 1 clips: light_edge 36 -> 0, leak 109 -> 6, soft 110 -> 7, pockets 306 -> 0
+xmas__walk_sassy_right               OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 7 max 6 bad_frames 0/13 | mp4 light_edge 7 max 3@f0 pockets 0 soft 112 max 22 bad_frames 0/13
+fringeqa xmas__walk_sassy_right PASS cleaned True frames 13 max white 2 rim 8 pocket 0 worst 2
+xmas__walk_sassy_right: frames 13 (1.1s) max centroid jump normal-framing 7.83px, all 7.83px (zoom dz max 0.000/frame), loop seam 6.85px, floating specks (>3px from body, a>16) 0, faint edge fragments <=3px from body 4, rows>=393 nonzero px 0, crop-edge body pieces 0

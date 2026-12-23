@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/build_clip.py --clip chin_rest_slow_wink --video /workspace/lillith/assets/source/video/chin_rest_slow_wink/chin_rest_slow_wink_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+chin_rest_slow_wink 60 frames compliant True x 112 293 low [390, 391] ground src 696.0
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/matte_v2.py chin_rest_slow_wink
+  chin_rest_slow_wink 1/60 vid 1 off -140,16 reg_err 0.018
+  chin_rest_slow_wink 2/60 vid 3 off -140,16 reg_err 0.019
+  chin_rest_slow_wink 3/60 vid 5 off -140,16 reg_err 0.024
+  chin_rest_slow_wink 4/60 vid 7 off -140,16 reg_err 0.025
+  chin_rest_slow_wink 5/60 vid 9 off -140,16 reg_err 0.026
+  chin_rest_slow_wink 6/60 vid 11 off -140,16 reg_err 0.028
+  chin_rest_slow_wink 7/60 vid 13 off -140,16 reg_err 0.028
+  chin_rest_slow_wink 8/60 vid 15 off -140,16 reg_err 0.029
+  chin_rest_slow_wink 9/60 vid 17 off -140,16 reg_err 0.034
+  chin_rest_slow_wink 10/60 vid 19 off -140,16 reg_err 0.034
+  chin_rest_slow_wink 11/60 vid 21 off -140,16 reg_err 0.031
+  chin_rest_slow_wink 12/60 vid 23 off -140,16 reg_err 0.026
+  chin_rest_slow_wink 13/60 vid 25 off -140,16 reg_err 0.018
+  chin_rest_slow_wink 14/60 vid 27 off -140,16 reg_err 0.023
+  chin_rest_slow_wink 15/60 vid 29 off -140,16 reg_err 0.025
+  chin_rest_slow_wink 16/60 vid 31 off -140,16 reg_err 0.027
+  chin_rest_slow_wink 17/60 vid 33 off -140,16 reg_err 0.026
+  chin_rest_slow_wink 18/60 vid 35 off -140,16 reg_err 0.024
+  chin_rest_slow_wink 19/60 vid 37 off -140,16 reg_err 0.023
+  chin_rest_slow_wink 20/60 vid 39 off -140,16 reg_err 0.023
+  chin_rest_slow_wink 21/60 vid 41 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 22/60 vid 43 off -140,16 reg_err 0.022
+  chin_rest_slow_wink 23/60 vid 45 off -140,16 reg_err 0.023
+  chin_rest_slow_wink 24/60 vid 47 off -140,16 reg_err 0.023
+  chin_rest_slow_wink 25/60 vid 49 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 26/60 vid 51 off -140,16 reg_err 0.021
+  chin_rest_slow_wink 27/60 vid 53 off -140,16 reg_err 0.021
+  chin_rest_slow_wink 28/60 vid 55 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 29/60 vid 57 off -140,16 reg_err 0.019
+  chin_rest_slow_wink 30/60 vid 59 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 31/60 vid 61 off -140,16 reg_err 0.022
+  chin_rest_slow_wink 32/60 vid 63 off -140,16 reg_err 0.019
+  chin_rest_slow_wink 33/60 vid 65 off -140,16 reg_err 0.019
+  chin_rest_slow_wink 34/60 vid 67 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 35/60 vid 69 off -140,16 reg_err 0.023
+  chin_rest_slow_wink 36/60 vid 71 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 37/60 vid 73 off -140,16 reg_err 0.022
+  chin_rest_slow_wink 38/60 vid 75 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 39/60 vid 77 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 40/60 vid 79 off -140,16 reg_err 0.021
+  chin_rest_slow_wink 41/60 vid 81 off -140,16 reg_err 0.021
+  chin_rest_slow_wink 42/60 vid 83 off -140,16 reg_err 0.021
+  chin_rest_slow_wink 43/60 vid 85 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 44/60 vid 87 off -140,16 reg_err 0.020
+  chin_rest_slow_wink 45/60 vid 89 off -140,16 reg_err 0.019
+  chin_rest_slow_wink 46/60 vid 91 off -140,16 reg_err 0.019
+  chin_rest_slow_wink 47/60 vid 93 off -140,16 reg_err 0.018
+  chin_rest_slow_wink 48/60 vid 95 off -140,16 reg_err 0.019
+  chin_rest_slow_wink 49/60 vid 97 off -140,16 reg_err 0.019
+  chin_rest_slow_wink 50/60 vid 99 off -140,16 reg_err 0.018
+  chin_rest_slow_wink 51/60 vid 101 off -140,16 reg_err 0.025
+  chin_rest_slow_wink 52/60 vid 103 off -140,16 reg_err 0.026
+  chin_rest_slow_wink 53/60 vid 105 off -140,16 reg_err 0.029
+  chin_rest_slow_wink 54/60 vid 107 off -140,16 reg_err 0.023
+  chin_rest_slow_wink 55/60 vid 109 off -140,16 reg_err 0.028
+  chin_rest_slow_wink 56/60 vid 111 off -140,16 reg_err 0.029
+  chin_rest_slow_wink 57/60 vid 113 off -140,16 reg_err 0.030
+  chin_rest_slow_wink 58/60 vid 115 off -140,16 reg_err 0.029
+  chin_rest_slow_wink 59/60 vid 117 off -140,16 reg_err 0.029
+  chin_rest_slow_wink 60/60 vid 119 off -140,16 reg_err 0.028
+chin_rest_slow_wink old {'white_edge_frac': np.float64(0.0023), 'light_halo': 3.089, 'edge_flicker': 9.908, 'edge_flicker_p95_frame': 15.403, 'static_edge_flicker': 2.998, 'specks': 0, 'dirty_bg_px': 83867, 'haze_px_per_frame': 1.3, 'semi_px_per_frame': 2711.6} 
+                     new {'white_edge_frac': np.float64(0.0005), 'light_halo': 0.454, 'edge_flicker': 7.952, 'edge_flicker_p95_frame': 12.7, 'static_edge_flicker': 4.235, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 4.8, 'semi_px_per_frame': 3815.7} (265s)
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/finalize_keyframed_loop.py chin_rest_slow_wink
+chin_rest_slow_wink scale min 0.993 lows before [390, 391, 392]
++ copy /workspace/lillith/assets/generated_v2/chin_rest_slow_wink/{json,sheet} -> /workspace/lillith/wt-poses-20/assets/generated/chin_rest_slow_wink
++ register chin_rest_slow_wink in /workspace/lillith/wt-poses-20/assets/generated/manifest.json
+added chin_rest_slow_wink in /workspace/lillith/wt-poses-20/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-poses-20/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-poses-20/assets/generated/chin_rest_slow_wink --crf 16 --manifest /workspace/lillith/wt-poses-20/assets/generated/manifest.json --force
+chin_rest_slow_wink           60f   552.9 KiB  edge_mae 2.06 p99 17.8 halo dark +0.02 light -0.04  alpha_mae 0.055
+
+done: chin_rest_slow_wink. Review /workspace/lillith/assets/generated_v2/chin_rest_slow_wink/chin_rest_slow_wink_preview.gif, then commit assets/generated/chin_rest_slow_wink/ + manifest.*
+chin_rest_slow_wink                  cleaned                      light_edge 501 -> 0  leak 2098 -> 0
+TOTAL 1 clips: light_edge 501 -> 0, leak 2098 -> 0

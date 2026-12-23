@@ -1,0 +1,49 @@
+Core Facial Micro-Expression Physics (Base Layer – Add to Every Loop)
+
+Eyes: Heterochromia eyes blink naturally every 4–6 seconds with soft eyelid closure. Pupils dilate slightly on stronger knife taps (as if excited). Occasional quick side-glance toward the window or viewer, then back to the knife action. Very subtle eye shine reflection from the neon sparks and window glow.
+Mouth: Default playful half-smirk with small fang peek. Micro-movements: lips part slightly on each knife impact (soft “heh” breath), tongue tip briefly peeks out (0.2 sec) on every 3rd–4th tap, then retracts. Corners of mouth lift higher during stronger taps, creating a delighted micro-grin.
+Eyebrows: Gentle 2–3 mm raises or tilts in sync with taps — slight “curious” arch when leaning toward the window, quick playful furrow on precise taps.
+Cheeks & Blush: Soft pink blush on cheeks that deepens subtly with each energy surge (tied to tattoo ripple). Very light cheek “squish” when she smiles wider.
+Overall sync: All micro-expressions are driven by the knife-tap rhythm and body sway. They chain-react with the glowing elements (eyes brighten when tattoos flare, mouth moves when horns pulse).
+
+Prompt addition (add this to your full combined prompt):
+“subtle facial micro-expressions on cyber-demon girl: heterochromia eyes with natural slow blinks every 4-6 seconds, slight pupil dilation and quick side-glance on knife taps, playful half-smirk with small fang peek, lips part softly on impacts with occasional 0.2-second tongue tip peek on every 3rd-4th tap, gentle eyebrow micro-raises and tilts, soft pink blush deepening with energy surges, light cheek squish on wider smiles, all micro-movements synced to knife-tap rhythm and body sway, minor natural expressions only, vibrant neon lighting on face”
+1. Playful Sync Variation (Energetic Knife Rhythm)
+
+Faster micro-cycle: eyes widen delightedly on strong press-stab, tongue tip flashes more often, eyebrows lift in quick “yes!” arcs.
+Mouth corners pull into bigger micro-grins, blush flares brighter in sync with tattoo particles.
+Pigtails bounce and top jiggles feel reinforced by the excited face — she looks like she’s having fun “hacking” the window.
+
+2. Teasing Lazy Variation (Relaxed Flirty)
+
+Slower, seductive micro-expressions: half-lidded eyes with long, lazy blinks, prolonged tongue-tip tease (0.4 sec), soft sultry smirk that deepens when she leans closer to the window.
+Cheeks stay gently flushed; eyebrows do slow curious arches.
+Face feels more intimate and flirty, contrasting the sharper knife taps with soft, hypnotic expressions.
+
+3. Reactive Alert Variation (Notification-Responsive)
+
+Normal calm micro-cycle during idle taps.
+On stronger taps or simulated events: eyes suddenly widen with sparkly highlights, eyebrows shoot up, mouth opens in a tiny excited “oh!” shape for 0.3 sec, then smoothly returns to smirk.
+Blush spikes quickly — perfect cute “system aware” reaction that ties into tail lash and horn flare.
+
+4. Precision Technical Variation (Focused & Clean)
+
+Minimalist micro-expressions: steady focused smirk, very subtle eyebrow furrows on precise edge-taps, occasional satisfied single blink and small nod.
+Tongue and wide smiles are rare — keeps the face looking “professional assistant” while still alive.
+Eyes stay locked on the knife-window contact point with tiny reflective glints.
+
+5. Full Synced Combo (All Layers Active)
+The face now completes the chain reaction:
+
+Knife tap → sparks + blade flex
+Body sway → pigtail bounce + bikini top jiggle
+Tail flick + horn swirl + tattoo ripple
+Face reacts with eye glint, tongue peek, blush deepen, eyebrow lift, and delighted micro-grin
+Everything feels connected in one harmonious, glowing idle animation.
+
+Full ready-to-copy prompt (Knife + Tail + Horns + Tattoos + Pigtails + Top + Facial Micro-Expressions) – seeded from the knife pose:
+“Highly detailed 2D anime cyber-demon desktop avatar girl, blonde twin pigtails with purple ribbons that bounce gently in soft 3-6 cm arcs with natural hair lag, ribbon flutter and quick double-bounce on stronger taps; heterochromia eyes, glowing galaxy-pattern curved demon horns in purple-blue with swirling nebula and drifting stars; shiny pink and black bikini top showing soft natural jiggle and secondary motion on chest with light bounce and settle; glowing light-blue tribal flame tattoos on chest stomach arms and thighs with living cyber-magic quality, soft breathing pulse, bright energy surge and ripple on each knife tap with cyan-blue particles; long black demon tail with glowing heart-shaped tip performing slow fluid S-curve figure-8 curl, heart tip flicks and pulses on impacts.
+Seeded exactly from the knife interaction pose on the second reference sheet: right hand holding glowing cyan-purple cyber-knife, left hand on open desktop window edge, mischievous grin. She rhythmically taps the desktop window creating bright neon cyan-magenta sparks, temporary glowing cracks that fade, blade micro-flex and rebound, quick wrist flicks, gentle upper body side-to-side sway.
+Subtle facial micro-expressions: heterochromia eyes with natural slow blinks every 4-6 seconds, slight pupil dilation and quick side-glance on taps, playful half-smirk with small fang peek, lips part softly with occasional 0.2-second tongue tip peek on every 3rd-4th tap, gentle eyebrow micro-raises and tilts, soft pink blush deepening with energy surges, light cheek squish on wider smiles — all synced to knife-tap rhythm.
+Glowing tattoos ripple outward, tail curls and flicks, galaxy horns brighten and swirl, pigtails bounce, bikini top jiggles naturally. Playful subtle facial changes with quick wink. Very subtle breathing. Desktop window shows faint ripple glow and minor icon jitter. Seamless 3.5 second looping animation, minor natural movements only across all elements, vibrant neon cyber aesthetic, smooth 12-24 fps, high character consistency with knife pose reference, static desktop camera view”
+This full prompt now delivers a complete, richly layered desktop avatar animation where even the smallest facial details bring her to life.

@@ -1,0 +1,9 @@
+thirsty_pant_drool_lean      192f  2980.3 KiB  edge_mae 1.78 p99 14.0 halo dark +0.03 light -0.05  alpha_mae 0.093
+
+done: thirsty_pant_drool_lean. Review /workspace/lillith/assets/generated_v2/thirsty_pant_drool_lean/thirsty_pant_drool_lean_preview.gif, then commit assets/generated/thirsty_pant_drool_lean/ + manifest.*
+TOTAL 1 clips: light_edge 899 -> 53, leak 16759 -> 222, soft 24845 -> 90, pockets 21507 -> 21
+thirsty_pant_drool_lean sheet fixes (frame:px) {0: 1, 3: 1, 6: 1, 9: 2, 12: 1, 19: 1, 20: 1, 23: 1, 30: 3, 31: 1, 32: 2, 33: 12, 34: 10, 35: 2, 36: 5, 37: 6, 38: 2, 39: 2, 40: 8, 41: 3, 42: 1, 43: 2, 44: 4, 45: 6, 46: 4, 47: 5, 48: 11, 49: 1, 50: 3, 51: 3, 52: 3, 53: 2, 54: 2, 55: 6, 56: 1, 57: 3, 58: 4, 59: 2, 60: 1, 61: 1, 62: 5, 63: 2, 64: 1, 67: 1, 68: 3, 69: 2, 71: 2, 74: 1, 76: 1, 90: 2, 92: 2, 96: 1, 97: 1, 106: 1, 108: 1, 110: 3, 112: 1, 113: 1, 114: 1, 116: 5, 118: 2, 119: 4, 121: 2, 124: 1, 125: 1, 127: 4, 129: 2, 131: 7, 132: 1, 133: 1, 134: 1, 135: 2, 136: 6, 137: 7, 138: 4, 139: 2, 140: 4, 141: 2, 145: 2, 146: 2, 148: 2, 149: 2, 150: 3, 151: 2, 152: 3, 159: 1, 162: 5, 164: 1, 165: 1, 179: 1, 181: 1, 183: 1, 184: 1, 185: 1, 186: 1, 189: 1, 190: 1, 191: 1} | mp4-decoded fixes {33: 6, 142: 5}
+TOTAL 1 clips: light_edge 45 -> 12, leak 218 -> 83, soft 102 -> 7, pockets 21 -> 0
+thirsty_pant_drool_lean              OK   white-edge  png light_edge 12 max 6@f59 pockets 0 soft 7 max 5 bad_frames 0/192 | mp4 light_edge 11 max 2@f34 pockets 0 soft 530 max 16 bad_frames 0/192
+fringeqa thirsty_pant_drool_lean WARN cleaned True frames 192 max white 4 rim 9 pocket 18 worst 34
+thirsty_pant_drool_lean: frames 192 (16.0s) max centroid jump normal-framing 0.84px, all 2.54px (zoom dz max 0.075/frame), loop seam 0.02px, floating specks (>3px from body, a>16) 6, faint edge fragments <=3px from body 92, rows>=393 nonzero px 0

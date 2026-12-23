@@ -1,0 +1,283 @@
+//! physics-lab tests: run with `cargo test --offline`.
+
+use physics_lab::analysis::{diff, response, sim_event};
+use physics_lab::spring::{Channel, Spring, SpringParams};
+use physics_lab::{bundled_config, Motion, PhysicsDriver};
+
+const CHEST: usize = 4;
+const PIG: usize = 5;
+
+#[test]
+fn config_parses_and_cross_references() {
+    let cfg = bundled_config(); // panics with every validation error if broken
+    assert_eq!(cfg.schema_version, 1);
+    assert_eq!(cfg.physics_hz, 120.0);
+    // README-SP defaults survive for root/angle/scale. Chest/pigtails were retuned after the
+    // 2026-10-19 motion review (65/9.5 and 32/6.5 read as jelly / smeared): see CHANGES.md.
+    assert_eq!((cfg.springs.chest.stiffness, cfg.springs.chest.damping), (90.0, 14.5));
+    assert_eq!((cfg.springs.pigtails.stiffness, cfg.springs.pigtails.damping), (40.0, 9.5));
+    assert_eq!((cfg.springs.root_x.stiffness, cfg.springs.root_x.damping), (48.0, 10.0));
+    assert_eq!((cfg.springs.angle.stiffness, cfg.springs.angle.damping), (42.0, 9.0));
+    assert_eq!((cfg.springs.scale.stiffness, cfg.springs.scale.damping), (55.0, 11.0));
+    assert_eq!((cfg.gains.jiggle, cfg.gains.chest_bounce, cfg.gains.pigtail_sway), (0.6, 1.3, 1.05));
+    // Exact channel names only (no singular "pigtail" in recipes).
+    let raw = include_str!("../physics.toml");
+    assert!(!raw.contains("channel = \"pigtail\""));
+    for e in ["knife_tap", "cpu.high", "notify.received", "user.returned", "input.click.left"] {
+        assert!(cfg.events.contains_key(e), "{e}");
+    }
+    // Attachment names from assets/generated/spring_proposal.json.
+    for a in ["chest_point", "pigtail_left_point", "pigtail_right_point", "hip_point", "tail_tip_point"] {
+        assert!(cfg.attachments.contains_key(a), "attachment {a}");
+    }
+}
+
+#[test]
+fn port_matches_repo_spring_semantics() {
+    // repo spring.rs: settles_on_target_after_impulse
+    let mut s = Spring::new(SpringParams { stiffness: 65.0, damping: 9.5 }, 0.0);
+    s.impulse(5.0);
+    s.advance(5.0, 120.0);
+    assert!(s.position.abs() < 1e-3);
+    // repo spring.rs: gains_scale_impulses
+    let mut d = PhysicsDriver::new(bundled_config(), 1);
+    let p = &mut d.physics;
+    p.chest.velocity = 0.0;
+    p.pigtails.velocity = 0.0;
+    p.angle.velocity = 0.0;
+    p.impulse(Channel::Chest, 10.0);
+    p.impulse(Channel::Pigtails, 10.0);
+    p.impulse(Channel::Angle, 1.0);
+    assert!((p.chest.velocity - 13.0).abs() < 1e-5);
+    assert!((p.pigtails.velocity - 10.5).abs() < 1e-5);
+    assert!((p.angle.velocity - 0.6).abs() < 1e-6);
+}
+
+#[test]
+fn settles_after_impulse() {
+    let cfg = bundled_config();
+    let (a, b) = sim_event(&cfg, "Playful", &[("knife_tap.strong", 0.5)], &[], 5.0);
+    for i in 0..6 {
+        let (t, d) = diff(&a, &b, i);
+        let tail_max = d.iter().zip(&t).filter(|(_, &tt)| tt > 4.0).map(|(v, _)| v.abs()).fold(0.0f32, f32::max);
+        assert!(tail_max < 0.02, "channel {i} still moving {tail_max} after 3.5 s");
+    }
+    let (t, d) = diff(&a, &b, CHEST);
+    let r = response(&t, &d, 0.5, 0.05);
+    assert!(r.settle_s.unwrap() < 2.0, "chest settle {:?}", r.settle_s);
+}
+
+#[test]
+fn breathing_amplitude_in_range() {
+    let cfg = bundled_config();
+    let mut d = PhysicsDriver::new(cfg, 7);
+    d.auto_idle = false;
+    d.force_mood("Happy");
+    let (mut clo, mut chi, mut slo, mut shi) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+    let mut starts = vec![];
+    let mut prev = d.frame().breath_stage;
+    for _ in 0..(16 * 120) {
+        d.tick(1.0 / 120.0);
+        let f = d.frame();
+        if f.t > 1.0 {
+            clo = clo.min(f.transform.chest_offset);
+            chi = chi.max(f.transform.chest_offset);
+            slo = slo.min(f.transform.scale);
+            shi = shi.max(f.transform.scale);
+        }
+        if prev == 3 && f.breath_stage == 0 {
+            starts.push(f.t);
+        }
+        prev = f.breath_stage;
+    }
+    // Motion review: breathing must be subtle (old 1.5-3.2 px p2p read as panting). amp 0.35 => ~0.7 px p2p
+    // (x1.05 Happy) plus a small exhale micro-bounce.
+    assert!((0.6..=1.4).contains(&(chi - clo)), "chest p2p {}", chi - clo);
+    // breath scale 0.003 => ~0.006 p2p (rendered as a LOCAL torso breath, feet 0 px).
+    assert!((0.004..=0.008).contains(&(shi - slo)), "scale p2p {}", shi - slo);
+    // 3.5-4.5 s periods (Happy x0.95 => 3.3-4.3).
+    for w in starts.windows(2) {
+        let p = w[1] - w[0];
+        assert!((3.3..=4.35).contains(&p), "breath period {p}");
+    }
+    assert!(starts.len() >= 3);
+}
+
+#[test]
+fn mood_scaling_changes_peak() {
+    let cfg = bundled_config();
+    let peak = |mood: &str, i: usize| {
+        let (a, b) = sim_event(&cfg, mood, &[("knife_tap.strong", 0.5)], &[], 4.0);
+        let (t, d) = diff(&a, &b, i);
+        response(&t, &d, 0.5, 0.05)
+    };
+    let playful = peak("Playful", CHEST);
+    let sleepy = peak("Sleepy", CHEST);
+    let alert = peak("Alert", CHEST);
+    assert!(playful.peak > 1.8 * sleepy.peak, "playful {} sleepy {}", playful.peak, sleepy.peak);
+    assert!(alert.settle_s.unwrap() < playful.settle_s.unwrap(), "alert snappier: {:?} vs {:?}", alert.settle_s, playful.settle_s);
+    assert!(peak("Playful", PIG).peak > peak("Sleepy", PIG).peak * 1.8);
+}
+
+#[test]
+fn press_stab_double_jiggle_and_double_bounce() {
+    let cfg = bundled_config();
+    let (a, b) = sim_event(&cfg, "Playful", &[("knife_tap.strong", 0.5)], &[], 3.0);
+    for (i, lo, hi) in [(CHEST, 0.4, 0.85), (PIG, 0.4, 0.9)] {
+        let (_, d) = diff(&a, &b, i);
+        // sign-agnostic: pigtails kick opposite to the body sway (they trail), so flip to the dominant lobe's sign
+        let dom = d.iter().cloned().fold(0.0f32, |m, v| if v.abs() > m.abs() { v } else { m });
+        let d: Vec<f32> = d.iter().map(|v| v * dom.signum()).collect();
+        let mut maxima = vec![];
+        for k in 1..d.len() - 1 {
+            if d[k] > d[k - 1] && d[k] >= d[k + 1] && d[k] > 0.2 * d.iter().cloned().fold(0.0, f32::max) {
+                maxima.push(d[k]);
+            }
+        }
+        assert!(maxima.len() >= 2, "channel {i}: expected double bounce, maxima {maxima:?}");
+        let ratio = maxima[1] / maxima[0];
+        assert!((lo..=hi).contains(&ratio), "channel {i}: second/first = {ratio}");
+    }
+    // A light tap is a single jiggle.
+    let (a, b) = sim_event(&cfg, "Playful", &[("knife_tap", 0.5)], &[], 3.0);
+    let (_, d) = diff(&a, &b, CHEST);
+    let pk = d.iter().cloned().fold(0.0, f32::max);
+    let maxima = (1..d.len() - 1).filter(|&k| d[k] > d[k - 1] && d[k] >= d[k + 1] && d[k] > 0.5 * pk).count();
+    assert_eq!(maxima, 1);
+    assert!((1.2..=2.6).contains(&pk), "light tap chest peak {pk} (brief 1-2 cm)");
+}
+
+#[test]
+fn event_and_clip_start_are_deduped() {
+    let cfg = bundled_config();
+    let (a, _) = sim_event(&cfg, "Playful", &[("cpu.high", 0.5)], &[], 2.0);
+    let (b, _) = sim_event(&cfg, "Playful", &[("cpu.high", 0.5)], &[("event_cpu_busy", 0.5)], 2.0);
+    let (_, d) = diff(&a, &b, CHEST);
+    assert!(d.iter().all(|v| v.abs() < 1e-6), "clip start re-kicked after its event");
+    // ...but a bare clip start does kick.
+    let (c, m) = sim_event(&cfg, "Playful", &[], &[("event_cpu_busy", 0.5)], 2.0);
+    let (_, d) = diff(&c, &m, CHEST);
+    assert!(d.iter().cloned().fold(0.0, f32::max) > 2.0);
+}
+
+#[test]
+fn walk_footfalls_bounce_and_pigtails_trail() {
+    let cfg = bundled_config();
+    let mut d = PhysicsDriver::new(cfg.clone(), 3);
+    d.auto_idle = false;
+    d.set_motion(Motion::Walking { vx: 60.0, cycle_s: cfg.walk.demo_cycle_s });
+    let (mut chest, mut pig_sum, mut n) = (0f32, 0f32, 0);
+    for _ in 0..(3 * 120) {
+        d.tick(1.0 / 120.0);
+        chest = chest.max(d.frame().transform.chest_offset);
+        pig_sum += d.frame().transform.pigtail_offset;
+        n += 1;
+    }
+    assert!(chest > 1.5, "footfall chest bounce {chest}");
+    assert!(pig_sum / n as f32 <= -0.5, "pigtails should trail behind motion, mean {}", pig_sum / n as f32);
+}
+
+#[test]
+fn idle_transition_moves_targets_and_returns() {
+    let cfg = bundled_config();
+    let mut d = PhysicsDriver::new(cfg, 5);
+    d.auto_idle = false;
+    d.start_transition("lean_forward");
+    let mut max_x = 0f32;
+    for _ in 0..(3 * 120) {
+        d.tick(1.0 / 120.0);
+        max_x = max_x.max(d.frame().transform.x);
+    }
+    assert!((6.0..=10.5).contains(&max_x), "lean 5-8 cm => 6-9.6 px, got {max_x}");
+    assert!(d.transition_active().is_none());
+    assert!(d.frame().transform.x.abs() < 0.3);
+    // A baked choreography clip (spring_proposal baked_motion_audit) only gets kicks, no target motion.
+    d.on_clip_start("lean_forward");
+    let mut max_x2 = 0f32;
+    let mut chest = 0f32;
+    for _ in 0..(3 * 120) {
+        d.tick(1.0 / 120.0);
+        max_x2 = max_x2.max(d.frame().transform.x.abs());
+        chest = chest.max(d.frame().transform.chest_offset);
+    }
+    assert!(max_x2 < 0.5, "baked clip must not get root_x targets, got {max_x2}");
+    assert!(chest > 1.3, "but still gets the secondary jiggle kicks ({chest})");
+    // Transitions are held back while walking.
+    d.set_motion(Motion::Walking { vx: 40.0, cycle_s: 0.8 });
+    d.on_clip_start("hip_sway");
+    assert!(d.transition_active().is_none());
+}
+
+#[test]
+fn mischief_threshold_fires_interrupt() {
+    let mut cfg = bundled_config();
+    cfg.mischief.rate_per_s = 0.5; // 2 s to threshold for the test
+    let mut d = PhysicsDriver::new(cfg, 9);
+    d.auto_idle = false;
+    for _ in 0..(3 * 120) {
+        d.tick(1.0 / 120.0);
+    }
+    assert!(d.fired.iter().any(|(_, e)| e == "mischief.interrupt"));
+    assert_eq!(d.mood(), "Mischievous");
+}
+
+#[test]
+fn drag_hold_sways_and_drop_is_softer() {
+    let cfg = bundled_config();
+    let mut d = PhysicsDriver::new(cfg, 11);
+    d.auto_idle = false;
+    d.set_motion(Motion::Dragged { vx: 400.0 });
+    let mut ang = 0f32;
+    for _ in 0..(2 * 120) {
+        d.tick(1.0 / 120.0);
+        ang = ang.max(d.frame().transform.angle.abs());
+    }
+    assert!(ang > 0.08 && ang <= 0.12 + 0.02, "dangling angle {ang} (clamp 0.12 rad)");
+    d.set_motion(Motion::Dragged { vx: 0.0 });
+    for _ in 0..(2 * 120) {
+        d.tick(1.0 / 120.0);
+    }
+    let v0 = d.physics.root_y.velocity;
+    d.set_motion(Motion::Idle);
+    d.tick(1.0 / 120.0);
+    let kick = (d.physics.root_y.velocity - v0).abs();
+    // pickup = 50*0.6 = 30 px/s; drop at 0.8x = 24 px/s (minus one sub-step of decay)
+    assert!(kick > 20.0 && kick < 26.0, "drop kick {kick}");
+}
+
+#[test]
+fn stab_recipes_do_not_shove_the_body() {
+    // Motion review fix 2: knife/stab reactions are local (chest/pigtails + tiny planted sway), no root kick.
+    let cfg = bundled_config();
+    for r in ["knife_tap", "knife_tap_strong", "stab"] {
+        for i in &cfg.impulse_recipes[r].impulses {
+            assert!(i.channel != "root_x" && i.channel != "root_y", "{r} kicks {}", i.channel);
+        }
+    }
+    let (a, _) = sim_event(&cfg, "Playful", &[("knife_tap.strong", 0.5), ("window.closed", 2.0)], &[], 4.0);
+    let mx = a.iter().map(|f| f.transform.x.abs()).fold(0.0f32, f32::max);
+    assert!(mx < 1e-4, "root_x moved {mx} px on a stab");
+}
+
+#[test]
+fn walk_to_idle_boundary_is_gentle() {
+    // Motion review fix 3: the side-walk -> front-idle swap must not be an impulse explosion.
+    let cfg = bundled_config();
+    let mut d = PhysicsDriver::new(cfg.clone(), 3);
+    d.auto_idle = false;
+    d.set_motion(Motion::Walking { vx: cfg.walk.demo_speed_px_s, cycle_s: cfg.walk.demo_cycle_s });
+    for _ in 0..(4 * 120) {
+        d.tick(1.0 / 120.0);
+    }
+    d.set_motion(Motion::Idle);
+    let v0 = d.physics.chest.velocity.abs();
+    let (mut chest, mut pig) = (0f32, 0f32);
+    for _ in 0..(2 * 120) {
+        d.tick(1.0 / 120.0);
+        chest = chest.max((d.physics.chest.position - d.physics.chest.target).abs());
+        pig = pig.max((d.physics.pigtails.position - d.physics.pigtails.target).abs());
+    }
+    assert!(chest < 1.2, "chest settle after stop {chest} px");
+    assert!(pig < 3.0, "pigtail settle after stop {pig} px");
+    let _ = v0;
+}

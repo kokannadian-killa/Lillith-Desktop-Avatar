@@ -1,0 +1,16 @@
+xmas__idle_a
+xmas__walk_right
+xmas__walk_left
+xmas__run_right
+xmas__run_left
+xmas__sit_swing
+xmas__walk_saunter_right
+xmas__walk_saunter_left
+xmas__walk_skip_right
+xmas__idle_b
+xmas_oops_strap_catch_giggle
+xmas__blink_wink
+xmas__sleep
+xmas__perch_lounge
+xmas__perch_sit
+xmas__wake

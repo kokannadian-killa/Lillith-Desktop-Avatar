@@ -1,0 +1,4 @@
+idle_tease_jog_in_place              OK   white-edge  png light_edge 8 max 3@f57 pockets 0 soft 123 max 11 bad_frames 0/192 | mp4 light_edge 23 max 5@f165 pockets 0 soft 682 max 23 bad_frames 0/192
+idle_tease_hips_huff_stomp           OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 26 max 3 bad_frames 0/192 | mp4 light_edge 14 max 4@f119 pockets 0 soft 421 max 13 bad_frames 0/192
+idle_tease_ear_cup_bop               OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 31 max 4 bad_frames 0/192 | mp4 light_edge 11 max 5@f141 pockets 0 soft 485 max 12 bad_frames 0/192
+white-edge: 3 clips, 0 failing sources, 56 light edge px total

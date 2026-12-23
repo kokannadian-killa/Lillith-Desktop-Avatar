@@ -1,0 +1,9 @@
+xmas_flirt_beckon_kiss        96f   991.2 KiB  edge_mae 1.83 p99 14.6 halo dark +0.02 light -0.05  alpha_mae 0.058
+
+done: xmas_flirt_beckon_kiss. Review /workspace/lillith/assets/generated_v2/xmas_flirt_beckon_kiss/xmas_flirt_beckon_kiss_preview.gif, then commit assets/generated/xmas_flirt_beckon_kiss/ + manifest.*
+TOTAL 1 clips: light_edge 1538 -> 71, leak 18880 -> 519, soft 6593 -> 2336, pockets 101315 -> 1322
+xmas_flirt_beckon_kiss sheet fixes (frame:px) {0: 2, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 2, 8: 2, 10: 1, 12: 2, 13: 1, 14: 37, 18: 7, 19: 1, 20: 5, 21: 1, 23: 3, 24: 5, 25: 4, 26: 3, 27: 3, 28: 1, 29: 1, 34: 1, 35: 2, 37: 1, 38: 1, 39: 1, 40: 2, 42: 1, 44: 1, 45: 1, 47: 1, 49: 5, 50: 2, 51: 2, 52: 3, 53: 1, 55: 4, 56: 49, 57: 3, 58: 37, 60: 1, 61: 1, 63: 6, 64: 1, 66: 1, 67: 2, 68: 2, 69: 1, 73: 40, 76: 1, 77: 40, 78: 2, 79: 1, 80: 1, 81: 2, 82: 1, 83: 1, 85: 1, 87: 1, 88: 3, 93: 1, 94: 1, 95: 2} | mp4-decoded fixes {14: 8, 26: 5, 50: 4, 56: 13, 73: 14, 77: 8}
+TOTAL 1 clips: light_edge 97 -> 1, leak 550 -> 14, soft 2329 -> 425, pockets 1322 -> 0
+xmas_flirt_beckon_kiss               OK   white-edge  png light_edge 1 max 1@f38 pockets 0 soft 425 max 22 bad_frames 0/96 | mp4 light_edge 23 max 3@f70 pockets 0 soft 895 max 28 bad_frames 0/96
+fringeqa xmas_flirt_beckon_kiss PASS cleaned True frames 96 max white 3 rim 12 pocket 6 worst 7
+xmas_flirt_beckon_kiss: frames 96 (8.0s) max centroid jump normal-framing 10.15px, all 10.15px (zoom dz max 0.000/frame), loop seam 0.11px, floating specks (>3px from body, a>16) 1, faint edge fragments <=3px from body 21, rows>=393 nonzero px 0, crop-edge body pieces 0

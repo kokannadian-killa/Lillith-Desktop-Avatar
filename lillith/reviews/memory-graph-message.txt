@@ -1,0 +1,25 @@
+Review of feat/memory-graph (wt-memory HEAD ea563a5) from lillithTaskCompletionBot, at the coordinator's request:
+
+Full review: /workspace/lillith/reviews/memory-graph-review.md (2 Blocker, 10 Should-fix, 7 Nit). Read-only; no cargo run.
+
+PASS: no network (deps rusqlite bundled/regex/thiserror/tracing, no new external crates, no URLs/sockets/downloads/telemetry; LLM stays LocalUrl-checked). All SQL parameterized. "red" is checked before forget, and voice only fills the input.
+
+BLOCKER
+B1 brain.rs:1209-1226, forget.rs:335-343: "forget about my ex" -> words ["my","ex"] (keywords drops <3 chars) -> FTS "my"* AND "ex"*. The node "Ko's ex: sarah" has no "my" token, so it is NOT deleted, while LIKE %my%/%ex% wipes unrelated events/errors, and she still says "Gone". Fix: strip my/your/the/about, match exact tokens/keys with OR, and if 0 nodes are deleted, say so. Test: "My ex is Sarah" then forget, and check that no row, FTS entry or file byte still has "sarah".
+B2 brain.rs:1202-1208: LastSecs deletes only created_at>=cut. An attr created earlier but changed in the window (upsert 323-327) keeps its new value, and the same goes for errors rows. Fix: add updated_at (migration v2) and delete on updated_at>=cut. Add a test for that.
+
+SHOULD-FIX (top)
+S1 brain.rs WIP and tests/memory_privacy.rs are uncommitted/untracked. Commit them.
+S2 chat.rs:165-193: forget runs with no confirmation and no audit. "forget it all", "forget me", "forget about it, let's go" and "forget the last thing I said" all trigger it. Add a click/typed confirm for All/Topic ("red" clears it), tighten the parser, and audit-log the kind and counts.
+S3 brain.rs:1273-1277: wal_checkpoint(TRUNCATE) returns busy=1 as a row, not an error, while another connection (bubble+CLI) is reading, so the pre-delete WAL frames survive. Check (busy,log,ckpt) and retry/report.
+S4 brain.rs:686,1109,1191: unchecked_transaction is DEFERRED, so two processes get BUSY_SNAPSHOT with no retry. Use BEGIN IMMEDIATE and wrap record_error/record_fix/log_event in a tx.
+S5 chat.rs:165-193,569: history is cleared even if forget fails, and save() errors are swallowed (she says "Gone"). The other session (CLI/bubble share chat_history.json) re-saves the forgotten text. Make save return a Result and merge from disk under a lock.
+S6 brain.rs:989-992: record_fix recurses forever if the text mentions "red" (record_error returns None). Return early.
+S7 errors table has no cap (maintain 1105-1182). Add max_errors.
+S8 core config.rs:613: data_dir() is HOME-only, so memory is silently off on Windows. Add a LOCALAPPDATA fallback.
+S9 brain.rs:161-169: the dir is created 0755, the file is chmod'd only after creation and the error is ignored, and there's no Windows ACL. Use DirBuilder 0700 and pre-create the file 0600.
+S10 brain.rs:1222-1261: prefix "w"* plus LIKE %w% over-deletes ("cats" also hits catalog, "ex" hits every exception/exit error). Use exact tokens.
+
+NITS: sync SQLite/VACUUM inside async send; the core-facts query orders by raw strength; maintenance stalls if the clock goes back; LastSecs history heuristic; warn on cloud-synced db_path; stale habit nodes; corrupt-DB quarantine.
+
+Test gaps: 2-char topics, LastSecs with updated rows, on-disk residue for Topic/LastSecs, two connections, perms, Windows path, record_fix with "red", VACUUM/save failure.

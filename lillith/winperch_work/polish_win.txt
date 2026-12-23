@@ -1,0 +1,4 @@
+lonely_perch_lie_along {'drool': 0, 'despill': 0, 'gap_clear': 0, 'tint': 0, 'seam_l1': 30.33, 'we_pocket_left': 0}
+lonely_perch_window_lean {'drool': 0, 'despill': 0, 'gap_clear': 0, 'tint': 24, 'seam_l1': 4.11, 'we_pocket_left': 0}
+lonely_perch_window_peek {'drool': 0, 'despill': 0, 'gap_clear': 0, 'tint': 84, 'seam_l1': 6.54, 'we_pocket_left': 0}
+DONE

@@ -1,0 +1,6 @@
+xmas__sit_swing
+xmas__run_left
+xmas__walk_sassy_right
+xmas__stalk_prowl_right
+xmas__strut_right
+xmas__drag_held

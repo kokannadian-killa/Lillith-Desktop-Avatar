@@ -1,0 +1,7 @@
+lonely_perch_lie_along mp4-flagged edge px recoloured {0: 24, 2: 22, 5: 36, 6: 39, 7: 31, 8: 5, 10: 26, 23: 20, 27: 30, 42: 23, 43: 28, 51: 9, 53: 19, 54: 18, 87: 21, 89: 33, 92: 22}
+lonely_perch_window_lean mp4-flagged edge px recoloured {0: 21, 1: 22, 2: 22, 4: 27, 5: 22, 6: 33, 11: 22, 12: 27, 13: 20, 16: 24, 31: 14, 32: 20, 43: 19, 44: 19, 57: 15, 82: 1}
+lonely_perch_window_peek mp4-flagged edge px recoloured {1: 17, 2: 14, 4: 21, 6: 22, 7: 53, 10: 17, 32: 21, 33: 14, 34: 14, 35: 14, 42: 19, 43: 18, 44: 14, 48: 14, 49: 16, 50: 16, 51: 16, 52: 16, 53: 22, 83: 29, 86: 18, 87: 35, 88: 33, 90: 21, 91: 35, 92: 44, 93: 28}
+lonely_perch_lie_along edge2: 
+lonely_perch_window_lean edge2: 
+lonely_perch_window_peek edge2: 62
+62 fixed 4 left 0

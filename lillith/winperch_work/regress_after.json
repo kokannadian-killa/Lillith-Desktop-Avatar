@@ -1,0 +1,44 @@
+[
+ {
+  "clip": "lonely_perch_lie_along",
+  "base": "6ec0f0d3",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 94,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "lonely_perch_window_lean",
+  "base": "6ec0f0d3",
+  "comp_drop": 0,
+  "comp_merged": 0,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 94,
+  "bad": [],
+  "status": "OK"
+ },
+ {
+  "clip": "lonely_perch_window_peek",
+  "base": "6ec0f0d3",
+  "comp_drop": 0,
+  "comp_merged": 3,
+  "lost": 0,
+  "lost_px": 0,
+  "hole_px": 0,
+  "eaten_px": 0,
+  "bad_frames": 0,
+  "frames": 94,
+  "bad": [],
+  "status": "OK"
+ }
+]

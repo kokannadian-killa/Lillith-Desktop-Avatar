@@ -1,0 +1,560 @@
+art/outfit-xmas-base-1 — xmas__ outfit takes of 24 base loops (+3 xmas_oops_* add-on after, per t185u)
+wt: /workspace/lillith/wt-outfit-xmas1  base origin/main 315789d8
+Mirror pairs (all 7 *_left = exact mirror of *_right, diff<0.1): build right, mirror to left.
+Step: pilot (idle_a, walk_right, sit_swing) — stills
+Queue after 24 base takes: 3 oops (xmas_oops_strap_catch_giggle, xmas_oops_tie_slip_gasp, xmas_oops_lean_top_shift_catch; sev3, seductive acting, covered, face push-in only)
+then 3 idle variants (xmas_hair_twirl_tease, xmas_hip_sway_slow, xmas_mistletoe_candycane_lean; sev2). Tags idle_variant, variant_of:idle, seasonal, season:xmas, outfit:xmas, system=false.
+23:29 disk 8.7G: paused importer build (would cross 8G floor); retry when >=10G
+23:37 disk 5.2G (other bots' builds): STOPQ set, post1 idle_a SIGSTOPped; walk_right np rc=120 (disk stop)
+23:42 watchdisk: 8149M -> STOPQ
+23:52 watchdisk: 6992M -> STOPQ
+00:27 watchdisk: 7934M -> STOPQ
+00:27 disk 7.9G (<8G floor): STOPQ; killed my np walk_sassy_right + post sit_swing; finishing idle_a post then commit/push and stop
+00:27 watchdisk: 7597M -> STOPQ
+00:27 watchdisk: 7684M -> STOPQ
+00:28 watchdisk: 7667M -> STOPQ
+00:28 watchdisk: 7457M -> STOPQ
+00:28 watchdisk: 7666M -> STOPQ
+00:29 watchdisk: 7619M -> STOPQ
+00:29 watchdisk: 7618M -> STOPQ
+00:29 watchdisk: 6203M -> STOPQ
+00:30 watchdisk: 4410M -> STOPQ
+00:30 watchdisk: 2299M -> STOPQ
+00:41 PUSHED 319a8d64 xmas__idle_a + xmas__idle alias; idle_a intermediates deleted
+00:41 QA not clean xmas__idle_a (see hf_xmas__idle_a.txt) - held for review
+00:41 QA not clean xmas__walk_right (see hf_xmas__walk_right.txt) - held for review
+00:59 PUSHED 9ea56e49eb2b3f67deb9ac4e50e5dcf8e4e0fa40 xmas__walk_right
+01:00 watchdisk: 8287M -> STOPQ
+01:00 watchdisk: 8248M -> STOPQ
+01:00 watchdisk: 8375M -> STOPQ
+01:05 e53e1075 xmas__walk_left (mirror)
+01:05 xmas__sit_swing HELD: fringeqa WARN, seat placement off (bottom d-14/-9, lower-body x d5.7/-9.9), loop seam 7px
+01:10 xmas__sit_swing take a backed up to art/outfit-xmas-qfix-1 @ 2054d734 (held, not on art/outfit-xmas-base-1); retake queued
+01:13 xmas__sit_swing retake b (keyframed kick at 0.75/2.25 s, cyclefind loop 0.96) building
+01:13 QA not clean xmas__sit_swing (see hf_xmas__sit_swing.txt) - held for review
+01:22 PUSHED 55f72285ae8189bda0f3b48d782c56280729698d xmas__run_right
+01:23 xmas__run_right pushed @55f72285 but QUALITY NIT: centroid jump 24.8 vs src 12.1, loop seam 19.1 vs src 9.1 (per-frame ground snap vs source airborne frames) -> fix commit pending; run_left mirror held until fixed. commitq now also gates on motioncheck.py
+01:27 da52d8a7 fix xmas__run_right (jump 11.1, seam 8.9: OK)
+01:32 QA not clean xmas__walk_sassy_right (see hf_xmas__walk_sassy_right.txt) - held for review
+01:33 56a8b7a9 xmas__run_left (mirror)
+01:42 watchdisk: 5402M -> STOPQ
+01:43 watchdisk: 8179M -> STOPQ
+01:43 watchdisk: 8178M -> STOPQ
+01:44 watchdisk: 8145M -> STOPQ
+01:44 watchdisk: 8120M -> STOPQ
+01:44 watchdisk: 8104M -> STOPQ
+01:45 xmas__sit_swing take b: QA PASS seam 0.8; shifted dx-25 to match source torso/seat; repack waiting on video lock, then commit. walk_sassy_right held (fringeqa WARN rim 39, seam 6.8 vs src 1.1)
+01:50 28a95089 xmas__sit_swing (take b)
+01:50 watchdisk: 7310M -> STOPQ
+01:51 STOPPED: disk dipped to 7.3G at 01:50 (other bots' builds; now ~14G). All finished work pushed: art/outfit-xmas-base-1 @ 28a95089.
+  committed: xmas__idle_a, xmas__idle (alias), xmas__walk_right, xmas__walk_left, xmas__run_right (+fix da52d8a7), xmas__run_left, xmas__sit_swing (take b)
+  backup: art/outfit-xmas-qfix-1 @ 2054d734 = xmas__sit_swing take a (held, not for merge)
+  built (np rc=0), post/QA not finished: idle_b, blink_wink, walk_sassy_right (held: fringeqa WARN rim 39; fixloop interrupted), walk_saunter_right (post interrupted at holefill/pack), walk_skip_right, stalk_prowl_right, strut_right
+  not built: drag_held (np killed mid-matte), sleep, perch_lounge, perch_sit, wake; mirrors: walk_sassy/saunter/skip_left, stalk_prowl_left, strut_left
+  new clips not started (zoom_tease): 3 xmas_oops_*, xmas_hair_twirl_tease, xmas_hip_sway_slow, xmas_mistletoe_candycane_lean
+  resume: rm STOPQ; rerun post1b.sh for walk_saunter_right; fixloop walk_sassy_right; postq.sh/runq2.sh/commitq.sh/ztq.sh (runq2 reruns drag_held: remove it from jobs.done? it's not there -> ok)
+01:52 QA not clean xmas__walk_sassy_right (see hf_xmas__walk_sassy_right.txt) - held for review
+01:52 RESUMED (disk 22G)
+01:56 watchdisk: 8088M -> STOPQ
+01:57 STOPPED again: disk 7.6G at 01:56 (other bots). Nothing new to commit since 28a95089; in-flight post of walk_saunter/walk_sassy and np drag_held killed (resume steps unchanged).
+01:57 watchdisk: 7684M -> STOPQ
+  resume: rm STOPQ; nohup post1b.sh for walk_saunter_right, walk_sassy_right, walk_skip_right (post.done add skip); then postq/runq2/commitq/ztq/newq
+01:57 watchdisk: 7671M -> STOPQ
+01:57 watchdisk: 7668M -> STOPQ
+01:58 watchdisk: 7622M -> STOPQ
+02:17 RESUMED (disk 16G) by disk-free routine; post1b walk_saunter/sassy/skip then postq/runq2/commitq/ztq/newq; 8G floor kept
+02:17 post1b start xmas__walk_saunter_right
+02:28 watchdisk: 7454M -> STOPQ
+02:28 watchdisk: 7453M -> STOPQ
+02:28 watchdisk: 7453M -> STOPQ
+02:29 watchdisk: 7453M -> STOPQ
+02:30 post1b end xmas__walk_saunter_right rc=0
+02:30 STOPQ during post1b before xmas__walk_sassy_right; queues not started
+02:51 RESUMED (disk 15G) by disk-free routine; post1b walk_saunter/sassy/skip then postq/runq2/commitq/ztq/newq; 8G floor kept
+02:51 skip post1b xmas__walk_saunter_right (already completed)
+02:51 post1b start xmas__walk_sassy_right
+02:56 post1b end xmas__walk_sassy_right rc=0
+02:56 post1b start xmas__walk_skip_right
+02:57 post1b end xmas__walk_skip_right rc=0
+02:57 started postq.sh pid 3454093
+02:57 started runq2.sh pid 3454110
+02:57 started commitq.sh pid 3454119
+02:57 started ztq.sh pid 3454150
+02:57 QA not clean xmas__walk_sassy_right (see hf_xmas__walk_sassy_right.txt) - held for review
+02:57 started newq.sh pid 3454170
+02:57 queues up after post1b
+02:57 PUSHED d0c0475141c50d6186ce8def931e2a7ce00ef2da xmas__walk_saunter_right
+03:06 PUSHED 8271ff06f66467976944adcd692b675b8af74998 xmas__walk_saunter_left (mirror)
+03:06 PUSHED 21bab1f5089cdec1dcfc417c2686a5c77a39eba7 xmas__walk_skip_right
+03:15 QA not clean xmas__walk_skip_left (mirror) - held
+03:15 QA not clean xmas__stalk_prowl_right (see hf_xmas__stalk_prowl_right.txt) - held for review
+03:56 QA not clean xmas__strut_right (see hf_xmas__strut_right.txt) - held for review
+04:12 PUSHED 3a78bcdd71374d2889c2f3521ade5b95d0e5f4b8 xmas__idle_b
+04:35 PUSHED cdf3cf3db01ba088b741352881e5bd5660e2bf3c xmas_oops_strap_catch_giggle (new, sev 3)
+04:41 PUSHED 6ede5ccc403caee961609a4aec5c69a4e2ed5b3d xmas__blink_wink
+05:11 QA not clean xmas__drag_held (see hf_xmas__drag_held.txt) - held for review
+05:20 QA not clean xmas_oops_tie_slip_gasp (new; jump 1.22) - held
+05:24 PUSHED 64ae0a427dffe36327824ce444ae2d446eef1ff6 xmas__sleep
+05:32 QA not clean xmas_oops_lean_top_shift_catch (new; jump 1.33) - held
+05:33 PUSHED a5b1a51ed19a1d9d3f86e7d4f243e494d05404b1 xmas__perch_lounge
+05:44 PUSHED 1da593f5a5843ec2d75991855612c73a65d23ba7 xmas__perch_sit
+05:51 QA not clean xmas_hair_twirl_tease (new; jump 1.27) - held
+05:51 PUSHED 635e98a6eefb50952f6b145f9ffcbdf2afe4ae27 xmas__wake
+06:00 QA not clean xmas_hip_sway_slow (new; jump 0.78) - held
+06:06 watchdisk: 8141M -> STOPQ
+06:09 QA not clean xmas_mistletoe_candycane_lean (new; jump 1.80) - held
+06:20 RESUMED (disk 14G) by disk-free routine; post1b walk_saunter/sassy/skip then postq/runq2/commitq/ztq/newq; 8G floor kept
+06:20 skip post1b xmas__walk_saunter_right (already completed)
+06:20 post1b start xmas__walk_sassy_right
+06:22 post1b end xmas__walk_sassy_right rc=0
+06:22 skip post1b xmas__walk_skip_right (already completed)
+06:22 started postq.sh pid 4078886
+06:22 started runq2.sh pid 4078901
+06:22 started commitq.sh pid 4078919
+06:22 QA not clean xmas__walk_sassy_right (see hf_xmas__walk_sassy_right.txt) - held for review
+06:22 started ztq.sh pid 4078942
+06:22 started newq.sh pid 4078972
+06:22 queues up after post1b
+08:03 watchdisk: 8009M -> STOPQ
+08:03 watchdisk: 7982M -> STOPQ
+08:04 watchdisk: 7956M -> STOPQ
+08:04 watchdisk: 7932M -> STOPQ
+08:04 watchdisk: 6740M -> STOPQ
+08:05 watchdisk: 6731M -> STOPQ
+08:05 watchdisk: 6422M -> STOPQ
+08:05 watchdisk: 6610M -> STOPQ
+08:06 watchdisk: 6593M -> STOPQ
+08:06 watchdisk: 6388M -> STOPQ
+08:06 watchdisk: 6384M -> STOPQ
+08:07 watchdisk: 6384M -> STOPQ
+08:07 watchdisk: 6856M -> STOPQ
+08:07 watchdisk: 6856M -> STOPQ
+08:08 watchdisk: 6856M -> STOPQ
+08:08 watchdisk: 6859M -> STOPQ
+08:08 watchdisk: 6859M -> STOPQ
+08:09 watchdisk: 6859M -> STOPQ
+08:09 watchdisk: 6859M -> STOPQ
+08:09 watchdisk: 6859M -> STOPQ
+08:10 watchdisk: 6859M -> STOPQ
+08:10 watchdisk: 6859M -> STOPQ
+08:10 watchdisk: 7068M -> STOPQ
+08:11 watchdisk: 7042M -> STOPQ
+08:11 watchdisk: 7041M -> STOPQ
+08:11 watchdisk: 7022M -> STOPQ
+08:12 watchdisk: 7022M -> STOPQ
+08:12 watchdisk: 7009M -> STOPQ
+08:12 watchdisk: 6804M -> STOPQ
+08:13 watchdisk: 6802M -> STOPQ
+08:13 watchdisk: 6802M -> STOPQ
+08:13 watchdisk: 6802M -> STOPQ
+08:14 watchdisk: 6697M -> STOPQ
+08:14 watchdisk: 6615M -> STOPQ
+08:14 watchdisk: 6654M -> STOPQ
+08:15 watchdisk: 6755M -> STOPQ
+08:15 watchdisk: 6619M -> STOPQ
+08:16 watchdisk: 6722M -> STOPQ
+08:16 watchdisk: 6617M -> STOPQ
+08:16 watchdisk: 6636M -> STOPQ
+08:17 watchdisk: 6767M -> STOPQ
+08:17 watchdisk: 6822M -> STOPQ
+08:17 watchdisk: 6905M -> STOPQ
+08:18 watchdisk: 6987M -> STOPQ
+08:18 watchdisk: 6802M -> STOPQ
+08:18 watchdisk: 6841M -> STOPQ
+08:19 watchdisk: 6930M -> STOPQ
+08:19 watchdisk: 6789M -> STOPQ
+08:19 watchdisk: 6826M -> STOPQ
+08:20 watchdisk: 6909M -> STOPQ
+08:20 watchdisk: 6769M -> STOPQ
+08:20 watchdisk: 6829M -> STOPQ
+08:21 watchdisk: 6901M -> STOPQ
+08:21 watchdisk: 6763M -> STOPQ
+08:21 watchdisk: 6818M -> STOPQ
+08:22 watchdisk: 6888M -> STOPQ
+08:22 watchdisk: 6765M -> STOPQ
+08:22 watchdisk: 6774M -> STOPQ
+08:23 watchdisk: 6851M -> STOPQ
+08:23 watchdisk: 6940M -> STOPQ
+08:23 watchdisk: 6765M -> STOPQ
+08:24 watchdisk: 6796M -> STOPQ
+08:24 watchdisk: 6859M -> STOPQ
+08:24 watchdisk: 6938M -> STOPQ
+08:25 watchdisk: 6754M -> STOPQ
+08:25 watchdisk: 6811M -> STOPQ
+08:25 watchdisk: 6880M -> STOPQ
+08:26 watchdisk: 6759M -> STOPQ
+08:26 watchdisk: 6799M -> STOPQ
+08:26 watchdisk: 6891M -> STOPQ
+08:27 watchdisk: 6747M -> STOPQ
+08:27 watchdisk: 6822M -> STOPQ
+08:27 watchdisk: 6915M -> STOPQ
+08:28 watchdisk: 6738M -> STOPQ
+08:28 watchdisk: 6782M -> STOPQ
+08:28 watchdisk: 6881M -> STOPQ
+08:29 watchdisk: 6756M -> STOPQ
+08:29 watchdisk: 6912M -> STOPQ
+08:29 watchdisk: 6912M -> STOPQ
+08:30 watchdisk: 6912M -> STOPQ
+08:30 watchdisk: 6912M -> STOPQ
+08:30 watchdisk: 6911M -> STOPQ
+08:31 watchdisk: 6911M -> STOPQ
+08:31 watchdisk: 6911M -> STOPQ
+08:31 watchdisk: 6911M -> STOPQ
+08:32 watchdisk: 6911M -> STOPQ
+08:32 watchdisk: 6911M -> STOPQ
+08:32 watchdisk: 6911M -> STOPQ
+08:33 watchdisk: 6911M -> STOPQ
+08:33 watchdisk: 6911M -> STOPQ
+08:33 watchdisk: 6911M -> STOPQ
+08:34 watchdisk: 6911M -> STOPQ
+08:34 watchdisk: 6911M -> STOPQ
+09:13 watchdisk: 8047M -> STOPQ
+09:14 watchdisk: 8041M -> STOPQ
+09:14 watchdisk: 7917M -> STOPQ
+09:18 RESUMED (disk 17G) by disk-free routine; post1b walk_saunter/sassy/skip then postq/runq2/commitq/ztq/newq; 8G floor kept
+09:18 skip post1b xmas__walk_saunter_right (already completed)
+09:18 post1b start xmas__walk_sassy_right
+09:19 post1b end xmas__walk_sassy_right rc=0
+09:19 skip post1b xmas__walk_skip_right (already completed)
+09:19 started postq.sh pid 249477
+09:19 started runq2.sh pid 249492
+09:19 started commitq.sh pid 249511
+09:19 started ztq.sh pid 249526
+09:19 QA not clean xmas__walk_sassy_right (see hf_xmas__walk_sassy_right.txt) - held for review
+09:19 started newq.sh pid 249552
+09:19 queues up after post1b
+09:26 manual postnew start xmas_oops_lean_top_shift_catch
+09:36 QA not clean xmas_oops_lean_top_shift_catch (new; jump 1.33) - held
+09:36 manual postnew start xmas_hip_sway_slow
+09:46 QA not clean xmas_hip_sway_slow (new; jump 0.78) - held
+09:46 manual postnew start xmas_mistletoe_candycane_lean
+09:55 QA not clean xmas_mistletoe_candycane_lean (new; jump 1.80) - held
+10:03 manual re-clean stopped: lean/hip_sway/mistletoe re-postnew still held (specks 30/35/35, fringeqa PASS); still held: walk_sassy_right, stalk_prowl_right, strut_right, drag_held, walk_skip_left, tie_slip_gasp, hair_twirl_tease. No DONE.
+15:37 watchdisk: 8190M -> STOPQ
+15:38 watchdisk: 8227M -> STOPQ
+15:38 watchdisk: 8134M -> STOPQ
+15:39 watchdisk: 8149M -> STOPQ
+15:39 watchdisk: 8201M -> STOPQ
+15:39 watchdisk: 8226M -> STOPQ
+15:40 watchdisk: 8109M -> STOPQ
+15:40 watchdisk: 8165M -> STOPQ
+15:41 watchdisk: 8238M -> STOPQ
+15:41 watchdisk: 8113M -> STOPQ
+15:41 watchdisk: 8112M -> STOPQ
+15:42 watchdisk: 8152M -> STOPQ
+15:42 watchdisk: 8194M -> STOPQ
+15:42 watchdisk: 8237M -> STOPQ
+15:43 watchdisk: 8100M -> STOPQ
+15:43 watchdisk: 8091M -> STOPQ
+15:43 watchdisk: 8122M -> STOPQ
+15:44 watchdisk: 8177M -> STOPQ
+15:44 watchdisk: 8229M -> STOPQ
+15:45 watchdisk: 8100M -> STOPQ
+15:45 watchdisk: 8154M -> STOPQ
+15:45 watchdisk: 8204M -> STOPQ
+15:51 watchdisk: 8179M -> STOPQ
+15:52 watchdisk: 8149M -> STOPQ
+15:52 watchdisk: 8103M -> STOPQ
+15:53 watchdisk: 8187M -> STOPQ
+15:53 watchdisk: 8155M -> STOPQ
+15:54 watchdisk: 8242M -> STOPQ
+15:54 watchdisk: 8096M -> STOPQ
+15:54 watchdisk: 8178M -> STOPQ
+15:55 watchdisk: 8099M -> STOPQ
+15:55 watchdisk: 8165M -> STOPQ
+15:58 watchdisk: 8085M -> STOPQ
+16:14 watchdisk: 8102M -> STOPQ
+16:14 watchdisk: 8186M -> STOPQ
+16:15 watchdisk: 8093M -> STOPQ
+16:15 watchdisk: 8190M -> STOPQ
+16:15 watchdisk: 8103M -> STOPQ
+16:16 watchdisk: 8247M -> STOPQ
+16:16 watchdisk: 8110M -> STOPQ
+16:31 watchdisk: 8109M -> STOPQ
+16:32 watchdisk: 8160M -> STOPQ
+16:33 watchdisk: 8144M -> STOPQ
+16:33 watchdisk: 8112M -> STOPQ
+16:39 watchdisk: 8126M -> STOPQ
+17:37 watchdisk: 8152M -> STOPQ
+17:37 watchdisk: 8119M -> STOPQ
+17:38 watchdisk: 8214M -> STOPQ
+17:38 watchdisk: 8094M -> STOPQ
+17:38 watchdisk: 8164M -> STOPQ
+17:39 watchdisk: 8141M -> STOPQ
+17:39 watchdisk: 8233M -> STOPQ
+17:40 watchdisk: 8090M -> STOPQ
+17:40 watchdisk: 8135M -> STOPQ
+17:40 watchdisk: 8176M -> STOPQ
+17:41 watchdisk: 8248M -> STOPQ
+17:41 watchdisk: 8085M -> STOPQ
+17:41 watchdisk: 8137M -> STOPQ
+17:42 watchdisk: 8200M -> STOPQ
+17:42 watchdisk: 8099M -> STOPQ
+17:43 watchdisk: 8177M -> STOPQ
+17:43 watchdisk: 8220M -> STOPQ
+17:44 watchdisk: 8084M -> STOPQ
+17:44 watchdisk: 8121M -> STOPQ
+17:44 watchdisk: 8229M -> STOPQ
+17:45 watchdisk: 8116M -> STOPQ
+17:45 watchdisk: 8122M -> STOPQ
+17:46 watchdisk: 8178M -> STOPQ
+17:46 watchdisk: 8248M -> STOPQ
+17:46 watchdisk: 8102M -> STOPQ
+17:51 watchdisk: 8170M -> STOPQ
+18:10 watchdisk: 8158M -> STOPQ
+18:11 watchdisk: 8146M -> STOPQ
+18:12 watchdisk: 8122M -> STOPQ
+18:12 watchdisk: 8234M -> STOPQ
+18:12 watchdisk: 8098M -> STOPQ
+18:13 watchdisk: 8230M -> STOPQ
+18:13 watchdisk: 8096M -> STOPQ
+18:13 watchdisk: 8144M -> STOPQ
+18:14 watchdisk: 8224M -> STOPQ
+18:14 watchdisk: 8100M -> STOPQ
+18:14 watchdisk: 8108M -> STOPQ
+18:15 watchdisk: 8169M -> STOPQ
+18:15 watchdisk: 8249M -> STOPQ
+18:15 watchdisk: 8104M -> STOPQ
+18:19 watchdisk: 8126M -> STOPQ
+18:19 watchdisk: 8237M -> STOPQ
+18:20 watchdisk: 8098M -> STOPQ
+18:20 watchdisk: 8185M -> STOPQ
+18:20 watchdisk: 8105M -> STOPQ
+18:21 watchdisk: 8177M -> STOPQ
+18:21 watchdisk: 8240M -> STOPQ
+18:21 watchdisk: 8114M -> STOPQ
+18:22 watchdisk: 8173M -> STOPQ
+18:22 watchdisk: 8249M -> STOPQ
+18:22 watchdisk: 8101M -> STOPQ
+18:23 watchdisk: 8178M -> STOPQ
+18:23 watchdisk: 8101M -> STOPQ
+18:24 watchdisk: 8169M -> STOPQ
+18:24 watchdisk: 8104M -> STOPQ
+18:24 watchdisk: 8141M -> STOPQ
+18:25 watchdisk: 8239M -> STOPQ
+18:25 watchdisk: 8102M -> STOPQ
+18:25 watchdisk: 8168M -> STOPQ
+18:26 watchdisk: 8092M -> STOPQ
+18:26 watchdisk: 8166M -> STOPQ
+18:27 watchdisk: 8242M -> STOPQ
+18:27 watchdisk: 8089M -> STOPQ
+18:27 watchdisk: 8118M -> STOPQ
+18:33 watchdisk: 8217M -> STOPQ
+18:47 watchdisk: 8234M -> STOPQ
+18:47 watchdisk: 8096M -> STOPQ
+18:47 watchdisk: 8220M -> STOPQ
+18:48 watchdisk: 8105M -> STOPQ
+18:48 watchdisk: 8176M -> STOPQ
+18:49 watchdisk: 8106M -> STOPQ
+18:49 watchdisk: 8202M -> STOPQ
+18:50 watchdisk: 8102M -> STOPQ
+18:50 watchdisk: 8192M -> STOPQ
+18:51 watchdisk: 8099M -> STOPQ
+18:51 watchdisk: 8178M -> STOPQ
+18:51 watchdisk: 8095M -> STOPQ
+18:52 watchdisk: 8177M -> STOPQ
+18:52 watchdisk: 8113M -> STOPQ
+18:53 watchdisk: 8227M -> STOPQ
+18:53 watchdisk: 8090M -> STOPQ
+18:53 watchdisk: 8149M -> STOPQ
+18:54 watchdisk: 8185M -> STOPQ
+18:58 watchdisk: 8125M -> STOPQ
+19:06 watchdisk: 8209M -> STOPQ
+19:06 watchdisk: 8096M -> STOPQ
+19:07 watchdisk: 8248M -> STOPQ
+19:07 watchdisk: 8118M -> STOPQ
+19:07 watchdisk: 8229M -> STOPQ
+19:08 watchdisk: 8098M -> STOPQ
+19:08 watchdisk: 8224M -> STOPQ
+19:08 watchdisk: 8099M -> STOPQ
+19:09 watchdisk: 8245M -> STOPQ
+19:09 watchdisk: 8107M -> STOPQ
+19:09 watchdisk: 8217M -> STOPQ
+19:10 watchdisk: 8089M -> STOPQ
+19:10 watchdisk: 8182M -> STOPQ
+19:10 watchdisk: 8233M -> STOPQ
+19:11 watchdisk: 8090M -> STOPQ
+19:11 watchdisk: 8152M -> STOPQ
+19:17 watchdisk: 8117M -> STOPQ
+19:17 watchdisk: 8219M -> STOPQ
+19:18 watchdisk: 8100M -> STOPQ
+19:18 watchdisk: 8148M -> STOPQ
+19:18 watchdisk: 8220M -> STOPQ
+19:19 watchdisk: 8105M -> STOPQ
+19:19 watchdisk: 8168M -> STOPQ
+19:31 watchdisk: 8189M -> STOPQ
+19:32 watchdisk: 8096M -> STOPQ
+19:32 watchdisk: 8211M -> STOPQ
+19:32 watchdisk: 8104M -> STOPQ
+19:33 watchdisk: 8211M -> STOPQ
+19:33 watchdisk: 8097M -> STOPQ
+19:33 watchdisk: 8185M -> STOPQ
+19:34 watchdisk: 8099M -> STOPQ
+19:34 watchdisk: 8215M -> STOPQ
+19:34 watchdisk: 8095M -> STOPQ
+19:35 watchdisk: 8106M -> STOPQ
+19:35 watchdisk: 8167M -> STOPQ
+19:36 watchdisk: 8117M -> STOPQ
+19:36 watchdisk: 8177M -> STOPQ
+19:37 watchdisk: 8085M -> STOPQ
+19:39 watchdisk: 8229M -> STOPQ
+19:40 watchdisk: 8107M -> STOPQ
+19:40 watchdisk: 8174M -> STOPQ
+19:40 watchdisk: 8096M -> STOPQ
+19:41 watchdisk: 8154M -> STOPQ
+19:41 watchdisk: 8106M -> STOPQ
+19:42 watchdisk: 8184M -> STOPQ
+19:43 watchdisk: 8163M -> STOPQ
+19:44 watchdisk: 8243M -> STOPQ
+19:44 watchdisk: 8114M -> STOPQ
+19:44 watchdisk: 8160M -> STOPQ
+19:45 watchdisk: 8231M -> STOPQ
+19:45 watchdisk: 8085M -> STOPQ
+19:45 watchdisk: 8163M -> STOPQ
+19:46 watchdisk: 8238M -> STOPQ
+19:46 watchdisk: 8084M -> STOPQ
+19:46 watchdisk: 8125M -> STOPQ
+19:47 watchdisk: 8212M -> STOPQ
+19:47 watchdisk: 8089M -> STOPQ
+19:48 watchdisk: 8139M -> STOPQ
+19:48 watchdisk: 8235M -> STOPQ
+19:48 watchdisk: 8090M -> STOPQ
+19:49 watchdisk: 8142M -> STOPQ
+19:49 watchdisk: 8104M -> STOPQ
+19:50 watchdisk: 8141M -> STOPQ
+19:50 watchdisk: 8218M -> STOPQ
+19:50 watchdisk: 8099M -> STOPQ
+20:07 watchdisk: 8213M -> STOPQ
+20:07 watchdisk: 8097M -> STOPQ
+20:07 watchdisk: 8230M -> STOPQ
+20:08 watchdisk: 8111M -> STOPQ
+20:08 watchdisk: 8213M -> STOPQ
+20:08 watchdisk: 8097M -> STOPQ
+20:09 watchdisk: 8161M -> STOPQ
+20:09 watchdisk: 8099M -> STOPQ
+20:09 watchdisk: 8129M -> STOPQ
+20:10 watchdisk: 8209M -> STOPQ
+20:10 watchdisk: 8101M -> STOPQ
+20:10 watchdisk: 8154M -> STOPQ
+20:11 watchdisk: 8100M -> STOPQ
+20:11 watchdisk: 8183M -> STOPQ
+20:12 watchdisk: 8129M -> STOPQ
+20:12 watchdisk: 8212M -> STOPQ
+20:13 watchdisk: 8096M -> STOPQ
+20:16 watchdisk: 8167M -> STOPQ
+21:04 watchdisk: 8155M -> STOPQ
+21:05 watchdisk: 8095M -> STOPQ
+21:05 watchdisk: 8169M -> STOPQ
+21:06 watchdisk: 8142M -> STOPQ
+21:06 watchdisk: 8237M -> STOPQ
+21:06 watchdisk: 8098M -> STOPQ
+21:07 watchdisk: 8202M -> STOPQ
+21:07 watchdisk: 8106M -> STOPQ
+21:07 watchdisk: 8139M -> STOPQ
+21:08 watchdisk: 8230M -> STOPQ
+21:08 watchdisk: 8104M -> STOPQ
+21:09 watchdisk: 8171M -> STOPQ
+21:10 watchdisk: 8226M -> STOPQ
+21:10 watchdisk: 8099M -> STOPQ
+21:10 watchdisk: 8169M -> STOPQ
+21:11 watchdisk: 8232M -> STOPQ
+21:11 watchdisk: 8104M -> STOPQ
+21:11 watchdisk: 8105M -> STOPQ
+21:12 watchdisk: 8128M -> STOPQ
+21:50 watchdisk: 8238M -> STOPQ
+21:50 watchdisk: 8097M -> STOPQ
+21:51 watchdisk: 8197M -> STOPQ
+21:51 watchdisk: 8096M -> STOPQ
+21:51 watchdisk: 8163M -> STOPQ
+21:52 watchdisk: 8247M -> STOPQ
+21:52 watchdisk: 8102M -> STOPQ
+21:52 watchdisk: 8192M -> STOPQ
+21:53 watchdisk: 8165M -> STOPQ
+21:54 watchdisk: 8143M -> STOPQ
+21:54 watchdisk: 8195M -> STOPQ
+21:55 watchdisk: 8092M -> STOPQ
+22:11 watchdisk: 8172M -> STOPQ
+22:12 watchdisk: 8114M -> STOPQ
+22:41 watchdisk: 8229M -> STOPQ
+22:42 watchdisk: 8182M -> STOPQ
+22:42 watchdisk: 8094M -> STOPQ
+22:42 watchdisk: 8161M -> STOPQ
+22:43 watchdisk: 8105M -> STOPQ
+22:43 watchdisk: 8152M -> STOPQ
+22:45 watchdisk: 8147M -> STOPQ
+09:02 started watchdisk.sh pid 14620
+09:02 RESUMED (disk 123G) by disk-free routine; post1b walk_saunter/sassy/skip then postq/runq2/commitq/ztq/newq; 8G floor kept
+09:02 skip post1b xmas__walk_saunter_right (already completed)
+09:02 post1b start xmas__walk_sassy_right
+09:03 post1b end xmas__walk_sassy_right rc=0
+09:03 skip post1b xmas__walk_skip_right (already completed)
+09:03 started postq.sh pid 15795
+09:03 started runq2.sh pid 15807
+09:03 started commitq.sh pid 15819
+09:03 started ztq.sh pid 15839
+09:03 QA not clean xmas__walk_sassy_right (see hf_xmas__walk_sassy_right.txt) - held for review
+09:03 started newq.sh pid 15858
+09:03 queues up after post1b
+09:03 held cleanup post1b start xmas__stalk_prowl_right
+09:03 held cleanup post1b end xmas__stalk_prowl_right rc=0
+09:03 held cleanup post1b start xmas__strut_right
+09:04 QA not clean xmas__stalk_prowl_right (see hf_xmas__stalk_prowl_right.txt) - held for review
+09:04 held cleanup post1b end xmas__strut_right rc=0
+09:04 held cleanup post1b start xmas__drag_held
+09:04 QA not clean xmas__strut_right (see hf_xmas__strut_right.txt) - held for review
+09:05 held cleanup post1b end xmas__drag_held rc=0
+09:05 held cleanup postnew start xmas_oops_tie_slip_gasp
+09:05 QA not clean xmas__drag_held (see hf_xmas__drag_held.txt) - held for review
+09:15 QA not clean xmas_oops_tie_slip_gasp (new; jump 1.22) - held
+09:15 held cleanup postnew end xmas_oops_tie_slip_gasp rc=0
+09:15 held cleanup postnew start xmas_oops_lean_top_shift_catch
+09:30 QA not clean xmas_oops_lean_top_shift_catch (new; jump 1.33) - held
+09:30 held cleanup postnew end xmas_oops_lean_top_shift_catch rc=0
+09:30 held cleanup postnew start xmas_hair_twirl_tease
+09:38 QA not clean xmas_hair_twirl_tease (new; jump 1.27) - held
+09:38 held cleanup postnew end xmas_hair_twirl_tease rc=0
+09:38 held cleanup postnew start xmas_hip_sway_slow
+09:45 QA not clean xmas_hip_sway_slow (new; jump 0.78) - held
+09:45 held cleanup postnew end xmas_hip_sway_slow rc=0
+09:45 held cleanup postnew start xmas_mistletoe_candycane_lean
+09:54 QA not clean xmas_mistletoe_candycane_lean (new; jump 1.80) - held
+09:54 held cleanup postnew end xmas_mistletoe_candycane_lean rc=0
+09:54 held cleanups finished
+16:46 executor: stopped idle postq/commitq for manual QA pass (t196u finish)
+16:50 executor: xmas__drag_held rebuild from take b frames 30..58 (closed bounce cycle, IoU s/s+P 0.67) - old render (frames 49..76, seam 51px) kept in /tmp/xq/bak for qfix backup
+22:22 [base-2 job] moved to /var/tmp/lillith-xmas/ (wt, scratch, v2, target); freed /workspace target-outfit-xmas1 + render scratch. Nothing pushed to art/outfit-xmas-base-2 yet.
+22:22 [base-2] rebuilt w/ new loop-closing frame picks (cf2/tryc): strut_right, stalk_prowl_right, walk_skip_right, walk_sassy_right; drag_held shifted -29px + pocketfix. QA below.
+22:40 [base-2] all 8 missing loops built+QA PASS (drag_held, strut/stalk/sassy R+L, skip R rebuilt + skip_left); next: cmp, per-clip commits
+22:42 [base-2] PUSHED 0b4724c5bcb3850e877042d03e864acc3c99ad2f xmas__idle_a
+22:42 [base-2] PUSHED a7d25c22b388b7e88fe0d899e535904f843008a3 xmas__walk_right
+22:42 [base-2] PUSHED 949f412573368c34da761fe914101fdbb6ec77fd xmas__walk_left
+22:42 [base-2] PUSHED 184de9ce3cfbb0ffd8f03a5226cfbc0ab77d87c7 xmas__run_right
+22:42 [base-2] PUSHED 801a20dbb253547dcaf8adb573047b84fb37350a xmas__run_left
+22:42 [base-2] PUSHED ff81a1fc230f55b5070c5e5a80886f24f16bd50c xmas__sit_swing
+22:42 [base-2] PUSHED eccd208f3c4ebd6a3b322e9d8ce39e0c6f5ee650 xmas__walk_saunter_right
+22:42 [base-2] PUSHED 0362ec53b77ad56fa2ca6a2a73aff530229dfeb2 xmas__walk_saunter_left
+22:42 [base-2] PUSHED f3fab955c51993aef2bf921148b6e8adce402b5e xmas__walk_skip_right
+22:42 [base-2] PUSHED f1fc76d0d78ffc2e7cf0b6d2ddac8dfc8c672d51 xmas__walk_skip_left
+22:42 [base-2] PUSHED 956a1b8928950ba2a4c76100e08534da416259fc xmas__idle_b
+22:42 [base-2] PUSHED c5f3832422791e7f01aba1d2b227c259776d651a xmas__blink_wink
+22:42 [base-2] PUSHED 7ac3eb730bda23c23942b0d883921f05e0ca697a xmas__sleep
+22:43 [base-2] PUSHED aac70b5a98a761a03daf1b004e2a5c67f99221d0 xmas__perch_lounge
+22:43 [base-2] PUSHED 406b607c7975f7222f52c8583fd9da5b17190dcf xmas__perch_sit
+22:43 [base-2] PUSHED 063567a829968167f0f4e6a3e45a95c17beb8470 xmas__wake
+22:43 [base-2] PUSHED d70d5084561947e4c919ea7dbfd5323a33c59b27 xmas__drag_held
+22:43 [base-2] PUSHED daefc0d669e428691442879860cb0394fcb11243 xmas__stalk_prowl_right
+22:43 [base-2] PUSHED 971973e6ed3875490d4d34626ec95515c7901e7a xmas__stalk_prowl_left
+22:43 [base-2] PUSHED 42fb2025578a02d87f4d1258b50651201cce4813 xmas__strut_right
+22:43 [base-2] PUSHED edfc6be9b3f05cf8a0f6674c0dc2f9846d4415b4 xmas__strut_left
+22:43 [base-2] PUSHED db59fe760f42d06b69070b3ed3095156a6cef135 xmas__walk_sassy_right
+22:43 [base-2] PUSHED 051fd7f13da2bcc6ef73c4e6d482d7e9e98661fd xmas__walk_sassy_left
+22:44 [base-2] all 23 clip commits pushed; head 051fd7f1; running cargo test -p lillith-anim + building contact sheet
+22:56 [base-2] PUSHED 4a81f0c0ccaeb8c649084ec405ad562d55dd5cb3 test/docs fix (catalog idle gap assertion per outfit). cargo test -p lillith-anim lib: 125 pass; generated_set test needs LFS pages (not run)
+22:56 DONE: art/outfit-xmas-base-2 @ 4a81f0c0 (24/24 base loops, add-only on main 7f52af96); contact_outfit_xmas1.png written; work dir /var/tmp/lillith-xmas/. Held (not in this task): oops + idle-variant clips, kept uncommitted in wt-outfit-xmas1 + /var/tmp/lillith-xmas/v2
+23:06 [polish-1] starting commits on art/outfit-xmas-polish-1 (cut from 4a81f0c0; main still lacks the 24 loops)
+23:07 [polish-1] PUSHED 71149203b3fb260e6e9cdefc16b5bd30144329e7 assets/generated/xmas__drag_held
+23:07 [polish-1] PUSHED bd6e0c832802e5305e45fbb433154fbc500ccb02 assets/generated/xmas__idle_a
+23:07 [polish-1] PUSHED 15bd658ab4393ccb270557ddb10846ecb92a37d9 assets/generated/xmas__perch_sit
+23:07 [polish-1] PUSHED 4a86bcae7cbc0ae35e244baf19e6e9971a655d83 assets/generated/xmas__walk_right
+23:07 [polish-1] PUSHED a1f4ea8c919d84a28450d09a78f51a3605b7f530 assets/generated/xmas__walk_left
+23:07 DONE art/outfit-xmas-polish-1 @ a1f4ea8c (off 4a81f0c0). hand composited; seams idle_a 0.103->0.086, perch_sit 0.407->0.346, walk L/R 1.973->1.758. contact_outfit_xmas_polish1.png

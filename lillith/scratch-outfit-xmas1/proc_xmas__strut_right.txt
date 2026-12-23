@@ -1,0 +1,9 @@
+
+done: xmas__strut_right. Review /workspace/lillith/assets/generated_v2/xmas__strut_right/xmas__strut_right_preview.gif, then commit assets/generated/xmas__strut_right/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+TOTAL 1 clips: light_edge 48 -> 7, leak 2008 -> 16, soft 337 -> 76, pockets 6103 -> 170
+xmas__strut_right sheet fixes (frame:px) {1: 32, 3: 1, 8: 2} | mp4-decoded fixes {1: 6, 4: 4}
+TOTAL 1 clips: light_edge 28 -> 0, leak 87 -> 4, soft 80 -> 56, pockets 170 -> 0
+xmas__strut_right                    OK   white-edge  png light_edge 0 max 0@f0 pockets 0 soft 56 max 19 bad_frames 0/9 | mp4 light_edge 3 max 2@f7 pockets 0 soft 128 max 21 bad_frames 0/9
+fringeqa xmas__strut_right PASS cleaned True frames 9 max white 0 rim 11 pocket 0 worst 3
+xmas__strut_right: frames 9 (0.8s) max centroid jump normal-framing 10.67px, all 10.67px (zoom dz max 0.000/frame), loop seam 9.30px, floating specks (>3px from body, a>16) 8, faint edge fragments <=3px from body 5, rows>=393 nonzero px 0, crop-edge body pieces 0

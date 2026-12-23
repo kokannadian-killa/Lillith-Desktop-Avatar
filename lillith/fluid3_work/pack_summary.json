@@ -1,0 +1,98 @@
+{
+ "arch_back_over_shoulder_long": {
+  "edge_mae": 1.708,
+  "edge_p99": 16.43,
+  "halo_dark": 0.054,
+  "halo_light": -0.092,
+  "alpha_mae": 0.0708,
+  "bytes": 1998555
+ },
+ "bend_forward_wink_long": {
+  "edge_mae": 1.738,
+  "edge_p99": 16.19,
+  "halo_dark": 0.056,
+  "halo_light": -0.091,
+  "alpha_mae": 0.0709,
+  "bytes": 2346231
+ },
+ "blow_kiss_hip_pop_long": {
+  "edge_mae": 1.796,
+  "edge_p99": 16.0,
+  "halo_dark": 0.054,
+  "halo_light": -0.098,
+  "alpha_mae": 0.066,
+  "bytes": 1855353
+ },
+ "body_roll_slow_long": {
+  "edge_mae": 1.679,
+  "edge_p99": 16.0,
+  "halo_dark": 0.054,
+  "halo_light": -0.09,
+  "alpha_mae": 0.0643,
+  "bytes": 1859475
+ },
+ "cheeky_tongue_wink": {
+  "edge_mae": 2.045,
+  "edge_p99": 18.86,
+  "halo_dark": 0.056,
+  "halo_light": -0.116,
+  "alpha_mae": 0.0487,
+  "bytes": 761380
+ },
+ "event_brightness": {
+  "edge_mae": 1.917,
+  "edge_p99": 18.0,
+  "halo_dark": 0.022,
+  "halo_light": -0.07,
+  "alpha_mae": 0.1129,
+  "bytes": 182179
+ },
+ "event_screenshot": {
+  "edge_mae": 2.091,
+  "edge_p99": 19.0,
+  "halo_dark": 0.013,
+  "halo_light": -0.092,
+  "alpha_mae": 0.1058,
+  "bytes": 160412
+ },
+ "hair_lift_stretch_long": {
+  "edge_mae": 1.772,
+  "edge_p99": 16.0,
+  "halo_dark": 0.047,
+  "halo_light": -0.087,
+  "alpha_mae": 0.0674,
+  "bytes": 2008567
+ },
+ "kneel_hands_on_thighs_long": {
+  "edge_mae": 2.115,
+  "edge_p99": 17.63,
+  "halo_dark": 0.038,
+  "halo_light": -0.084,
+  "alpha_mae": 0.0416,
+  "bytes": 1633280
+ },
+ "slow_turn_spin_tease_long": {
+  "edge_mae": 1.729,
+  "edge_p99": 16.18,
+  "halo_dark": 0.056,
+  "halo_light": -0.088,
+  "alpha_mae": 0.0848,
+  "bytes": 2243032
+ },
+ "tada_celebrate": {
+  "edge_mae": 2.419,
+  "edge_p99": 20.0,
+  "halo_dark": 0.06,
+  "halo_light": -0.137,
+  "alpha_mae": 0.0601,
+  "bytes": 575194
+ },
+ "wall_lean_invisible_long": {
+  "edge_mae": 1.702,
+  "edge_p99": 15.65,
+  "halo_dark": 0.059,
+  "halo_light": -0.097,
+  "alpha_mae": 0.0679,
+  "bytes": 1983678
+ }
+}

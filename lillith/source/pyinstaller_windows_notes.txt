@@ -1,0 +1,28 @@
+pip install pillow psutil pyinstaller
+pip install pillow psutil pystray
+
+
+
+pyinstaller --onefile --noconsole --icon=avatar.ico demon_avatar.py
+
+
+
+
+
+Startup (Windows)
+Make the .exe (see below)
+Put shortcut in shell:startup folder
+
+Executable
+pyinstaller --onefile --noconsole --icon=avatar.ico demon_avatar.py
+
+New Features
+
+Jiggle in every frame (tiny random shift/tilt)
+Tray icon with menu
+More reactions (hacking, system_high, extra poses)
+System interactions (CPU → glitch)
+Startup ready
+
+All movements stay extremely small and low-FPS so it runs smoothly forever.
+Put your PNGs + config + script together and run. Your cyber-demon is now a full living desktop companion with jiggle everywhere!

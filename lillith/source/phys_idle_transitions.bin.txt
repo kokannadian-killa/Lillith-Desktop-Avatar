@@ -1,0 +1,55 @@
+Core Idle Pose Transition Physics
+
+Base state: The seeded knife interaction pose (right hand with glowing cyan-purple knife tapping window edge, left hand resting on frame, body angled slightly, mischievous grin).
+Transition style: Extremely subtle weight shifts, hip sways, and micro-posture changes. No big actions — only 5–10 cm of overall body movement. Every transition is driven by the breathing cycle and knife rhythm so it feels organic.
+Timing: Every 8–12 seconds she performs one gentle transition, then returns or moves to another state. Transitions blend seamlessly with the ongoing knife taps (taps never stop).
+Physics across layers:
+Breathing continues uninterrupted — chest rise/fall, bikini top lift/settle, tattoo pulse.
+Pigtails and tail maintain their bounce/flick but adjust trajectory slightly during the shift.
+Horns and tattoos keep glowing in sync.
+Knife hand stays anchored to the window with continuous taps; only the body and left hand adjust.
+
+
+1. Gentle Hip Sway Transition (Most Common – Relaxed Idle)
+
+From base pose she slowly shifts weight to one leg (hips sway 4–6 cm side-to-side over 1.5 seconds).
+Left hand slides 2–3 cm along the window frame or lifts slightly then rests again.
+Upper body leans 3–5 degrees toward the window during the sway.
+Pigtails follow with soft delayed bounce, tail curls wider then tightens, bikini top jiggles naturally with the hip motion.
+Face: soft eyebrow lift + tiny smile deepen on the peak of the sway.
+Returns smoothly to centered base pose.
+
+2. Curious Lean-Forward Transition (Flirty/Engaged)
+
+She leans her torso 5–8 cm closer to the desktop window (as if more interested in the “glass”).
+Head tilts 5 degrees, eyes glance directly at the crack effects or viewer.
+Knife taps become slightly more precise during the lean.
+Breathing deepens briefly — bigger chest rise, stronger tattoo flare and bikini jiggle.
+Tail heart-tip brushes the window edge, pigtails swing forward slightly.
+After 1.5–2 seconds she slowly rocks back to base pose with a satisfied micro-grin and tongue tip peek.
+
+3. Playful Weight-Shift + Shoulder Roll Transition (Energetic)
+
+Quick micro shoulder roll (one shoulder lifts 2 cm then the other) combined with a small weight transfer to the opposite leg.
+Hips do a tiny figure-8 sway (very subtle, 3 cm range).
+This adds extra bounce to pigtails and a crisp jiggle to the bikini top.
+Tail performs one extra excited flick, horns brighten more noticeably.
+Face: delighted eye widen + quick wink on the roll.
+Transitions back to base with a soft exhale and relaxed posture.
+
+4. Reset / Soft Return Transition (Calm Anchor)
+
+After any other shift, she performs a gentle full-body reset: shoulders drop, hips center, left hand returns exactly to starting position on the window frame.
+Breathing cycle lengthens slightly for a calming feel.
+All glow elements (tattoos, tail, horns) dim then rebuild softly.
+Face returns to default mischievous half-smirk with slow blink.
+Perfect buffer between more active transitions.
+
+Prompt addition for idle pose transitions (add this to your full combined prompt):
+“subtle idle pose transitions every 8-12 seconds: gentle hip sway 4-6 cm side-to-side with left hand sliding along window frame, curious torso lean 5-8 cm closer to desktop window with head tilt and eye glance, playful micro shoulder roll with tiny figure-8 hip shift, and soft full-body reset returning to centered base pose; all transitions slow 1.2-2 seconds, blended seamlessly with ongoing knife taps, breathing cycle, pigtail bounce, bikini top jiggle, tail curl, horn swirl, tattoo ripple and facial micro-expressions; minor natural movements only, no large actions, high fluidity”
+Full ready-to-copy prompt (complete layered avatar with idle transitions) – seeded from the knife pose on the second sheet:
+“Highly detailed 2D anime cyber-demon desktop avatar girl, blonde twin pigtails with purple ribbons that bounce gently in soft 3-6 cm arcs with natural hair lag, ribbon flutter and quick double-bounce; heterochromia eyes; glowing galaxy-pattern curved demon horns in purple-blue with swirling nebula and drifting stars; shiny pink and black bikini top showing soft natural jiggle and glossy highlight shifts; glowing light-blue tribal flame tattoos on chest stomach arms and thighs with living cyber-magic quality; long black demon tail with glowing heart-shaped tip performing slow fluid S-curve figure-8 curl.
+Seeded exactly from the knife interaction pose on the second reference sheet: right hand holding glowing cyan-purple cyber-knife, left hand on open desktop window edge, mischievous grin, tongue slightly out. She rhythmically taps the desktop window creating bright neon cyan-magenta sparks, temporary glowing cracks that fade, blade micro-flex and rebound, quick wrist flicks, gentle upper body side-to-side sway.
+Subtle natural breathing physics: slow chest rise and fall every 3.5-4.5 seconds with gentle 1-2 cm amplitude, bikini top lifts and stretches on inhale with glossy shifts, settles with tiny bounce on exhale; tattoos brighten on inhale and dim on exhale with lazy cyan particles; tail heart-tip and horn nebula pulse softly with breath; shoulders rise 3-5 mm on inhale creating micro-ripple through pigtails and arms; cheeks blush deepen on inhale, lips part more on exhale enhancing tongue tip peek and micro-expressions.
+Subtle idle pose transitions every 8-12 seconds: gentle hip sway 4-6 cm with left hand sliding on window frame, curious torso lean 5-8 cm closer to window with head tilt, playful micro shoulder roll with tiny figure-8 hip shift, and soft full-body reset; all transitions slow 1.2-2 seconds, blended seamlessly with ongoing knife taps, breathing, pigtail bounce, bikini jiggle, tail curl, horn swirl, tattoo ripple and facial micro-expressions.
+All elements sync naturally in a beautiful glowing chain reaction. Playful subtle facial changes with quick wink. Very minor natural movements only across entire body. Seamless 3.5 second looping animation with occasional smooth idle transitions, vibrant neon cyber aesthetic, smooth 12-24 fps, high character consistency with knife pose reference, static desktop camera view”

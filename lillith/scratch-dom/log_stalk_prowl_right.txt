@@ -1,0 +1,25 @@
++ copy /workspace/lillith/assets/source/video/stalk_prowl_right/stalk_prowl_right_v3_a.mp4 -> /workspace/lillith/assets/source/video/stalk_prowl_right/stalk_prowl_right_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip stalk_prowl_right --video /workspace/lillith/assets/source/video/stalk_prowl_right/stalk_prowl_right_v3_a.mp4 --start 51 --stop 76 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center body_trend --snap --mirror-to stalk_prowl_left --mirror-anchor-x 200 --facing right
+stalk_prowl_right 13 frames compliant True x 105 312 low [391, 392] ground src 688.0
+stalk_prowl_left 13 frames compliant True
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py stalk_prowl_right
+  stalk_prowl_right 1/13 vid 51 off -138,20 reg_err 0.027
+  stalk_prowl_right 2/13 vid 53 off -138,20 reg_err 0.022
+  stalk_prowl_right 3/13 vid 55 off -138,20 reg_err 0.022
+  stalk_prowl_right 4/13 vid 57 off -138,20 reg_err 0.026
+  stalk_prowl_right 5/13 vid 59 off -138,20 reg_err 0.023
+  stalk_prowl_right 6/13 vid 61 off -137,20 reg_err 0.021
+  stalk_prowl_right 7/13 vid 63 off -137,20 reg_err 0.018
+  stalk_prowl_right 8/13 vid 65 off -137,20 reg_err 0.018
+  stalk_prowl_right 9/13 vid 67 off -137,20 reg_err 0.018
+  stalk_prowl_right 10/13 vid 69 off -137,20 reg_err 0.024
+  stalk_prowl_right 11/13 vid 71 off -136,21 reg_err 0.031
+  stalk_prowl_right 12/13 vid 73 off -136,23 reg_err 0.023
+  stalk_prowl_right 13/13 vid 75 off -136,21 reg_err 0.025
+stalk_prowl_right old {'white_edge_frac': np.float64(0.0005), 'light_halo': 3.775, 'edge_flicker': 18.554, 'edge_flicker_p95_frame': 22.293, 'static_edge_flicker': 13.596, 'specks': 0, 'dirty_bg_px': 21921, 'haze_px_per_frame': 0.1, 'semi_px_per_frame': 3114.5} 
+                   new {'white_edge_frac': np.float64(0.0), 'light_halo': 0.525, 'edge_flicker': 15.174, 'edge_flicker_p95_frame': 19.886, 'static_edge_flicker': 15.828, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.5, 'semi_px_per_frame': 4202.4} (71s)
++ copy matte output /workspace/lillith/assets/generated_v2/_matte_v2/stalk_prowl_right -> /workspace/lillith/assets/generated_v2/stalk_prowl_right
+
+done: stalk_prowl_right. Review /workspace/lillith/assets/generated_v2/stalk_prowl_right/stalk_prowl_right_preview.gif, then commit assets/generated/stalk_prowl_right/ + manifest.*
+(not an allure pose: add it to a catalog.rs list if the menu category matters)
+stalk_prowl_left 13 frames mirrored from stalk_prowl_right

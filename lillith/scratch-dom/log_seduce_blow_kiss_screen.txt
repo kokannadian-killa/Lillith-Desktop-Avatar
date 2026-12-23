@@ -1,0 +1,75 @@
++ copy /workspace/lillith/assets/source/video/seduce_blow_kiss_screen/seduce_blow_kiss_screen_v3_a.mp4 -> /workspace/lillith/assets/source/video/seduce_blow_kiss_screen/seduce_blow_kiss_screen_v3_a.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip seduce_blow_kiss_screen --video /workspace/lillith/assets/source/video/seduce_blow_kiss_screen/seduce_blow_kiss_screen_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+seduce_blow_kiss_screen 60 frames compliant True x 84 312 low [368, 381, 392] ground src 695.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py seduce_blow_kiss_screen
+  seduce_blow_kiss_screen 1/60 vid 1 off -141,17 reg_err 0.020
+  seduce_blow_kiss_screen 2/60 vid 3 off -141,17 reg_err 0.023
+  seduce_blow_kiss_screen 3/60 vid 5 off -141,17 reg_err 0.023
+  seduce_blow_kiss_screen 4/60 vid 7 off -141,17 reg_err 0.022
+  seduce_blow_kiss_screen 5/60 vid 9 off -141,17 reg_err 0.020
+  seduce_blow_kiss_screen 6/60 vid 11 off -141,17 reg_err 0.021
+  seduce_blow_kiss_screen 7/60 vid 13 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 8/60 vid 15 off -141,17 reg_err 0.028
+  seduce_blow_kiss_screen 9/60 vid 17 off -141,17 reg_err 0.027
+  seduce_blow_kiss_screen 10/60 vid 19 off -141,17 reg_err 0.026
+  seduce_blow_kiss_screen 11/60 vid 21 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 12/60 vid 23 off -141,17 reg_err 0.028
+  seduce_blow_kiss_screen 13/60 vid 25 off -141,17 reg_err 0.029
+  seduce_blow_kiss_screen 14/60 vid 27 off -141,17 reg_err 0.036
+  seduce_blow_kiss_screen 15/60 vid 29 off -141,17 reg_err 0.028
+  seduce_blow_kiss_screen 16/60 vid 31 off -141,17 reg_err 0.018
+  seduce_blow_kiss_screen 17/60 vid 33 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 18/60 vid 35 off -141,17 reg_err 0.029
+  seduce_blow_kiss_screen 19/60 vid 37 off -141,17 reg_err 0.028
+  seduce_blow_kiss_screen 20/60 vid 39 off -141,17 reg_err 0.022
+  seduce_blow_kiss_screen 21/60 vid 41 off -141,17 reg_err 0.019
+  seduce_blow_kiss_screen 22/60 vid 43 off -141,17 reg_err 0.018
+  seduce_blow_kiss_screen 23/60 vid 45 off -141,17 reg_err 0.018
+  seduce_blow_kiss_screen 24/60 vid 47 off -141,17 reg_err 0.022
+  seduce_blow_kiss_screen 25/60 vid 49 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 26/60 vid 51 off -141,17 reg_err 0.038
+  seduce_blow_kiss_screen 27/60 vid 53 off -135,17 reg_err 0.363
+  seduce_blow_kiss_screen 28/60 vid 55 off -134,17 reg_err 0.402
+  seduce_blow_kiss_screen 29/60 vid 57 off -137,17 reg_err 0.244
+  seduce_blow_kiss_screen 30/60 vid 59 off -133,19 reg_err 0.443
+  seduce_blow_kiss_screen 31/60 vid 61 off -135,20 reg_err 0.354
+  seduce_blow_kiss_screen 32/60 vid 63 off -141,17 reg_err 0.029
+  seduce_blow_kiss_screen 33/60 vid 65 off -141,17 reg_err 0.035
+  seduce_blow_kiss_screen 34/60 vid 67 off -141,17 reg_err 0.039
+  seduce_blow_kiss_screen 35/60 vid 69 off -141,17 reg_err 0.028
+  seduce_blow_kiss_screen 36/60 vid 71 off -141,17 reg_err 0.023
+  seduce_blow_kiss_screen 37/60 vid 73 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 38/60 vid 75 off -141,17 reg_err 0.022
+  seduce_blow_kiss_screen 39/60 vid 77 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 40/60 vid 79 off -141,17 reg_err 0.022
+  seduce_blow_kiss_screen 41/60 vid 81 off -141,17 reg_err 0.025
+  seduce_blow_kiss_screen 42/60 vid 83 off -141,17 reg_err 0.022
+  seduce_blow_kiss_screen 43/60 vid 85 off -141,17 reg_err 0.025
+  seduce_blow_kiss_screen 44/60 vid 87 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 45/60 vid 89 off -141,17 reg_err 0.027
+  seduce_blow_kiss_screen 46/60 vid 91 off -141,17 reg_err 0.025
+  seduce_blow_kiss_screen 47/60 vid 93 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 48/60 vid 95 off -141,17 reg_err 0.021
+  seduce_blow_kiss_screen 49/60 vid 97 off -141,17 reg_err 0.020
+  seduce_blow_kiss_screen 50/60 vid 99 off -141,17 reg_err 0.021
+  seduce_blow_kiss_screen 51/60 vid 101 off -141,17 reg_err 0.024
+  seduce_blow_kiss_screen 52/60 vid 103 off -141,17 reg_err 0.029
+  seduce_blow_kiss_screen 53/60 vid 105 off -141,17 reg_err 0.027
+  seduce_blow_kiss_screen 54/60 vid 107 off -141,17 reg_err 0.030
+  seduce_blow_kiss_screen 55/60 vid 109 off -141,17 reg_err 0.023
+  seduce_blow_kiss_screen 56/60 vid 111 off -141,17 reg_err 0.022
+  seduce_blow_kiss_screen 57/60 vid 113 off -141,17 reg_err 0.021
+  seduce_blow_kiss_screen 58/60 vid 115 off -141,17 reg_err 0.020
+  seduce_blow_kiss_screen 59/60 vid 117 off -141,17 reg_err 0.020
+  seduce_blow_kiss_screen 60/60 vid 119 off -141,17 reg_err 0.020
+seduce_blow_kiss_screen old {'white_edge_frac': np.float64(0.0019), 'light_halo': 3.263, 'edge_flicker': 14.511, 'edge_flicker_p95_frame': 25.305, 'static_edge_flicker': 7.326, 'specks': 2, 'dirty_bg_px': 99173, 'haze_px_per_frame': 3.3, 'semi_px_per_frame': 3077.6} 
+                         new {'white_edge_frac': np.float64(0.0001), 'light_halo': 0.765, 'edge_flicker': 13.523, 'edge_flicker_p95_frame': 23.073, 'static_edge_flicker': 8.947, 'specks': 1, 'dirty_bg_px': 0, 'haze_px_per_frame': 14.5, 'semi_px_per_frame': 4132.1} (272s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py seduce_blow_kiss_screen
+seduce_blow_kiss_screen scale min 0.989 lows before [368, 382, 392]
++ copy /workspace/lillith/assets/generated_v2/seduce_blow_kiss_screen/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/seduce_blow_kiss_screen
++ register seduce_blow_kiss_screen in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+added seduce_blow_kiss_screen in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/seduce_blow_kiss_screen --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+seduce_blow_kiss_screen       60f   656.3 KiB  edge_mae 2.10 p99 17.3 halo dark +0.02 light -0.06  alpha_mae 0.070
+
+done: seduce_blow_kiss_screen. Review /workspace/lillith/assets/generated_v2/seduce_blow_kiss_screen/seduce_blow_kiss_screen_preview.gif, then commit assets/generated/seduce_blow_kiss_screen/ + manifest.*

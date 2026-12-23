@@ -1,0 +1,1 @@
+thirsty_pant_drool_lean      192f  3056.3 KiB  edge_mae 1.84 p99 14.2 halo dark +0.04 light -0.07  alpha_mae 0.077

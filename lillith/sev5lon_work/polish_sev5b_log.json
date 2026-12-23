@@ -1,0 +1,22 @@
+{
+ "lonely_perch_kick_feet_tease": {
+  "drool_restored": 1261,
+  "seam_l1": 9.0,
+  "loop_blend": false
+ },
+ "lonely_perch_leg_cross_tease": {
+  "drool_restored": 633,
+  "seam_l1": 20.17,
+  "loop_blend": true
+ },
+ "lonely_perch_over_shoulder": {
+  "drool_restored": 0,
+  "seam_l1": 32.41,
+  "loop_blend": true
+ },
+ "lonely_sit_edge_lean_attention": {
+  "drool_restored": 318,
+  "seam_l1": 24.12,
+  "loop_blend": true
+ }
+}

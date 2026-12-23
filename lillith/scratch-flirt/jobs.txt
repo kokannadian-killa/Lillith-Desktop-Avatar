@@ -1,0 +1,16 @@
+xmas_flirt_beckon_kiss b flat
+halloween_face_pushin_lipbite a face
+halloween_flirt_beckon_kiss a flat
+halloween_hip_sway_bounce a flat
+newyear_face_pushin_lipbite a face
+newyear_flirt_beckon_kiss a flat
+newyear_hip_sway_bounce a flat
+spring_face_pushin_lipbite a face
+spring_flirt_beckon_kiss a flat
+spring_hip_sway_bounce a flat
+summer_face_pushin_lipbite a face
+summer_flirt_beckon_kiss a flat
+summer_hip_sway_bounce a flat
+valentines_face_pushin_lipbite a face
+valentines_flirt_beckon_kiss a flat
+valentines_hip_sway_bounce a flat

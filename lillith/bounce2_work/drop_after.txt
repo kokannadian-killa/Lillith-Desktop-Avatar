@@ -1,0 +1,13 @@
+cleavage_beckon dropout frames 0 px 0 {}
+chest_press_tease dropout frames 0 px 0 {}
+lean_tease dropout frames 0 px 0 {}
+lean_forward dropout frames 0 px 0 {}
+predator_lean_in dropout frames 0 px 0 {}
+kneel_sit_back_beckon dropout frames 0 px 0 {}
+bend_forward_wink dropout frames 1 px 10 {25: [10]}
+tease_arms_crossed_lift dropout frames 5 px 116 {40: [8], 86: [34, 16], 109: [16], 155: [31], 162: [11]}
+tease_hipsway_chest_press dropout frames 1 px 16 {145: [16]}
+squeeze_hands_press_tease dropout frames 2 px 45 {84: [9], 168: [36]}
+squeeze_seated_lip_bite dropout frames 6 px 110 {87: [10], 156: [15], 159: [11], 162: [44], 169: [18], 170: [12]}
+squeeze_bent_over_cleavage dropout frames 1 px 16 {140: [16]}
+squeeze_chest_push_shimmy dropout frames 4 px 49 {56: [8], 60: [10], 137: [23], 139: [8]}

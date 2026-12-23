@@ -1,0 +1,76 @@
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/build_clip.py --clip hair_twirl_lip_bite --video /workspace/lillith/assets/source/video/hair_twirl_lip_bite/hair_twirl_lip_bite_v3_a.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+hair_twirl_lip_bite 60 frames compliant True x 96 290 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/matte_v2.py hair_twirl_lip_bite
+  hair_twirl_lip_bite 1/60 vid 1 off -141,17 reg_err 0.020
+  hair_twirl_lip_bite 2/60 vid 3 off -141,17 reg_err 0.022
+  hair_twirl_lip_bite 3/60 vid 5 off -141,17 reg_err 0.022
+  hair_twirl_lip_bite 4/60 vid 7 off -141,17 reg_err 0.020
+  hair_twirl_lip_bite 5/60 vid 9 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 6/60 vid 11 off -141,17 reg_err 0.023
+  hair_twirl_lip_bite 7/60 vid 13 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 8/60 vid 15 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 9/60 vid 17 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 10/60 vid 19 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 11/60 vid 21 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 12/60 vid 23 off -141,17 reg_err 0.027
+  hair_twirl_lip_bite 13/60 vid 25 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 14/60 vid 27 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 15/60 vid 29 off -141,17 reg_err 0.023
+  hair_twirl_lip_bite 16/60 vid 31 off -141,17 reg_err 0.027
+  hair_twirl_lip_bite 17/60 vid 33 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 18/60 vid 35 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 19/60 vid 37 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 20/60 vid 39 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 21/60 vid 41 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 22/60 vid 43 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 23/60 vid 45 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 24/60 vid 47 off -141,17 reg_err 0.023
+  hair_twirl_lip_bite 25/60 vid 49 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 26/60 vid 51 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 27/60 vid 53 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 28/60 vid 55 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 29/60 vid 57 off -141,17 reg_err 0.027
+  hair_twirl_lip_bite 30/60 vid 59 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 31/60 vid 61 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 32/60 vid 63 off -141,17 reg_err 0.022
+  hair_twirl_lip_bite 33/60 vid 65 off -141,17 reg_err 0.023
+  hair_twirl_lip_bite 34/60 vid 67 off -141,17 reg_err 0.022
+  hair_twirl_lip_bite 35/60 vid 69 off -141,17 reg_err 0.020
+  hair_twirl_lip_bite 36/60 vid 71 off -141,17 reg_err 0.020
+  hair_twirl_lip_bite 37/60 vid 73 off -141,17 reg_err 0.019
+  hair_twirl_lip_bite 38/60 vid 75 off -141,17 reg_err 0.021
+  hair_twirl_lip_bite 39/60 vid 77 off -141,17 reg_err 0.021
+  hair_twirl_lip_bite 40/60 vid 79 off -141,17 reg_err 0.022
+  hair_twirl_lip_bite 41/60 vid 81 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 42/60 vid 83 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 43/60 vid 85 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 44/60 vid 87 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 45/60 vid 89 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 46/60 vid 91 off -141,17 reg_err 0.024
+  hair_twirl_lip_bite 47/60 vid 93 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 48/60 vid 95 off -141,17 reg_err 0.025
+  hair_twirl_lip_bite 49/60 vid 97 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 50/60 vid 99 off -141,17 reg_err 0.028
+  hair_twirl_lip_bite 51/60 vid 101 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 52/60 vid 103 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 53/60 vid 105 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 54/60 vid 107 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 55/60 vid 109 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 56/60 vid 111 off -141,17 reg_err 0.027
+  hair_twirl_lip_bite 57/60 vid 113 off -141,17 reg_err 0.026
+  hair_twirl_lip_bite 58/60 vid 115 off -141,17 reg_err 0.022
+  hair_twirl_lip_bite 59/60 vid 117 off -141,17 reg_err 0.022
+  hair_twirl_lip_bite 60/60 vid 119 off -141,17 reg_err 0.022
+hair_twirl_lip_bite old {'white_edge_frac': np.float64(0.002), 'light_halo': 2.937, 'edge_flicker': 12.449, 'edge_flicker_p95_frame': 15.579, 'static_edge_flicker': 3.895, 'specks': 0, 'dirty_bg_px': 107630, 'haze_px_per_frame': 0.3, 'semi_px_per_frame': 3339.4} 
+                     new {'white_edge_frac': np.float64(0.0001), 'light_halo': 0.637, 'edge_flicker': 10.836, 'edge_flicker_p95_frame': 13.405, 'static_edge_flicker': 4.666, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.3, 'semi_px_per_frame': 4411.3} (265s)
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/finalize_keyframed_loop.py hair_twirl_lip_bite
+hair_twirl_lip_bite scale min 0.995 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/hair_twirl_lip_bite/{json,sheet} -> /workspace/lillith/wt-poses-18/assets/generated/hair_twirl_lip_bite
++ register hair_twirl_lip_bite in /workspace/lillith/wt-poses-18/assets/generated/manifest.json
+added hair_twirl_lip_bite in /workspace/lillith/wt-poses-18/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-poses-18/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-poses-18/assets/generated/hair_twirl_lip_bite --crf 16 --manifest /workspace/lillith/wt-poses-18/assets/generated/manifest.json --force
+hair_twirl_lip_bite           60f   621.0 KiB  edge_mae 1.98 p99 18.0 halo dark +0.04 light -0.06  alpha_mae 0.072
+
+done: hair_twirl_lip_bite. Review /workspace/lillith/assets/generated_v2/hair_twirl_lip_bite/hair_twirl_lip_bite_preview.gif, then commit assets/generated/hair_twirl_lip_bite/ + manifest.*
+hair_twirl_lip_bite                  cleaned                      light_edge 394 -> 18  leak 2606 -> 7
+TOTAL 1 clips: light_edge 394 -> 18, leak 2606 -> 7

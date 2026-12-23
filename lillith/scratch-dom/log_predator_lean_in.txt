@@ -1,0 +1,75 @@
++ copy /workspace/lillith/assets/source/video/predator_lean_in/predator_lean_in_v3_c.mp4 -> /workspace/lillith/assets/source/video/predator_lean_in/predator_lean_in_v3_c.mp4
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/build_clip.py --clip predator_lean_in --video /workspace/lillith/assets/source/video/predator_lean_in/predator_lean_in_v3_c.mp4 --start 1 --stop 121 --step 2 --fps 12 --mode loop --anchor-x 200 --scale 0.54 --center fixed
+predator_lean_in 60 frames compliant True x 130 299 low [392] ground src 694.0
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/matte_v2.py predator_lean_in
+  predator_lean_in 1/60 vid 1 off -141,17 reg_err 0.020
+  predator_lean_in 2/60 vid 3 off -141,17 reg_err 0.023
+  predator_lean_in 3/60 vid 5 off -141,17 reg_err 0.025
+  predator_lean_in 4/60 vid 7 off -141,17 reg_err 0.028
+  predator_lean_in 5/60 vid 9 off -141,17 reg_err 0.027
+  predator_lean_in 6/60 vid 11 off -141,17 reg_err 0.028
+  predator_lean_in 7/60 vid 13 off -141,17 reg_err 0.027
+  predator_lean_in 8/60 vid 15 off -141,17 reg_err 0.026
+  predator_lean_in 9/60 vid 17 off -141,17 reg_err 0.026
+  predator_lean_in 10/60 vid 19 off -141,17 reg_err 0.027
+  predator_lean_in 11/60 vid 21 off -141,17 reg_err 0.026
+  predator_lean_in 12/60 vid 23 off -141,17 reg_err 0.026
+  predator_lean_in 13/60 vid 25 off -141,17 reg_err 0.027
+  predator_lean_in 14/60 vid 27 off -141,17 reg_err 0.026
+  predator_lean_in 15/60 vid 29 off -141,17 reg_err 0.026
+  predator_lean_in 16/60 vid 31 off -141,17 reg_err 0.026
+  predator_lean_in 17/60 vid 33 off -141,17 reg_err 0.025
+  predator_lean_in 18/60 vid 35 off -141,17 reg_err 0.025
+  predator_lean_in 19/60 vid 37 off -141,17 reg_err 0.026
+  predator_lean_in 20/60 vid 39 off -141,17 reg_err 0.027
+  predator_lean_in 21/60 vid 41 off -141,17 reg_err 0.026
+  predator_lean_in 22/60 vid 43 off -141,17 reg_err 0.028
+  predator_lean_in 23/60 vid 45 off -141,17 reg_err 0.026
+  predator_lean_in 24/60 vid 47 off -141,17 reg_err 0.026
+  predator_lean_in 25/60 vid 49 off -141,17 reg_err 0.025
+  predator_lean_in 26/60 vid 51 off -141,17 reg_err 0.025
+  predator_lean_in 27/60 vid 53 off -141,17 reg_err 0.024
+  predator_lean_in 28/60 vid 55 off -141,17 reg_err 0.025
+  predator_lean_in 29/60 vid 57 off -141,17 reg_err 0.022
+  predator_lean_in 30/60 vid 59 off -141,17 reg_err 0.025
+  predator_lean_in 31/60 vid 61 off -141,17 reg_err 0.025
+  predator_lean_in 32/60 vid 63 off -141,17 reg_err 0.021
+  predator_lean_in 33/60 vid 65 off -141,17 reg_err 0.021
+  predator_lean_in 34/60 vid 67 off -141,17 reg_err 0.024
+  predator_lean_in 35/60 vid 69 off -141,17 reg_err 0.024
+  predator_lean_in 36/60 vid 71 off -141,17 reg_err 0.024
+  predator_lean_in 37/60 vid 73 off -141,17 reg_err 0.024
+  predator_lean_in 38/60 vid 75 off -141,17 reg_err 0.024
+  predator_lean_in 39/60 vid 77 off -141,17 reg_err 0.024
+  predator_lean_in 40/60 vid 79 off -141,17 reg_err 0.024
+  predator_lean_in 41/60 vid 81 off -141,17 reg_err 0.024
+  predator_lean_in 42/60 vid 83 off -141,17 reg_err 0.024
+  predator_lean_in 43/60 vid 85 off -141,17 reg_err 0.022
+  predator_lean_in 44/60 vid 87 off -141,17 reg_err 0.025
+  predator_lean_in 45/60 vid 89 off -141,17 reg_err 0.024
+  predator_lean_in 46/60 vid 91 off -141,17 reg_err 0.023
+  predator_lean_in 47/60 vid 93 off -141,17 reg_err 0.024
+  predator_lean_in 48/60 vid 95 off -141,17 reg_err 0.025
+  predator_lean_in 49/60 vid 97 off -141,17 reg_err 0.026
+  predator_lean_in 50/60 vid 99 off -141,17 reg_err 0.026
+  predator_lean_in 51/60 vid 101 off -141,17 reg_err 0.026
+  predator_lean_in 52/60 vid 103 off -141,17 reg_err 0.024
+  predator_lean_in 53/60 vid 105 off -141,17 reg_err 0.027
+  predator_lean_in 54/60 vid 107 off -141,17 reg_err 0.024
+  predator_lean_in 55/60 vid 109 off -141,17 reg_err 0.025
+  predator_lean_in 56/60 vid 111 off -141,17 reg_err 0.027
+  predator_lean_in 57/60 vid 113 off -141,17 reg_err 0.027
+  predator_lean_in 58/60 vid 115 off -141,17 reg_err 0.027
+  predator_lean_in 59/60 vid 117 off -141,17 reg_err 0.027
+  predator_lean_in 60/60 vid 119 off -141,17 reg_err 0.026
+predator_lean_in old {'white_edge_frac': np.float64(0.0051), 'light_halo': 3.237, 'edge_flicker': 9.237, 'edge_flicker_p95_frame': 13.699, 'static_edge_flicker': 2.578, 'specks': 0, 'dirty_bg_px': 97713, 'haze_px_per_frame': 0.3, 'semi_px_per_frame': 3094.2} 
+                  new {'white_edge_frac': np.float64(0.0001), 'light_halo': 0.584, 'edge_flicker': 7.897, 'edge_flicker_p95_frame': 11.728, 'static_edge_flicker': 3.408, 'specks': 0, 'dirty_bg_px': 0, 'haze_px_per_frame': 0.5, 'semi_px_per_frame': 4272.1} (790s)
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/finalize_keyframed_loop.py predator_lean_in
+predator_lean_in scale min 0.995 lows before [392]
++ copy /workspace/lillith/assets/generated_v2/predator_lean_in/{json,sheet} -> /workspace/lillith/wt-dom-clips/assets/generated/predator_lean_in
++ register predator_lean_in in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
+updated predator_lean_in in /workspace/lillith/wt-dom-clips/assets/generated/manifest.json
++ /usr/bin/python3 /workspace/lillith/wt-dom-clips/tools/video-pipeline/pack_mp4.py /workspace/lillith/wt-dom-clips/assets/generated/predator_lean_in --crf 16 --manifest /workspace/lillith/wt-dom-clips/assets/generated/manifest.json --force
+predator_lean_in              60f   575.9 KiB  edge_mae 1.99 p99 16.2 halo dark +0.02 light -0.07  alpha_mae 0.060
+
+done: predator_lean_in. Review /workspace/lillith/assets/generated_v2/predator_lean_in/predator_lean_in_preview.gif, then commit assets/generated/predator_lean_in/ + manifest.*

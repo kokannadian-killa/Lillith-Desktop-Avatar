@@ -1,0 +1,1 @@
+{"owner": "assets/generated/squeeze_hands_press_tease", "clip": "--json", "dir": "/workspace/lillith/bounce2_work/fq_fix2_squeeze_hands_press_tease.json", "status": "NO_JSON", "err": "[Errno 2] No such file or directory: '/workspace/lillith/bounce2_work/fq_fix2_squeeze_hands_press_tease.json/--json.json'"}

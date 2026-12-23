@@ -1,0 +1,58 @@
+STEPAD 2026-12-01 19:31:30 CST start; free=9937846272
+STEPAD 2026-12-01 19:31:41 CST repo PUBLIC; anon curl -I of release part -> 302 to release-assets (no auth needed)
+STEPAD 2026-12-01 19:37:13 CST ROOT CAUSE: ClipPack.download() refused to run without a GitHub token (code+UI assumed private repo) and only ran on a manual tap inside the activity thread; repo is public. Rewrote: public release URLs, auto-start ClipPackService (dataSync FGS + wakelock/wifilock), Range resume, backoff, per-piece sha, retry UI; removed token + pick-zip paths
+STEPAD 2026-12-01 19:39:40 CST clippack-tests.sh all passed (real fetch vs loopback: redirect, drop+Range resume, corrupt refetch, 404 fatal, pause; host allow-list); LIVE anonymous test vs test-build-90e9174-android part22: seeded 500000 B partial, Range-resumed via github.com->release-assets.githubusercontent.com, sha 457909d0 matches SHA256SUMS
+BATCH77 GATE start 2026-12-01 19:41:09 CST HEAD b4328d69b6b0b14613dc8033288bdbc575ee4af5
+STEPAD 2026-12-01 19:41:12 CST branch fix/android-clip-autodownload b4328d69 pushed (on origin/main 90e91740); worktree moved to /var/tmp/lillith-clipdl/wt (free /workspace was 6.2e9 with it there); gate started (gate-clipdl/gate.sh: fmt, clippy ws, wincheck, clippy aarch64-linux-android, test, import)
+BATCH77 GATE fmt ok (2026-12-01 19:41:14 CST)
+STEPAD 2026-12-01 19:41:51 CST emulator smoke NOT possible: SDK has no emulator/system-images, /dev/kvm not accessible to box user, APK is arm64-only
+STEPAD 2026-12-01 19:42:36 CST fix-up commit 1c6b133e (Java only: pending flag so setup keeps polling) pushed during gate; gate's Rust/cargo inputs identical to b4328d69/90e91740 (no .rs/Cargo changes on branch)
+BATCH77 GATE clippy ok (2026-12-01 19:45:24 CST)
+BATCH77 GATE wincheck ok (2026-12-01 19:49:04 CST)
+BATCH77 GATE clippy-android FAIL rc=101 (2026-12-01 19:49:54 CST)
+STEPAD 2026-12-01 19:58:12 CST gate run1: fmt/clippy/wincheck ok; clippy aarch64-linux-android FAILED on pre-existing main dead code (owned.rs WATCH_EVERY, from feat/system-actions); fixed with cfg gate, commit 297cf838; android clippy probe ok; full gate restarted
+BATCH77 GATE start 2026-12-01 19:58:12 CST HEAD 297cf838d8f635b8d59482dc9204309bc052f1a2
+BATCH77 GATE fmt ok (2026-12-01 19:58:17 CST)
+STEPAD 2026-12-01 19:58:33 CST APK build queued on cargo flock (pkg-clipdl/build.sh -> /var/tmp/lillith-clipdl/android-out, tag test-build-297cf83-android)
+BATCH77 GATE clippy ok (2026-12-01 19:58:47 CST)
+BATCH77 GATE wincheck ok (2026-12-01 20:02:27 CST)
+BATCH77 GATE clippy-android ok (2026-12-01 20:02:32 CST)
+BATCH77 GATE test ok (2026-12-01 20:11:07 CST)
+STEPAD 2026-12-01 20:11:23 CST review fixes 1-9 (lily gguf bot review of 297cf838) committed a09b2338, Java/sh/docs only; clippack-tests pass; old 297cf83 APK/stage superseded
+BATCH77 GATE import ok (2026-12-01 20:16:17 CST)
+BATCH77 GATE all green (2026-12-01 20:16:17 CST) HEAD a09b233898752cbd826d42e4bb8c20f4d02de3f0
+BATCH77 MAIN a09b233898752cbd826d42e4bb8c20f4d02de3f0 (2026-12-01 20:18:58 CST; fix/android-clip-autodownload ff on 90e91740; gate fmt/clippy/wincheck/clippy-aarch64-android/test/import all green (Rust inputs identical 297cf838..a09b233, later commits Java/sh/docs only); pushed ff to ci/batch77, main, scaffold/rust-workspace)
+STEPAD 2026-12-01 20:19:22 CST APK a09b233 smoke ok (cert 23de8a05..b67d, 8 perms incl INTERNET/DATA_SYNC/WAKE_LOCK/ACCESS_NETWORK_STATE clip-pack only, no gguf, 0 socket imports, tag=test-build-a09b233-android); staged; publish started
+ANDROIDAD https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-a09b233-android (APK 1341720123 B sha256 sha256:b48c84ff4d0fc35c5b81fed442f05ec02da4def74271749a9d35b6318c0fd75c; 26 assets size+digest verified; published pre-release 2026-12-01 20:31:10 CST)
+STEPAD 2026-12-01 20:31:10 CST post-publish: all 26 asset URLs 200 with no auth; LIVE e2e via ClipPack code: 22 pieces downloaded anonymously, joined 1103311603 B sha 23bae478 = clippack.properties, 58/58 zip files match files.list; stale-piece purge ok. cleaned /tmp + stage/out
+STEPAD 2026-12-01 20:38:20 CST Ko: a09b233 APK 'failed installation'; investigating APK (download a09b233 + 6c0a131 from releases)
+STEPAD 2026-12-01 20:41:08 CST install-failure check: a09b233 APK as hosted (sha b48c84ff verified after re-download) is structurally valid and matches aa1567a (which Ko installed) except +3 perms, +LillithApp, +ClipPackService dataSync: v2+v3 signed same cert 23de8a05, zipalign -p 4 OK, resources.arsc stored+aligned, .so compressed w/ extractNativeLibs=true, versionCode 1 for all builds, minSdk 26 target 34, not debuggable/testOnly, no zip64/dups, 293 entries. No APK-side cause found; no rebuild. Likely on-device: truncated/corrupt 1.34GB phone download, leftover copy in Secure Folder/other profile, or Play Protect.
+STEPAD 2026-12-01 20:41:48 CST slim APK task started (move all clips/sprites into pack, target <100MB)
+STEPAD 2026-12-01 20:46:51 CST slim commit e11b7554 pushed to fix/android-clip-autodownload; gate started
+BATCH77 GATE start 2026-12-01 20:46:51 CST HEAD e11b75544d025914cefa483dfbaeaec180023009
+BATCH77 GATE fmt ok (2026-12-01 20:46:56 CST)
+BATCH77 GATE clippy ok (2026-12-01 20:47:01 CST)
+BATCH77 GATE wincheck ok (2026-12-01 20:47:06 CST)
+BATCH77 GATE clippy-android ok (2026-12-01 20:47:11 CST)
+BATCH77 GATE test ok (2026-12-01 20:49:51 CST)
+BATCH77 GATE import ok (2026-12-01 20:56:35 CST)
+BATCH77 GATE all green (2026-12-01 20:56:35 CST) HEAD e11b75544d025914cefa483dfbaeaec180023009
+BATCH77 MAIN e11b75544d025914cefa483dfbaeaec180023009 (2026-12-01 20:57:21 CST; slim APK; gate all green; ff main+scaffold)
+STEPAD 2026-12-01 20:58:12 CST slim APK e11b755 19902618 B sha 3bc38c05; pack 2425142614 B / 47 pieces; publishing
+ANDROIDAD https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-e11b755-android (SLIM APK 19902618 B sha256 3bc38c05eb4d4b875a1620147e60af9ff207ac9c0ce98fe1a5b2fe523d7022b8; pack 2425142614 B 47 pieces joined sha 0adde833; 51 assets uploaded+digest verified; published 2026-12-01 21:06:43 CST; post-publish all 51 asset URLs 200/206 anon, all 47 pieces full GET 200 + sha ok + join sha ok)
+STEPAD 2026-12-01 21:21:51 CST Ko: a09b233 full APK -> 'Couldn't unpack clips: FileNotFoundException: generated/idle_a/layers'. Cause: AssetInstaller lists assets/generated only 2 levels deep; idle_a/layers/ (4 PNGs) taken as a file. Ko: NO slim build; reverting e11b755
+BATCH77 GATE start 2026-12-01 21:24:17 CST HEAD 78721d80178fbfa9ad0ec054946e8b196fd3fa9d
+STEPAD 2026-12-01 21:24:19 CST unpack fix committed; gate started
+STEPAD 2026-12-01 21:30:03 CST rebased on main 7f52af96; unpack fix 5dc6278b + sidecars 4994b67c; gate then full build
+BATCH77 GATE start 2026-12-01 21:30:03 CST HEAD 4994b67c6f8ed104bc1153214b6326f9d4ab8f39
+STEPAD 2026-12-01 21:32:48 CST gate/build disk floors now check /var/tmp (all output there); gate->build restarted on 4994b67c
+BATCH77 GATE start 2026-12-01 21:32:48 CST HEAD 4994b67c6f8ed104bc1153214b6326f9d4ab8f39
+BATCH77 GATE fmt ok (2026-12-01 21:36:44 CST)
+BATCH77 GATE clippy ok (2026-12-01 21:40:17 CST)
+BATCH77 GATE wincheck ok (2026-12-01 21:47:42 CST)
+BATCH77 GATE clippy-android ok (2026-12-01 21:51:27 CST)
+BATCH77 GATE test ok (2026-12-01 22:06:55 CST)
+BATCH77 GATE import ok (2026-12-01 22:13:35 CST)
+BATCH77 GATE all green (2026-12-01 22:13:35 CST) HEAD 4994b67c6f8ed104bc1153214b6326f9d4ab8f39
+BATCH77 MAIN 4994b67c6f8ed104bc1153214b6326f9d4ab8f39 (2026-12-01 22:17:32 CST; unpack fix + sidecars + slim revert; gate all green; ff main+scaffold from 7f52af96)
+ANDROIDAD https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/tag/test-build-4994b67-android (FULL APK 1341732499 B sha256 b89ca6b5f6039d1115198f10ed64f40326175381b3376a07c64575c29045bc21; pack = a09b233 pack sha 23bae478, 22 pieces; published 2026-12-01 22:21:42 CST; anon re-download sha match; 26/26 URLs 200/206 no auth; apksigner v2+v3 ok; AssetInstaller host extraction over the APK 238/238 ok; e11b755 + a09b233 notes marked SUPERSEDED 22:24:36 CST)

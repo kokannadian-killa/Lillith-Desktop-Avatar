@@ -1,0 +1,98 @@
+[
+ {
+  "owner": "ev",
+  "clip": "event_ram_high",
+  "dir": "/workspace/lillith/wt-nowhite-ev/assets/generated/event_ram_high",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 10,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "motion_frames": [],
+  "worst_frame": 1,
+  "white_px": 1,
+  "light_rim_px": 16,
+  "white_per_bg": {
+   "dark": 78,
+   "green": 78,
+   "magenta": 78,
+   "white_all": 82,
+   "rim_all": 119,
+   "pocket_all": 371,
+   "pocket": 0
+  },
+  "snapwhite_px": 51,
+  "max_light_rim_any_frame": 35,
+  "max_pocket_any_frame": 0,
+  "max_white_any_frame": 1,
+  "props_white_max": 128,
+  "props_pocket_max": 371,
+  "verdict": "PASS",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/ev/after3/fails/ev/event_ram_high_WARN_f001_white1_rim16.png",
+  "crop_xy": [
+   169,
+   70
+  ]
+ },
+ {
+  "owner": "ev",
+  "clip": "event_screenshot",
+  "dir": "/workspace/lillith/wt-nowhite-ev/assets/generated/event_screenshot",
+  "cleaned": true,
+  "matte_clean_present": true,
+  "mp4_older_than_sheet": false,
+  "src": "mp4",
+  "frames": 10,
+  "sampled": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "motion_frames": [],
+  "worst_frame": 5,
+  "white_px": 1,
+  "light_rim_px": 5,
+  "white_per_bg": {
+   "dark": 1,
+   "green": 1,
+   "magenta": 1,
+   "white_all": 1,
+   "rim_all": 5,
+   "pocket_all": 2,
+   "pocket": 2
+  },
+  "snapwhite_px": 1,
+  "max_light_rim_any_frame": 9,
+  "max_pocket_any_frame": 86,
+  "max_white_any_frame": 1,
+  "props_white_max": 1,
+  "props_pocket_max": 0,
+  "verdict": "FAIL",
+  "changed_during_qa": false,
+  "crop": "/workspace/lillith/scratch-fringeqa/ev/after3/fails/ev/event_screenshot_FAIL_f005_white1_rim5.png",
+  "crop_xy": [
+   231,
+   80
+  ]
+ }
+]

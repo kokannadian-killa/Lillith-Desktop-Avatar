@@ -1,0 +1,24 @@
+blow_kiss_hip_pop mp4-flagged edge px recoloured {1: 18, 6: 5, 34: 5}
+body_roll_slow mp4-flagged edge px recoloured {0: 34, 18: 20}
+body_roll_to_viewer mp4-flagged edge px recoloured {12: 23, 26: 34, 36: 23, 39: 18}
+dance mp4-flagged edge px recoloured {16: 19, 25: 22, 27: 11, 29: 42, 43: 29}
+hip_pop_beckon mp4-flagged edge px recoloured {6: 21}
+hip_pop_wink mp4-flagged edge px recoloured {5: 27}
+hip_sway mp4-flagged edge px recoloured {}
+hip_sway_slow mp4-flagged edge px recoloured {}
+idle_flirt_shy_giggle mp4-flagged edge px recoloured {18: 3, 20: 22, 24: 34, 35: 38, 37: 47, 39: 28}
+idle_yawn_stretch mp4-flagged edge px recoloured {34: 5}
+tiptoe_bounce mp4-flagged edge px recoloured {2: 24}
+blow_kiss_hip_pop edge2: 
+body_roll_slow edge2: 
+body_roll_to_viewer edge2: 26
+26 fixed 1 left 0
+dance edge2: 
+hip_pop_beckon edge2: 37
+37 fixed 1 left 0
+hip_pop_wink edge2: 
+hip_sway edge2: 
+hip_sway_slow edge2: 
+idle_flirt_shy_giggle edge2: 
+idle_yawn_stretch edge2: 
+tiptoe_bounce edge2: 

@@ -1,0 +1,146 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>
+body{width:980px;height:700px;position:relative;overflow:hidden;font-size:12px}
+.win{position:absolute;left:30px;top:30px;width:920px;height:640px;background:linear-gradient(180deg,#150312,#0b000a);border-radius:6px 6px 10px 10px;display:flex;flex-direction:column}
+.drip{position:absolute;left:0;top:0;right:0;z-index:5;pointer-events:none}
+.tb{height:38px;display:flex;align-items:center;gap:10px;padding:8px 12px 0 14px;border-bottom:1px solid rgba(255,26,46,.22)}
+.tb .t{font-family:Orbitron;font-size:12px;letter-spacing:.3em;color:var(--hot)}
+.tb .t span{color:var(--mute);letter-spacing:.12em;font-size:10px}
+.chip{margin-left:auto;display:flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid rgba(57,255,136,.6);border-radius:12px;font-family:'JetBrains Mono';font-size:10.5px;color:#c9ffe0;background:rgba(57,255,136,.07);box-shadow:0 0 10px rgba(57,255,136,.25)}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.wb{display:flex;gap:8px;margin-left:12px}.wb b{width:11px;height:11px;border:1px solid var(--pink);transform:rotate(45deg);opacity:.7}.wb b:last-child{border-color:var(--red);background:rgba(255,23,68,.3);opacity:1}
+.body{flex:1;display:flex;min-height:0}
+.side{width:154px;border-right:1px solid rgba(255,26,46,.18);padding:14px 0 10px 8px;display:flex;flex-direction:column;background:linear-gradient(90deg,rgba(255,26,46,.04),transparent)}
+.tab{position:relative;height:36px;display:flex;align-items:center;gap:10px;padding-left:14px;font-size:13.5px;font-weight:500;color:var(--dim);margin-right:-1px}
+.tab .ic{width:16px;text-align:center;color:var(--pink);opacity:.8}
+.tab.on{color:#fff;font-weight:600}
+.tab.on>*:not(.blade){position:relative;z-index:1}
+.tab.on .ic{color:#fff;opacity:1}
+.blade{position:absolute;left:0;right:0;top:3px;bottom:3px;filter:drop-shadow(0 0 5px rgba(255,26,46,.9)) drop-shadow(0 0 12px rgba(255,26,46,.4))}
+.blade .handle{position:absolute;left:0;top:5px;bottom:5px;width:7px;border-radius:2px;background:#3a0634;border:1px solid var(--pink)}
+.blade .guard{position:absolute;left:8px;top:-1px;bottom:-1px;width:3px;background:var(--pink)}
+.blade .steel{position:absolute;left:12px;right:0;top:0;bottom:0;clip-path:polygon(0 0,80% 0,100% 60%,100% 62%,0 100%);background:linear-gradient(180deg,#ff7be6,#ff1a2e 20%,#b0106e 65%,#5e0640)}
+.subs{margin:2px 0 6px 34px;font-size:10px;color:var(--mute);line-height:1.65;font-family:'JetBrains Mono'}
+.side .foot{margin-top:auto;padding:0 10px 0 6px;color:var(--mute);font-size:10px;font-family:'JetBrains Mono';line-height:1.5}
+.main{flex:1;padding:12px 16px 0 16px;display:flex;flex-direction:column;min-width:0}
+.steps{display:flex;align-items:center;gap:0;margin-bottom:10px}
+.st{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);font-weight:500}
+.st .n{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-family:Orbitron;font-size:10px;border:1px solid var(--mute);transform:rotate(45deg)}
+.st .n span{transform:rotate(-45deg)}
+.st.done{color:var(--dim)}.st.done .n{border-color:var(--pink);background:rgba(255,26,46,.25);color:#fff}
+.st.cur{color:#fff;font-weight:600}.st.cur .n{border-color:var(--pink);background:var(--pink);color:#12000f;box-shadow:0 0 10px var(--pink),0 0 22px rgba(255,26,46,.5)}
+.st.cur{text-shadow:0 0 8px rgba(255,26,46,.7)}
+.sl{flex:1;height:1px;margin:0 10px;background:linear-gradient(90deg,var(--pink),rgba(255,26,46,.15))}
+.sl.dim{background:rgba(255,255,255,.12)}
+.cols{display:flex;gap:12px;min-height:0}
+.card{position:relative;border:1px solid rgba(255,26,46,.35);border-radius:4px;background:rgba(26,6,24,.6);padding:8px 10px;box-shadow:inset 0 0 14px rgba(255,26,46,.05)}
+.card h4{font-family:Orbitron;font-weight:600;font-size:9.5px;letter-spacing:.22em;color:var(--hot);margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.card h4 em{margin-left:auto;font-style:normal;font-family:'JetBrains Mono';letter-spacing:0;color:var(--mute);font-size:9.5px;font-weight:400}
+.seg{display:flex;border:1px solid var(--pink);border-radius:3px;overflow:hidden;width:max-content}
+.seg div{padding:4px 12px;font-size:11.5px;color:var(--dim);font-family:'JetBrains Mono'}
+.seg .on{background:var(--pink);color:#14000f;font-weight:700;box-shadow:0 0 10px var(--pink)}
+.seg div+div{border-left:1px solid rgba(255,26,46,.5)}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:9.5px;letter-spacing:.08em;padding:2px 4px;border-bottom:1px solid rgba(255,26,46,.2);text-transform:uppercase}
+td{padding:4px 3px;color:var(--text);font-family:'JetBrains Mono';font-size:10px;white-space:nowrap}
+tr.sel td{background:linear-gradient(90deg,rgba(255,26,46,.28),rgba(255,26,46,.06));color:#fff}
+tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--pink)}
+.tag{display:inline-block;padding:0 5px;border-radius:2px;font-size:9px;border:1px solid}
+.tag.rec{color:var(--ok);border-color:rgba(57,255,136,.6)}
+.tag.big{color:#ffb35c;border-color:rgba(255,179,92,.6)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--pink);border-radius:3px;font-size:11px;color:var(--text);background:rgba(255,26,46,.08);box-shadow:0 0 8px rgba(255,26,46,.25)}
+.btn.ghost{border-color:rgba(255,26,46,.4);box-shadow:none;color:var(--dim)}
+.f{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.f label{width:80px;color:var(--dim);font-family:'JetBrains Mono';font-size:10.5px}
+.in{flex:1;height:22px;display:flex;align-items:center;padding:0 7px;border:1px solid rgba(255,26,46,.45);border-radius:3px;background:#0a0008;font-family:'JetBrains Mono';font-size:11px;color:#fff;min-width:0}
+.in.dis{opacity:.45}
+.lock{font-size:9px;padding:1px 6px;border-radius:9px;border:1px solid rgba(0,240,255,.6);color:#bff8ff;background:rgba(0,240,255,.07);font-family:'JetBrains Mono';white-space:nowrap;box-shadow:0 0 6px rgba(0,240,255,.25)}
+.slider{flex:1;height:4px;background:rgba(255,255,255,.12);border-radius:2px;position:relative}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;width:35%;background:linear-gradient(90deg,var(--blood),var(--pink));box-shadow:0 0 6px var(--pink)}
+.slider .knob{position:absolute;left:35%;top:50%;width:10px;height:10px;margin:-5px;background:#fff;transform:rotate(45deg);box-shadow:0 0 8px var(--pink)}
+.val{width:34px;text-align:right;font-family:'JetBrains Mono';color:#fff}
+.dirs div{font-family:'JetBrains Mono';font-size:10.5px;color:var(--text);display:flex;gap:6px;padding:1px 0}
+.dirs div b{color:var(--red);font-weight:400;margin-left:auto}
+.code{font-family:'JetBrains Mono';font-size:10.5px;line-height:1.55;background:#07000a;border:1px solid rgba(255,26,46,.3);border-radius:3px;padding:6px 8px;white-space:pre;overflow:hidden;color:#e8d4e6}
+.k{color:var(--pink);font-weight:700}.s{color:#9ef6ff}.c{color:var(--mute)}.n2{color:#ffb35c}.fl{color:#ff8ab0}
+.ln{color:#4d2c48;margin-right:8px;user-select:none}
+.footer{height:50px;display:flex;align-items:center;gap:10px;border-top:1px solid rgba(255,26,46,.18);margin-top:auto;padding:0 2px}
+.footer .note{font-family:'JetBrains Mono';font-size:10px;color:var(--mute)}
+.bigbtn{padding:7px 18px;font-family:Orbitron;font-size:10.5px;letter-spacing:.2em;border:1px solid var(--pink);border-radius:3px;color:var(--text)}
+.bigbtn.next{background:linear-gradient(180deg,#ff5ae0,#c0108a);color:#fff;font-weight:700;box-shadow:0 0 12px var(--pink),0 0 28px rgba(255,26,46,.35);clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%);padding-right:28px}
+.bigbtn.back{color:var(--dim);border-color:rgba(255,26,46,.45);clip-path:polygon(12% 0,100% 0,100% 100%,12% 100%,0 50%);padding-left:26px}
+.mf{display:grid;grid-template-columns:1.25fr 1fr 1.1fr;gap:8px}.mf .code{font-size:10px;line-height:1.5;padding:5px 7px}.mh{font-family:'JetBrains Mono';font-size:9.5px;color:var(--pink);margin-bottom:3px;letter-spacing:.1em}
+.cb{display:inline-block;width:10px;height:10px;border:1px solid var(--pink);margin-right:5px;vertical-align:-1px}.cb.on{background:var(--pink);box-shadow:0 0 5px var(--pink)}
+.card{background:rgba(40,22,54,.45)}.in{background:#0a0008}
+</style></head><body>
+<div class="bgfx"></div><div class="grid"></div><div class="grime"></div><div class="scan"></div>
+<div class="win neon">
+ <div class="drip" data-drips="11" data-w="920" data-len="12"></div>
+ <div class="tb"><span data-horns="13"></span><div class="t glowtext">LILLITH · SETTINGS <span>/ first-run wizard</span></div>
+  <div class="chip"><i></i>llama-server ● online 127.0.0.1:8080</div><div class="wb"><b></b><b></b><b></b></div></div>
+ <div class="body">
+  <div class="side">
+   <div class="tab"><span class="ic">♥</span>Companion</div>
+   <div class="tab"><span class="ic">≋</span>Motion</div>
+   <div class="tab on"><div class="blade"><div class="handle"></div><div class="guard"></div><div class="steel"></div><div class="smear"></div><div class="dr" style="right:6px;bottom:-6px;width:4px;height:7px"></div><div class="dr" style="right:7px;bottom:-14px;width:2.5px;height:4px"></div></div><span class="ic">✦</span><span>Chat / Brain</span></div>
+   <div class="subs">› setup wizard<br>› endpoint/model<br>› persona</div>
+   <div class="tab"><span class="ic">◐</span>Avatar</div>
+   <div class="tab"><span class="ic">♪</span>Voice</div>
+   <div class="tab"><span class="ic" style="display:flex;justify-content:center" data-spade="9"></span>About</div>
+   <div class="foot"><div data-tail="130" style="margin-bottom:8px"></div>~/.config/lillith/<br>config.toml · [llm]<br><span style="color:var(--ok)">saved ✓</span> <span style="color:var(--soft)">· 3 pending</span></div>
+  </div>
+  <div class="main">
+   <div class="steps">
+    <div class="st done"><div class="n"><span>✓</span></div>Avatar</div><div class="sl"></div>
+    <div class="st done"><div class="n"><span>✓</span></div>Runtime</div><div class="sl"></div>
+    <div class="st cur"><div class="n"><span>3</span></div>Pick model</div><div class="sl dim"></div>
+    <div class="st"><div class="n"><span>4</span></div>Persona</div><div class="sl dim"></div>
+    <div class="st"><div class="n"><span>5</span></div>Test &amp; save</div>
+   </div>
+   <div style="font-family:'JetBrains Mono';font-size:9.5px;color:var(--mute);margin:-4px 0 8px">FIRST-RUN SETUP · step 3 of 5 — point Lillith at a local GGUF + llama-server (loopback only)</div>
+   <div class="cols">
+    <div style="width:404px;display:flex;flex-direction:column;gap:9px">
+     <div class="card"><h4>BACKEND <em>detected: llama-server ✓ · ollama ✓</em></h4>
+      <div style="display:flex;align-items:center;gap:10px"><div class="seg"><div class="on">◆ llama-server</div><div>ollama</div></div><span style="color:var(--mute);font-size:10.5px">llama-cli b4521 found</span></div></div>
+     <div class="card"><h4>GGUF SCAN RESULTS <em>3 found · <span class="tag rec">★ REC fits 8 GB</span></em></h4>
+      <table><tr><th>model</th><th>size</th><th>quant</th><th>ctx</th></tr>
+       <tr class="sel"><td>◉ Dolphin3.0-Llama3.2-3B-Q4_K_M.gguf</td><td>2.0 GB</td><td>Q4_K_M</td><td>131k</td></tr>
+       <tr><td>○ Llama-3.2-1B-Instruct-Q8_0.gguf</td><td>1.3 GB</td><td>Q8_0</td><td>131k</td></tr>
+       <tr><td>○ Mistral-7B-Instruct-v0.3-Q5_K_M.gguf</td><td>5.1 GB</td><td style="color:#ffb35c">Q5_K_M ⚠</td><td>32k</td></tr>
+      </table>
+      <div style="display:flex;gap:8px;margin-top:7px"><span class="btn" style="white-space:nowrap">▤ Browse…</span><span class="btn ghost" style="white-space:nowrap">⟳ Rescan</span><span style="margin-left:auto;color:var(--mute);font-size:10px;font-family:'JetBrains Mono';align-self:center"><span style="color:#ffb35c">⚠ too big for low-RAM</span></span></div></div>
+     <div class="card" ><h4>LAUNCH COMMAND <em>⧉ copy</em></h4>
+      <div class="code" style="font-size:9.5px;line-height:1.5"><span class="k">llama-server</span> \
+  <span class="fl">-m</span> <span class="s">~/models/Dolphin3.0-Llama3.2-3B-Q4_K_M.gguf</span> \
+  <span class="fl">--host</span> <span class="n2">127.0.0.1</span> <span class="fl">--port</span> <span class="n2">8080</span> <span class="fl">-c</span> <span class="n2">4096</span> \
+  <span class="fl">--chat-template</span> <span class="s">chatml</span> <span class="fl">--temp</span> <span class="n2">0.7</span></div></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:9px;min-width:0">
+     <div class="card"><h4>CONNECTION</h4>
+      <div class="f"><label>server_url</label><div class="in">http://127.0.0.1:8080</div></div><div class="f" style="margin-top:-2px"><label></label><span class="lock">loopback only 🔒</span><span style="color:var(--mute);font-size:9.5px;font-family:'JetBrains Mono'">others rejected</span></div>
+      <div class="f"><label>ollama_host</label><div class="in"><span style="opacity:.6">http://127.0.0.1:11434</span><span style="margin-left:auto;font-size:10px">🔒</span></div></div>
+      <div class="f" style="margin-bottom:0"><label>ollama_model</label><div class="in" style="flex:0 0 70px"><span style="opacity:.6">lily</span></div><span class="btn ghost" style="padding:2px 7px;font-size:10px;white-space:nowrap">▶ ollama create lily</span></div></div>
+     <div class="card"><h4>SAMPLING &amp; CHAT</h4>
+      <div class="f"><label>temperature</label><div class="slider"><div class="fill"></div><div class="knob"></div></div><span class="val">0.70</span></div>
+      <div class="f"><label>ctx_size</label><div class="in" style="flex:0 0 70px">4096</div><span style="color:var(--mute);font-family:'JetBrains Mono';font-size:10px">tokens ▴▾</span></div><div class="f" style="margin-bottom:0"><label>chat_template</label><div class="in" style="flex:0 0 120px">chatml<span style="margin-left:auto;color:var(--pink)">▾</span></div></div><div class="f" style="margin:6px 0 0;gap:12px;font-size:10.5px;color:var(--soft)"><span><span class="cb on"></span>speech bubble over head</span><span><span class="cb on"></span>click opens chat</span></div></div>
+     <div class="card"><h4>SCAN DIRECTORIES <em>+ add</em></h4>
+      <div class="dirs"><div>~/models<b>✕</b></div><div>~/.cache/lm-studio/models<b>✕</b></div></div></div>
+    </div>
+   </div>
+   <div class="card" style="margin-top:9px"><h4>MODELFILE EDITOR <em>FROM ./Dolphin3.0-…Q4_K_M.gguf · Lily default persona</em></h4>
+    <div class="mf"><div><div class="mh">SYSTEM</div><div class="code"><span class="s">"""You are Lily, a playful,
+mischievous desktop companion
+who lives on Ko's screen…"""</span></div></div>
+<div><div class="mh">PARAMETER</div><div class="code"><span class="k">temperature</span> <span class="n2">0.7</span>
+<span class="k">num_ctx</span>     <span class="n2">4096</span>
+<span class="k">stop</span>        <span class="s">"&lt;|im_end|&gt;"</span></div></div>
+<div><div class="mh">TEMPLATE</div><div class="code"><span class="s">&lt;|im_start|&gt;system</span>
+{{ .System }}<span class="s">&lt;|im_end|&gt;</span>
+<span class="s">&lt;|im_start|&gt;user</span> <span class="c">…</span></div></div></div></div>
+   <div class="footer"><span class="note">[llm] writes are non-destructive · other tables untouched</span>
+    <span style="margin-left:auto" class="bigbtn back">BACK</span><span class="bigbtn next">NEXT · PERSONA</span></div>
+  </div>
+ </div>
+</div>
+<script src="svg.js"></script>
+</body></html>
