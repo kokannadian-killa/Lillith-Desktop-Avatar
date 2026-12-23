@@ -27,6 +27,11 @@ final class Prefs {
     /** Outfit setting (the desktop's seasonal_outfit): auto, off or an outfit id; unset = auto. */
     static final String KEY_OUTFIT = "seasonal_outfit";
 
+    /** Lily's on-phone memory (on by default). */
+    static final String KEY_MEMORY = "memory_enabled";
+    /** Last idle memory compaction (epoch ms). */
+    static final String KEY_MEMORY_COMPACT_MS = "memory_compact_ms";
+
     private Prefs() {}
 
     static SharedPreferences get(Context c) {
