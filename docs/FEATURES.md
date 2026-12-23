@@ -213,3 +213,19 @@ Each row gives the event, the pose (clean name from pose_map / file in `assets/p
 | I2V prompt library (knife/tail/horn/tattoo/breath/face/idle) | phys_*, prompt_* | SPEC | — |
 | Demon OS palette ink #120810, rose #e23d8a, ice #5fd0e6, paper #f8eef4; "Lillith 2029" theme #120014 / C026D3 (P2-B PASS: og.jpg 1200×630); "Lilith" void #07060b/ember #e23d8c (P2-A, card FAIL); Aether charcoal #12110f/ember #c46a45 (P2-C PASS); Garuda violet/cyan/dragon red | GH#8, route_root.tsx, README-DK, P2-A/B/C | SPEC | — |
 | Name: Lillith (also "Lilith", "Nyx", "Sable", "Aether", "Cyber-Demon") | all | decide (open question) | — |
+
+## 9. Offline & Entitlements (additive)
+
+| Feature | Sources | Status | Repo |
+|---|---|---|---|
+| Offline & Entitlements settings tab (local-only mode, loopback llama-server endpoint, GGUF path, cache TTL, cached tier + capabilities, opt-in offline bots) | GEMINI_OFFLINE_INTEGRATION_PLAN.md | Phase 1 desktop | `lillith-settings-gui::tabs::offline` |
+| Right-click ▸ **Offline & Entitlements…** (`open_offline_entitlements`) | plan §1 | Phase 1 desktop | `lillith-core::menu`, `lillith-overlay` |
+| Dev Mode drawer (tier override real/free/pro/ultra, mock auth, offline simulation, refresh/clear cache), debug builds only | plan §1 | Phase 1 desktop | `lillith-settings-gui::tabs::offline` |
+| Setup wizard step **Offline & Local Models** | plan §4 | Phase 1 desktop | `lillith-settings-gui::tabs::brain` |
+| `[offline]` config keys (defaults keep old configs working) | plan §1 | Phase 1 desktop | `lillith-core::config::OfflineConfig` |
+| `AuthProvider` / `EntitlementService` separation, TTL cache + offline grace, loopback check | Gemini share | Phase 1 desktop | `lillith-core::entitlements` |
+| `TierCapabilities` (`max_local_workers`, `program_control`, `swarm_deploy`, `app_builder`), every action user-gated, system-integrated and avatar-aware | Ko t662u / t663u | Phase 1 desktop (hooks; swarm wiring later) | `lillith-core::entitlements` |
+| `AvatarStateCue` pose mapping for offline / entitlement / action / choice states | Ko t663u | Phase 1 desktop (mapping; overlay playback wiring later) | `lillith-core::entitlements` |
+| Android mirror of the above (+ Android outfit selector) | plan §2 | Phase 2 | — |
+
+The full list of features, options and their status is in [FULL_SCOPE.md](FULL_SCOPE.md).

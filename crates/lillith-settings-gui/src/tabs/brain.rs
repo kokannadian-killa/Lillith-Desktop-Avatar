@@ -394,17 +394,20 @@ pub enum Step {
     PickModel,
     Persona,
     TestSave,
+    /// Offline & Local Models (additive; docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md).
+    Offline,
     /// QuantumSec / DemonOS shield intro (additive; nothing removed).
     QuantumSec,
 }
 
 impl Step {
-    pub const ALL: [Step; 6] = [
+    pub const ALL: [Step; 7] = [
         Step::Avatar,
         Step::Runtime,
         Step::PickModel,
         Step::Persona,
         Step::TestSave,
+        Step::Offline,
         Step::QuantumSec,
     ];
     pub fn label(self) -> &'static str {
@@ -414,6 +417,7 @@ impl Step {
             Step::PickModel => "Pick model",
             Step::Persona => "Persona",
             Step::TestSave => "Test & save",
+            Step::Offline => "Offline & Local Models",
             Step::QuantumSec => "QuantumSec",
         }
     }
@@ -429,6 +433,7 @@ impl Step {
             "pickmodel" | "model" | "pick" => Step::PickModel,
             "persona" | "modelfile" => Step::Persona,
             "testsave" | "test" | "save" => Step::TestSave,
+            "offline" | "offlinelocalmodels" | "localmodels" | "entitlements" => Step::Offline,
             "quantumsec" | "qsec" | "phantomcore" | "demonos" => Step::QuantumSec,
             _ => return None,
         })
@@ -1020,6 +1025,7 @@ impl BrainTab {
             Step::PickModel => !self.cfg.gguf_path.trim().is_empty(),
             Step::Persona => self.mf_path.exists() && !self.mf_dirty,
             Step::TestSave => matches!(&self.ping_result, Some(Ok(h)) if h.ready),
+            Step::Offline => true,
             Step::QuantumSec => true,
         }
     }
@@ -2011,6 +2017,77 @@ impl BrainTab {
         }
     }
 
+    /// "Offline & Local Models": confirm the GGUF path and the loopback
+    /// llama-server endpoint, opt-in offline bots, entitlement cache TTL,
+    /// and (debug builds only) the dev / mock switches.
+    fn offline_wizard_ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+        let mut changed = false;
+        chrome::section(
+            ui,
+            "OFFLINE & LOCAL MODELS",
+            Some("fully local · loopback only"),
+            |ui| {
+                let gguf = self.cfg.gguf_path.trim();
+                ui.label(
+                    RichText::new(format!(
+                        "GGUF model: {}",
+                        if gguf.is_empty() {
+                            "(pick one in Pick model)"
+                        } else {
+                            gguf
+                        }
+                    ))
+                    .color(c32(pal::TEXT)),
+                );
+                changed |= crate::tabs::offline::offline_controls(ui, shared);
+                chrome::hint(
+                ui,
+                "Offline bots stay opt-in and only talk to the local llama-server on 127.0.0.1. Every action they take still asks you first.",
+            );
+            },
+        );
+        #[cfg(debug_assertions)]
+        chrome::section(ui, "DEV MODE", Some("debug builds only"), |ui| {
+            let cfg = crate::tabs::offline::read_offline(shared);
+            use lillith_core::entitlements::DevTierOverride;
+            let mut over = DevTierOverride::parse(&cfg.dev_tier_override);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Tier override").color(c32(pal::TEXT)));
+                egui::ComboBox::from_id_salt("wizard_dev_tier")
+                    .selected_text(over.key())
+                    .show_ui(ui, |ui| {
+                        for k in DevTierOverride::KEYS {
+                            let v = DevTierOverride::parse(k);
+                            if ui.selectable_label(v == over, k).clicked() {
+                                over = v;
+                            }
+                        }
+                    });
+            });
+            if over.key() != DevTierOverride::parse(&cfg.dev_tier_override).key() {
+                shared
+                    .store
+                    .set_str(&["offline", "dev_tier_override"], over.key());
+                changed = true;
+            }
+            let mut mock = cfg.dev_mock_auth;
+            if chrome::rune_check(ui, mock, "Mock auth (test user)").clicked() {
+                mock = !mock;
+                shared.store.set_bool(&["offline", "dev_mock_auth"], mock);
+                changed = true;
+            }
+            let mut sim = cfg.dev_offline_sim;
+            if chrome::rune_check(ui, sim, "Simulate offline").clicked() {
+                sim = !sim;
+                shared.store.set_bool(&["offline", "dev_offline_sim"], sim);
+                changed = true;
+            }
+        });
+        if changed {
+            crate::tabs::offline::apply_offline(shared);
+        }
+    }
+
     fn quantumsec_wizard_ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
         chrome::section(ui, "QUANTUMSEC", Some("DemonOS · PhantomCore"), |ui| {
             ui.label(
@@ -2219,6 +2296,7 @@ impl SettingsTab for BrainTab {
             Step::PickModel => self.pick_model_ui(ui, shared),
             Step::Persona => self.persona_ui(ui, shared),
             Step::TestSave => self.test_save_ui(ui, shared),
+            Step::Offline => self.offline_wizard_ui(ui, shared),
             Step::QuantumSec => self.quantumsec_wizard_ui(ui, shared),
         }
         ui.add_space(6.0);
@@ -2505,6 +2583,8 @@ mod tests {
         assert_eq!(Step::from_name("pick-model"), Some(Step::PickModel));
         assert_eq!(Step::from_name("Test & save"), Some(Step::TestSave));
         assert_eq!(Step::from_name("quantumsec"), Some(Step::QuantumSec));
-        assert_eq!(Step::ALL.len(), 6);
+        assert_eq!(Step::ALL.len(), 7);
+        assert_eq!(Step::from_name("offline"), Some(Step::Offline));
+        assert_eq!(Step::ALL[Step::ALL.len() - 1], Step::QuantumSec);
     }
 }

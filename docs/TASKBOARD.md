@@ -8,7 +8,7 @@ The table below is the board from 2026-10-23 and is kept as history; most of its
 
 | Branch | State | Next step |
 |---|---|---|
-| `feat/offline-entitlements` (`66ef3a9`) | WIP, not merged; full test gate not finished | Finish review and gate, merge; then Android mirror and wiring to swarm / builders |
+| `feat/offline-entitlements` (`f4531d9`) | Merged to `main` 2026-12-23 | Android mirror; wiring to program control, swarm and builders |
 | `feat/swarm-ui` | WIP slice 2, not merged | Finish, gate, merge |
 | `feat/qsec-host-defense` | Paused, not merged | Resume Arch host defense |
 | `fix/security-a6-rust189` | Held, not merged (bumps Rust to 1.89) | Decide and gate |

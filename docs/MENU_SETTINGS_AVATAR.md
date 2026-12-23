@@ -179,3 +179,50 @@ crossfade = 0.5           # fraction of each frame spent blending
 pace = 0.8                # custom-avatar motion pace (lower = slower)
 render_hz = 60.0          # redraw rate while a custom avatar is shown
 ```
+
+## Offline & Entitlements (additive, Phase 1 desktop)
+
+From [GEMINI_OFFLINE_INTEGRATION_PLAN.md](GEMINI_OFFLINE_INTEGRATION_PLAN.md).
+Everything is local; nothing here contacts a server.
+
+| Item | Where | What it does |
+|---|---|---|
+| **Offline & Entitlements…** | Right-click menu (after QuantumSec) | Opens `lillith-settings --tab offline`. Wire name `open_offline_entitlements`. |
+| **Offline & Entitlements** tab | Settings ▸ Offline | Local-only mode toggle, local llama-server endpoint (loopback check), entitlement cache TTL (hours), opt-in **Offline bots**, cached tier + capability status (local workers, program control, swarm deploy, app builder), GGUF path. Saves `[offline]` on change and sends `reload_config`. |
+| **Dev Mode** drawer | Settings ▸ Offline, debug builds only | Tier override `real` / `free` / `pro` / `ultra`, mock auth, simulate offline, Force refresh / Clear cache. Hidden and ignored in release builds. |
+| **Offline & Local Models** step | Chat / Brain setup wizard (before QuantumSec) | Confirms the GGUF path and `127.0.0.1` endpoint, opt-in offline bots, cache TTL, and the debug-only dev switches. |
+
+| `menu_action` | `value` | Item |
+|---|---|---|
+| `open_offline_entitlements` | – | Offline & Entitlements… |
+
+### `[offline]` config keys
+
+```toml
+[offline]
+local_only_mode = true                 # explicit local-only mode
+entitlement_cache_ttl_secs = 86400      # cached entitlement TTL (24 h)
+offline_bots_enabled = false           # opt-in local offline bots
+local_llm_endpoint = "http://127.0.0.1:8080"   # loopback only
+dev_tier_override = "real"             # debug builds only: real | free | pro | ultra
+dev_mock_auth = false                  # debug builds only
+dev_offline_sim = false                # debug builds only
+```
+
+Every key has a default, so existing config files parse unchanged.
+Identity (`AuthProvider`) and tiers (`EntitlementService`) are separate
+(`lillith_core::entitlements`). Entitlement lookups read an in-memory
+snapshot; the cache file `<data dir>/lillith/entitlements-cache.toml` is
+read once and written only on an explicit refresh / clear, never in the
+render loop. An expired cache is kept while offline or in local-only mode
+(offline grace). With nothing cached the local default tier is `ultra`, so
+nothing that works today is taken away.
+
+Action capabilities (`program_control`, `swarm_deploy`, `app_builder`)
+always carry `requires_user_gate = true`, `system_integrated = true` and
+`avatar_aware = true`: a tier can allow an action, but it never skips the
+user's approval. `AvatarStateCue` maps each offline / entitlement / action
+/ choice state to an existing pose clip (for example
+`event_approval_needed` while an action waits for approval).
+
+The full list of features, options and their status is in [FULL_SCOPE.md](FULL_SCOPE.md).
