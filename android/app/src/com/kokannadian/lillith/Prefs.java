@@ -27,6 +27,9 @@ final class Prefs {
     /** Outfit setting (the desktop's seasonal_outfit): auto, off or an outfit id; unset = auto. */
     static final String KEY_OUTFIT = "seasonal_outfit";
 
+    /** Let taps through her window while the keyboard is up or her chat is open (on by default). */
+    static final String KEY_TAP_THROUGH = "tap_through";
+
     private Prefs() {}
 
     static SharedPreferences get(Context c) {

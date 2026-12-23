@@ -211,6 +211,12 @@ public final class SetupActivity extends Activity {
         col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
         col.addView(button("Offline & Entitlements...", v -> startActivity(new Intent(this, OfflineActivity.class))));
 
+        android.widget.CheckBox tapThrough = new android.widget.CheckBox(this);
+        tapThrough.setText("Let taps through while typing or chatting");
+        tapThrough.setChecked(TapThrough.enabled(this));
+        tapThrough.setOnCheckedChangeListener((v, on) -> Prefs.get(this).edit().putBoolean(Prefs.KEY_TAP_THROUGH, on).apply());
+        col.addView(tapThrough);
+
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
             col.addView(title("6. The rest of her clips (downloads by itself)", 18));
