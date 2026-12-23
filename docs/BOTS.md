@@ -333,3 +333,27 @@ Java package that calls the already loaded model was the simpler route. Desktop 
   file change asks again.
 - **Not built / not tested:** no shell commands, no app building, no web, no parallel bots, no per-bot memory.
   Tested only with JVM unit tests (`android/swarm-tests.sh`); not tried on a phone or emulator.
+
+## Swarm bot lifespans (feat/bot-limits-android-access)
+
+- Each swarm run, and each bot's task within it, has a time limit. Default **30 minutes**, hard upper bound **4 hours**.
+- Desktop: **Settings > Bots > Swarm > Task board**, "Time limit per run and per bot (minutes)". Saved in the swarm folder as limits.txt. Engine: SwarmConfig time_limit, Cancel arm_lifespan.
+- Android: the **Swarm** screen, "Time limit per run and per bot (minutes, 1-240)" with a Set button.
+- When the limit runs out, the bot (or the whole run) stops through the existing stop path: the model call is cancelled, a running command is ended by the command runner's cancel check, queued tasks stop, and pending approval cards are dropped. The task result and the log say **timed out**.
+- **Choice:** time spent waiting for the user's approval counts toward the limit, so a forgotten card cannot keep a bot alive forever.
+- A bot that times out does not stop the other bots; the run's own limit stops all of them. On desktop, a run whose own limit ran out leaves that coordinator's stop token set, like Stop all; the panel makes a fresh coordinator for the next Run goal.
+- Not tested on a real desktop or phone; tested with short limits (and a fake clock on Android).
+
+## Device access on Android (files, apps, Termux)
+
+Where: **Setup > Device access (files, apps, Termux)...** and the long-press menu **Lillith > Device access**.
+
+- One master switch, **off by default**, plus separate switches for files, opening apps and Termux.
+- **Files:** only folders picked with Android's system folder picker (Storage Access Framework). No MANAGE_EXTERNAL_STORAGE. List, read, create, overwrite, delete (single files; folders are not deleted).
+- **Apps:** list launchable apps; open one by its package name with its launch intent.
+- **Termux:** uses com.termux.permission.RUN_COMMAND and Termux's RunCommandService (command run by bash -c). The screen explains that Termux must be installed, the permission granted, and allow-external-apps=true set. Missing Termux or permission is reported plainly. The card shows the exact command and working folder. Output is not shown.
+- **Every action**, including listing and reading, first shows an approval card with exactly what will happen. The tap is bound to that card's id and binding (the swarm's SwarmApprovals: exact action, fresh nonce, single use). A delete card names the file. Each step is written to the swarm audit log first; if that fails, nothing runs.
+- **Stop all** (on the Device access screen, and the Swarm screen's Stop all) cancels pending cards and blocks new actions until "Allow actions again".
+- Model or swarm output has no approval path here: actions are proposed from the screen only.
+- No new network code. One new activity, DeviceAccessActivity, not exported.
+- Tests: android/device-access-tests.sh (JVM). Not tried on a phone: the folder picker, SAF listing/writing/deleting, opening apps and Termux itself are untested on a device.

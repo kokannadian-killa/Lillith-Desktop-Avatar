@@ -133,6 +133,7 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
         start.setEnabled(!engine.running() && !engine.confirmPending());
         Button stop = btn("Stop all", false, v -> {
             engine.stopAll();
+            com.kokannadian.lillith.DeviceAccessHost.stopAll(this);
             render();
         });
         stop.setEnabled(engine.running());
@@ -292,6 +293,7 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
         LinearLayout off = Ui.card(this);
         addSpaced(off, btn("Turn off the swarm", false, v -> {
             engine.stopAll();
+            com.kokannadian.lillith.DeviceAccessHost.stopAll(this);
             SwarmHost.setBotsOn(this, false);
             render();
         }));
