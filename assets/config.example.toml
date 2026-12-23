@@ -45,7 +45,6 @@
 # talk_speed = 0.62      # lip-flap pace while she talks (1.0 = the old fast pace)
 # smooth_frames = true   # cross-fade into the next sprite frame
 # crossfade = 0.5        # fraction of each frame spent cross-fading
-# kept_pose = ""         # Settings > Avatar > "Keep this pose": a clip name; empty = automatic
 # zoom_menu = true       # Poses > "Zoom-in clips" entry in the right-click menu
 # longer_holds = true    # "Longer holds on sexy clips"
 # sexy_hold_s = 15.0     # peak hold of a sexy clip in seconds, 10..=20

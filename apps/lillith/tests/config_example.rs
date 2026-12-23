@@ -24,7 +24,7 @@ const UNDOCUMENTED_LEGACY: &[(&str, &str)] = &[
 
 /// Optional keys that are skipped when unset, so they don't appear in the
 /// serialised defaults but are real keys.
-const OPTIONAL_KEYS: &[(&str, &str)] = &[("", "jiggle_mode"), ("", "pose_cycle_s")];
+const OPTIONAL_KEYS: &[(&str, &str)] = &[("", "jiggle_mode"), ("", "pose_cycle_s"), ("anim", "kept_pose")];
 
 type Key = (String, String);
 
