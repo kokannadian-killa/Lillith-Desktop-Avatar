@@ -213,7 +213,14 @@ public final class OverlayService extends Service implements Choreographer.Frame
             }
         }
         if (bubble != null && bubble.getParent() != null) {
-            bubble.setAlpha(tapBubbleAllowed ? 1f : 0f);
+            // Window opacity, not View alpha: Android 12+ only looks at the window when it decides
+            // whether a tap may pass through.
+            bubbleLp.alpha = tapBubbleAllowed ? 1f : 0f;
+            try {
+                wm.updateViewLayout(bubble, bubbleLp);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "tap-through bubble update failed", e);
+            }
         }
     }
 
@@ -340,8 +347,8 @@ public final class OverlayService extends Service implements Choreographer.Frame
             bubbleLp.gravity = Gravity.TOP | Gravity.START;
         }
         bubble.setText(text);
+        bubbleLp.alpha = tapBubbleAllowed ? 1f : 0f;
         placeBubble();
-        bubble.setAlpha(tapBubbleAllowed ? 1f : 0f);
         if (bubble.getParent() == null) {
             wm.addView(bubble, bubbleLp);
         } else {
