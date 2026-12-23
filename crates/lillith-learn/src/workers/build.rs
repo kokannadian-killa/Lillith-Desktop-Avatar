@@ -667,6 +667,10 @@ pub fn sandbox_argv(
     let mut a: Vec<String> = vec![
         p(&tools.bwrap),
         s("--unshare-all"),
+        // Neutral hostname: code inside can't read the real one. Needs a
+        // UTS namespace, which `--unshare-all` includes.
+        s("--hostname"),
+        s(SANDBOX_HOSTNAME),
         s("--die-with-parent"),
         s("--new-session"),
     ];
@@ -1173,6 +1177,11 @@ impl Practice {
                 if failure.is_none() && over_cap() {
                     failure = Some("the sandbox folder went over its size cap".into());
                 }
+                // Plain-text scrub of host identifiers before the output
+                // reaches any return value, skill, log or caller.
+                let ids = ScrubIds::detect(&work);
+                let stdout = scrub_output(&stdout, &ids, truncated);
+                let stderr = scrub_output(&stderr, &ids, truncated);
                 let mut out = StepOutput {
                     step,
                     ok: failure.is_none(),
@@ -1651,6 +1660,286 @@ fn cap(s: &str, max: usize) -> (String, bool) {
     (s[..end].to_string(), true)
 }
 
+/// The sandbox's own hostname (`bwrap --hostname worker`).
+pub const SANDBOX_HOSTNAME: &str = "worker";
+
+/// What [`scrub_output`] replaces plain-text host identifiers with.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ScrubIds {
+    /// The real project / work dir bound as [`WORK`]; becomes `/work`.
+    pub project: Option<PathBuf>,
+    /// The home dir; becomes `~`.
+    pub home: Option<PathBuf>,
+    pub hostname: Option<String>,
+    pub username: Option<String>,
+}
+
+impl ScrubIds {
+    /// This machine's identifiers for the project dir `project`.
+    pub fn detect(project: &Path) -> Self {
+        // Read from files only: this module runs no programs itself.
+        let host = ["/etc/hostname", "/proc/sys/kernel/hostname"]
+            .iter()
+            .filter_map(|f| std::fs::read_to_string(f).ok())
+            .map(|s| s.trim().to_string())
+            .find(|s| !s.is_empty());
+        let user = std::env::var("USER")
+            .ok()
+            .or_else(|| std::env::var("LOGNAME").ok())
+            .filter(|s| !s.is_empty());
+        Self {
+            project: Some(project.to_path_buf()),
+            home: std::env::var_os("HOME").map(PathBuf::from),
+            hostname: host,
+            username: user,
+        }
+    }
+}
+
+fn path_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '-' | '.')
+}
+
+fn word_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '-')
+}
+
+/// Replaces every occurrence of `needle` in `text` that passes the
+/// boundary check with `with`.
+fn replace_bounded(
+    text: &str,
+    needle: &str,
+    with: &str,
+    end_boundary: bool,
+    ok: &dyn Fn(Option<char>, Option<char>) -> bool,
+) -> String {
+    if needle.is_empty() {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut prev: Option<char> = None;
+    while let Some(i) = rest.find(needle) {
+        let before = if i == 0 {
+            prev
+        } else {
+            rest[..i].chars().next_back()
+        };
+        let tail = &rest[i + needle.len()..];
+        let after = tail.chars().next();
+        out.push_str(&rest[..i]);
+        // Still streaming and the match touches the end: its boundary
+        // character has not arrived yet, so leave it for now.
+        let undecided = tail.is_empty() && !end_boundary;
+        if !undecided && ok(before, after) {
+            out.push_str(with);
+        } else {
+            out.push_str(needle);
+        }
+        prev = needle.chars().next_back();
+        rest = &rest[i + needle.len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// A path matches only as whole path parts: `/home/ko` does not match in
+/// `/home/kofi`. After it must be the end, a separator, or a character
+/// that can't continue a file name.
+fn path_variants(p: &Path) -> Vec<String> {
+    let mut v = vec![p.to_string_lossy().into_owned()];
+    if let Ok(c) = std::fs::canonicalize(p) {
+        v.push(c.to_string_lossy().into_owned());
+    }
+    for s in &mut v {
+        while s.len() > 1 && s.ends_with('/') {
+            s.pop();
+        }
+    }
+    v.retain(|s| s.len() > 1);
+    v.sort_by_key(|s| std::cmp::Reverse(s.len()));
+    v.dedup();
+    v
+}
+
+/// Scrubs plain-text host identifiers from sandbox output: the project
+/// path becomes [`WORK`] (`/work`, so compiler errors keep a usable file
+/// and line), the home dir `~`, the hostname `worker`, the username
+/// `<user>`. Longest first: project path, home path, hostname, username.
+/// Usernames and hostnames match only as whole words or whole path parts
+/// (the username `ko` leaves `token`, `tokio` and `Kotlin` alone); paths
+/// only as whole path parts.
+///
+/// **Plain text only.** A program can encode, split or transform a path to
+/// get around this. It is a privacy tidy-up, **not a security boundary**;
+/// the sandbox itself is the boundary.
+///
+/// `truncated`: the output was cut at a cap, so a trailing partial
+/// identifier is dropped too.
+pub fn scrub_output(text: &str, ids: &ScrubIds, truncated: bool) -> String {
+    scrub_with_end(text, ids, truncated, true)
+}
+
+/// The replacement rules, longest first.
+fn scrub_rules(ids: &ScrubIds) -> Vec<(String, &'static str, bool)> {
+    let mut rules: Vec<(String, &'static str, bool)> = Vec::new();
+    if let Some(p) = &ids.project {
+        rules.extend(path_variants(p).into_iter().map(|s| (s, WORK, true)));
+    }
+    if let Some(h) = &ids.home {
+        rules.extend(path_variants(h).into_iter().map(|s| (s, "~", true)));
+    }
+    if let Some(h) = ids
+        .hostname
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        if h != SANDBOX_HOSTNAME {
+            rules.push((h.to_string(), SANDBOX_HOSTNAME, false));
+        }
+    }
+    if let Some(u) = ids
+        .username
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        rules.push((u.to_string(), "<user>", false));
+    }
+    rules.sort_by_key(|(s, _, _)| std::cmp::Reverse(s.len()));
+    rules
+}
+
+fn scrub_with_end(text: &str, ids: &ScrubIds, truncated: bool, end_boundary: bool) -> String {
+    let rules = scrub_rules(ids);
+    let mut out = text.to_string();
+    for (needle, with, is_path) in &rules {
+        if *is_path {
+            out = replace_bounded(&out, needle, with, end_boundary, &|_, after| {
+                after.is_none_or(|c| !path_char(c))
+            });
+        } else {
+            out = replace_bounded(&out, needle, with, end_boundary, &|before, after| {
+                before.is_none_or(|c| !word_char(c)) && after.is_none_or(|c| !word_char(c))
+            });
+        }
+    }
+    if truncated {
+        // The cut may have split an identifier: drop a trailing proper
+        // prefix of any identifier (at least 2 chars for names).
+        let mut cut = 0;
+        for (needle, _, is_path) in &rules {
+            let min = if *is_path { 2 } else { 3.min(needle.len()) };
+            for k in (min..needle.len()).rev() {
+                if k > cut && out.ends_with(&needle[..k]) && needle.is_char_boundary(k) {
+                    cut = k;
+                    break;
+                }
+            }
+        }
+        if cut > 0 {
+            out.truncate(out.len() - cut);
+        }
+    }
+    out
+}
+
+/// Scrubs output that arrives in pieces (a live log): text is released
+/// only once no identifier can still be split across the next piece, and
+/// a match whose boundary character has not arrived yet is held back.
+/// **Plain text only; not a security boundary** (see [`scrub_output`]).
+#[derive(Debug, Clone)]
+pub struct StreamScrubber {
+    ids: ScrubIds,
+    pending: String,
+    hold: usize,
+}
+
+impl StreamScrubber {
+    pub fn new(ids: ScrubIds) -> Self {
+        let mut hold = 0;
+        for p in [&ids.project, &ids.home].into_iter().flatten() {
+            for v in path_variants(p) {
+                hold = hold.max(v.len());
+            }
+        }
+        for s in [&ids.hostname, &ids.username].into_iter().flatten() {
+            hold = hold.max(s.trim().len());
+        }
+        Self {
+            ids,
+            pending: String::new(),
+            hold: hold + 1,
+        }
+    }
+
+    /// Adds a piece and returns the scrubbed text that is safe to show.
+    pub fn push(&mut self, piece: &str) -> String {
+        self.pending.push_str(piece);
+        let rules = scrub_rules(&self.ids);
+        let text = self.pending.clone();
+        let text = &text;
+        let mut cut = text.len().saturating_sub(self.hold);
+        while cut > 0 && !text.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        // Move the cut before anything that a later piece could still
+        // change: a rule occurrence (or the start of one) that reaches
+        // into the held tail, or a shorter rule whose match may still grow
+        // into a longer rule (home "/home/ko" inside the project path).
+        loop {
+            let mut moved = false;
+            for (needle, _, _) in &rules {
+                let mut from = 0;
+                while let Some(i) = text[from..].find(needle.as_str()) {
+                    let at = from + i;
+                    if at < cut && at + needle.len() >= cut {
+                        cut = at;
+                        moved = true;
+                    }
+                    from = at + 1;
+                    while !text.is_char_boundary(from) {
+                        from += 1;
+                    }
+                }
+                for k in 1..needle.len() {
+                    if !needle.is_char_boundary(k) {
+                        continue;
+                    }
+                    let pre = &needle[..k];
+                    if text.ends_with(pre) {
+                        let at = text.len() - k;
+                        if at < cut {
+                            cut = at;
+                            moved = true;
+                        }
+                    }
+                }
+            }
+            if !moved {
+                break;
+            }
+            if cut == 0 {
+                break;
+            }
+        }
+        if cut == 0 {
+            return String::new();
+        }
+        // The prefix ends before the held tail, so its boundary chars are known.
+        let emit = scrub_output(&text[..cut], &self.ids, false);
+        self.pending = text[cut..].to_string();
+        emit
+    }
+
+    /// The end of the stream. `truncated`: the output was cut at a cap.
+    pub fn finish(&mut self, truncated: bool) -> String {
+        let rest = std::mem::take(&mut self.pending);
+        scrub_output(&rest, &self.ids, truncated)
+    }
+}
+
 /// The skill text, or why none may be written. The purpose and the code
 /// must be free of local identifiers and paths (a skill is never edited
 /// into broken code); output lines that carry one, or look like a secret,
@@ -1994,7 +2283,7 @@ mod tests {
         let got = sandbox_argv(&t, work, &b, BuildStep::Run, &inner, None).join(" ");
         assert_eq!(
             got,
-            "/usr/bin/bwrap --unshare-all --die-with-parent --new-session \
+            "/usr/bin/bwrap --unshare-all --hostname worker --die-with-parent --new-session \
              --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
              --symlink usr/bin /bin --proc /proc --dev /dev --size 52428800 --tmpfs /tmp \
              --bind /home/u/.local/share/lillith/sandbox/w-1 /work --chdir /work \
@@ -3331,5 +3620,135 @@ mod tests {
         );
         assert_eq!(row("Max core file size")[..2], ["0", "0"]);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn sandbox_argv_sets_a_neutral_hostname_in_a_uts_namespace() {
+        let t = fake_tools();
+        let a = sandbox_argv(
+            &t,
+            Path::new("/tmp/w"),
+            &BuildBudgets::default(),
+            BuildStep::Run,
+            &["/usr/bin/true".to_string()],
+            None,
+        );
+        // `--hostname` needs a UTS namespace; `--unshare-all` includes one.
+        assert!(a.iter().any(|x| x == "--unshare-all"), "{a:?}");
+        let i = a
+            .iter()
+            .position(|x| x == "--hostname")
+            .expect("--hostname");
+        assert_eq!(a[i + 1], "worker");
+        // Still no network: nothing shares the net namespace back.
+        assert!(!a.iter().any(|x| x == "--share-net"));
+    }
+
+    fn planted() -> ScrubIds {
+        ScrubIds {
+            project: Some("/home/ko/Projects/lillith-builds/demo".into()),
+            home: Some("/home/ko".into()),
+            hostname: Some("ko-laptop".into()),
+            username: Some("ko".into()),
+        }
+    }
+
+    #[test]
+    fn scrub_removes_planted_identifiers_but_keeps_whole_word_lookalikes() {
+        let ids = planted();
+        let text = "error at /home/ko/Projects/lillith-builds/demo/src/main.rs:3:5\n\
+                    home /home/ko and /home/kofi and /home/ko-old\n\
+                    host ko-laptop, user ko, /srv/ko/x\n\
+                    token tokio Kotlin koala kona";
+        let out = scrub_output(text, &ids, false);
+        assert!(out.contains("/work/src/main.rs:3:5"), "{out}");
+        assert!(!out.contains("/home/ko/Projects"), "{out}");
+        assert!(!out.contains("ko-laptop"), "{out}");
+        assert!(out.contains("/home/kofi"), "{out}");
+        assert!(out.contains("/home/ko-old"), "{out}");
+        assert!(out.contains("home ~ and"), "{out}");
+        assert!(
+            out.contains("host worker, user <user>, /srv/<user>/x"),
+            "{out}"
+        );
+        assert!(out.contains("token tokio Kotlin koala kona"), "{out}");
+        // Empty / missing values and a home of "/" change nothing.
+        let none = ScrubIds {
+            project: None,
+            home: Some("/".into()),
+            hostname: Some(String::new()),
+            username: None,
+        };
+        assert_eq!(scrub_output(text, &none, false), text);
+        // A truncated tail that is part of an identifier is dropped.
+        let cut = scrub_output("see /home/ko/Proj", &ids, true);
+        assert!(!cut.contains("/home/ko"), "{cut}");
+    }
+
+    #[test]
+    fn stream_scrubber_handles_identifiers_split_across_pieces() {
+        let ids = planted();
+        let text = "a /home/ko/Projects/lillith-builds/demo/src/lib.rs:1 b /home/kofi ko token";
+        for size in 1..7 {
+            let mut sc = StreamScrubber::new(ids.clone());
+            let mut got = String::new();
+            let chars: Vec<char> = text.chars().collect();
+            for piece in chars.chunks(size) {
+                got.push_str(&sc.push(&piece.iter().collect::<String>()));
+            }
+            got.push_str(&sc.finish(false));
+            assert_eq!(got, scrub_output(text, &ids, false), "piece size {size}");
+            assert!(got.contains("/work/src/lib.rs:1"), "{got}");
+            assert!(got.contains("/home/kofi"), "{got}");
+        }
+    }
+
+    #[test]
+    fn real_sandbox_hides_hostname_and_practice_output_is_scrubbed() {
+        let Some(t) = real_sandbox("real_sandbox_hides_hostname_and_practice_output_is_scrubbed")
+        else {
+            return;
+        };
+        if t.rust.is_none() {
+            eprintln!("SKIP real_sandbox_hides_hostname_and_practice_output_is_scrubbed: no rustc");
+            return;
+        }
+        let dir = tmp("scrub");
+        let p = practice_in(&dir, t);
+        let id = "w-scrub";
+        // Rust, because the static check refuses `socket` and `open` in Python.
+        let src = r####"fn main() {
+    let host = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
+    println!("HOST {}", host.trim());
+    println!("{}", std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default());
+    println!("token tokio Kotlin");
+}
+"####;
+        let mut j = BuildJob::new(id, "show host", Lang::Rust, src);
+        let rep = p.practice(&mut j, &yes(), &session());
+        let run = rep
+            .run
+            .clone()
+            .unwrap_or_else(|| panic!("run step: {rep:?}"));
+        let out = format!("{}{}", run.stdout, run.stderr);
+        assert!(out.contains("HOST worker"), "{out}");
+        let real_host = std::fs::read_to_string("/etc/hostname").unwrap_or_default();
+        let real_host = real_host.trim();
+        if !real_host.is_empty() && real_host != SANDBOX_HOSTNAME {
+            assert!(!out.contains(real_host), "hostname leaked: {out}");
+        }
+        assert!(
+            !out.contains(&*dir.to_string_lossy()),
+            "project path leaked: {out}"
+        );
+        if let Some(h) = std::env::var_os("HOME") {
+            let h = h.to_string_lossy().into_owned();
+            if h.len() > 1 {
+                assert!(!out.contains(&h), "home leaked: {out}");
+            }
+        }
+        assert!(out.contains("/work"), "mount point shown as /work: {out}");
+        assert!(out.contains("token tokio Kotlin"), "{out}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

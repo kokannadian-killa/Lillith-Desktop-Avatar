@@ -450,7 +450,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ffmpeg", default=None)
     ap.add_argument("--ffprobe", default=None)
     ap.add_argument("--work-height", type=int, default=None, help=argparse.SUPPRESS)
+    ap.add_argument("--templates", default="", help="Comma-separated pose template ids (assets/pose_templates); "
+                    "plans CPU remixes from those templates instead of the usual planner")
+    ap.add_argument("--template-lib", default=None, help="Pose template library folder (default assets/pose_templates)")
     args = ap.parse_args(argv)
+
+    template_ids = [i.strip() for i in (args.templates or "").split(",") if i.strip()]
+    if template_ids:
+        return _plan_from_templates(args, template_ids)
 
     emitter = Emitter(args.json_progress)
     cancelled = False
@@ -645,6 +652,61 @@ def main(argv: list[str] | None = None) -> int:
     shutil.rmtree(out_dir / ".upload_stage", ignore_errors=True)
     emitter.emit({"event": "done", "candidates": made})
     return 0
+
+
+
+def _plan_from_templates(args: argparse.Namespace, template_ids: list[str]) -> int:
+    """--templates: plan (and unless --plan-only, render) CPU remixes from pose
+    template ids through pose_templates.py. Without --templates nothing here runs,
+    so the existing planner behaviour is unchanged."""
+    import pose_templates as pt
+
+    emitter = Emitter(args.json_progress)
+    ok, reason = check_safety(args.request, has_uploaded_footage=False)
+    if not ok:
+        emitter.emit({"event": "error", "msg": reason})
+        return 2
+    batch = max(1, min(6, int(args.batch)))
+    try:
+        lib_dir = pt.library_dir(args.template_lib)
+        ts = pt.all_templates(lib_dir, pt.user_templates_dir())
+        for i in template_ids:
+            pt.find_template(ts, i)
+        plan = pt.plan_from_templates(ts, args.request, template_ids, batch, args.seed)
+        if args.plan_only:
+            print(json.dumps(plan, indent=2))
+            return 0
+        out_dir = Path(args.out).resolve()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        repo = pt.REPO
+        cat = pt.catalog_for(repo, [pt.user_templates_dir()], ([Path(d) for d in args.clips_dir])
+                             + ([Path(args.user_clips_dir)] if args.user_clips_dir else []))
+        ff = find_ffmpeg(args.ffmpeg)
+        by_id = {x["id"]: x for x in ts}
+        made = 0
+        for idx, item in enumerate(plan["recipes"]):
+            used = item["templates"]
+            bad = [u for u in used if by_id[u]["source"]["kind"] not in ("clip", "creation")
+                   or by_id[u]["source"]["clip"] not in cat]
+            if bad:
+                emitter.progress("remix", 40.0, f"Recipe #{idx + 1} skipped: {', '.join(bad)} is reference-only or its art isn't installed")
+                continue
+            try:
+                cand = pt.render_with_provenance(item["recipe"], cat, out_dir, ffmpeg=ff, templates=used,
+                                                 how="clip creator from template(s) " + ", ".join(used),
+                                                 flip=bool(item.get("flip")))
+                emitter.emit(cand)
+                made += 1
+            except Exception as exc:  # noqa: BLE001
+                emitter.progress("remix", 40.0, f"Recipe #{idx + 1} failed: {exc}")
+        if made == 0:
+            emitter.emit({"event": "error", "msg": "No template clips could be rendered"})
+            return 1
+        emitter.emit({"event": "done", "candidates": made})
+        return 0
+    except pt.TemplateError as exc:
+        emitter.emit({"event": "error", "msg": str(exc)})
+        return 2
 
 
 if __name__ == "__main__":

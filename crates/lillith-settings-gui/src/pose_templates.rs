@@ -1,0 +1,1195 @@
+//! Pose template library screen (Pose Builder > Templates).
+//!
+//! Browses the built-in pose templates in `assets/pose_templates`
+//! (`library.json` + `thumbs/`, made by tools/video-pipeline/pose_templates.py)
+//! plus Ko's own saved templates in `<data>/lillith/pose-templates`:
+//! categories, search, a thumbnail grid and a preview with the key poses.
+//!
+//! **Use**, **Use as reference** and **Save as template** change files, so each
+//! one only raises the shared Soul Contract card (mouse-click Yes only,
+//! audited). Nothing runs until Yes; No or Esc drops it. Everything is local:
+//! the tool runs on this machine and never touches the network.
+
+use crate::chrome;
+use crate::task::Task;
+use crate::video_import as vi;
+use egui::RichText;
+use lillith_anim::user_clips;
+use lillith_core::soul_contract::{PendingAction, SoulContract};
+use lillith_theme::egui_contract::{soul_contract_popup, ContractChoice, ContractView, Initiator};
+use lillith_theme::egui_theme::c32;
+use lillith_theme::palette as pal;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+/// Relative path of the template tool.
+pub const TOOL_REL: &str = "tools/video-pipeline/pose_templates.py";
+/// Popup id of this screen's Soul Contract card.
+const CARD_ID: &str = "pose-templates-soul-contract";
+const MAX_THUMB_BYTES: u64 = 2 * 1024 * 1024;
+/// Thumbnails decoded per frame (keeps the first draw smooth).
+const THUMBS_PER_FRAME: usize = 24;
+
+/// One template, as the screen shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Template {
+    pub id: String,
+    pub name: String,
+    pub category: String,
+    pub tags: Vec<String>,
+    pub outfit: String,
+    pub facing: String,
+    pub thumbnail: String,
+    pub source_clip: String,
+    pub source_kind: String,
+    pub availability: String,
+    pub builtin: bool,
+    pub frames: u64,
+    pub prompt: String,
+    /// (role, thumbnail path relative to the library or user folder)
+    pub key_poses: Vec<(String, String)>,
+}
+
+fn safe_rel(s: &str) -> bool {
+    !s.is_empty() && !s.contains("..") && !s.contains('\\') && !Path::new(s).is_absolute()
+}
+
+impl Template {
+    fn from_json(v: &Value, builtin_default: bool) -> Option<Self> {
+        let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let id = s("id");
+        if id.is_empty() || id.contains('/') || id.contains('\\') || id.contains("..") {
+            return None;
+        }
+        let src = v.get("source").cloned().unwrap_or(Value::Null);
+        let ss = |k: &str| src.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let tags = v
+            .get("tags")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let key_poses = v
+            .get("key_poses")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|k| {
+                        let role = k.get("role")?.as_str()?.to_string();
+                        let th = k
+                            .get("thumbnail")
+                            .and_then(Value::as_str)
+                            .map(str::to_string);
+                        let rel = th.unwrap_or_else(|| format!("thumbs/{id}__{role}.png"));
+                        safe_rel(&rel).then_some((role, rel))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let thumbnail = {
+            let t = s("thumbnail");
+            if safe_rel(&t) {
+                t
+            } else {
+                format!("thumbs/{id}.png")
+            }
+        };
+        let name = s("name");
+        Some(Self {
+            name: if name.is_empty() { id.clone() } else { name },
+            id,
+            category: s("category"),
+            tags,
+            outfit: s("outfit"),
+            facing: s("facing"),
+            thumbnail,
+            source_clip: ss("clip"),
+            source_kind: ss("kind"),
+            availability: ss("availability"),
+            builtin: v
+                .get("builtin")
+                .and_then(Value::as_bool)
+                .unwrap_or(builtin_default),
+            frames: v
+                .get("motion")
+                .and_then(|m| m.get("frames"))
+                .and_then(Value::as_u64)
+                .or_else(|| src.get("frames").and_then(Value::as_u64))
+                .unwrap_or(0),
+            prompt: s("prompt"),
+            key_poses,
+        })
+    }
+
+    /// Reference-only templates (raw video sources) can't be turned into clips.
+    pub fn reference_only(&self) -> bool {
+        !matches!(
+            self.source_kind.as_str(),
+            "clip" | "creation" | "still" | "upload"
+        )
+    }
+
+    /// Search: every word must appear; a category matches the primary
+    /// category or any tag (as `pose_templates.py search` does).
+    pub fn matches(&self, query: &str, category: &str) -> bool {
+        if !category.is_empty()
+            && self.category != category
+            && !self.tags.iter().any(|t| t == category)
+        {
+            return false;
+        }
+        let hay = format!(
+            "{} {} {} {} {} {}",
+            self.id,
+            self.name,
+            self.category,
+            self.outfit,
+            self.facing,
+            self.tags.join(" ")
+        )
+        .to_lowercase();
+        query
+            .to_lowercase()
+            .split_whitespace()
+            .all(|w| hay.contains(w))
+    }
+}
+
+/// What a button asked for; runs only after the card's mouse-click Yes.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TemplateAction {
+    /// Make a new clip from one template (staging only, add-only).
+    Use { id: String },
+    /// Combine the pose of one template with the motion of another.
+    Combine { pose: String, motion: String },
+    /// Write the template's reference pack (cut-outs, masks, outlines, landmarks).
+    Reference { id: String },
+    /// Save a copy of a template as one of Ko's own templates.
+    SaveAs { id: String, name: String },
+}
+
+impl TemplateAction {
+    /// Arguments after the script path. `--approved` is added only when the
+    /// command is built to run, i.e. after the Yes.
+    pub fn tool_args(&self, out: &Path) -> Vec<String> {
+        let o = out.display().to_string();
+        match self {
+            Self::Use { id } => vec![
+                "make".into(),
+                "--template".into(),
+                id.clone(),
+                "--out".into(),
+                o,
+            ],
+            Self::Combine { pose, motion } => vec![
+                "combine".into(),
+                "--pose".into(),
+                pose.clone(),
+                "--motion".into(),
+                motion.clone(),
+                "--out".into(),
+                o,
+            ],
+            Self::Reference { id } => vec!["derive".into(), id.clone(), "--out".into(), o],
+            Self::SaveAs { id, name } => {
+                let mut v = vec!["duplicate".into(), id.clone()];
+                if !name.trim().is_empty() {
+                    v.extend(["--name".into(), name.trim().to_string()]);
+                }
+                v
+            }
+        }
+    }
+
+    pub fn summary(&self) -> String {
+        match self {
+            Self::Use { id } => format!("Make a new clip from pose template {id} (add-only staging)"),
+            Self::Combine { pose, motion } => format!(
+                "Make a new clip combining the pose of {pose} with the motion of {motion} (add-only staging)"
+            ),
+            Self::Reference { id } => format!("Write the reference pack for pose template {id} (add-only)"),
+            Self::SaveAs { id, .. } => format!("Save pose template {id} as one of your own templates (add-only)"),
+        }
+    }
+
+    fn note(&self) -> String {
+        match self {
+            Self::Use { id } => format!("pose templates use {id}"),
+            Self::Combine { pose, motion } => format!("pose templates combine {pose} + {motion}"),
+            Self::Reference { id } => format!("pose templates reference {id}"),
+            Self::SaveAs { id, .. } => format!("pose templates save {id}"),
+        }
+    }
+
+    fn ids(&self) -> Vec<String> {
+        match self {
+            Self::Use { id } | Self::Reference { id } | Self::SaveAs { id, .. } => vec![id.clone()],
+            Self::Combine { pose, motion } => vec![pose.clone(), motion.clone()],
+        }
+    }
+}
+
+/// A change waiting on the card.
+#[derive(Debug, Clone)]
+struct Pending {
+    what: TemplateAction,
+    action: PendingAction,
+    out: PathBuf,
+}
+
+type RunResult = Result<(TemplateAction, PathBuf, String), String>;
+
+/// The Templates screen state.
+pub struct TemplatesPanel {
+    loaded: bool,
+    lib_dir: Option<PathBuf>,
+    user_dir: Option<PathBuf>,
+    staging_root: Option<PathBuf>,
+    script_override: Option<PathBuf>,
+    audit: Option<PathBuf>,
+    templates: Vec<Template>,
+    categories: Vec<String>,
+    query: String,
+    category: String,
+    selected: Option<String>,
+    /// Template picked with **Use as reference**, offered for Combine.
+    reference: Option<String>,
+    save_name: String,
+    thumbs: HashMap<String, Option<egui::TextureHandle>>,
+    pending: Option<Pending>,
+    running: Option<Task<RunResult>>,
+    results: Vec<(String, Option<egui::TextureHandle>)>,
+    status: String,
+    error: Option<String>,
+}
+
+impl Default for TemplatesPanel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn exe_dir() -> Option<PathBuf> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_path_buf))
+}
+
+/// The built-in library folder, if installed.
+pub fn find_library_dir() -> Option<PathBuf> {
+    let mut c = Vec::new();
+    if let Some(p) = std::env::var_os("LILLITH_POSE_TEMPLATE_LIB").filter(|v| !v.is_empty()) {
+        c.push(PathBuf::from(p));
+    }
+    if let Some(d) = exe_dir() {
+        c.push(d.join("assets/pose_templates"));
+        c.push(d.join("pose_templates"));
+        c.push(d.join("../share/lillith/pose_templates"));
+        c.push(d.join("../share/lillith/assets/pose_templates"));
+        c.push(d.join("../../assets/pose_templates"));
+    }
+    c.push(PathBuf::from("assets/pose_templates"));
+    c.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/pose_templates"));
+    c.into_iter().find(|p| p.join("library.json").is_file())
+}
+
+/// Ko's own templates folder (`$LILLITH_POSE_TEMPLATES` or `<data>/lillith/pose-templates`).
+pub fn user_templates_dir() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("LILLITH_POSE_TEMPLATES").filter(|v| !v.is_empty()) {
+        return Some(PathBuf::from(p));
+    }
+    lillith_core::config::data_dir().map(|d| d.join("pose-templates"))
+}
+
+/// The template tool, looked for like the clip creator planner.
+pub fn find_tool() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("LILLITH_POSE_TEMPLATES_TOOL").filter(|v| !v.is_empty()) {
+        let p = PathBuf::from(p);
+        return p.is_file().then_some(p);
+    }
+    let mut c = Vec::new();
+    if let Some(dir) = exe_dir() {
+        c.push(dir.join(TOOL_REL));
+        c.push(dir.join("../share/lillith").join(TOOL_REL));
+        c.push(dir.join("../..").join(TOOL_REL));
+    }
+    c.push(PathBuf::from(TOOL_REL));
+    c.push(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(TOOL_REL),
+    );
+    c.into_iter().find(|p| p.is_file())
+}
+
+/// Reads `library.json` (built-ins) and `<user dir>/*.json` (Ko's own).
+pub fn load_templates(
+    lib_dir: Option<&Path>,
+    user_dir: Option<&Path>,
+) -> Result<Vec<Template>, String> {
+    let mut out: Vec<Template> = Vec::new();
+    if let Some(d) = lib_dir {
+        let p = d.join("library.json");
+        let text = std::fs::read_to_string(&p)
+            .map_err(|e| format!("Couldn't read {}: {e}", p.display()))?;
+        let v: Value = serde_json::from_str(&text)
+            .map_err(|e| format!("{} isn't valid JSON: {e}", p.display()))?;
+        if let Some(a) = v.get("templates").and_then(Value::as_array) {
+            out.extend(a.iter().filter_map(|t| Template::from_json(t, true)));
+        }
+    }
+    if let Some(u) = user_dir.filter(|u| u.is_dir()) {
+        let mut files: Vec<PathBuf> = std::fs::read_dir(u)
+            .map(|rd| rd.filter_map(|e| e.ok().map(|e| e.path())).collect())
+            .unwrap_or_default();
+        files.sort();
+        for f in files {
+            if f.extension().and_then(|e| e.to_str()) != Some("json")
+                || f.file_name().and_then(|n| n.to_str()) == Some("index.json")
+            {
+                continue;
+            }
+            if let Ok(text) = std::fs::read_to_string(&f) {
+                if let Ok(v) = serde_json::from_str::<Value>(&text) {
+                    if let Some(t) = Template::from_json(&v, false) {
+                        if !out.iter().any(|x| x.id == t.id) {
+                            out.push(t);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn load_thumb(ctx: &egui::Context, p: &Path, key: &str) -> Option<egui::TextureHandle> {
+    if std::fs::metadata(p).ok()?.len() > MAX_THUMB_BYTES {
+        return None;
+    }
+    let img = image::open(p).ok()?.to_rgba8();
+    let ci = egui::ColorImage::from_rgba_unmultiplied(
+        [img.width() as usize, img.height() as usize],
+        img.as_raw(),
+    );
+    Some(ctx.load_texture(format!("pose-template-{key}"), ci, Default::default()))
+}
+
+impl TemplatesPanel {
+    pub fn new() -> Self {
+        Self {
+            loaded: false,
+            lib_dir: None,
+            user_dir: user_templates_dir(),
+            staging_root: vi::staging_root(),
+            script_override: None,
+            audit: lillith_core::config::audit_log_path(),
+            templates: Vec::new(),
+            categories: Vec::new(),
+            query: String::new(),
+            category: String::new(),
+            selected: None,
+            reference: None,
+            save_name: String::new(),
+            thumbs: HashMap::new(),
+            pending: None,
+            running: None,
+            results: Vec::new(),
+            status: String::new(),
+            error: None,
+        }
+    }
+
+    /// Point the panel at folders (tests).
+    #[cfg(test)]
+    pub fn set_dirs_for_test(
+        &mut self,
+        lib: &Path,
+        user: &Path,
+        staging: &Path,
+        audit: &Path,
+        script: &Path,
+    ) {
+        self.lib_dir = Some(lib.to_path_buf());
+        self.user_dir = Some(user.to_path_buf());
+        self.staging_root = Some(staging.to_path_buf());
+        self.audit = Some(audit.to_path_buf());
+        self.script_override = Some(script.to_path_buf());
+        self.loaded = false;
+    }
+
+    pub fn reload(&mut self) {
+        self.loaded = true;
+        if self.lib_dir.is_none() {
+            self.lib_dir = find_library_dir();
+        }
+        self.thumbs.clear();
+        match load_templates(self.lib_dir.as_deref(), self.user_dir.as_deref()) {
+            Ok(t) => {
+                let mut cats: Vec<String> = t
+                    .iter()
+                    .map(|x| x.category.clone())
+                    .filter(|c| !c.is_empty())
+                    .collect();
+                cats.sort();
+                cats.dedup();
+                self.categories = cats;
+                self.error = if t.is_empty() {
+                    Some("The pose template library wasn't found (assets/pose_templates/library.json).".into())
+                } else {
+                    None
+                };
+                self.templates = t;
+            }
+            Err(e) => {
+                self.templates.clear();
+                self.error = Some(e);
+            }
+        }
+    }
+
+    fn find(&self, id: &str) -> Option<&Template> {
+        self.templates.iter().find(|t| t.id == id)
+    }
+
+    /// Where a template's thumbnail lives (built-in library or Ko's folder).
+    fn thumb_path(&self, t: &Template, rel: &str) -> Option<PathBuf> {
+        if !safe_rel(rel) {
+            return None;
+        }
+        let dirs = if t.builtin {
+            [self.lib_dir.as_ref(), self.user_dir.as_ref()]
+        } else {
+            [self.user_dir.as_ref(), self.lib_dir.as_ref()]
+        };
+        dirs.into_iter()
+            .flatten()
+            .map(|d| d.join(rel))
+            .find(|p| p.is_file())
+    }
+
+    /// Raise the card for `what`. Nothing is written here.
+    pub fn propose(&mut self, what: TemplateAction) {
+        if !self.loaded {
+            self.reload();
+        }
+        if self.running.is_some() {
+            self.error = Some("Wait for the current template job to finish.".into());
+            return;
+        }
+        for id in what.ids() {
+            let Some(t) = self.find(&id) else {
+                self.error = Some(format!("No template {id}."));
+                return;
+            };
+            if t.reference_only()
+                && matches!(
+                    what,
+                    TemplateAction::Use { .. } | TemplateAction::Combine { .. }
+                )
+            {
+                self.error = Some(format!(
+                    "{id} is reference-only: use Use as reference instead."
+                ));
+                return;
+            }
+        }
+        let Some(root) = self.staging_root.clone().or_else(|| self.user_dir.clone()) else {
+            self.error = Some("No data folder (set $HOME / %LOCALAPPDATA%).".into());
+            return;
+        };
+        let out = match &what {
+            TemplateAction::SaveAs { .. } => self
+                .user_dir
+                .clone()
+                .unwrap_or_else(|| root.join("pose-templates")),
+            TemplateAction::Reference { id } => root
+                .join("template-refs")
+                .join(format!("{id}-{}", vi::new_job_id())),
+            _ => root.join(vi::new_job_id()),
+        };
+        let script = self.script_override.clone().or_else(find_tool);
+        let mut args = what.tool_args(&out);
+        if matches!(what, TemplateAction::SaveAs { .. }) {
+            args.push("--approved".into());
+        }
+        let shown = format!(
+            "python {} {}",
+            script
+                .as_deref()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| TOOL_REL.into()),
+            args.join(" ")
+        );
+        let action = PendingAction::RunCommand {
+            command: shown,
+            cwd: None,
+            timeout_s: 0,
+        };
+        self.error = None;
+        self.pending = Some(Pending { what, action, out });
+    }
+
+    #[cfg(test)]
+    pub fn pending_summary(&self) -> Option<String> {
+        self.pending.as_ref().map(|p| p.what.summary())
+    }
+
+    #[cfg(test)]
+    pub fn is_running(&self) -> bool {
+        self.running.is_some()
+    }
+
+    /// Card **Yes** (mouse only): audit `CONFIRM`, then run.
+    pub fn confirm(&mut self, ctx: &egui::Context) {
+        let Some(p) = self.pending.take() else { return };
+        SoulContract::new(self.audit.clone()).record_note("CONFIRM", &p.action, &p.what.note());
+        self.start(p, ctx);
+    }
+
+    /// Card **No** / Esc: audit `DENY`, nothing happens.
+    pub fn deny(&mut self) {
+        let Some(p) = self.pending.take() else { return };
+        SoulContract::new(self.audit.clone()).record_note("DENY", &p.action, &p.what.note());
+        self.status = format!("✕ denied: {}", p.what.summary());
+    }
+
+    fn start(&mut self, p: Pending, ctx: &egui::Context) {
+        let Some(python) = vi::find_python() else {
+            self.error = Some("Python 3 wasn't found, so the pose template tool can't run.".into());
+            return;
+        };
+        let Some(script) = self.script_override.clone().or_else(find_tool) else {
+            self.error = Some(format!("The pose template tool ({TOOL_REL}) wasn't found."));
+            return;
+        };
+        let mut cmd = lillith_core::proc::command(python);
+        cmd.arg(&script);
+        if let Some(l) = &self.lib_dir {
+            cmd.arg("--lib").arg(l);
+        }
+        if let Some(u) = &self.user_dir {
+            cmd.arg("--user-dir").arg(u);
+        }
+        if let Some(c) = user_clips::user_clips_dir() {
+            cmd.arg("--user-clips-dir").arg(c);
+        }
+        if let Some(f) = vi::bundled_tool("ffmpeg") {
+            cmd.arg("--ffmpeg").arg(f);
+        }
+        cmd.args(p.what.tool_args(&p.out));
+        if matches!(p.what, TemplateAction::SaveAs { .. }) {
+            // The tool refuses template writes without the click approval.
+            cmd.arg("--approved");
+        }
+        cmd.env("PYTHONIOENCODING", "utf-8");
+        let out = p.out.clone();
+        let what = p.what.clone();
+        self.status = format!("▶ {}", p.what.summary());
+        self.running = Some(Task::spawn(ctx, "pose-templates", move || {
+            let o = cmd
+                .output()
+                .map_err(|e| format!("Couldn't start the pose template tool: {e}"))?;
+            let stdout = String::from_utf8_lossy(&o.stdout).into_owned();
+            if o.status.success() {
+                Ok((what, out, stdout))
+            } else {
+                let msg = stdout
+                    .lines()
+                    .rev()
+                    .find_map(|l| serde_json::from_str::<Value>(l).ok())
+                    .and_then(|v| v.get("msg").and_then(Value::as_str).map(str::to_string))
+                    .unwrap_or_else(|| {
+                        String::from_utf8_lossy(&o.stderr)
+                            .lines()
+                            .last()
+                            .unwrap_or("failed")
+                            .to_string()
+                    });
+                Err(msg)
+            }
+        }));
+    }
+
+    fn poll(&mut self, ctx: &egui::Context) {
+        let Some(t) = &mut self.running else { return };
+        let Some(r) = t.poll() else { return };
+        self.running = None;
+        match r {
+            Ok((what, out, stdout)) => {
+                let v = serde_json::from_str::<Value>(stdout.trim()).ok();
+                match &what {
+                    TemplateAction::SaveAs { .. } => {
+                        let id = v
+                            .as_ref()
+                            .and_then(|v| v.get("as"))
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        self.status = format!("✓ saved as your template {id}");
+                        self.reload();
+                    }
+                    TemplateAction::Reference { id } => {
+                        let n = v
+                            .as_ref()
+                            .and_then(|v| v.get("written"))
+                            .and_then(Value::as_array)
+                            .map(|a| a.len())
+                            .unwrap_or(0);
+                        self.reference = Some(id.clone());
+                        self.status = format!(
+                            "✓ reference pack for {id}: {n} file(s) in {}",
+                            out.display()
+                        );
+                    }
+                    _ => {
+                        let mp4 = v
+                            .as_ref()
+                            .and_then(|v| v.get("mp4"))
+                            .and_then(Value::as_str)
+                            .map(PathBuf::from);
+                        let png = v
+                            .as_ref()
+                            .and_then(|v| v.get("preview_png"))
+                            .and_then(Value::as_str)
+                            .map(PathBuf::from);
+                        let qa_ok = v
+                            .as_ref()
+                            .and_then(|v| v.get("qa"))
+                            .and_then(|q| q.get("pass"))
+                            .and_then(Value::as_bool);
+                        let dir = mp4
+                            .as_ref()
+                            .and_then(|m| m.parent())
+                            .map(|d| d.display().to_string())
+                            .unwrap_or_else(|| out.display().to_string());
+                        let tex = png.as_deref().and_then(|p| {
+                            load_thumb(ctx, p, &format!("result-{}", self.results.len()))
+                        });
+                        self.status = format!(
+                            "✓ new clip staged in {dir}{}. Approve it in Pose Builder's clip list to add it.",
+                            match qa_ok {
+                                Some(true) => " (QA passed)",
+                                Some(false) => " (QA flagged it; check the preview)",
+                                None => "",
+                            }
+                        );
+                        self.results.push((dir, tex));
+                    }
+                }
+            }
+            Err(e) => {
+                self.error = Some(format!("✕ {e}"));
+            }
+        }
+    }
+
+    fn draw_card(&mut self, ctx: &egui::Context) {
+        let choice = self.pending.as_ref().and_then(|p| {
+            let prompt = p.action.prompt();
+            let summary = p.what.summary();
+            let view = ContractView {
+                title: prompt.title,
+                summary: &summary,
+                target: prompt.target.as_deref(),
+                detail: prompt.detail.as_deref(),
+                busy: false,
+                initiator: Initiator::You,
+                scroll_detail: prompt.scrolls(),
+            };
+            soul_contract_popup(ctx, egui::Id::new(CARD_ID), &view)
+        });
+        match choice {
+            Some(ContractChoice::Yes) => self.confirm(ctx),
+            Some(ContractChoice::No) => self.deny(),
+            _ => {}
+        }
+    }
+
+    /// Draw the screen.
+    pub fn ui(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        if !self.loaded {
+            self.reload();
+        }
+        self.poll(&ctx);
+        ui.label(
+            RichText::new(
+                "Her existing art as pose templates: browse, search, preview, then use one to make a \
+                 new clip, take it as a reference, or save it as your own. New files only; nothing is \
+                 replaced. Every write asks on the Soul Contract card.",
+            )
+            .color(c32(pal::TEXT_DIM)),
+        );
+        ui.add_space(6.0);
+        let busy = self.running.is_some();
+
+        chrome::section(ui, "POSE TEMPLATES", Some("Soul Contract gated"), |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Search");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.query)
+                        .hint_text("kiss, sit, dance…")
+                        .desired_width(180.0),
+                );
+                let cur = if self.category.is_empty() {
+                    "All".to_string()
+                } else {
+                    self.category.clone()
+                };
+                egui::ComboBox::from_id_salt("pose-template-category")
+                    .selected_text(cur)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut self.category, String::new(), "All");
+                        for c in &self.categories {
+                            ui.selectable_value(&mut self.category, c.clone(), c.clone());
+                        }
+                    });
+                if chrome::stone_button(ui, "Reload").clicked() {
+                    self.reload();
+                }
+                let shown = self
+                    .templates
+                    .iter()
+                    .filter(|t| t.matches(&self.query, &self.category))
+                    .count();
+                chrome::hint(
+                    ui,
+                    &format!("{shown} of {} templates", self.templates.len()),
+                );
+            });
+            ui.add_space(4.0);
+            let ids: Vec<String> = self
+                .templates
+                .iter()
+                .filter(|t| t.matches(&self.query, &self.category))
+                .map(|t| t.id.clone())
+                .collect();
+            let mut budget = THUMBS_PER_FRAME;
+            let mut clicked = None;
+            egui::ScrollArea::vertical()
+                .id_salt("pose-template-grid")
+                .max_height(330.0)
+                .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for id in &ids {
+                            let Some(t) = self.templates.iter().find(|t| &t.id == id) else {
+                                continue;
+                            };
+                            let key = t.thumbnail.clone();
+                            if !self.thumbs.contains_key(&key) {
+                                if budget > 0 {
+                                    budget -= 1;
+                                    let tex = self
+                                        .thumb_path(t, &key)
+                                        .and_then(|p| load_thumb(&ctx, &p, &key));
+                                    self.thumbs.insert(key.clone(), tex);
+                                } else {
+                                    ctx.request_repaint();
+                                }
+                            }
+                            let sel = self.selected.as_deref() == Some(id.as_str());
+                            let resp = ui
+                                .vertical(|ui| {
+                                    ui.set_width(100.0);
+                                    let r = match self.thumbs.get(&key).and_then(|x| x.as_ref()) {
+                                        Some(tex) => ui.add(
+                                            egui::Image::new(tex)
+                                                .fit_to_exact_size(egui::vec2(92.0, 92.0))
+                                                .sense(egui::Sense::click()),
+                                        ),
+                                        None => ui.add_sized([92.0, 92.0], egui::Button::new("…")),
+                                    };
+                                    let name =
+                                        RichText::new(&t.name).size(10.0).color(c32(if sel {
+                                            pal::BLOOD_NEON
+                                        } else {
+                                            pal::TEXT_DIM
+                                        }));
+                                    ui.add(egui::Label::new(name).truncate());
+                                    r
+                                })
+                                .inner;
+                            if resp.clicked() {
+                                clicked = Some(id.clone());
+                            }
+                            if sel {
+                                ui.painter().rect_stroke(
+                                    resp.rect.expand(2.0),
+                                    3.0,
+                                    egui::Stroke::new(2.0, c32(pal::BLOOD_NEON)),
+                                    egui::StrokeKind::Outside,
+                                );
+                            }
+                            resp.on_hover_text(format!(
+                                "{} · {} · {}",
+                                t.id, t.category, t.source_clip
+                            ));
+                        }
+                    });
+                });
+            if let Some(id) = clicked {
+                self.selected = Some(id);
+            }
+        });
+
+        if let Some(id) = self.selected.clone() {
+            self.preview_ui(ui, &id, busy);
+        }
+
+        if !self.results.is_empty() {
+            chrome::section(ui, "CLIPS MADE FROM TEMPLATES", Some("staged"), |ui| {
+                for (dir, tex) in &self.results {
+                    ui.horizontal(|ui| {
+                        if let Some(t) = tex {
+                            ui.add(egui::Image::new(t).max_height(96.0));
+                        }
+                        ui.label(dir);
+                    });
+                }
+            });
+        }
+
+        if busy || !self.status.is_empty() {
+            ui.label(
+                RichText::new(if busy { "working…" } else { &self.status })
+                    .color(c32(pal::TEXT_DIM)),
+            );
+        }
+        if let Some(e) = &self.error {
+            ui.label(RichText::new(e).color(c32(pal::BAD)));
+        }
+        self.draw_card(&ctx);
+    }
+
+    fn preview_ui(&mut self, ui: &mut egui::Ui, id: &str, busy: bool) {
+        let Some(t) = self.find(id).cloned() else {
+            return;
+        };
+        let ctx = ui.ctx().clone();
+        let mut action = None;
+        chrome::section(ui, "PREVIEW", Some(&t.category), |ui| {
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| {
+                    let key = t.thumbnail.clone();
+                    if !self.thumbs.contains_key(&key) {
+                        let tex = self
+                            .thumb_path(&t, &key)
+                            .and_then(|p| load_thumb(&ctx, &p, &key));
+                        self.thumbs.insert(key.clone(), tex);
+                    }
+                    if let Some(Some(tex)) = self.thumbs.get(&key) {
+                        ui.add(egui::Image::new(tex).fit_to_exact_size(egui::vec2(160.0, 160.0)));
+                    }
+                    ui.horizontal(|ui| {
+                        for (role, rel) in &t.key_poses {
+                            let k = format!("k:{rel}");
+                            if !self.thumbs.contains_key(&k) {
+                                let tex = self
+                                    .thumb_path(&t, rel)
+                                    .and_then(|p| load_thumb(&ctx, &p, &k));
+                                self.thumbs.insert(k.clone(), tex);
+                            }
+                            if let Some(Some(tex)) = self.thumbs.get(&k) {
+                                ui.add(
+                                    egui::Image::new(tex).fit_to_exact_size(egui::vec2(44.0, 44.0)),
+                                )
+                                .on_hover_text(role);
+                            }
+                        }
+                    });
+                });
+                ui.vertical(|ui| {
+                    ui.label(RichText::new(&t.name).strong());
+                    ui.label(format!(
+                        "{} · source {} · {} frames · facing {} · outfit {}",
+                        t.id, t.source_clip, t.frames, t.facing, t.outfit
+                    ));
+                    ui.label(
+                        RichText::new(format!("tags: {}", t.tags.join(", ")))
+                            .color(c32(pal::TEXT_DIM)),
+                    );
+                    if t.availability == "held_on_branch" {
+                        chrome::hint(
+                            ui,
+                            "held art: its clip isn't on this branch yet; works as a reference",
+                        );
+                    }
+                    if t.reference_only() {
+                        chrome::hint(ui, "reference-only (raw video source)");
+                    }
+                    if !t.prompt.is_empty() {
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(&t.prompt)
+                                    .size(10.0)
+                                    .color(c32(pal::TEXT_DIM)),
+                            )
+                            .wrap(),
+                        );
+                    }
+                    if let Some(r) = &self.reference {
+                        chrome::hint(ui, &format!("reference: {r}"));
+                    }
+                    let idle = !busy && self.pending.is_none();
+                    ui.horizontal_wrapped(|ui| {
+                        if chrome::blade_button(ui, "✦ Use", idle && !t.reference_only()).clicked()
+                        {
+                            action = Some(TemplateAction::Use { id: t.id.clone() });
+                        }
+                        if chrome::stone_button(ui, "Use as reference").clicked() && idle {
+                            action = Some(TemplateAction::Reference { id: t.id.clone() });
+                        }
+                        if chrome::stone_button(ui, "Save as template").clicked() && idle {
+                            action = Some(TemplateAction::SaveAs {
+                                id: t.id.clone(),
+                                name: self.save_name.clone(),
+                            });
+                        }
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.save_name)
+                                .hint_text("name for your copy")
+                                .desired_width(140.0),
+                        );
+                    });
+                    if let Some(r) = self.reference.clone() {
+                        if r != t.id
+                            && chrome::stone_button(
+                                ui,
+                                &format!("Combine {r} (pose) + {} (motion)", t.id),
+                            )
+                            .clicked()
+                            && idle
+                        {
+                            action = Some(TemplateAction::Combine {
+                                pose: r,
+                                motion: t.id.clone(),
+                            });
+                        }
+                    }
+                });
+            });
+        });
+        if let Some(a) = action {
+            self.propose(a);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    fn tmp(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!(
+            "lillith-pose-templates-{tag}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn repo() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    }
+
+    /// A stub tool that logs its arguments and prints a saved-template reply.
+    fn stub(d: &Path) -> PathBuf {
+        let p = d.join("stub_pose_templates.py");
+        std::fs::write(
+            &p,
+            "import sys, json, os\n\
+             open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'calls.log'), 'a').write(' '.join(sys.argv[1:]) + '\\n')\n\
+             print(json.dumps({'duplicated': 'x', 'as': 'user_x_copy'}))\n",
+        )
+        .unwrap();
+        p
+    }
+
+    fn panel(d: &Path) -> TemplatesPanel {
+        let mut p = TemplatesPanel::new();
+        p.set_dirs_for_test(
+            &repo().join("assets/pose_templates"),
+            &d.join("user"),
+            &d.join("staging"),
+            &d.join("audit.log"),
+            &stub(d),
+        );
+        p.reload();
+        p
+    }
+
+    fn frame(ctx: &egui::Context, p: &mut TemplatesPanel, events: Vec<egui::Event>) {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1000.0, 900.0),
+            )),
+            events,
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| p.ui(ui));
+        });
+    }
+
+    fn calls(d: &Path) -> String {
+        std::fs::read_to_string(d.join("calls.log")).unwrap_or_default()
+    }
+
+    #[test]
+    fn library_loads_with_categories_and_search() {
+        let d = tmp("load");
+        let p = panel(&d);
+        assert!(p.templates.len() >= 329, "got {}", p.templates.len());
+        assert!(p.categories.iter().any(|c| c == "allure"));
+        let kiss: Vec<_> = p
+            .templates
+            .iter()
+            .filter(|t| t.matches("kiss", ""))
+            .collect();
+        assert!(kiss.iter().any(|t| t.id == "pt_blow_kiss"));
+        assert!(p.templates.iter().any(|t| t.matches("", "sit")));
+        assert!(p
+            .templates
+            .iter()
+            .filter(|t| t.reference_only())
+            .any(|t| t.id == "pt_knife_flick"));
+        let t = p.templates.iter().find(|t| t.id == "pt_blow_kiss").unwrap();
+        assert!(p.thumb_path(t, &t.thumbnail).is_some(), "thumbnail missing");
+    }
+
+    #[test]
+    fn buttons_only_raise_the_card_and_nothing_is_written() {
+        let d = tmp("raise");
+        let mut p = panel(&d);
+        for a in [
+            TemplateAction::Use {
+                id: "pt_blow_kiss".into(),
+            },
+            TemplateAction::Reference {
+                id: "pt_blow_kiss".into(),
+            },
+            TemplateAction::SaveAs {
+                id: "pt_blow_kiss".into(),
+                name: "mine".into(),
+            },
+            TemplateAction::Combine {
+                pose: "pt_sit_cross_legged_bob".into(),
+                motion: "pt_blow_kiss".into(),
+            },
+        ] {
+            p.propose(a.clone());
+            assert_eq!(p.pending_summary(), Some(a.summary()));
+            assert!(!p.is_running());
+            p.pending = None;
+        }
+        assert!(!d.join("user").exists());
+        assert!(!d.join("staging").exists());
+        assert!(calls(&d).is_empty());
+    }
+
+    #[test]
+    fn reference_only_and_unknown_templates_are_refused_for_use() {
+        let d = tmp("refuse");
+        let mut p = panel(&d);
+        p.propose(TemplateAction::Use {
+            id: "pt_knife_flick".into(),
+        });
+        assert!(p.pending_summary().is_none());
+        p.propose(TemplateAction::Use {
+            id: "pt_does_not_exist".into(),
+        });
+        assert!(p.pending_summary().is_none());
+        p.propose(TemplateAction::Reference {
+            id: "pt_knife_flick".into(),
+        });
+        assert!(
+            p.pending_summary().is_some(),
+            "reference-only templates can still be references"
+        );
+    }
+
+    #[test]
+    fn escape_denies_and_the_tool_never_runs() {
+        let d = tmp("deny");
+        let mut p = panel(&d);
+        p.selected = Some("pt_blow_kiss".into());
+        p.propose(TemplateAction::SaveAs {
+            id: "pt_blow_kiss".into(),
+            name: String::new(),
+        });
+        let ctx = egui::Context::default();
+        lillith_theme::egui_theme::install(&ctx);
+        frame(&ctx, &mut p, vec![]);
+        frame(
+            &ctx,
+            &mut p,
+            vec![egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Default::default(),
+            }],
+        );
+        frame(&ctx, &mut p, vec![]);
+        assert!(p.pending_summary().is_none());
+        assert!(!p.is_running());
+        assert!(calls(&d).is_empty());
+        let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
+        assert!(
+            log.contains("DENY") && log.contains("pose templates save pt_blow_kiss"),
+            "audit: {log}"
+        );
+    }
+
+    #[test]
+    fn yes_runs_the_tool_with_approval_after_confirm() {
+        let d = tmp("yes");
+        let mut p = panel(&d);
+        p.propose(TemplateAction::SaveAs {
+            id: "pt_blow_kiss".into(),
+            name: "mine".into(),
+        });
+        assert!(calls(&d).is_empty());
+        let ctx = egui::Context::default();
+        p.confirm(&ctx);
+        let end = Instant::now() + Duration::from_secs(20);
+        while p.is_running() {
+            assert!(Instant::now() < end, "timed out");
+            p.poll(&ctx);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let c = calls(&d);
+        assert!(
+            c.contains("duplicate pt_blow_kiss --name mine --approved"),
+            "calls: {c}"
+        );
+        let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
+        assert!(
+            log.contains("CONFIRM") && log.contains("pose templates save pt_blow_kiss"),
+            "audit: {log}"
+        );
+    }
+
+    #[test]
+    fn the_screen_draws_in_templates_mode() {
+        let d = tmp("draw");
+        let mut p = panel(&d);
+        p.selected = Some("pt_blow_kiss".into());
+        let ctx = egui::Context::default();
+        lillith_theme::egui_theme::install(&ctx);
+        for _ in 0..3 {
+            frame(&ctx, &mut p, vec![]);
+        }
+        assert!(p.error.is_none(), "{:?}", p.error);
+    }
+}
