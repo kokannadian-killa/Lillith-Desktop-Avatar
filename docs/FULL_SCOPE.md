@@ -79,6 +79,8 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | A18 | Speech bubble over her head | Replies shown above her | \`[chat] overlay_speech = true\` | Linux, Windows | built | \`crates/lillith-overlay/src/speech.rs\` |
 | A19 | SFX playback, particles, HiDPI buffer scale | Sound effects, particles, crisp scaling | — | Linux | planned (README lists them as planned) | — |
 | A20 | Click-to-chat window position on Wayland | The chat window can't place itself on Wayland | — | Linux | partly built (known limit) | \`crates/lillith-panel/src/chat_bubble.rs\` |
+| A21 | More close-up clips, and bounce on sit / hang clips | More zoom-in and close-up clips; jiggle carried through the sit-down, perch and hang clips | Idle picks; Poses menu | All | partly built (sit, perch, hang and zoom clips are in the manifest; whether enough were added, and bounce on each one, is unconfirmed) | `assets/generated/manifest.toml` |
+| A22 | Idle cycle covers every animation | The idle cycle should reach every clip, mature-rated ones included, up to the severity cap | Automatic; `max_severity = 5` | All | partly built (a shuffle bag plays every take of a clip before repeating; that every clip reaches the idle pool has not been checked) | `crates/lillith-anim/src/animator.rs` |
 
 ## 4. Poses, outfits and avatars
 
@@ -129,6 +131,7 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | G8 | "Offline & Entitlements…" menu item and tab | Opens the Offline & Entitlements tab | Right-click ▸ Offline & Entitlements… | Linux, Windows | partly built (only on \`feat/offline-entitlements\`) | branch |
 | G9 | Android Lillith GUI | Desktop-style dark GUI, compact header with status pills | Android app | Android | built | \`android/.../Ui.java\` |
 | G10 | Android long-press menu | Chat with Lily, Blow a kiss, Wave, Dance, Outfit, Settings, Security (QuantumSec), Hide Lillith | Long-press her | Android | built | \`android/.../MenuActivity.java\` |
+| G11 | Demon forge / skull logo in the chat corner | A hell-forge skull logo in place of the heart | Chat window corner | Linux, Windows | partly built (skull and forge ornaments are in the menu theme; a chat corner logo is unconfirmed) | `crates/lillith-overlay/src/relic.rs` |
 
 ## 7. Chat and brain
 
@@ -260,6 +263,7 @@ Plan: [\`docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md\`](GEMINI_OFFLINE_INTEGRATION_P
 | N5 | Android clip pack | First-launch resumable download of clips in pieces, checked | Android Setup ▸ Download her clips | Android | built | \`android/.../ClipPack.java\` |
 | N6 | Android full build only | Full APK, not a small build | — | Android | built (decision) | — |
 | N7 | Tray | Show / Hide, Mute, Talk, Settings, Quit | Tray icon | Linux | built (Windows tray: unconfirmed) | \`crates/lillith-tray\` |
+| N8 | No console windows on Windows | Video playback and helper programs must not open command windows | Automatic | Windows | built (child programs start with no window; not re-checked on a PC for this document) | `crates/lillith-anim/src/video.rs`, `crates/lillith-core/src/proc.rs` |
 
 ## 16. Main gaps, in priority order
 
@@ -273,11 +277,14 @@ Plan: [\`docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md\`](GEMINI_OFFLINE_INTEGRATION_P
 8. **Android outfit selector**: code on \`main\`; not confirmed in a published APK.
 9. Hold-to-zoom clips, desktop any-clip setting, GUI voice picker, outfit takes for most outfits, Arch host defense, security finding A6.
 
-## 17. Unconfirmed (needs the project owner)
+## 17. Working defaults for open questions
 
-- What "program control for program usage" should cover beyond opening programs.
-- The speed target for "less slow" and how to measure it.
-- Whether tiers should limit anything for the local user, or stay informational.
-- Whether the 5-voice choice should get a Settings / menu picker, and on Android too.
-- Whether hold-to-zoom replaces the hold-for-menu gesture on Android.
-- Sources: the chat transcript search was not available for this document; discussion history comes from the project docs and saved project notes, so older requests not recorded there may be missing.
+The project lead set these on 2026-12-23 so work can continue. The owner can change any of them.
+
+- **Program control** covers listing, opening, focusing and closing programs, and showing what each one uses. Opening, focusing and closing each need approval.
+- **Faster responses** is measured as the time to the first word and words per second on a CPU-only laptop, before and after each change. No target number is set.
+- **Tiers** stay informational. They don't limit the local user.
+- **Voice choice** gets a picker in Settings on desktop first. Android follows once its extra voices ship.
+- **Hold on Android** keeps opening the menu. Zoom-in clips get their own menu entry instead of replacing it.
+
+Sources: project docs, saved project notes, the code on `main`, and a pass over the owner's earlier requests. Items marked unconfirmed still need a check in the running app.
