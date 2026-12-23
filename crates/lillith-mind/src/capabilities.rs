@@ -131,6 +131,8 @@ Every launch is a plan step Ko approves.\n\
 - programs [filter] — list installed apps\n\
 - installed <name> — check if something is installed\n\
 - processes [filter] — what's running (pid, memory, name; looking, runs now)\n\
+- program_usage [filter] — memory + current CPU of running programs (looking, runs now)\n\
+- focus_program <name> / close_program <name|pid> — focus or politely close a running program (plan steps Ko approves; system programs and Lillith refused)\n\
 - clipboard — read the clipboard's text (looking, runs now; if a password manager marked it secret it becomes a card first). Clipboard text is never saved to chat history, memory or logs\n\
 - copy_to_clipboard <text> (or the text on the next lines) — a plan step; the card shows the text\n\
 - notify <title> (text on the next lines) — a desktop notification (a plan step)\n\
