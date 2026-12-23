@@ -13,7 +13,7 @@ Pipeline (docs/VIDEO_IMPORT.md has the full contract):
   zoom    zoom_tease.py placement + slow cleavage zoom (same smoothstep ease-in/hold/ease-out, zmax 1.8) onto the
           400x400 canvas, anchor (200, 392), scale 0.54, premultiplied INTER_AREA downscale, nothing below row 392
   clean   matte_clean.clean_cell (tools/matte-clean, v6) per cell, then cellfix.post (holefill -> edgefix ->
-          pocketfill against the pre-clean cell -> holefill: holefill is the last image step)
+          pocketfill against the pre-clean cell -> holefill), then temporal_matte_smooth + optional loop close)
   encode  sheet + json + alpha-packed H.264 mp4 exactly like pack_mp4.py (crf 16, 800x400, no B-frames)
   qa      qa_all.py --white-edge --mp4 and fringeqa.py (FQA_ALL=1) on the candidate dir
 
@@ -28,7 +28,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-VERSION = 'user_import 1'
+VERSION = 'user_import 1.1'
 EXTS = {'.mp4', '.m4v', '.gif', '.webm', '.mov'}
 CANVAS, BASELINE, ANCHOR_X = 400, 392, 200
 FPS = 12
@@ -802,6 +802,71 @@ def zoom_curve(N, zmax):
     return zs, us, ks
 
 
+
+def temporal_matte_smooth(cells, taps=3):
+    """3-tap temporal blend of premultiplied RGBA (edges only change a little). In-place-safe copy out.
+    Keeps RAM flat: O(1) extra canvases. Reduces single-frame matte flicker noted in VIDEO_IMPORT.md."""
+    import numpy as np
+    if len(cells) < 3 or taps < 3:
+        return cells
+    out = [None] * len(cells)
+    # premultiply view
+    def prem(c):
+        a = c[..., 3:4].astype(np.float32) / 255.0
+        return np.concatenate([c[..., :3].astype(np.float32) * a, c[..., 3:4].astype(np.float32)], -1)
+    def unprem(p):
+        a = np.clip(p[..., 3:4], 0, 255)
+        rgb = np.where(a > 1e-3, p[..., :3] * 255.0 / np.maximum(a, 1e-3), 0)
+        o = np.dstack([np.clip(rgb, 0, 255), np.clip(a[..., 0], 0, 255)]).round().astype(np.uint8)
+        o[o[..., 3] == 0] = 0
+        return o
+    # ends: leave as-is (loop close may rewrite them)
+    out[0] = cells[0]; out[-1] = cells[-1]
+    for i in range(1, len(cells) - 1):
+        p = (prem(cells[i - 1]) + 2 * prem(cells[i]) + prem(cells[i + 1])) / 4.0
+        out[i] = unprem(p)
+        # never eat coverage: keep max alpha with original centre
+        stronger = cells[i][..., 3] > out[i][..., 3]
+        out[i][stronger] = cells[i][stronger]
+    return out
+
+
+def close_loop_if_near(cells, max_seam_l1=18.0, blend=4):
+    """If first and last frames are near (mean abs on premultiplied RGBA), crossfade the last `blend`
+    frames toward the first and return (cells, True). Otherwise leave one-shot (False)."""
+    import numpy as np
+    if len(cells) < max(12, blend * 2 + 2):
+        return cells, False
+    a = cells[0].astype(np.float32); b = cells[-1].astype(np.float32)
+    aa = a[..., 3:4] / 255.0; bb = b[..., 3:4] / 255.0
+    pa = np.concatenate([a[..., :3] * aa, a[..., 3:4]], -1)
+    pb = np.concatenate([b[..., :3] * bb, b[..., 3:4]], -1)
+    # only compare where either has coverage
+    m = (a[..., 3] > 16) | (b[..., 3] > 16)
+    if not m.any():
+        return cells, False
+    seam = float(np.abs(pa - pb)[m].mean())
+    if seam > max_seam_l1:
+        return cells, False
+    out = [c.copy() for c in cells]
+    for j in range(1, blend + 1):
+        t = j / (blend + 1)  # weight of first frame growing into the end
+        i = len(out) - j
+        # blend frame i toward frame 0
+        A = out[i].astype(np.float32); B = out[0].astype(np.float32)
+        Aa = A[..., 3:4] / 255.0; Ba = B[..., 3:4] / 255.0
+        pA = np.concatenate([A[..., :3] * Aa, A[..., 3:4]], -1)
+        pB = np.concatenate([B[..., :3] * Ba, B[..., 3:4]], -1)
+        p = (1 - t) * pA + t * pB
+        al = np.clip(p[..., 3:4], 0, 255)
+        rgb = np.where(al > 1e-3, p[..., :3] * 255.0 / np.maximum(al, 1e-3), 0)
+        o = np.dstack([np.clip(rgb, 0, 255), np.clip(al[..., 0], 0, 255)]).round().astype(np.uint8)
+        o[o[..., 3] == 0] = 0
+        o[BASELINE + 1:] = 0
+        out[i] = o
+    return out, True
+
+
 def render_segment(job, seg, name, cdir, meta, work_wh, pct0, pct1):
     """meta: per frame (path or None, x0, y0, top, low) in work-res px. Returns cells + json fields."""
     import numpy as np, cv2
@@ -977,6 +1042,10 @@ def finish_segment(job, k, seg, meta, work_wh, base, info, matter, pct0, pct1):
         shutil.rmtree(cdir, ignore_errors=True)
         job.progress('clean', pct1, f'movement {k}: {fields}, skipped', force=True)
         return None
+    cells = temporal_matte_smooth(cells)
+    cells, looping = close_loop_if_near(cells)
+    fields = dict(fields)
+    fields['loop_closed'] = looping
     N = len(cells)
     job.progress('encode', pct0 + (pct1 - pct0) * 0.78, f'{name}: writing sheet + mp4', force=True)
     sheet = np.zeros((CANVAS, CANVAS * N, 4), np.uint8)
@@ -990,7 +1059,7 @@ def finish_segment(job, k, seg, meta, work_wh, base, info, matter, pct0, pct1):
         bbs.append([int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())] if len(xs) else [0, 0, 0, 0])
     js = {'name': name, 'placeholder': False, 'frame_count': N, 'frame_width': CANVAS, 'frame_height': CANVAS,
           'canvas_w': CANVAS, 'canvas_h': CANVAS, 'layout': 'horizontal_strip', 'sheet': f'{name}_sheet.png',
-          'frames_dir': 'frames/', 'fps': FPS, 'loop': False, 'baseline_y': BASELINE, 'anchor': [ANCHOR_X, BASELINE],
+          'frames_dir': 'frames/', 'fps': FPS, 'loop': looping, 'baseline_y': BASELINE, 'anchor': [ANCHOR_X, BASELINE],
           'source': 'user-video', 'scale': fields['scale'], 'body_anchor_x': ANCHOR_X, 'facing': 'front',
           'source_files': [Path(job.a.input).name],
           'source_frame_range': {'first': seg[0], 'last': seg[1] - 1, 'step': 1, 'video_fps': FPS,
@@ -1010,7 +1079,7 @@ def finish_segment(job, k, seg, meta, work_wh, base, info, matter, pct0, pct1):
           'bbox_per_frame': bbs,
           'canvas_compliant': all(b[0] >= 3 and b[1] <= 396 and b[3] <= 392 for b in bbs),
           'user_import': {'version': VERSION, 'input': str(Path(job.a.input).resolve()), 'movement': k,
-                          'post': ['matte_clean.clean_cell v6', 'cellfix.post (holefill, edgefix, pocketfill vs the raw matte, holefill)'], **fields['stats']}}
+                          'post': ['matte_clean.clean_cell v6', 'cellfix.post (holefill, edgefix, pocketfill vs the raw matte, holefill)', 'temporal_matte_smooth 3-tap', 'close_loop_if_near' if looping else 'one-shot (seam too large to close)'], 'loop_closed': looping, **fields['stats']}}
     mp4 = cdir / f'{name}.mp4'
     q = encode(job, cells, mp4)
     js['video'] = {'file': mp4.name, 'layout': 'alpha_side_by_side', 'codec': 'h264 high yuv420p full-range bt709',

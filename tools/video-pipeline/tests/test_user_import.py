@@ -351,3 +351,39 @@ class Units(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CloseLoopHelpers(unittest.TestCase):
+    """No ffmpeg: loop-close + temporal matte helpers on synthetic cells."""
+
+    def test_close_when_ends_match(self):
+        import numpy as np
+        import user_import as ui
+        cells = [np.zeros((400, 400, 4), np.uint8) for _ in range(20)]
+        for c in cells:
+            c[100:300, 150:250, :3] = 200; c[100:300, 150:250, 3] = 255
+        cells[-1] = cells[0].copy()
+        out, looping = ui.close_loop_if_near(cells)
+        self.assertTrue(looping)
+        self.assertEqual(len(out), 20)
+
+    def test_one_shot_when_ends_differ(self):
+        import numpy as np
+        import user_import as ui
+        cells = [np.zeros((400, 400, 4), np.uint8) for _ in range(20)]
+        for c in cells:
+            c[100:300, 150:250, :3] = 200; c[100:300, 150:250, 3] = 255
+        cells[-1][:] = 0; cells[-1][20:80, 20:80, :3] = 10; cells[-1][20:80, 20:80, 3] = 255
+        _, looping = ui.close_loop_if_near(cells)
+        self.assertFalse(looping)
+
+    def test_temporal_never_eats_coverage(self):
+        import numpy as np
+        import user_import as ui
+        cells = [np.zeros((400, 400, 4), np.uint8) for _ in range(5)]
+        for i, c in enumerate(cells):
+            c[100:200, 100:200, 3] = 200; c[100:200, 100:200, :3] = 180
+        cells[2][150:160, 150:160, 3] = 255  # brighter coverage mid
+        out = ui.temporal_matte_smooth(cells)
+        self.assertGreaterEqual(int(out[2][155, 155, 3]), 255)
+

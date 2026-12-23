@@ -244,7 +244,7 @@ On an error exit, candidates already announced are kept; only the work dir and t
 <out>/user_<slug>_<NN>/
   user_<slug>_<NN>.json         same schema as shipped clips (frame_count, fps 12, anchor [200,392], baseline_y 392,
                                 cleavage_zoom block, video block, bbox_per_frame, …) plus a "user_import" block;
-                                loop: false; tags include baked_motion, user_import (+ cleavage_zoom when zoomed)
+                                loop: true when ends match (else false); tags include baked_motion, user_import (+ cleavage_zoom when zoomed)
   user_<slug>_<NN>.mp4          alpha-packed H.264, 800x400 (colour | alpha as grey), exactly like pack_mp4.py
   user_<slug>_<NN>_sheet.png    RGBA strip, 400 px per frame
   user_<slug>_<NN>_preview.png  one frame on grey, for the picker
@@ -378,7 +378,8 @@ tried.
   pixels are unchanged from the source (raw alpha 255), so a candidate can show `white_edge: FAIL` with a clean
   matte; check the frames it names before throwing it away.
 * Segmentation is motion-based. A long continuous dance becomes several `--max-seconds` pieces cut at the calmest frame.
-* Candidates are one-shot (`loop: false`). Loop closing is not attempted.
+* Candidates set `loop: true` when the first and last frames are near enough to crossfade-close (4-frame blend); otherwise they stay one-shot (`loop: false`).
+* After matte_clean/cellfix, a 3-tap temporal matte smooth (coverage never reduced) cuts single-frame matte flicker.
 * Audio is ignored.
 
 ### Tests
