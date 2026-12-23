@@ -28,6 +28,10 @@ public final class DeviceAccessActivity extends Activity {
     private String tree;
     private String message;
     private String result;
+    /** An approved action is running in the background. */
+    private boolean busy;
+    /** What was typed in each field, kept when the screen is redrawn. */
+    private final java.util.Map<String, String> typed = new java.util.HashMap<>();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -53,10 +57,17 @@ public final class DeviceAccessActivity extends Activity {
         return b;
     }
 
-    private EditText field(String hint) {
+    private EditText field(final String hint) {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setTextColor(Ui.TEXT);
+        String was = typed.get(hint);
+        if (was != null) e.setText(was);
+        e.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int a, int b, int n) {}
+            public void onTextChanged(CharSequence c, int a, int b, int n) {}
+            public void afterTextChanged(android.text.Editable t) { typed.put(hint, t.toString()); }
+        });
         return e;
     }
 
@@ -128,10 +139,25 @@ public final class DeviceAccessActivity extends Activity {
             c.addView(Ui.sectionTitle(this, "Allow this?", 16));
             c.addView(label(card.text, Ui.TEXT, 14));
             final String id = card.id, binding = card.binding;
-            c.addView(btn("Yes, do exactly this", v -> {
-                result = access.approve(id, binding);
-                render();
-            }));
+            Button yes = btn("Yes, do exactly this", v -> {
+                if (busy) return;
+                busy = true;
+                result = "Working...";
+                // Files and folders can be slow (cloud folders), so not on the screen's thread.
+                new Thread(() -> {
+                    final String r = access.approve(id, binding);
+                    runOnUiThread(() -> {
+                        busy = false;
+                        result = r;
+                        if (!isFinishing() && !isDestroyed()) render();
+                    });
+                }, "lillith-device-access").start();
+                v.setEnabled(false);
+            });
+            yes.setEnabled(!busy);
+            // Ignore taps that arrive while another app covers this button.
+            yes.setFilterTouchesWhenObscured(true);
+            c.addView(yes);
             c.addView(btn("No", v -> {
                 access.deny(id, binding);
                 render();

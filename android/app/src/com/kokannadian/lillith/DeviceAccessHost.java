@@ -106,8 +106,9 @@ public final class DeviceAccessHost {
                     if (c == null) throw new Exception("can't list the folder");
                     while (c.moveToNext()) {
                         if (seg.equals(c.getString(1))) {
+                            // The card names one item, so never guess between two with the same name.
+                            if (next != null) throw new Exception("two items here are both named " + seg + "; rename one first");
                             next = DocumentsContract.buildDocumentUriUsingTree(Uri.parse(tree), c.getString(0));
-                            break;
                         }
                     }
                 }

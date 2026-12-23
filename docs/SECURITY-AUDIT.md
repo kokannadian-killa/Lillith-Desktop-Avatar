@@ -271,6 +271,15 @@ Found before the merge, so no released build had these. **Fixed 2026-12-23:**
 
 Not checked: a real NetworkManager, real pkexec prompts, or a real desktop window.
 
+### A19 INFO: Android device access and swarm time limits (merge review, 2026-12-23)
+
+Device access is off by default; each action needs one tap on a card bound to that
+action, and nothing runs if the audit log can't be written. Changed in review: two
+items with the same name are refused instead of the first being used, Yes ignores
+taps while another app covers it, and file work left the UI thread. Accepted for
+now: Stop all is forgotten when the app restarts (cards don't survive either), and
+an accessibility service the user enabled could press Yes. Not tried on a phone.
+
 ## Checked and OK
 
 - **LLM on loopback only:** `lillith-mind/src/server.rs` `bind_host`
