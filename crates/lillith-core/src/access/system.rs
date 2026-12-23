@@ -1026,6 +1026,7 @@ fn cpu_ticks(pid: u32) -> Option<u64> {
 }
 
 /// How long the two CPU samples are apart.
+#[cfg(target_os = "linux")]
 const CPU_SAMPLE: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// What each running program uses (free: looking only): memory (RSS) and
