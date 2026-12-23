@@ -35,6 +35,20 @@ public final class SwarmHost {
         }
     }
 
+    private static final String KEY_LIFE_MIN = "swarm_life_limit_min";
+
+    /** Swarm lifespan in minutes (default 30, 1..240). */
+    public static int lifeLimitMinutes(Context c) {
+        int m = Prefs.get(c).getInt(KEY_LIFE_MIN, 30);
+        return Math.max(1, Math.min(240, m));
+    }
+
+    public static int setLifeLimitMinutes(Context c, int m) {
+        m = Math.max(1, Math.min(240, m));
+        Prefs.get(c).edit().putInt(KEY_LIFE_MIN, m).apply();
+        return m;
+    }
+
     /** The "Offline bots" switch on the Offline & Entitlements screen (off by default). */
     public static boolean botsOn(Context c) {
         return Prefs.get(c).getBoolean(OfflineActivity.KEY_BOTS, false);

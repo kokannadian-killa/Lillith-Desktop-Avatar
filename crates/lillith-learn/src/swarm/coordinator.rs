@@ -396,6 +396,8 @@ impl Coordinator {
                 .map(|(b, t)| (t.id.clone(), b.clone(), t.title.clone()))
                 .collect(),
         });
+        // Lifespan of the whole run (planning already counted).
+        let run_done = self.cancel.arm_lifespan(self.cfg.time_limit());
         let todo: Mutex<VecDeque<usize>> = Mutex::new((0..tasks.len()).collect());
         let results: Mutex<Vec<Option<TaskReport>>> = Mutex::new(vec![None; tasks.len()]);
         std::thread::scope(|s| {
@@ -409,6 +411,7 @@ impl Coordinator {
                 });
             }
         });
+        run_done.store(true, Ordering::SeqCst);
         let tasks: Vec<TaskReport> = results
             .into_inner()
             .unwrap_or_else(|e| e.into_inner())
@@ -444,15 +447,15 @@ impl Coordinator {
         Ok(report)
     }
 
-    fn sleep_cancellable(&self, d: Duration) -> bool {
+    fn sleep_cancellable_on(&self, cancel: &Cancel, d: Duration) -> bool {
         let end = std::time::Instant::now() + d;
         while std::time::Instant::now() < end {
-            if self.cancel.is_cancelled() {
+            if cancel.is_cancelled() {
                 return false;
             }
             std::thread::sleep(Duration::from_millis(20).min(d));
         }
-        !self.cancel.is_cancelled()
+        !cancel.is_cancelled()
     }
 
     fn run_task(
@@ -496,10 +499,21 @@ impl Coordinator {
         };
         let max = self.cfg.max_attempts.max(1);
         let events = |e: SwarmEvent| self.emit(e);
+        // This bot's own lifespan for this task, inside the run's.
+        let bot_cancel = self.cancel.child();
+        let bot_done = bot_cancel.arm_lifespan(self.cfg.time_limit());
+        let stopped_word = |c: &Cancel| {
+            if c.timed_out() {
+                "timed out".to_string()
+            } else {
+                "stopped".to_string()
+            }
+        };
         loop {
-            if self.cancel.is_cancelled() {
+            if bot_cancel.is_cancelled() {
+                bot_done.store(true, Ordering::SeqCst);
                 task.state = TaskState::Cancelled;
-                task.result = "stopped".into();
+                task.result = stopped_word(&bot_cancel);
                 return finish(&task);
             }
             task.attempts += 1;
@@ -519,23 +533,26 @@ impl Coordinator {
                 approvals: self.approvals.as_ref(),
                 ledger: &self.ledger,
                 audit_log: Some(&self.cfg.audit_log),
-                cancel: &self.cancel,
+                cancel: &bot_cancel,
                 max_steps: self.cfg.max_steps,
                 events: &events,
             });
             match out {
                 Ok(done) => {
+                    bot_done.store(true, Ordering::SeqCst);
                     self.remember(bot_id, &done.notes);
                     task.state = TaskState::Done;
                     task.result = super::redact::redact_text(&done.summary);
                     return finish(&task);
                 }
                 Err(TaskFail::Cancelled) => {
+                    bot_done.store(true, Ordering::SeqCst);
                     task.state = TaskState::Cancelled;
-                    task.result = "stopped".into();
+                    task.result = stopped_word(&bot_cancel);
                     return finish(&task);
                 }
                 Err(TaskFail::Final(e)) => {
+                    bot_done.store(true, Ordering::SeqCst);
                     task.state = TaskState::Failed;
                     task.result = super::redact::redact_text(&e);
                     return finish(&task);
@@ -543,6 +560,7 @@ impl Coordinator {
                 Err(TaskFail::Retry(e)) => {
                     task.result = super::redact::redact_text(&e);
                     if task.attempts >= max {
+                        bot_done.store(true, Ordering::SeqCst);
                         task.state = TaskState::Failed;
                         return finish(&task);
                     }
@@ -552,9 +570,10 @@ impl Coordinator {
                         attempt: task.attempts,
                         delay,
                     });
-                    if !self.sleep_cancellable(delay) {
+                    if !self.sleep_cancellable_on(&bot_cancel, delay) {
+                        bot_done.store(true, Ordering::SeqCst);
                         task.state = TaskState::Cancelled;
-                        task.result = "stopped".into();
+                        task.result = stopped_word(&bot_cancel);
                         return finish(&task);
                     }
                 }

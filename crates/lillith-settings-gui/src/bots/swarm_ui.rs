@@ -40,6 +40,39 @@ use std::time::{Duration, Instant};
 pub const LOG_CAP: usize = 500;
 /// How often a waiting card re-checks the stop token.
 const CARD_POLL: Duration = Duration::from_millis(50);
+/// File in the swarm store folder holding the lifespan setting (minutes).
+pub const LIMITS_FILE: &str = "limits.txt";
+
+/// Reads the lifespan (minutes) saved in `store_dir`; the default when
+/// missing or unreadable, clamped to 1 minute..=the hard upper bound.
+pub fn load_limit_minutes(store_dir: &Path) -> u64 {
+    let def = swarm::DEFAULT_TIME_LIMIT.as_secs() / 60;
+    let max = swarm::MAX_TIME_LIMIT.as_secs() / 60;
+    std::fs::read_to_string(store_dir.join(LIMITS_FILE))
+        .ok()
+        .and_then(|t| {
+            t.lines()
+                .find_map(|l| l.trim().strip_prefix("time_limit_minutes="))
+                .and_then(|v| v.trim().parse::<u64>().ok())
+        })
+        .map_or(def, |m| m.clamp(1, max))
+}
+
+/// Saves the lifespan (minutes), clamped to 1 minute..=the hard upper bound.
+pub fn save_limit_minutes(store_dir: &Path, minutes: u64) -> Result<u64, String> {
+    let m = minutes.clamp(1, swarm::MAX_TIME_LIMIT.as_secs() / 60);
+    std::fs::create_dir_all(store_dir).map_err(|e| e.to_string())?;
+    std::fs::write(
+        store_dir.join(LIMITS_FILE),
+        format!(
+            "time_limit_minutes={m}
+"
+        ),
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(m)
+}
+
 /// Default project sandbox name.
 pub const DEFAULT_PROJECT: &str = "default";
 
@@ -445,6 +478,10 @@ pub struct SwarmUi {
     run: Option<Running>,
     runner: Arc<dyn GoalRunner>,
     opened: Instant,
+    /// Lifespan in minutes shown in the panel (Settings > Bots > Swarm).
+    pub limit_minutes: u64,
+    /// The running goal's stop token timed out (logged once).
+    timeout_logged: bool,
 }
 
 impl SwarmUi {
@@ -481,7 +518,11 @@ impl SwarmUi {
             run: None,
             runner,
             opened: Instant::now(),
+            limit_minutes: 30,
+            timeout_logged: false,
         };
+        s.limit_minutes = load_limit_minutes(&s.store_dir);
+        s.cfg.time_limit = Duration::from_secs(s.limit_minutes * 60);
         s.reload();
         s
     }
@@ -527,6 +568,20 @@ impl SwarmUi {
 
     pub fn running(&self) -> bool {
         self.run.is_some()
+    }
+
+    /// Sets the lifespan (minutes), clamped to 1..=the hard upper bound
+    /// (4 hours), saves it and applies it to the next goal.
+    pub fn set_limit_minutes(&mut self, minutes: u64) -> Result<u64, String> {
+        let m = save_limit_minutes(&self.store_dir, minutes)?;
+        self.limit_minutes = m;
+        self.cfg.time_limit = Duration::from_secs(m * 60);
+        Ok(m)
+    }
+
+    /// The lifespan the next goal will use.
+    pub fn time_limit(&self) -> Duration {
+        self.cfg.time_limit()
     }
 
     pub fn sandbox_dir(&self) -> PathBuf {
@@ -628,6 +683,11 @@ impl SwarmUi {
             .map_err(|e| format!("could not start the swarm: {e}"))?;
         self.board.clear();
         self.cards.clear();
+        self.timeout_logged = false;
+        self.log(format!(
+            "time limit: {} min per run and per bot (waiting for your click counts)",
+            self.cfg.time_limit().as_secs() / 60
+        ));
         self.run = Some(Running {
             cancel,
             events: erx,
@@ -826,6 +886,13 @@ impl SwarmUi {
             return;
         };
         let stopped = r.cancel.is_cancelled();
+        if r.cancel.timed_out() && !self.timeout_logged {
+            self.timeout_logged = true;
+            self.log(format!(
+                "⏱ timed out: the {} min time limit ran out; bots stop, running commands end and waiting cards are dropped",
+                self.cfg.time_limit().as_secs().div_ceil(60)
+            ));
+        }
         while let Ok(e) = r.events.try_recv() {
             self.on_event(e);
         }
@@ -856,7 +923,15 @@ impl SwarmUi {
                         t.status = BoardStatus::Stopped;
                     }
                 }
+                let timed_out = r.cancel.timed_out();
                 self.status = match res {
+                    Ok(rep) if timed_out => format!(
+                        "goal {} timed out after the time limit: {} done, {} failed, {} stopped",
+                        rep.goal_id,
+                        rep.count(swarm::TaskState::Done),
+                        rep.count(swarm::TaskState::Failed),
+                        rep.count(swarm::TaskState::Cancelled)
+                    ),
                     Ok(rep) => format!(
                         "goal {} finished: {} done, {} failed",
                         rep.goal_id,
@@ -1056,6 +1131,33 @@ impl SwarmUi {
         }
         if stop {
             self.stop_all("Stop all bots");
+        }
+        let mut limit = self.limit_minutes;
+        let mut changed = false;
+        ui.horizontal(|ui| {
+            ui.label("Time limit per run and per bot (minutes)");
+            changed = ui
+                .add_enabled(
+                    !running,
+                    egui::DragValue::new(&mut limit)
+                        .range(1..=swarm::MAX_TIME_LIMIT.as_secs() / 60)
+                        .speed(1),
+                )
+                .changed();
+            ui.label(
+                RichText::new(format!(
+                    "default {} min, at most {} min; time waiting for your click counts",
+                    swarm::DEFAULT_TIME_LIMIT.as_secs() / 60,
+                    swarm::MAX_TIME_LIMIT.as_secs() / 60
+                ))
+                .small()
+                .color(c32(pal::TEXT_DIM)),
+            );
+        });
+        if changed && limit != self.limit_minutes {
+            if let Err(e) = self.set_limit_minutes(limit) {
+                self.status = format!("could not save the time limit: {e}");
+            }
         }
         if self.cards_waiting() > 0 {
             ui.label(
@@ -1429,5 +1531,20 @@ mod tpl_tests {
         s.tpl_use().unwrap();
         assert_eq!(s.goal, "Make a checklist for moving house");
         assert!(!s.running());
+    }
+
+    #[test]
+    fn time_limit_defaults_saves_clamps_and_survives_reload() {
+        let d = TempDir::new("limits");
+        let mut ui = ui_in(&d.0);
+        assert_eq!(ui.limit_minutes, 30);
+        assert_eq!(ui.time_limit(), Duration::from_secs(30 * 60));
+        assert_eq!(ui.set_limit_minutes(90).unwrap(), 90);
+        assert_eq!(ui_in(&d.0).limit_minutes, 90);
+        assert_eq!(ui.set_limit_minutes(10_000).unwrap(), 240);
+        assert_eq!(ui.time_limit(), swarm::MAX_TIME_LIMIT);
+        assert_eq!(ui.set_limit_minutes(0).unwrap(), 1);
+        std::fs::write(d.0.join("swarm").join(LIMITS_FILE), "garbage").unwrap();
+        assert_eq!(load_limit_minutes(&d.0.join("swarm")), 30);
     }
 }

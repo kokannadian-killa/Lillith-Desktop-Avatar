@@ -58,6 +58,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+/// Default lifespan of one swarm run, and of each bot's task: 30 minutes.
+pub const DEFAULT_TIME_LIMIT: Duration = Duration::from_secs(30 * 60);
+/// Hard upper bound on the lifespan, whatever the setting says: 4 hours.
+pub const MAX_TIME_LIMIT: Duration = Duration::from_secs(4 * 60 * 60);
+/// Shortest lifespan the Settings panel accepts (the engine takes less, for tests).
+pub const MIN_TIME_LIMIT: Duration = Duration::from_secs(60);
+
 /// Hard cap on parallel bots, whatever the config says.
 pub const HARD_MAX_WORKERS: usize = 16;
 /// RAM kept free for the model server and the desktop (MiB).
@@ -68,6 +75,8 @@ pub const RAM_RESERVE_MB: u64 = 2048;
 #[derive(Clone)]
 pub struct Cancel {
     flags: Vec<Arc<AtomicBool>>,
+    /// Lifespan flags, one per token level (a child sees its parents').
+    timeouts: Vec<Arc<AtomicBool>>,
     kill: Arc<dyn Fn() -> bool + Send + Sync>,
 }
 
@@ -98,6 +107,7 @@ impl Cancel {
     pub fn with_kill_switch_probe(probe: Arc<dyn Fn() -> bool + Send + Sync>) -> Self {
         Self {
             flags: vec![Arc::new(AtomicBool::new(false))],
+            timeouts: vec![Arc::new(AtomicBool::new(false))],
             kill: probe,
         }
     }
@@ -106,7 +116,49 @@ impl Cancel {
     pub fn child(&self) -> Self {
         let mut c = self.clone();
         c.flags.push(Arc::new(AtomicBool::new(false)));
+        c.timeouts.push(Arc::new(AtomicBool::new(false)));
         c
+    }
+
+    /// The lifespan ran out: marks this token timed out and cancels it, so
+    /// everything that stops on [`Cancel::is_cancelled`] stops the same way.
+    pub fn time_out(&self) {
+        if let Some(f) = self.timeouts.last() {
+            f.store(true, Ordering::SeqCst);
+        }
+        self.cancel();
+    }
+
+    /// This token (or a parent) was cancelled by its lifespan running out.
+    pub fn timed_out(&self) -> bool {
+        self.timeouts.iter().any(|f| f.load(Ordering::SeqCst))
+    }
+
+    /// Cancels this token through [`Cancel::time_out`] once `limit` has
+    /// passed, unless it is cancelled earlier or `done` is set (the run or
+    /// task ended). Returns the `done` flag to set when finished.
+    pub fn arm_lifespan(&self, limit: Duration) -> Arc<AtomicBool> {
+        let done = Arc::new(AtomicBool::new(false));
+        let (c, d) = (self.clone(), done.clone());
+        let step = Duration::from_millis(20).min(limit.max(Duration::from_millis(1)));
+        let _ = std::thread::Builder::new()
+            .name("swarm-lifespan".into())
+            .spawn(move || {
+                let end = std::time::Instant::now() + limit;
+                loop {
+                    if d.load(Ordering::SeqCst) || c.is_cancelled() {
+                        return;
+                    }
+                    if std::time::Instant::now() >= end {
+                        if !d.load(Ordering::SeqCst) && !c.is_cancelled() {
+                            c.time_out();
+                        }
+                        return;
+                    }
+                    std::thread::sleep(step);
+                }
+            });
+        done
     }
 
     /// Cancels this token (and its children).
@@ -203,6 +255,10 @@ pub struct SwarmConfig {
     pub max_tasks: usize,
     /// Model alias for Lillith's own planning call.
     pub planner_alias: Option<String>,
+    /// Lifespan of one run and of each bot's task ([`SwarmConfig::time_limit`]).
+    /// Time spent waiting on an approval card counts: a forgotten card
+    /// expires with the run.
+    pub time_limit: Duration,
 }
 
 impl SwarmConfig {
@@ -218,6 +274,17 @@ impl SwarmConfig {
             max_steps: 12,
             max_tasks: 12,
             planner_alias: None,
+            time_limit: DEFAULT_TIME_LIMIT,
+        }
+    }
+
+    /// The lifespan in force: `time_limit` capped at [`MAX_TIME_LIMIT`]
+    /// (zero means the default).
+    pub fn time_limit(&self) -> Duration {
+        if self.time_limit.is_zero() {
+            DEFAULT_TIME_LIMIT
+        } else {
+            self.time_limit.min(MAX_TIME_LIMIT)
         }
     }
 
