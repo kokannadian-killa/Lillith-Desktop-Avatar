@@ -207,6 +207,10 @@ public final class SetupActivity extends Activity {
         col.addView(button("Choose her outfit...", v -> OutfitPicker.show(this, this::updateOutfitStatus)));
         updateOutfitStatus();
 
+        col.addView(title("Offline & Entitlements", 18));
+        col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
+        col.addView(button("Offline & Entitlements...", v -> startActivity(new Intent(this, OfflineActivity.class))));
+
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
             col.addView(title("6. The rest of her clips (downloads by itself)", 18));

@@ -22,7 +22,7 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.kokannadian.lillith"
-    android:versionCode="1"
+    android:versionCode="2"
     android:versionName="0.0.1">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
@@ -274,6 +274,12 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@style/Theme.Lillith.Dialog" />
+
+        <!-- Offline & Entitlements (local only; opened from Setup and the long-press menu). -->
+        <activity
+            android:name=".OfflineActivity"
+            android:exported="false"
+            android:label="Offline &amp; Entitlements" />
 
         <!-- QuantumSec security scan + fixes (settings links; root fixes only after a tap on Run). -->
         <activity
