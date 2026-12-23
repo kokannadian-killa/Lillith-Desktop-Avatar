@@ -35,6 +35,7 @@
 //! `bots.toml` next to `config.toml`, so Ko can rename every bot.
 
 pub mod recipes;
+pub mod swarm_ui;
 pub mod worker;
 
 use lillith_core::access::organize::{OrganizeOp, OrganizePlan};
