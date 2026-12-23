@@ -19,5 +19,6 @@ mkdir -p "$W/cls"
   app/src/com/kokannadian/lillith/swarm/SwarmAudit.java \
   app/src/com/kokannadian/lillith/swarm/SwarmApprovals.java \
   app/src/com/kokannadian/lillith/swarm/SwarmEngine.java \
+  app/src/com/kokannadian/lillith/swarm/SwarmTemplates.java \
   app/test/java/com/kokannadian/lillith/swarm/SwarmTests.java
 "$JAVA" -cp "$W/cls" com.kokannadian.lillith.swarm.SwarmTests

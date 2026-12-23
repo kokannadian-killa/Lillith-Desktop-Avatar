@@ -16,6 +16,7 @@ import android.widget.TextView;
 import com.kokannadian.lillith.SwarmHost;
 import com.kokannadian.lillith.Ui;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -263,8 +264,182 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
         setScroll(scrollY);
     }
 
-    /** Templates UI; filled in by the templates step. */
-    private void templatesSection() {}
+    // ---------- templates ----------
+
+    private java.io.File templatesDir() {
+        return new java.io.File(engine.root(), "templates");
+    }
+
+    private SwarmTemplates.Template formFor;
+    private final java.util.Map<String, EditText> formFields = new java.util.LinkedHashMap<>();
+    private String renaming;
+    private String deleting;
+    private boolean namingSave;
+
+    private boolean finishedRun() {
+        if (engine.running() || engine.tasks().isEmpty()) return false;
+        for (SwarmEngine.Task t : engine.tasks()) if (t.state == SwarmEngine.State.DONE) return true;
+        return false;
+    }
+
+    private void templatesSection() {
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.sectionTitle(this, "My templates", 16));
+        if (finishedRun() && formFor == null) {
+            if (namingSave) {
+                EditText name = new EditText(this);
+                name.setHint("Name for this workflow");
+                name.setText(engine.goal().length() > 40 ? engine.goal().substring(0, 40) : engine.goal());
+                name.setTextColor(Ui.TEXT);
+                addSpaced(c, name);
+                addSpaced(c, btn("Save template", true, v -> {
+                    try {
+                        SwarmTemplates.Template t = SwarmTemplates.fromRun(name.getText().toString(), engine.goal(),
+                                engine.tasks(), System.currentTimeMillis());
+                        SwarmTemplates.save(templatesDir(), t);
+                        message = "Saved template: " + t.name;
+                    } catch (SwarmTemplates.Bad e) {
+                        message = e.getMessage();
+                    }
+                    namingSave = false;
+                    render();
+                }));
+                addSpaced(c, btn("Cancel", false, v -> {
+                    namingSave = false;
+                    render();
+                }));
+            } else {
+                addSpaced(c, btn("Save as template", false, v -> {
+                    namingSave = true;
+                    render();
+                }));
+            }
+        }
+
+        if (formFor != null) {
+            templateForm(c);
+            addSpaced(col, c);
+            return;
+        }
+
+        SwarmTemplates.Listing l = SwarmTemplates.list(templatesDir());
+        for (String n : l.notes) addSpaced(c, label(n, Ui.WARN, 13));
+        List<SwarmTemplates.Template> all = new ArrayList<>(l.templates);
+        all.addAll(SwarmTemplates.starters());
+        if (l.templates.isEmpty()) addSpaced(c, label("No saved templates yet. Finish a run, then tap Save as template. Starters:", Ui.TEXT_MUTE, 13));
+        for (SwarmTemplates.Template t : all) {
+            addSpaced(c, label((t.starter ? "Starter: " : "") + t.name, Ui.TEXT, 15));
+            addSpaced(c, label(t.goal, Ui.TEXT_MUTE, 13));
+            if (t.id.equals(renaming)) {
+                EditText name = new EditText(this);
+                name.setText(t.name);
+                name.setTextColor(Ui.TEXT);
+                addSpaced(c, name);
+                addSpaced(c, btn("Save name", true, v -> {
+                    try {
+                        SwarmTemplates.rename(templatesDir(), t, name.getText().toString());
+                    } catch (SwarmTemplates.Bad e) {
+                        message = e.getMessage();
+                    }
+                    renaming = null;
+                    render();
+                }));
+                continue;
+            }
+            if (t.id.equals(deleting)) {
+                addSpaced(c, label("Delete the template \"" + t.name + "\"?", Ui.WARN, 14));
+                LinearLayout r = new LinearLayout(this);
+                r.addView(btn("Delete", true, v -> {
+                    SwarmTemplates.delete(templatesDir(), t.id);
+                    deleting = null;
+                    render();
+                }));
+                r.addView(btn("Keep", false, v -> {
+                    deleting = null;
+                    render();
+                }));
+                addSpaced(c, r);
+                continue;
+            }
+            LinearLayout r = new LinearLayout(this);
+            r.addView(btn("Run again", true, v -> {
+                formFor = t;
+                formFields.clear();
+                render();
+            }));
+            if (!t.starter) {
+                r.addView(btn("Rename", false, v -> {
+                    renaming = t.id;
+                    render();
+                }));
+                r.addView(btn("Delete", false, v -> {
+                    deleting = t.id;
+                    render();
+                }));
+            }
+            addSpaced(c, r);
+        }
+        addSpaced(col, c);
+    }
+
+    /** Short form for the blanks; shows the filled goal and tasks before Start. */
+    private void templateForm(LinearLayout c) {
+        SwarmTemplates.Template t = formFor;
+        c.addView(Ui.sectionTitle(this, "Run again: " + t.name, 16));
+        java.util.Map<String, String> values = new java.util.LinkedHashMap<>();
+        for (SwarmTemplates.Slot s : t.slots) {
+            addSpaced(c, label(s.label, Ui.TEXT, 14));
+            EditText f = formFields.get(s.key);
+            if (f == null) {
+                f = new EditText(this);
+                f.setText(s.def);
+                f.setTextColor(Ui.TEXT);
+                formFields.put(s.key, f);
+            } else if (f.getParent() != null) {
+                ((ViewGroup) f.getParent()).removeView(f);
+            }
+            addSpaced(c, f);
+            values.put(s.key, f.getText().toString());
+        }
+        TextView preview = label("", Ui.TEXT, 14);
+        addSpaced(c, preview);
+        Runnable update = () -> {
+            java.util.Map<String, String> v = new java.util.LinkedHashMap<>();
+            for (java.util.Map.Entry<String, EditText> e : formFields.entrySet()) v.put(e.getKey(), e.getValue().getText().toString());
+            StringBuilder sb = new StringBuilder("Goal: " + SwarmTemplates.fill(t.goal, v));
+            List<String[]> ts = SwarmTemplates.filledTasks(t, v);
+            if (!ts.isEmpty()) {
+                sb.append("\nTasks:");
+                for (String[] k : ts) sb.append("\n- ").append(k[0]).append(k[1] == null || k[1].isEmpty() ? "" : " (" + k[1] + ")");
+            }
+            sb.append("\nEvery file the bots create, change or delete will ask you again.");
+            preview.setText(sb.toString());
+        };
+        for (EditText f : formFields.values()) {
+            f.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int b, int d) {}
+                public void onTextChanged(CharSequence s, int a, int b, int d) {}
+                public void afterTextChanged(android.text.Editable e) {
+                    update.run();
+                }
+            });
+        }
+        update.run();
+        addSpaced(c, btn("Start", true, v -> {
+            java.util.Map<String, String> vals = new java.util.LinkedHashMap<>();
+            for (java.util.Map.Entry<String, EditText> e : formFields.entrySet()) vals.put(e.getKey(), e.getValue().getText().toString());
+            String g = SwarmTemplates.fill(t.goal, vals);
+            List<String[]> ts = SwarmTemplates.filledTasks(t, vals);
+            String err = engine.askStart(g, ts.isEmpty() ? null : ts);
+            if (err != null) message = err;
+            else formFor = null;
+            render();
+        }));
+        addSpaced(c, btn("Cancel", false, v -> {
+            formFor = null;
+            render();
+        }));
+    }
 
     private boolean showAudit;
     private String message;

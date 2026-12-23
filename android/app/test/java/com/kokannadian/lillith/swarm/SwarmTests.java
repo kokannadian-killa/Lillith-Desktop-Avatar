@@ -90,6 +90,7 @@ public final class SwarmTests {
         auditFailClosed();
         restart();
         noModel();
+        templates();
         System.out.println("swarm tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -304,5 +305,97 @@ public final class SwarmTests {
         SwarmEngine e2 = start(new SwarmEngine(tmp("fb"), m2, null, new React()), "alpha; beta");
         e2.awaitIdle(5000);
         check(e2.planSource().equals("fallback") && e2.tasks().size() == 2, "fallback plan used");
+    }
+
+    static void templates() throws Exception {
+        java.io.File dir = tmp("tpl");
+        List<SwarmEngine.Task> tasks = new ArrayList<>();
+        SwarmEngine.Task t1 = new SwarmEngine.Task("Draft the list", "Nyx");
+        t1.state = SwarmEngine.State.DONE;
+        t1.result = "Created list.txt (approved)";
+        tasks.add(t1);
+        SwarmTemplates.Template t = SwarmTemplates.fromRun("Weekend trip", "plan a trip to {{place}}; read /home/ko/secret.txt", tasks, 1700000000000L);
+        check(SwarmTemplates.ID.matcher(t.id).matches(), "template id format: " + t.id);
+        check(!t.goal.contains("/home/ko"), "absolute path not stored: " + t.goal);
+        check(t.slots.size() == 2, "blanks found: " + t.slots.size());
+        SwarmTemplates.save(dir, t);
+        String json = new String(Files.readAllBytes(new java.io.File(dir, t.id + ".json").toPath()), StandardCharsets.UTF_8);
+        check(json.contains("\"format\":\"lillith-swarm-template\"") && json.contains("\"version\":1"), "format fields");
+        check(!json.contains("approved") && !json.contains("list.txt") && !json.contains("binding"), "no approvals or produced files stored");
+        SwarmTemplates.Listing l = SwarmTemplates.list(dir);
+        check(l.templates.size() == 1 && l.notes.isEmpty(), "round trip list");
+        SwarmTemplates.Template r = l.templates.get(0);
+        check(r.name.equals(t.name) && r.goal.equals(t.goal) && r.tasks.size() == 1 && r.tasks.get(0).bot.equals("Nyx")
+                && r.createdMs == 1700000000000L && r.slots.size() == t.slots.size(), "round trip fields");
+        check(SwarmTemplates.toJson(r).equals(json), "round trip json identical");
+
+        // blank filling, one pass, plain text
+        java.util.Map<String, String> v = new java.util.HashMap<>();
+        v.put("a", "{{b}} $1 \\");
+        v.put("b", "B");
+        check(SwarmTemplates.fill("x {{a}} {{a}} {{c}}", v).equals("x {{b}} $1 \\ {{b}} $1 \\ {{c}}"), "fill one pass: " + SwarmTemplates.fill("x {{a}} {{a}} {{c}}", v));
+
+        // corrupt / unknown version skipped with a note
+        Files.write(new java.io.File(dir, "broken.json").toPath(), "{not json".getBytes());
+        Files.write(new java.io.File(dir, "future.json").toPath(),
+                "{\"format\":\"lillith-swarm-template\",\"version\":2,\"id\":\"future\",\"name\":\"n\",\"goal\":\"g\"}".getBytes());
+        l = SwarmTemplates.list(dir);
+        check(l.templates.size() == 1 && l.notes.size() == 1 && l.notes.get(0).startsWith("2 template files"), "corrupt and unknown version skipped: " + l.notes);
+
+        // rename / delete
+        SwarmTemplates.rename(dir, r, "New name");
+        check(SwarmTemplates.list(dir).templates.get(0).name.equals("New name"), "rename");
+        check(SwarmTemplates.delete(dir, r.id) && SwarmTemplates.list(dir).templates.isEmpty(), "delete");
+        check(!SwarmTemplates.delete(dir, "../x"), "delete refuses bad id");
+
+        // starters
+        List<SwarmTemplates.Template> st = SwarmTemplates.starters();
+        check(st.size() == 4, "4 starters");
+        for (SwarmTemplates.Template s : st) {
+            SwarmTemplates.Template back = SwarmTemplates.fromJson(SwarmTemplates.toJson(s));
+            check(back.id.equals(s.id) && !s.tasks.isEmpty() && s.tasks.size() <= SwarmPlan.MAX_TASKS, "starter valid " + s.id);
+            for (SwarmTemplates.Task k : s.tasks) for (String b : SwarmTemplates.blanksIn(k.title)) {
+                boolean has = false;
+                for (SwarmTemplates.Slot sl : s.slots) if (sl.key.equals(b)) has = true;
+                check(has, "starter blank has slot " + b);
+            }
+        }
+
+        // run again: new folder each run, fresh approvals, template start uses template tasks
+        java.io.File root = tmp("tplrun");
+        Fake m = new Fake();
+        m.defaultWork = writeReply("out.txt", "hi");
+        SwarmEngine e = new SwarmEngine(root, m, null, new React());
+        SwarmTemplates.Template s = st.get(0);
+        java.util.Map<String, String> vals = new java.util.HashMap<>();
+        vals.put("topic", "moving house");
+        String g = SwarmTemplates.fill(s.goal, vals);
+        List<String[]> preset = SwarmTemplates.filledTasks(s, vals);
+        check(g.equals("Make a checklist for moving house"), "starter goal filled");
+        e.askStart(g, preset);
+        check(e.confirmTasks() != null && e.confirmTasks().get(0)[0].equals("List the main steps for moving house"), "confirm shows template tasks");
+        e.confirmStart();
+        waitFor(() -> e.pendingCard() != null, 5000);
+        check(e.pendingCard() != null, "template run asks approval");
+        check(e.planSource().equals("template") && e.tasks().size() == 2 && e.tasks().get(1).bot.equals("Raven"), "template tasks and bots used");
+        SwarmEngine.CardView c = e.pendingCard();
+        e.answer(c.id, c.binding, true);
+        waitFor(() -> e.pendingCard() != null, 5000);
+        if (e.pendingCard() != null) { SwarmEngine.CardView c2 = e.pendingCard(); e.answer(c2.id, c2.binding, true); }
+        e.awaitIdle(5000);
+        String p1 = e.project();
+        boolean planned = false;
+        for (String q : m.prompts) if (q.startsWith("Split the user's goal")) planned = true;
+        check(!planned, "template run does not re-plan");
+
+        e.askStart(g, preset);
+        e.confirmStart();
+        waitFor(() -> e.pendingCard() != null, 5000);
+        SwarmEngine.CardView c3 = e.pendingCard();
+        check(c3 != null && c3.kind.equals("create"), "second run asks a fresh approval (no approval carried over)");
+        check(!e.project().equals(p1), "second run uses a new folder");
+        e.stopAll();
+        e.awaitIdle(3000);
+        check(!new java.io.File(new java.io.File(root, "projects/" + e.project()), "out.txt").exists(), "stopped second run wrote nothing");
     }
 }

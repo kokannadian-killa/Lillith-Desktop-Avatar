@@ -54,7 +54,7 @@ public final class SwarmEngine {
 
     public static final String CLIP_WORKING = "event_loading";
     public static final String CLIP_APPROVAL = "event_approval_needed";
-    public static final String CLIP_DONE = "tada_celebrate";
+    public static final String CLIP_DONE = "victory_jump";
     public static final String CLIP_STOPPED = "pose_shush";
     public static final String CLIP_FAILED = "event_error";
 
