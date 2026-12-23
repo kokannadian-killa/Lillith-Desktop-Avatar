@@ -24,10 +24,10 @@ Every feature in this inventory is checked against Lillith's eight standing rule
 
 | Status | Meaning | Count |
 |---|---|---:|
-| `built and wired` | Implemented on `origin/main` and connected to its UI or runtime entry point | 15 |
-| `built but not wired` | Implemented on `origin/main` (or sidecar) but not connected to the live UI/runtime | 5 |
-| `in progress (<branch>)` | Active work in an unmerged branch or worktree | 5 |
-| `missing` | Asked for, specified, or proposed, not yet implemented in Lillith | 25 |
+| `built and wired` | Implemented on `origin/main` and connected to its UI or runtime entry point | 11 |
+| `built but not wired` | Implemented on `origin/main` (or sidecar) but not connected to the live UI/runtime | 7 |
+| `in progress (<branch>)` | Active work in an unmerged branch or worktree | 6 |
+| `missing` | Asked for, specified, or proposed, not yet implemented in Lillith | 26 |
 | `not a Lillith swarm feature` | Unrelated use of the word "swarm" / "coordinator" in other projects | 4 |
 | **Total** | | **54** |
 
