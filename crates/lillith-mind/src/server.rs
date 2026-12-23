@@ -140,12 +140,26 @@ pub fn command_args(server: &LlamaServerConfig, host: &str, port: u16) -> Vec<St
     ];
     if server.threads > 0 {
         a.extend(["-t".into(), server.threads.to_string()]);
+    } else if !extra_sets_threads(&server.extra_args) {
+        // Unset: one thread per physical core (4 on Ko's i5-8250U), the
+        // same rule the setup wizard uses; llama-server's own default
+        // counts logical CPUs, and oversubscribing slows CPU inference.
+        let cores = lillith_setup::host::physical_cores().max(1);
+        a.extend(["-t".into(), cores.to_string()]);
     }
     if let Some(n) = server.gpu_layers {
         a.extend(["-ngl".into(), n.to_string()]);
     }
     a.extend(server.extra_args.iter().cloned());
     a
+}
+
+/// Whether extra args already choose the thread count.
+fn extra_sets_threads(extra: &[String]) -> bool {
+    extra.iter().any(|e| {
+        let k = e.split('=').next().unwrap_or(e);
+        matches!(k, "-t" | "--threads" | "-tb" | "--threads-batch")
+    })
 }
 
 /// The full command line [`LlamaServer::spawn`] would run for `cfg`, for the
