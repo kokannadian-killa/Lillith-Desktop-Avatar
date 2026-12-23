@@ -23,6 +23,15 @@ sys.path.insert(0, str(PIPE))
 import pose_templates as pt  # noqa: E402
 
 
+def _art_pulled() -> bool:
+    p = REPO / "assets" / "generated" / "blow_kiss" / "blow_kiss.mp4"
+    return p.is_file() and not pt.is_lfs_pointer(p)
+
+
+# CI checks out without Git LFS art; these tests read or remix the real clips.
+needs_art = pytest.mark.skipif(not _art_pulled(), reason="clip art not pulled (Git LFS)")
+
+
 def run(*args: str, user: Path | None = None) -> subprocess.CompletedProcess:
     env = dict(os.environ)
     if user is not None:
@@ -48,6 +57,7 @@ def test_library_schema_and_thumbnails():
         assert (LIB / t["thumbnail"]).is_file(), f"missing thumbnail {t['thumbnail']}"
 
 
+@needs_art
 def test_shipped_sources_resolve_and_match_hash():
     lib = json.loads((LIB / "library.json").read_text(encoding="utf-8"))
     checked = 0
@@ -63,6 +73,7 @@ def test_shipped_sources_resolve_and_match_hash():
     assert checked > 0
 
 
+@needs_art
 def test_verify_reports_no_problems():
     r = run("verify")
     assert r.returncode == 0, r.stdout + r.stderr
@@ -109,6 +120,7 @@ def test_writes_need_approval(tmp_path, args):
     assert not (tmp_path / "e.zip").exists()
 
 
+@needs_art
 def test_save_duplicate_rename_tag_are_add_only(tmp_path):
     user = tmp_path / "user"
     before = sha(LIB / "library.json")
@@ -178,6 +190,7 @@ def test_path_safety(tmp_path):
         pt.safe_join(user, "../escape.json")
 
 
+@needs_art
 def test_derive_and_gen_request_are_local(tmp_path):
     r = run("derive", "pt_blow_kiss", "--out", str(tmp_path / "ref"), user=tmp_path / "u")
     assert r.returncode == 0, r.stdout + r.stderr
@@ -187,6 +200,7 @@ def test_derive_and_gen_request_are_local(tmp_path):
     assert "adult" in r.stdout.lower()
 
 
+@needs_art
 def test_contact_sheet(tmp_path):
     out = tmp_path / "sheet.png"
     r = run("contact-sheet", "--out", str(out), "--category", "sit", user=tmp_path / "u")
@@ -199,6 +213,7 @@ def test_make_refuses_reference_only(tmp_path):
     assert r.returncode == 2 and "reference-only" in r.stdout
 
 
+@needs_art
 def test_clip_planner_accepts_template_ids(tmp_path):
     env = dict(os.environ, LILLITH_POSE_TEMPLATES=str(tmp_path / "u"))
     base = [sys.executable, str(PIPE / "clip_planner.py"), "--no-llm", "--plan-only"]
@@ -215,6 +230,7 @@ def test_clip_planner_accepts_template_ids(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert json.loads(r.stdout)["planner"] == "deterministic"
 
+@needs_art
 def test_save_staged_clip_as_template_then_listed(tmp_path):
     # a staged clip lives in <staging>/<job>/<clip>/, like the Templates screen writes it
     job = tmp_path / "staging" / "job-1-1"

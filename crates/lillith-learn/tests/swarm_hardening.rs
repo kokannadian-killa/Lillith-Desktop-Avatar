@@ -25,6 +25,20 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+/// True when a bwrap sandbox can start here. CI has no bubblewrap, so tests
+/// that run real sandboxed commands skip there, like the workers' ones.
+fn sandbox_works(test: &str) -> bool {
+    let ok = lillith_core::proc::command("bwrap")
+        .args(["--ro-bind", "/", "/", "--unshare-user", "--unshare-pid"])
+        .args(["--unshare-net", "--proc", "/proc", "--dev", "/dev", "true"])
+        .status()
+        .is_ok_and(|s| s.success());
+    if !ok {
+        eprintln!("SKIP {test}: bwrap can't create a sandbox here");
+    }
+    ok
+}
+
 fn tmp(tag: &str) -> std::path::PathBuf {
     let p = std::env::temp_dir().join(format!(
         "lillith-swarm-hardening-{}-{}-{}",
@@ -46,6 +60,11 @@ fn tmp(tag: &str) -> std::path::PathBuf {
 #[test]
 #[cfg(target_os = "linux")]
 fn l1_and_p1_sandbox_hides_home_sockets_scrubs_env_neutral_identity_and_lists_recent_writes() {
+    if !sandbox_works(
+        "l1_and_p1_sandbox_hides_home_sockets_scrubs_env_neutral_identity_and_lists_recent_writes",
+    ) {
+        return;
+    }
     let root = tmp("l1p1");
     let projects = root.join("projects");
     let outside = root.join("outside");
@@ -349,6 +368,9 @@ fn l3_control_and_bidi_chars_rejected_in_swarm_commands() {
 #[test]
 #[cfg(unix)]
 fn l4_swarm_cancel_kills_running_batch_command() {
+    if !sandbox_works("l4_swarm_cancel_kills_running_batch_command") {
+        return;
+    }
     let root = tmp("l4");
     let sb = Sandbox::open(&root.join("projects"), "proj").unwrap();
     let batch = CommandBatch::new(&sb, vec!["sleep 6".into()], 15).unwrap();
@@ -661,6 +683,9 @@ fn p4_neutral_worker_prompts_and_pii_secret_redaction() {
 #[test]
 #[cfg(target_os = "linux")]
 fn p5_stop_kills_detached_child_and_prevents_restart() {
+    if !sandbox_works("p5_stop_kills_detached_child_and_prevents_restart") {
+        return;
+    }
     let root = tmp("p5");
     let sb = Sandbox::open(&root.join("projects"), "proj").unwrap();
     // Spawn a detached child inside the sandbox, then sleep.
@@ -835,6 +860,10 @@ fn qa2_and_qa3_bwrap_missing_or_failing_refuses_and_isolates_other_projects() {
         "unexpected error: {err_fail}"
     );
 
+    if !sandbox_works("qa2_and_qa3 (isolation part)") {
+        let _ = std::fs::remove_dir_all(&root);
+        return;
+    }
     // Inside proj_a's sandbox, proj_b's secret file is unreadable (mounted under /tmp which is hidden).
     let probe = format!(
         "cat {} 2>&1 || echo ISOLATED",
@@ -953,6 +982,10 @@ fn qa6_qa9_qa11_hostile_text_lookalike_domains_and_output_cap() {
         "QA #6: hostile text must not widen scope or bypass click gate"
     );
 
+    if !sandbox_works("qa6_qa9_qa11 (output cap part)") {
+        let _ = std::fs::remove_dir_all(&root);
+        return;
+    }
     // QA #11: huge output is strictly capped
     #[cfg(target_os = "linux")]
     {

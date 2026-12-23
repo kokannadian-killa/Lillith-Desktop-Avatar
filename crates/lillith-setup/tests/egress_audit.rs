@@ -76,6 +76,14 @@ const ALLOWED: &[(&str, &str)] = &[
         "crates/lillith-learn/tests/p1.rs",
         "test (fake model server on loopback)",
     ),
+    (
+        "crates/lillith-learn/src/swarm/bot.rs",
+        "refuses any model address except http://127.0.0.1:8080 (no connection made here)",
+    ),
+    (
+        "crates/lillith-learn/tests/swarm_templates.rs",
+        "string fixture: checks the template code names no network calls",
+    ),
 ];
 
 fn workspace_root() -> PathBuf {

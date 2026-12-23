@@ -11,13 +11,17 @@
 use super::{SettingsTab, Shared};
 use crate::chrome;
 use crate::task::Task;
+#[cfg(target_os = "linux")]
 use lillith_core::access::commands;
 use lillith_core::forge::workspace::{self, line_diff};
+#[cfg(target_os = "linux")]
+use lillith_core::forge::RUN_TIMEOUT;
 use lillith_core::forge::{
     approve_click, Cancel, Card, ForgeApproval, ForgeProject, LocalModel, RunOutput, SandboxRunner,
-    Step, Template, RUN_TIMEOUT,
+    Step, Template,
 };
 use lillith_core::soul_contract::ClickConfirm;
+#[cfg(target_os = "linux")]
 use lillith_learn::workers::build as sbx;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
@@ -26,6 +30,7 @@ use std::time::Duration;
 
 /// Budgets for Forge builds: cargo needs more memory and time than the
 /// practice defaults.
+#[cfg(target_os = "linux")]
 fn forge_budgets() -> sbx::BuildBudgets {
     sbx::BuildBudgets {
         compile_wall: Duration::from_secs(300),
@@ -70,6 +75,7 @@ impl BwrapRunner {
 
     /// Stop wrapper: runs the sandbox argv and kills its process group
     /// when the cancel file appears (the tab's Stop button).
+    #[cfg(target_os = "linux")]
     fn wrap(&self, argv: Vec<String>) -> Vec<String> {
         let script = "c=$1; shift; \"$@\" & p=$!; \
             while kill -0 \"$p\" 2>/dev/null; do \
@@ -995,6 +1001,8 @@ impl Drop for ForgeTab {
 mod tests {
     use super::*;
     use lillith_core::forge::workspace::source_hash;
+    #[cfg(not(target_os = "linux"))]
+    use lillith_learn::workers::build as sbx;
 
     struct Scripted(Vec<String>, Vec<String>);
     impl LocalModel for Scripted {
