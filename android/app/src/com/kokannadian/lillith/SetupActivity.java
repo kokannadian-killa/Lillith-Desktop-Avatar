@@ -211,6 +211,9 @@ public final class SetupActivity extends Activity {
         col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
         col.addView(button("Offline & Entitlements...", v -> startActivity(new Intent(this, OfflineActivity.class))));
 
+        col.addView(title("What she knows", 18));
+        col.addView(button("What she knows (Lily's memory)...", v -> startActivity(new Intent(this, MemoryActivity.class))));
+
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
             col.addView(title("6. The rest of her clips (downloads by itself)", 18));
