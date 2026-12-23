@@ -385,3 +385,13 @@
 # max_restarts = 3
 # backoff_base_s = 5
 # breaker_failures = 3
+
+# Offline & Entitlements (docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md). Fully local.
+# [offline]
+# local_only_mode = true                 # explicit local-only mode
+# entitlement_cache_ttl_secs = 86400      # cached entitlement TTL (24 h)
+# offline_bots_enabled = false           # opt-in local offline bots (127.0.0.1 only)
+# local_llm_endpoint = "http://127.0.0.1:8080"   # loopback only
+# dev_tier_override = "real"             # debug builds only: real | free | pro | ultra
+# dev_mock_auth = false                  # debug builds only
+# dev_offline_sim = false                # debug builds only
