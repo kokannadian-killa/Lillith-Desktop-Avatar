@@ -272,6 +272,9 @@ pub struct DaemonEngine {
     /// Per-line `say` deadline; `None` = [`crate::daemon::say_timeout`]
     /// of the text. A line past it is stopped and dropped (hung daemon).
     pub say_timeout: Option<std::time::Duration>,
+    /// `[voice] pitch` (semitones) sent with every line; `None` = the
+    /// preset's own pitch.
+    pub pitch: Option<f32>,
 }
 
 impl DaemonEngine {
@@ -287,7 +290,14 @@ impl DaemonEngine {
             preset: info.pick_preset(want),
             fallback,
             say_timeout: None,
+            pitch: None,
         }
+    }
+
+    /// [`Self::new`] with `[voice] pitch`.
+    pub fn with_pitch(mut self, pitch: Option<f32>) -> Self {
+        self.pitch = pitch.filter(|p| p.is_finite() && p.abs() > 1e-3);
+        self
     }
 }
 
@@ -376,6 +386,7 @@ impl Engine for DaemonEngine {
             wait: true,
             preset: self.preset.clone(),
             speed: Some(o.rate),
+            pitch: self.pitch,
         };
         // The reply comes when playback ends. `poll` enforces the line's
         // deadline (and stops the daemon); the Unix read timeout is a
@@ -710,7 +721,7 @@ pub fn detect_full(
     if matches!(cfg.engine, EngineChoice::Auto | EngineChoice::Daemon) {
         match probe(cfg) {
             Some((client, info)) => {
-                let engine = DaemonEngine::new(client, &info, cfg.preset());
+                let engine = DaemonEngine::new(client, &info, cfg.preset()).with_pitch(cfg.pitch);
                 return Detected {
                     reason: format!(
                         "voice daemon ({}, preset {})",

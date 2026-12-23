@@ -762,7 +762,8 @@ impl Shared {
             tracing::debug!("voice daemon still not answering; staying on the fallback");
             return;
         };
-        let engine = crate::engine::DaemonEngine::new(client, &info, ctx.cfg.preset());
+        let engine = crate::engine::DaemonEngine::new(client, &info, ctx.cfg.preset())
+            .with_pitch(ctx.cfg.pitch);
         let Ok(mut pending) = self.pending.lock() else {
             return;
         };
