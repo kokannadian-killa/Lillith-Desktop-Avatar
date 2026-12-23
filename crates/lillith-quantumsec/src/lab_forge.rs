@@ -50,6 +50,9 @@ pub const HOSTNAME: &str = "lab";
 /// Port the toy service listens on, inside the lab only.
 pub const LAB_PORT: u16 = 8080;
 
+/// Host-side launcher: closes inherited fds >= 3, then execs bwrap.
+pub const FD_CLOSER: &str = "import os,sys\nfor fd in [int(f) for f in os.listdir('/proc/self/fd')]:\n    if fd >= 3:\n        try:\n            os.close(fd)\n        except OSError:\n            pass\nos.execv(sys.argv[1],sys.argv[1:])";
+
 /// The in-lab engine: serves the toy target and answers requests from stdin.
 const ENGINE: &str = r##"import sys, os, json, sqlite3, threading, socket, base64
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -287,7 +290,19 @@ const TEST_ENGINE_EXTRA: &str = r##"def probe():
     out["root"] = sorted(os.listdir("/"))
     out["env"] = dict(os.environ)
     out["mountinfo"] = open("/proc/self/mountinfo").read()
-    out["fds"] = sorted(os.listdir("/proc/self/fd"))
+    fds = {}
+    dfd = os.open("/proc/self/fd", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for f in os.listdir(dfd):
+            if int(f) == dfd:
+                continue
+            try:
+                fds[f] = os.readlink("/proc/self/fd/" + f)
+            except OSError:
+                fds[f] = "?"
+    finally:
+        os.close(dfd)
+    out["fds"] = fds
     out["home_exists"] = os.path.exists("/home")
     out["run_exists"] = os.path.exists("/run")
     try:
@@ -331,6 +346,13 @@ const TEST_ENGINE_OPS: &str = r##"            elif op == "probe":
                 sys.stdout.write("x" * int(msg.get("bytes", 100000)) + "\n")
                 sys.stdout.flush()
                 print(json.dumps({"event": "flooded"}), flush=True)
+            elif op == "connect":
+                try:
+                    socket.create_connection(("127.0.0.1", int(msg["port"])), timeout=2).close()
+                    res = "connected"
+                except Exception as e:
+                    res = "failed: %s" % e
+                print(json.dumps({"event": "connect", "port": msg["port"], "result": res}), flush=True)
             elif op == "bigfile":
                 with open("/lab/big", "wb") as f:
                     f.write(b"a" * int(msg.get("bytes", 10000000)))
@@ -644,7 +666,15 @@ impl std::error::Error for LabError {}
 /// Builds the bwrap argv for one lab.
 pub fn sandbox_argv(bwrap: &str, template_id: &str, limits: &Limits) -> Vec<String> {
     let s = |x: &str| x.to_string();
+    // Closes every inherited file descriptor above stderr (for example a
+    // lock file or socket of the parent) before exec'ing bwrap, so nothing
+    // of the host leaks into the sandbox.
     let mut a = vec![
+        s(PYTHON),
+        s("-I"),
+        s("-S"),
+        s("-c"),
+        s(FD_CLOSER),
         s(bwrap),
         s("--unshare-all"),
         s("--die-with-parent"),
@@ -730,6 +760,8 @@ struct Lab {
     stdin: Option<ChildStdin>,
     shared: Arc<Mutex<Shared>>,
     started: Instant,
+    stopped: Arc<AtomicBool>,
+    reason: Arc<Mutex<Option<&'static str>>>,
 }
 
 /// Snapshot of a lab for the UI.
@@ -762,12 +794,23 @@ pub struct LabForge {
 }
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-static REGISTRY: Mutex<Vec<(u32, Arc<AtomicBool>)>> = Mutex::new(Vec::new());
+static REGISTRY: Mutex<Vec<Entry>> = Mutex::new(Vec::new());
+/// Set by the tab when its forge is dropped (settings window closing).
+static UI_CLOSED: AtomicBool = AtomicBool::new(false);
 static HOOK: OnceLock<()> = OnceLock::new();
 /// Set when the Lillith overlay that this process saw has exited.
 static LILLITH_GONE: AtomicBool = AtomicBool::new(false);
 
-fn registry() -> std::sync::MutexGuard<'static, Vec<(u32, Arc<AtomicBool>)>> {
+/// One live lab process: bwrap pid, its start time, and whether it was stopped.
+struct Entry {
+    lab: u64,
+    pid: u32,
+    start: String,
+    stopped: Arc<AtomicBool>,
+    reason: Arc<Mutex<Option<&'static str>>>,
+}
+
+fn registry() -> std::sync::MutexGuard<'static, Vec<Entry>> {
     REGISTRY.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -788,16 +831,50 @@ fn kill_pid(pid: u32) {
     }
 }
 
-fn kill_registered() {
-    for (pid, dead) in registry().iter() {
-        if !dead.load(Ordering::SeqCst) {
-            kill_pid(*pid);
+fn kill_registered(reason: &'static str) {
+    for e in registry().iter() {
+        if !e.stopped.swap(true, Ordering::SeqCst) {
+            *e.reason.lock().unwrap_or_else(|x| x.into_inner()) = Some(reason);
+        }
+        if proc_start_time(e.pid).as_deref() == Some(e.start.as_str()) || e.start.is_empty() {
+            kill_pid(e.pid);
         }
     }
 }
 
+/// Stops every lab of this process without needing the forge lock (usable
+/// while a start holds it). Returns how many lab processes were signalled.
+pub fn stop_all_labs_now(reason: &'static str) -> usize {
+    let n = registry().len();
+    kill_registered(reason);
+    n
+}
+
+/// Stops one lab without needing the forge lock. Returns false if it is
+/// not running.
+pub fn stop_lab_now(lab: u64, reason: &'static str) -> bool {
+    let mut hit = false;
+    for e in registry().iter().filter(|e| e.lab == lab) {
+        hit = true;
+        if !e.stopped.swap(true, Ordering::SeqCst) {
+            *e.reason.lock().unwrap_or_else(|x| x.into_inner()) = Some(reason);
+        }
+        if proc_start_time(e.pid).as_deref() == Some(e.start.as_str()) || e.start.is_empty() {
+            kill_pid(e.pid);
+        }
+    }
+    hit
+}
+
+/// Marks that the settings window closed; a start still in progress then
+/// kills its new lab instead of leaving it running.
+pub fn note_ui_closed() {
+    UI_CLOSED.store(true, Ordering::SeqCst);
+    kill_registered("stopped: the settings window closed");
+}
+
 fn stop_hook() -> lillith_core::access::winjob::HelperKill {
-    kill_registered();
+    kill_registered("stopped by Stop all / the kill switch");
     lillith_core::access::winjob::HelperKill::Idle
 }
 
@@ -891,7 +968,7 @@ fn start_watchers() {
                                 std::thread::sleep(Duration::from_millis(300));
                                 if !alive(*pid, st) {
                                     LILLITH_GONE.store(true, Ordering::SeqCst);
-                                    kill_registered();
+                                    kill_registered("stopped: Lillith quit");
                                     seen = None;
                                     LILLITH_GONE.store(false, Ordering::SeqCst);
                                 }
@@ -1022,7 +1099,10 @@ impl LabForge {
             }
         }
         let mut probe = sandbox_argv(&self.bwrap.to_string_lossy(), "probe", &self.limits);
-        let at = probe.iter().position(|a| a == PYTHON).unwrap_or(probe.len());
+        let at = probe
+            .iter()
+            .rposition(|a| a == PYTHON)
+            .unwrap_or(probe.len());
         probe.truncate(at);
         probe.push("/usr/bin/true".into());
         let mut cmd = lillith_core::proc::command(&probe[0]);
@@ -1083,7 +1163,7 @@ impl LabForge {
         let argv = stored.argv.clone();
         self.preflight()?;
         if let PlanKind::Reset { lab, .. } = kind {
-            self.stop(lab);
+            self.stop_with(lab, "stopped by reset");
         }
         let template_id = match &kind {
             PlanKind::Start { template } | PlanKind::Reset { template, .. } => template.clone(),
@@ -1121,7 +1201,22 @@ impl LabForge {
         let id = self.next_lab;
         self.next_lab += 1;
         let pid = child.id();
-        registry().push((pid, Arc::new(AtomicBool::new(false))));
+        let stopped = Arc::new(AtomicBool::new(false));
+        let reason = Arc::new(Mutex::new(None));
+        let start = proc_start_time(pid).unwrap_or_default();
+        registry().push(Entry {
+            lab: id,
+            pid,
+            start,
+            stopped: stopped.clone(),
+            reason: reason.clone(),
+        });
+        if UI_CLOSED.load(Ordering::SeqCst) {
+            stopped.store(true, Ordering::SeqCst);
+            *reason.lock().unwrap_or_else(|e| e.into_inner()) =
+                Some("stopped: the settings window closed");
+            kill_pid(pid);
+        }
         self.labs.push(Lab {
             id,
             template: template_id,
@@ -1129,6 +1224,8 @@ impl LabForge {
             stdin,
             shared,
             started: Instant::now(),
+            stopped,
+            reason,
         });
         Ok(id)
     }
@@ -1174,10 +1271,13 @@ impl LabForge {
             .iter()
             .map(|l| {
                 let sh = l.shared.lock().unwrap_or_else(|e| e.into_inner());
-                let status = match &sh.exited {
-                    Some(e) => e.clone(),
-                    None if sh.ready => "running".to_string(),
-                    None => "starting".to_string(),
+                let why = *l.reason.lock().unwrap_or_else(|e| e.into_inner());
+                let status = match (&sh.exited, why, l.stopped.load(Ordering::SeqCst)) {
+                    (_, Some(w), _) => w.to_string(),
+                    (Some(e), None, _) => format!("{e}: the lab exited (time limit, memory limit or an error; see output)"),
+                    (None, None, true) => "stopped".to_string(),
+                    (None, None, false) if sh.ready => "running".to_string(),
+                    _ => "starting".to_string(),
                 };
                 LabView {
                     id: l.id,
@@ -1191,29 +1291,60 @@ impl LabForge {
             .collect()
     }
 
-    /// Stops one lab.
+    /// Stops one lab and records why. The lab stays listed as stopped.
     pub fn stop(&mut self, lab: u64) -> bool {
-        let Some(i) = self.labs.iter().position(|l| l.id == lab) else {
+        self.stop_with(lab, "stopped by Stop lab")
+    }
+
+    /// Stops one lab with a reason.
+    pub fn stop_with(&mut self, lab: u64, why: &'static str) -> bool {
+        let Some(l) = self.labs.iter_mut().find(|l| l.id == lab) else {
             return false;
         };
-        let mut l = self.labs.remove(i);
         l.stdin.take();
+        if !l.stopped.swap(true, Ordering::SeqCst) {
+            let mut r = l.reason.lock().unwrap_or_else(|e| e.into_inner());
+            if r.is_none() {
+                *r = Some(why);
+            }
+        }
         let pid = l.child.id();
         let _ = l.child.kill();
         let _ = l.child.wait();
         kill_pid(pid);
-        let mut reg = registry();
-        reg.retain(|(p, _)| *p != pid);
+        registry().retain(|e| e.pid != pid);
         true
     }
 
     /// Stops every lab in this window.
     pub fn stop_all_labs(&mut self) -> usize {
-        let ids: Vec<u64> = self.labs.iter().map(|l| l.id).collect();
+        let ids: Vec<u64> = self
+            .labs
+            .iter()
+            .filter(|l| !l.stopped.load(Ordering::SeqCst))
+            .map(|l| l.id)
+            .collect();
         for id in &ids {
-            self.stop(*id);
+            self.stop_with(*id, "stopped by Stop all labs");
         }
         ids.len()
+    }
+
+    /// Removes stopped/ended labs from the list (display only).
+    pub fn clear_finished(&mut self) {
+        let mut keep = Vec::new();
+        for mut l in self.labs.drain(..) {
+            let done = l.stopped.load(Ordering::SeqCst)
+                || matches!(l.child.try_wait(), Ok(Some(_)));
+            if done {
+                let pid = l.child.id();
+                let _ = l.child.wait();
+                registry().retain(|e| e.pid != pid);
+            } else {
+                keep.push(l);
+            }
+        }
+        self.labs = keep;
     }
 
     /// Pids of this manager's lab processes (tests, status).
@@ -1224,7 +1355,10 @@ impl LabForge {
 
 impl Drop for LabForge {
     fn drop(&mut self) {
-        self.stop_all_labs();
+        let ids: Vec<u64> = self.labs.iter().map(|l| l.id).collect();
+        for id in ids {
+            self.stop_with(id, "stopped: the settings window closed");
+        }
     }
 }
 
@@ -1297,8 +1431,7 @@ mod tests {
         match f.preflight() {
             Ok(()) => true,
             Err(e) => {
-                eprintln!("SKIPPED-HERE: bwrap cannot run on this box: {e}");
-                false
+                panic!("NOT RUN: bubblewrap cannot run on this box, so this test did not check its claim: {e}")
             }
         }
     }
@@ -1320,7 +1453,19 @@ mod tests {
     }
 
     fn pid_alive(pid: u32) -> bool {
-        Path::new(&format!("/proc/{pid}")).exists()
+        alive_n(pid)
+    }
+
+    /// Alive and not a zombie (a zombie is dead, just not yet reaped).
+    pub(super) fn alive_n(pid: u32) -> bool {
+        match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+            Ok(stat) => stat
+                .rsplit_once(')')
+                .and_then(|(_, a)| a.split_whitespace().next())
+                .map(|st| st != "Z")
+                .unwrap_or(false),
+            Err(_) => false,
+        }
     }
 
     fn descendants(root: u32) -> Vec<u32> {
@@ -1353,7 +1498,7 @@ mod tests {
 
     #[test]
     fn dry_run_starts_nothing() {
-        let _g = SERIAL.lock().unwrap();
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let mut f = LabForge::new();
         f.test_engine = true;
         let before = registry().len();
@@ -1365,7 +1510,7 @@ mod tests {
 
     #[test]
     fn no_start_without_matching_click_no_replay_no_changed_plan() {
-        let _g = SERIAL.lock().unwrap();
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let mut f = LabForge::new();
         f.test_engine = true;
         let p = f.dry_run_start("sqli-login").unwrap();
@@ -1377,9 +1522,7 @@ mod tests {
         let unknown = LabPlan { id: p.id + 999_999, ..p.clone() };
         assert!(f.confirm(&unknown, &yes(&unknown)).is_err());
         assert!(f.labs().is_empty());
-        if !bwrap_works() {
-            return;
-        }
+        assert!(bwrap_works());
         let id = f.confirm(&p, &yes(&p)).unwrap();
         assert!(matches!(f.confirm(&p, &yes(&p)), Err(LabError::NotApproved(_))));
         assert_eq!(f.labs().len(), 1);
@@ -1388,7 +1531,7 @@ mod tests {
 
     #[test]
     fn missing_bwrap_refuses() {
-        let _g = SERIAL.lock().unwrap();
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let mut f = LabForge::new();
         f.test_engine = true;
         f.bwrap = PathBuf::from("/nonexistent/bwrap");
@@ -1400,7 +1543,7 @@ mod tests {
 
     #[test]
     fn failing_bwrap_refuses() {
-        let _g = SERIAL.lock().unwrap();
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("qsec-lab-fail-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let fake = dir.join("bwrap");
@@ -1422,11 +1565,8 @@ mod tests {
 
     #[test]
     fn every_template_runs_and_can_be_solved_and_reset() {
-        let _g = SERIAL.lock().unwrap();
-        if !bwrap_works() {
-            eprintln!("NOT RUN: every_template_runs_and_can_be_solved_and_reset");
-            return;
-        }
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(bwrap_works());
         let mut f = LabForge::new();
         f.test_engine = true;
         for t in TEMPLATES {
@@ -1442,7 +1582,10 @@ mod tests {
             let rp = f.dry_run_reset(id).unwrap();
             assert!(matches!(f.confirm(&rp, &ClickConfirm::pointer_clicked("t", 0)), Err(LabError::NotApproved(_))));
             let nid = f.confirm(&rp, &yes(&rp)).unwrap();
-            assert!(f.labs().iter().all(|l| l.id != id));
+            assert!(f
+                .labs()
+                .iter()
+                .any(|l| l.id == id && l.status == "stopped by reset"));
             assert!(wait_for(&mut || f.labs().iter().any(|l| l.id == nid && l.status == "running"), 10));
             assert!(!f.labs().iter().find(|l| l.id == nid).unwrap().solved);
             f.stop(nid);
@@ -1451,13 +1594,14 @@ mod tests {
 
     #[test]
     fn outside_network_unreachable_and_host_loopback_isolated() {
-        let _g = SERIAL.lock().unwrap();
-        if !bwrap_works() {
-            eprintln!("NOT RUN: outside_network_unreachable_and_host_loopback_isolated");
-            return;
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(bwrap_works());
+        let mut host = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut port = host.local_addr().unwrap().port();
+        while port == LAB_PORT {
+            host = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            port = host.local_addr().unwrap().port();
         }
-        let host = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = host.local_addr().unwrap().port();
         let mut f = LabForge::new();
         f.test_engine = true;
         let id = start(&mut f, "sqli-login");
@@ -1474,24 +1618,22 @@ mod tests {
             let _ = c.read_to_string(&mut b);
             assert!(!b.contains("lab sqli-login"), "lab reachable from host");
         }
-        // Lab tries the host listener: its own netns has no such listener.
-        let l = f.labs.iter_mut().find(|l| l.id == id).unwrap();
-        let _ = l;
-        raw(&mut f, id, &format!("{{\"op\":\"http\",\"method\":\"GET\",\"path\":\"/\",\"headers\":{{}}}}"));
-        std::thread::sleep(Duration::from_millis(300));
+        // Lab tries the host listener's port from inside its own netns.
+        raw(&mut f, id, &format!("{{\"op\":\"connect\",\"port\":{port}}}"));
+        assert!(wait_for(&mut || output(&mut f, id).contains("\"event\": \"connect\"") || output(&mut f, id).contains("\"event\":\"connect\""), 5));
+        let out = output(&mut f, id);
+        let line = out.lines().find(|l| l.contains("connect")).unwrap().to_string();
+        assert!(line.contains("failed"), "lab reached the host listener: {line}");
+        std::thread::sleep(Duration::from_millis(200));
         host.set_nonblocking(true).unwrap();
         assert!(host.accept().is_err(), "lab reached a host listener");
-        let _ = port;
         f.stop(id);
     }
 
     #[test]
     fn host_data_env_hostname_and_paths_hidden_writes_confined() {
-        let _g = SERIAL.lock().unwrap();
-        if !bwrap_works() {
-            eprintln!("NOT RUN: host_data_env_hostname_and_paths_hidden_writes_confined");
-            return;
-        }
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(bwrap_works());
         let mut f = LabForge::new();
         f.test_engine = true;
         let id = start(&mut f, "path-traversal");
@@ -1516,18 +1658,18 @@ mod tests {
             let h = h.to_string_lossy().into_owned();
             assert!(!mi.contains(&h), "home path in mountinfo");
         }
-        let fds: Vec<&str> = d["fds"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
-        assert!(fds.iter().all(|f| ["0", "1", "2"].contains(f)), "inherited fds {fds:?}");
+        let fds = d["fds"].as_object().unwrap();
+        assert!(
+            fds.keys().all(|f| ["0", "1", "2"].contains(&f.as_str())),
+            "inherited fds {fds:?}"
+        );
         f.stop(id);
     }
 
     #[test]
     fn memory_file_size_and_output_caps() {
-        let _g = SERIAL.lock().unwrap();
-        if !bwrap_works() {
-            eprintln!("NOT RUN: memory_file_size_and_output_caps");
-            return;
-        }
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(bwrap_works());
         let mut f = LabForge::new();
         f.test_engine = true;
         let id = start(&mut f, "sqli-login");
@@ -1551,15 +1693,12 @@ mod tests {
 
     #[test]
     fn time_limit_is_in_argv_and_short_limit_ends_lab() {
-        let _g = SERIAL.lock().unwrap();
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let argv = sandbox_argv(BWRAP, "sqli-login", &Limits::default());
         let i = argv.iter().position(|a| a == "/usr/bin/timeout").unwrap();
-        assert_eq!(argv[i + 2], WALL_SECS.to_string());
+        assert_eq!(argv[i + 3], WALL_SECS.to_string());
         assert!(argv.iter().any(|a| a == &format!("--as={MEMORY_BYTES}")));
-        if !bwrap_works() {
-            eprintln!("NOT RUN: time_limit live part");
-            return;
-        }
+        assert!(bwrap_works());
         let mut f = LabForge::new();
         f.test_engine = true;
         f.limits.wall_secs = 2;
@@ -1569,11 +1708,8 @@ mod tests {
 
     #[test]
     fn stop_all_labs_ends_lab_and_children() {
-        let _g = SERIAL.lock().unwrap();
-        if !bwrap_works() {
-            eprintln!("NOT RUN: stop_all_labs_ends_lab_and_children");
-            return;
-        }
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(bwrap_works());
         let mut f = LabForge::new();
         f.test_engine = true;
         let a = start(&mut f, "sqli-login");
@@ -1589,11 +1725,8 @@ mod tests {
 
     #[test]
     fn kill_switch_stop_ends_labs() {
-        let _g = SERIAL.lock().unwrap();
-        if !bwrap_works() {
-            eprintln!("NOT RUN: kill_switch_stop_ends_labs");
-            return;
-        }
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(bwrap_works());
         // Process-local stop only: never touches the per-user barrier here.
         let mut f = LabForge::new();
         f.test_engine = true;
@@ -1603,6 +1736,38 @@ mod tests {
         let pids: Vec<u32> = f.lab_pids().iter().flat_map(|p| descendants(*p)).collect();
         lillith_core::access::kill_switch::stop_process();
         assert!(wait_for(&mut || pids.iter().all(|p| !pid_alive(*p)), 5), "leftover {pids:?}");
+    }
+
+    #[test]
+    fn production_engine_has_no_test_only_ops() {
+        for op in ["probe", "spawnchild", "alloc", "flood", "bigfile", "connect"] {
+            assert!(
+                !ENGINE.contains(&format!("op == \"{op}\"")),
+                "production engine contains {op}"
+            );
+        }
+        let argv = sandbox_argv(BWRAP, "sqli-login", &Limits::default());
+        assert!(argv.iter().any(|a| a == ENGINE));
+        let t = test_engine();
+        assert!(t.contains("spawnchild") && t.contains("def probe"));
+    }
+
+    #[test]
+    fn stop_all_labs_works_while_the_forge_is_busy_and_status_says_why() {
+        let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(bwrap_works());
+        let mut f = LabForge::new();
+        f.test_engine = true;
+        let a = start(&mut f, "sqli-login");
+        raw(&mut f, a, "{\"op\":\"spawnchild\"}");
+        std::thread::sleep(Duration::from_millis(400));
+        let pids: Vec<u32> = f.lab_pids().iter().flat_map(|p| descendants(*p)).collect();
+        assert!(pids.len() >= 3, "{pids:?}");
+        // Simulate the UI: forge lock held elsewhere, stop without it.
+        let n = stop_all_labs_now("stopped by Stop all labs");
+        assert!(n >= 1);
+        assert!(wait_for(&mut || pids.iter().all(|p| !pid_alive(*p)), 5), "leftover {pids:?}");
+        assert!(wait_for(&mut || f.labs().iter().any(|l| l.id == a && l.status == "stopped by Stop all labs"), 5), "{:?}", f.labs());
     }
 
     #[test]
@@ -1647,7 +1812,7 @@ mod child_route_tests {
     fn gone(pids: &[u32]) -> bool {
         let end = Instant::now() + Duration::from_secs(8);
         while Instant::now() < end {
-            if pids.iter().all(|p| !Path::new(&format!("/proc/{p}")).exists()) {
+            if pids.iter().all(|p| !super::tests::alive_n(*p)) {
                 return true;
             }
             std::thread::sleep(Duration::from_millis(100));
@@ -1708,8 +1873,7 @@ mod child_route_tests {
         let pids = read_pids(&dir);
         let _ = owner.wait();
         if pids.is_empty() {
-            eprintln!("NOT RUN: closing_settings_window_ends_labs (bwrap unavailable)");
-            return;
+            panic!("NOT RUN: closing_settings_window_ends_labs (bwrap unavailable in the owner process)");
         }
         assert!(pids.len() >= 2, "{pids:?}");
         assert!(gone(&pids), "labs survived settings exit: {pids:?}");
@@ -1719,8 +1883,7 @@ mod child_route_tests {
     #[test]
     fn quitting_lillith_ends_labs() {
         if !cfg!(target_os = "linux") {
-            eprintln!("NOT RUN: quitting_lillith_ends_labs (needs Linux /proc)");
-            return;
+            panic!("NOT RUN: quitting_lillith_ends_labs (needs Linux /proc)");
         }
         let dir = std::env::temp_dir().join(format!("qsec-lab-quit-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -1741,12 +1904,11 @@ mod child_route_tests {
             let _ = overlay.kill();
             let _ = overlay.wait();
             let _ = std::fs::remove_dir_all(&dir);
-            eprintln!("NOT RUN: quitting_lillith_ends_labs (bwrap unavailable)");
-            return;
+            panic!("NOT RUN: quitting_lillith_ends_labs (bwrap unavailable in the owner process)");
         }
         assert!(pids.len() >= 3, "lab, bwrap and a lab child expected: {pids:?}");
         assert!(
-            pids.iter().all(|p| Path::new(&format!("/proc/{p}")).exists()),
+            pids.iter().all(|p| super::tests::alive_n(*p)),
             "labs should be alive while Lillith runs"
         );
         // Quit Lillith. The settings owner is not touched.

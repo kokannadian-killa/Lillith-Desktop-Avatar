@@ -600,14 +600,14 @@ pub struct LabPanel {
     plan: Option<lillith_quantumsec::lab_forge::LabPlan>,
     job: Option<crate::task::Task<LabJobResult>>,
     note: String,
+    /// Last snapshot, shown while a start holds the forge lock.
+    views: Vec<lillith_quantumsec::lab_forge::LabView>,
 }
 
 /// Result of a background lab job.
 pub enum LabJobResult {
     /// A start or reset finished: new lab id or error.
     Started(Result<u64, String>),
-    /// A step, check or stop finished.
-    Done(Result<(), String>),
 }
 
 impl Default for LabPanel {
@@ -619,7 +619,15 @@ impl Default for LabPanel {
             plan: None,
             job: None,
             note: String::new(),
+            views: Vec::new(),
         }
+    }
+}
+
+impl Drop for LabPanel {
+    fn drop(&mut self) {
+        // Settings window closing: end every lab, including one still starting.
+        lillith_quantumsec::lab_forge::note_ui_closed();
     }
 }
 
@@ -630,17 +638,29 @@ impl QuantumSecTab {
                 self.labs_panel.job = None;
                 self.labs_panel.note = match r {
                     LabJobResult::Started(Ok(id)) => format!("Lab #{id} started."),
-                    LabJobResult::Started(Err(e)) | LabJobResult::Done(Err(e)) => e,
-                    LabJobResult::Done(Ok(())) => String::new(),
+                    LabJobResult::Started(Err(e)) => e,
                 };
             }
         }
     }
 
     fn draw_labs(&mut self, ui: &mut Ui) {
-        use lillith_quantumsec::lab_forge::LabForge;
         self.lab_poll();
         let busy = self.labs_panel.job.is_some();
+        // Never block the GUI thread on the forge lock: a start holds it
+        // while the sandbox preflight runs.
+        let snapshot = match self.labs_panel.forge.try_lock() {
+            Ok(mut f) => {
+                self.labs_panel.views = f.labs();
+                true
+            }
+            Err(std::sync::TryLockError::Poisoned(p)) => {
+                self.labs_panel.views = p.into_inner().labs();
+                true
+            }
+            Err(std::sync::TryLockError::WouldBlock) => false,
+        };
+        let views = self.labs_panel.views.clone();
         chrome::section(ui, "PRACTICE_LABS", Some("local sandbox labs"), |ui| {
             ui.label(
                 RichText::new(
@@ -648,13 +668,15 @@ impl QuantumSecTab {
                 )
                 .color(c32(pal::TEXT_DIM)),
             );
-            let templates = LabForge::new().templates();
-            for t in templates {
+            for t in lillith_quantumsec::lab_forge::TEMPLATES {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(t.name).color(c32(pal::CYBER_CYAN)));
                     ui.label(RichText::new(t.id).small().color(c32(pal::TEXT_MUTE)));
-                    if chrome::stone_button(ui, "Dry run start").clicked() && !busy {
+                    if ui
+                        .add_enabled(!busy && snapshot, egui::Button::new("Dry run start"))
+                        .clicked()
+                    {
                         let r = self
                             .labs_panel
                             .forge
@@ -678,9 +700,9 @@ impl QuantumSecTab {
                 ui.label(RichText::new("DRY RUN (nothing started)").color(c32(pal::WARN)));
                 ui.monospace(plan.describe());
                 ui.horizontal(|ui| {
-                    let yes = ui.add(
-                        egui::Button::new("Yes, run this plan")
-                            .sense(egui::Sense::click()),
+                    let yes = ui.add_enabled(
+                        !busy,
+                        egui::Button::new("Yes, run this plan").sense(egui::Sense::click()),
                     );
                     if yes.clicked_by(egui::PointerButton::Primary) && !busy {
                         // The only click-minting site in this tab: a primary
@@ -702,36 +724,43 @@ impl QuantumSecTab {
                             }));
                     }
                     if chrome::stone_button(ui, "No").clicked() {
-                        self.labs_panel
-                            .forge
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
-                            .cancel_plan(plan.id);
+                        if let Ok(mut f) = self.labs_panel.forge.try_lock() {
+                            f.cancel_plan(plan.id);
+                        }
                         self.labs_panel.plan = None;
                     }
                 });
-                    }
+            }
 
-            let views = self
-                .labs_panel
-                .forge
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .labs();
-            if !views.is_empty() {
-                ui.add_space(6.0);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("LABS").color(c32(pal::CYBER_CRIMSON)));
-                    if chrome::stone_button(ui, "Stop all labs").clicked() {
-                        let n = self
-                            .labs_panel
-                            .forge
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
-                            .stop_all_labs();
-                        self.labs_panel.note = format!("Stopped {n} lab(s).");
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("LABS").color(c32(pal::CYBER_CRIMSON)));
+                if chrome::stone_button(ui, "Stop all labs").clicked() {
+                    let n = lillith_quantumsec::lab_forge::stop_all_labs_now(
+                        "stopped by Stop all labs",
+                    );
+                    self.labs_panel.note = format!("Stop all labs: ended {n} running lab process(es).");
+                }
+                if !views.is_empty()
+                    && ui
+                        .add_enabled(snapshot, egui::Button::new("Clear finished"))
+                        .clicked()
+                {
+                    if let Ok(mut f) = self.labs_panel.forge.try_lock() {
+                        f.clear_finished();
+                        self.labs_panel.views = f.labs();
                     }
-                });
+                }
+            });
+            if views.is_empty() {
+                ui.label(RichText::new("No labs yet.").small().color(c32(pal::TEXT_MUTE)));
+            }
+            if !snapshot {
+                ui.label(
+                    RichText::new("A start is in progress; the list updates when it finishes.")
+                        .small()
+                        .color(c32(pal::TEXT_DIM)),
+                );
             }
             for v in views {
                 ui.add_space(4.0);
@@ -748,25 +777,37 @@ impl QuantumSecTab {
                 );
                 let running = v.status == "running" || v.status == "starting";
                 if let Some(t) = lillith_quantumsec::lab_forge::template(v.template) {
-                    ui.horizontal_wrapped(|ui| {
-                        for (i, s) in t.steps.iter().enumerate() {
-                            if ui
-                                .add_enabled(running, egui::Button::new(s.label))
-                                .clicked()
-                            {
-                                let r = self
-                                    .labs_panel
-                                    .forge
-                                    .lock()
-                                    .unwrap_or_else(|e| e.into_inner())
-                                    .run_step(v.id, i);
-                                if let Err(e) = r {
-                                    self.labs_panel.note = e.to_string();
+                    if running {
+                        ui.horizontal_wrapped(|ui| {
+                            for (i, s) in t.steps.iter().enumerate() {
+                                if ui
+                                    .add_enabled(snapshot, egui::Button::new(s.label))
+                                    .clicked()
+                                {
+                                    if let Ok(mut f) = self.labs_panel.forge.try_lock() {
+                                        if let Err(e) = f.run_step(v.id, i) {
+                                            self.labs_panel.note = e.to_string();
+                                        }
+                                    }
                                 }
                             }
-                        }
+                            if ui
+                                .add_enabled(snapshot, egui::Button::new("Check result"))
+                                .clicked()
+                            {
+                                if let Ok(mut f) = self.labs_panel.forge.try_lock() {
+                                    if let Err(e) = f.check(v.id) {
+                                        self.labs_panel.note = e.to_string();
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+                if running {
+                    ui.horizontal(|ui| {
                         if ui
-                            .add_enabled(running, egui::Button::new("Check result"))
+                            .add_enabled(!busy && snapshot, egui::Button::new("Dry run reset"))
                             .clicked()
                         {
                             let r = self
@@ -774,34 +815,20 @@ impl QuantumSecTab {
                                 .forge
                                 .lock()
                                 .unwrap_or_else(|e| e.into_inner())
-                                .check(v.id);
-                            if let Err(e) = r {
-                                self.labs_panel.note = e.to_string();
+                                .dry_run_reset(v.id);
+                            match r {
+                                Ok(p) => self.labs_panel.plan = Some(p),
+                                Err(e) => self.labs_panel.note = e.to_string(),
                             }
+                        }
+                        if chrome::stone_button(ui, "Stop lab").clicked() {
+                            lillith_quantumsec::lab_forge::stop_lab_now(
+                                v.id,
+                                "stopped by Stop lab",
+                            );
                         }
                     });
                 }
-                ui.horizontal(|ui| {
-                    if chrome::stone_button(ui, "Dry run reset").clicked() && !busy {
-                        let r = self
-                            .labs_panel
-                            .forge
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
-                            .dry_run_reset(v.id);
-                        match r {
-                            Ok(p) => self.labs_panel.plan = Some(p),
-                            Err(e) => self.labs_panel.note = e.to_string(),
-                        }
-                    }
-                    if chrome::stone_button(ui, "Stop lab").clicked() {
-                        self.labs_panel
-                            .forge
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
-                            .stop(v.id);
-                    }
-                });
                 if !v.output.is_empty() {
                     egui::ScrollArea::vertical()
                         .id_salt(("lab-out", v.id))
@@ -815,10 +842,10 @@ impl QuantumSecTab {
                 ui.label(RichText::new(&self.labs_panel.note).color(c32(pal::WARN)));
             }
             if busy {
-                ui.label(RichText::new("working…").color(c32(pal::TEXT_DIM)));
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
+                ui.label(RichText::new("starting…").color(c32(pal::TEXT_DIM)));
             }
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(500));
         });
     }
 }
-
