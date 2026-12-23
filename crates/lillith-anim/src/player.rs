@@ -182,7 +182,9 @@ impl ClipPlayer {
             Some(ends) => {
                 let total = self.duration_s();
                 let t = match self.mode {
-                    LoopMode::Loop if total > 0.0 && self.holds.is_empty() => elapsed.rem_euclid(total),
+                    LoopMode::Loop if total > 0.0 && self.holds.is_empty() => {
+                        elapsed.rem_euclid(total)
+                    }
                     _ => elapsed,
                 };
                 ends.iter()

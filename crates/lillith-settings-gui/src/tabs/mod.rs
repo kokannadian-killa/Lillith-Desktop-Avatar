@@ -16,10 +16,10 @@ pub mod knobs;
 pub mod knowledge;
 pub mod offline;
 pub mod poses;
-pub mod voice_pick;
 pub mod quantumsec;
 pub mod sealed;
 pub mod sysstatus;
+pub mod voice_pick;
 
 use crate::store::ConfigStore;
 use lillith_core::menu::MenuPick;

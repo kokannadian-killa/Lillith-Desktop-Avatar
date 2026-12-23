@@ -114,7 +114,9 @@ mod tests {
     fn shipped_peaks_are_short_before_the_setting() {
         let (dir, m) = shipped();
         let peaks = load_peaks(&dir, &m);
-        let zoom = peaks.get("halloween_broom_sit_lollipop").expect("zoom clip");
+        let zoom = peaks
+            .get("halloween_broom_sit_lollipop")
+            .expect("zoom clip");
         assert_eq!(zoom.len(), 2);
         // frames 40..58 at 12 fps
         assert!((zoom[0].1 - zoom[0].0 - 1.5).abs() < 0.05, "{zoom:?}");

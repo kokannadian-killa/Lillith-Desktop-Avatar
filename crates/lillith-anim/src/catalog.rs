@@ -852,7 +852,13 @@ mod picker_tests {
     #[test]
     fn picker_lists_poses_but_no_internal_clips() {
         let m = shipped();
-        let all = pickable(&m, &PoseFilter { max_severity: 5, ..Default::default() });
+        let all = pickable(
+            &m,
+            &PoseFilter {
+                max_severity: 5,
+                ..Default::default()
+            },
+        );
         assert!(all.len() > 50, "{} clips", all.len());
         for n in &all {
             assert!(!n.starts_with("blend_"), "{n}");
@@ -860,17 +866,28 @@ mod picker_tests {
             assert!(!n.ends_with("_jiggle"), "{n}");
             assert!(!is_seasonal(n, &m), "{n} seasonal on the base outfit");
         }
-        assert!(!all.iter().any(|n| n == "sit_down" || n == "stand_up" || n == "drag_held"));
+        assert!(!all
+            .iter()
+            .any(|n| n == "sit_down" || n == "stand_up" || n == "drag_held"));
         assert!(all.iter().any(|n| n == "body_roll_slow"));
         // Severity cap.
-        let mild = pickable(&m, &PoseFilter { max_severity: 1, ..Default::default() });
+        let mild = pickable(
+            &m,
+            &PoseFilter {
+                max_severity: 1,
+                ..Default::default()
+            },
+        );
         assert!(mild.iter().all(|n| m.clips[n].severity <= 1));
         assert!(mild.len() < all.len());
     }
 
     #[test]
     fn picker_search_matches_friendly_names() {
-        let names = vec!["idle_flirt_hip_lean".to_string(), "body_roll_slow".to_string()];
+        let names = vec![
+            "idle_flirt_hip_lean".to_string(),
+            "body_roll_slow".to_string(),
+        ];
         assert_eq!(search(&names, "hip LEAN"), ["idle_flirt_hip_lean"]);
         assert_eq!(search(&names, "body roll"), ["body_roll_slow"]);
         assert_eq!(search(&names, "  ").len(), 2);
@@ -881,11 +898,18 @@ mod picker_tests {
     #[test]
     fn zoom_list_is_tagged_push_ins_only() {
         let m = shipped();
-        let f = PoseFilter { max_severity: 5, ..Default::default() };
+        let f = PoseFilter {
+            max_severity: 5,
+            ..Default::default()
+        };
         let z = zoom_clips(&m, &f);
         assert!(!z.is_empty());
         assert!(z.iter().all(|n| is_zoom(n, &m)));
-        assert!(z.iter().any(|n| n.starts_with("squeeze_") || n.starts_with("idle_tease_")), "{z:?}");
+        assert!(
+            z.iter()
+                .any(|n| n.starts_with("squeeze_") || n.starts_with("idle_tease_")),
+            "{z:?}"
+        );
         let all = pickable(&m, &f);
         assert!(z.iter().all(|n| all.contains(n)));
     }

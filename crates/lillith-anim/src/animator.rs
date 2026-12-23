@@ -1289,7 +1289,7 @@ impl Animator {
         } else {
             ClipPlayer::for_clip(clip)
         };
-        self.apply_holds(&name, &mut p);
+        self.apply_holds(name, &mut p);
         p
     }
 
@@ -1319,7 +1319,9 @@ impl Animator {
     pub fn set_kept_pose(&mut self, clip: Option<&str>) {
         let k = clip
             .map(str::trim)
-            .filter(|k| !k.is_empty() && *k != self.idle_base && self.manifest.clips.contains_key(*k))
+            .filter(|k| {
+                !k.is_empty() && *k != self.idle_base && self.manifest.clips.contains_key(*k)
+            })
             .map(str::to_string);
         if k == self.kept_pose {
             return;

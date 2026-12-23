@@ -139,10 +139,7 @@ impl PosePicker {
 
     fn play(shared: &mut Shared, clip: &str) {
         shared.picks_out.push(MenuPick::Pose(clip.to_string()));
-        shared.toast(
-            format!("Playing {}", catalog::label(clip)),
-            pal::CYBER_CYAN,
-        );
+        shared.toast(format!("Playing {}", catalog::label(clip)), pal::CYBER_CYAN);
     }
 
     pub fn ui(&mut self, ui: &mut Ui, shared: &mut Shared) {
@@ -170,7 +167,10 @@ impl PosePicker {
 
     fn pose_body(&mut self, ui: &mut Ui, shared: &mut Shared) {
         if self.manifest.is_none() {
-            chrome::hint(ui, "Her animation set was not found, so there are no poses to list.");
+            chrome::hint(
+                ui,
+                "Her animation set was not found, so there are no poses to list.",
+            );
             return;
         }
         let (all, _) = self.lists(shared);
@@ -335,16 +335,38 @@ mod tests {
     #[test]
     fn offered_respects_severity_season_and_outfit() {
         let (m, s) = shipped();
-        let base = PoseSettings { outfit: "off".into(), max_severity: 5 };
+        let base = PoseSettings {
+            outfit: "off".into(),
+            max_severity: 5,
+        };
         let all = offered(&m, &s, &base, day());
         assert!(all.iter().all(|n| !catalog::is_seasonal(n, &m)));
         assert!(all.iter().all(|n| !catalog::is_internal(n, &m)));
-        let mild = offered(&m, &s, &PoseSettings { outfit: "off".into(), max_severity: 2 }, day());
+        let mild = offered(
+            &m,
+            &s,
+            &PoseSettings {
+                outfit: "off".into(),
+                max_severity: 2,
+            },
+            day(),
+        );
         assert!(mild.iter().all(|n| m.clips[n].severity <= 2));
         assert!(mild.len() < all.len());
         if let Some(o) = s.outfit("xmas") {
-            let worn = offered(&m, &s, &PoseSettings { outfit: "xmas".into(), max_severity: 5 }, day());
-            assert!(worn.iter().any(|n| catalog::is_seasonal(n, &m)), "xmas clips listed");
+            let worn = offered(
+                &m,
+                &s,
+                &PoseSettings {
+                    outfit: "xmas".into(),
+                    max_severity: 5,
+                },
+                day(),
+            );
+            assert!(
+                worn.iter().any(|n| catalog::is_seasonal(n, &m)),
+                "xmas clips listed"
+            );
             assert!(worn
                 .iter()
                 .filter(|n| catalog::is_seasonal(n, &m))
@@ -359,7 +381,11 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("lillith-poses-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
-        std::fs::write(&path, "# keep me\nscale = 0.8\n\n[anim]\nplayback_speed = 0.7\n").unwrap();
+        std::fs::write(
+            &path,
+            "# keep me\nscale = 0.8\n\n[anim]\nplayback_speed = 0.7\n",
+        )
+        .unwrap();
         let mut shared = super::super::tests::shared();
         shared.store = crate::store::ConfigStore::load(&path);
         assert_eq!(kept(&shared), None);

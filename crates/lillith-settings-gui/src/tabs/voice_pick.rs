@@ -86,7 +86,8 @@ fn voice_home() -> Option<PathBuf> {
         return Some(PathBuf::from(h));
     }
     if cfg!(windows) {
-        return std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lillith").join("voice"));
+        return std::env::var_os("LOCALAPPDATA")
+            .map(|d| PathBuf::from(d).join("Lillith").join("voice"));
     }
     let data = std::env::var_os("XDG_DATA_HOME")
         .filter(|d| !d.is_empty())
@@ -140,7 +141,10 @@ pub fn preview_args(preset: &str, pitch: f32) -> Vec<String> {
     let mut a = vec!["--preset".to_string(), preset.to_string()];
     if pitch.is_finite() && pitch.abs() > 1e-3 {
         a.push("--pitch".into());
-        a.push(format!("{:.1}", pitch.clamp(*PITCH_RANGE.start(), *PITCH_RANGE.end())));
+        a.push(format!(
+            "{:.1}",
+            pitch.clamp(*PITCH_RANGE.start(), *PITCH_RANGE.end())
+        ));
     }
     a.push(PREVIEW_LINE.into());
     a
@@ -157,8 +161,13 @@ impl VoicePicker {
     fn save(shared: &mut Shared) {
         match shared.store.save_only(&["voice"]) {
             Ok(_) => {
-                shared.picks_out.push(lillith_core::menu::MenuPick::ReloadConfig);
-                shared.toast("Voice saved. Restart Lillith to use it for her lines.", pal::CYBER_CYAN);
+                shared
+                    .picks_out
+                    .push(lillith_core::menu::MenuPick::ReloadConfig);
+                shared.toast(
+                    "Voice saved. Restart Lillith to use it for her lines.",
+                    pal::CYBER_CYAN,
+                );
             }
             Err(e) => shared.toast(format!("not saved: {e}"), pal::BLOOD_SHEEN),
         }
@@ -189,7 +198,8 @@ impl VoicePicker {
                 self.status = Some((msg, ok));
                 self.preview = None;
             } else {
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(250));
             }
         }
         chrome::section(ui, "VOICE · HER VOICE", Some("[voice]"), |ui| {
@@ -206,7 +216,11 @@ impl VoicePicker {
                             }
                         }
                         ui.separator();
-                        ui.label(RichText::new("Similar choices").small().color(c32(pal::TEXT_DIM)));
+                        ui.label(
+                            RichText::new("Similar choices")
+                                .small()
+                                .color(c32(pal::TEXT_DIM)),
+                        );
                         for (k, n) in SIMILAR {
                             if ui.selectable_label(cur == *k, *n).clicked() {
                                 pick = Some(k.to_string());
@@ -239,7 +253,11 @@ impl VoicePicker {
                 self.start_preview(&chosen(shared), pitch(shared));
             }
             if let Some((s, ok)) = &self.status {
-                ui.label(RichText::new(s).color(c32(if *ok { pal::CYBER_CYAN } else { pal::BLOOD_SHEEN })));
+                ui.label(RichText::new(s).color(c32(if *ok {
+                    pal::CYBER_CYAN
+                } else {
+                    pal::BLOOD_SHEEN
+                })));
             }
             chrome::hint(
                 ui,
@@ -260,7 +278,12 @@ fn run_preview(say: &Path, args: &[String]) -> String {
         Ok(o) if o.status.success() => "Preview finished.".to_string(),
         Ok(o) => {
             let err = String::from_utf8_lossy(&o.stderr);
-            let last = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim();
+            let last = err
+                .lines()
+                .rev()
+                .find(|l| !l.trim().is_empty())
+                .unwrap_or("")
+                .trim();
             if last.is_empty() {
                 format!("Preview could not play ({}).", o.status)
             } else {
@@ -308,14 +331,23 @@ mod tests {
         let v = &doc["voice"];
         (
             v["preset"].as_str().unwrap_or("").to_string(),
-            v["pitch"].as_float().unwrap_or(f64::from(v["pitch"].as_integer().unwrap_or(0) as f32)) as f32,
+            v["pitch"]
+                .as_float()
+                .unwrap_or(f64::from(v["pitch"].as_integer().unwrap_or(0) as f32))
+                as f32,
         )
     }
 
     #[test]
     fn preview_args_carry_preset_and_pitch() {
-        assert_eq!(preview_args("maya", 0.0), ["--preset", "maya", PREVIEW_LINE]);
-        assert_eq!(preview_args("eve", 2.0), ["--preset", "eve", "--pitch", "2.0", PREVIEW_LINE]);
+        assert_eq!(
+            preview_args("maya", 0.0),
+            ["--preset", "maya", PREVIEW_LINE]
+        );
+        assert_eq!(
+            preview_args("eve", 2.0),
+            ["--preset", "eve", "--pitch", "2.0", PREVIEW_LINE]
+        );
         assert_eq!(preview_args("eve", -9.0)[3], "-6.0");
     }
 
