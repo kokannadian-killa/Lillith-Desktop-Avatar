@@ -29,6 +29,10 @@ final class Prefs {
 
     /** Let taps through her window while the keyboard is up or her chat is open (on by default). */
     static final String KEY_TAP_THROUGH = "tap_through";
+    /** Lily's on-phone memory (on by default). */
+    static final String KEY_MEMORY = "memory_enabled";
+    /** Last idle memory compaction (epoch ms). */
+    static final String KEY_MEMORY_COMPACT_MS = "memory_compact_ms";
 
     private Prefs() {}
 
