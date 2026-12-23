@@ -1,5 +1,24 @@
 # Lillith task board
 
+## Current status (2026-12-23)
+
+The full feature and option list with status is [`docs/FULL_SCOPE.md`](FULL_SCOPE.md).
+`main` and `scaffold/rust-workspace` are identical at `dd85cf7` (includes the Android outfit selector).
+The table below is the board from 2026-10-23 and is kept as history; most of its branches have since landed.
+
+| Branch | State | Next step |
+|---|---|---|
+| `feat/offline-entitlements` (`66ef3a9`) | WIP, not merged; full test gate not finished | Finish review and gate, merge; then Android mirror and wiring to swarm / builders |
+| `feat/swarm-ui` | WIP slice 2, not merged | Finish, gate, merge |
+| `feat/qsec-host-defense` | Paused, not merged | Resume Arch host defense |
+| `fix/security-a6-rust189` | Held, not merged (bumps Rust to 1.89) | Decide and gate |
+| `hardening/setup-wizard` | Unfinished backup | Review or leave |
+
+Open work not yet on a branch: faster responses; wider program control; swarm on Android; Forge app-building workspace; audit that every action is user-gated; poses for every system state, action and choice; Android offline entitlements.
+
+Safeword note: the `fix/win-killswitch` row below asks that the safeword stop running elevated commands. Since 2026-10-24 the safeword only stops her talking; Ctrl-C, Stop all and the kill switch stop running work.
+
+
 One row per in-flight branch. Owners update their own row (status, next step,
 updated); the lead updates base SHAs after each merge into `main`.
 Times are America/Edmonton (MDT/MST).
