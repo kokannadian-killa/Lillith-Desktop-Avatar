@@ -22,7 +22,6 @@ use lillith_theme::palette as pal;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// Relative path of the template tool.
 pub const TOOL_REL: &str = "tools/video-pipeline/pose_templates.py";
@@ -569,7 +568,7 @@ impl TemplatesPanel {
             self.error = Some(format!("The pose template tool ({TOOL_REL}) wasn't found."));
             return;
         };
-        let mut cmd = Command::new(python);
+        let mut cmd = lillith_core::proc::command(python);
         cmd.arg(&script);
         if let Some(l) = &self.lib_dir {
             cmd.arg("--lib").arg(l);

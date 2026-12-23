@@ -201,7 +201,7 @@ impl SandboxRunner for BwrapRunner {
                 }
             })
         };
-        let mut cmd = std::process::Command::new(&argv[0]);
+        let mut cmd = lillith_core::proc::command(&argv[0]);
         cmd.args(&argv[1..]);
         let ids = sbx::ScrubIds::detect(project);
         let mut scrub = sbx::StreamScrubber::new(ids.clone());

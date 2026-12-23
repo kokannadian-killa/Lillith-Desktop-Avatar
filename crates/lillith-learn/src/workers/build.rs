@@ -1677,17 +1677,12 @@ pub struct ScrubIds {
 impl ScrubIds {
     /// This machine's identifiers for the project dir `project`.
     pub fn detect(project: &Path) -> Self {
-        let host = std::fs::read_to_string("/etc/hostname")
-            .ok()
+        // Read from files only: this module runs no programs itself.
+        let host = ["/etc/hostname", "/proc/sys/kernel/hostname"]
+            .iter()
+            .filter_map(|f| std::fs::read_to_string(f).ok())
             .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .or_else(|| {
-                std::process::Command::new("hostname")
-                    .output()
-                    .ok()
-                    .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-                    .filter(|s| !s.is_empty())
-            });
+            .find(|s| !s.is_empty());
         let user = std::env::var("USER")
             .ok()
             .or_else(|| std::env::var("LOGNAME").ok())
