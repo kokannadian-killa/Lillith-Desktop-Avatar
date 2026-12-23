@@ -340,4 +340,62 @@ mod tests {
         assert_eq!((f, n), (1, None), "last frame of a once clip has no next");
         assert!((t - 0.5).abs() < 1e-4);
     }
+
+    #[test]
+    fn longer_holds_slow_the_peak_and_keep_moving() {
+        // 48 frames at 12 fps = 4 s; peak 1.0..2.0 s (frames 12..24).
+        let mut p = ClipPlayer::new(48, 12.0, LoopMode::Once);
+        p.set_holds(&[(1.0, 2.0)], 15.0);
+        // Before the peak: unchanged.
+        p.advance(0.5);
+        assert_eq!(p.frame(), 6);
+        // Inside the slowed peak: 1 s + 7.5 s of played time = middle of the peak.
+        let mut q = ClipPlayer::new(48, 12.0, LoopMode::Once);
+        q.set_holds(&[(1.0, 2.0)], 15.0);
+        q.advance(1.0 + 7.5);
+        assert_eq!(q.frame(), 18);
+        // She keeps moving through the hold: every peak frame shows, in order.
+        let mut r = ClipPlayer::new(48, 12.0, LoopMode::Once);
+        r.set_holds(&[(1.0, 2.0)], 15.0);
+        let mut seen = Vec::new();
+        let mut t = 0.0;
+        while t < 1.0 + 15.0 {
+            let f = r.frame();
+            if seen.last() != Some(&f) {
+                seen.push(f);
+            }
+            r.advance(0.05);
+            t += 0.05;
+        }
+        for f in 12..24 {
+            assert!(seen.contains(&f), "frame {f} skipped: {seen:?}");
+        }
+        assert!(seen.windows(2).all(|w| w[1] > w[0]), "{seen:?}");
+        // The peak lasts about 15 s: at 1 + 14.5 s still in the peak, after 1 + 15 s past it.
+        let mut a = ClipPlayer::new(48, 12.0, LoopMode::Once);
+        a.set_holds(&[(1.0, 2.0)], 15.0);
+        a.advance(1.0 + 14.5);
+        assert!(a.frame() < 24, "{}", a.frame());
+        a.advance(0.6);
+        assert!(a.frame() >= 24, "{}", a.frame());
+        // Once clip ends after the stretched length (4 + 14 s).
+        assert!(!a.finished());
+        a.advance(3.0);
+        assert!(a.finished());
+        // Off again: plays as authored.
+        a.set_holds(&[], 0.0);
+        let mut b = ClipPlayer::new(48, 12.0, LoopMode::Once);
+        b.set_holds(&[(1.0, 2.0)], 0.0);
+        b.advance(1.5);
+        assert_eq!(b.frame(), 18);
+    }
+
+    #[test]
+    fn longer_holds_loop_wraps_over_the_played_length() {
+        let mut p = ClipPlayer::new(48, 12.0, LoopMode::Loop);
+        p.set_holds(&[(1.0, 2.0)], 10.0);
+        // Played length 4 + 9 = 13 s; one full pass later, back at the start.
+        p.advance(13.0 + 0.5);
+        assert_eq!(p.frame(), 6);
+    }
 }

@@ -461,6 +461,8 @@ pub struct Controller {
     outfit_setting: String,
     /// Outfit worn now (`None` = base outfit): only its seasonal clips show.
     outfit_active: Option<String>,
+    /// `[anim] kept_pose` as saved (Settings ▸ Avatar ▸ "Keep this pose").
+    kept_pose_setting: Option<String>,
     /// The local date [`Controller::outfit_active`] was picked for.
     outfit_date: Option<MonthDay>,
     /// Tests pin "today" here so Show Off / the date check don't jump to
@@ -609,6 +611,7 @@ impl Controller {
             ),
             outfit_setting: opts.seasonal_outfit.clone(),
             outfit_active: None,
+            kept_pose_setting: None,
             outfit_date: None,
             #[cfg(test)]
             test_today: None,
@@ -624,6 +627,20 @@ impl Controller {
 
     fn with_outfit_for(mut self, date: MonthDay) -> Self {
         self.refresh_outfit(date);
+        // "Longer holds on sexy clips" and "Keep this pose" from
+        // config.toml at startup (later changes arrive via apply_config).
+        let cfg = self
+            .config_path
+            .as_deref()
+            .and_then(|p| Config::load(p).ok())
+            .unwrap_or_default();
+        self.stage.animator_mut().set_sexy_hold(
+            cfg.anim
+                .longer_holds
+                .then(|| lillith_core::config::clamp_sexy_hold_s(cfg.anim.sexy_hold_s)),
+        );
+        self.kept_pose_setting = cfg.anim.kept_pose.clone();
+        self.apply_kept_pose();
         self
     }
 
@@ -668,6 +685,7 @@ impl Controller {
         }
         self.outfit_active = id;
         self.outfit_date = Some(date);
+        self.apply_kept_pose();
         #[cfg(test)]
         {
             self.test_today = Some(date);
@@ -985,8 +1003,9 @@ impl Controller {
                 .longer_holds
                 .then(|| lillith_core::config::clamp_sexy_hold_s(cfg.anim.sexy_hold_s)),
         );
-        let kept = cfg.anim.kept_pose.clone();
-        anim.set_kept_pose(kept.as_deref());
+        self.kept_pose_setting = cfg.anim.kept_pose.clone();
+        self.apply_kept_pose();
+        let anim = self.stage.animator_mut();
         anim.set_smooth_frames(cfg.anim.smooth_frames, cfg.anim.crossfade);
         let mode = cfg.jiggle();
         anim.set_prefer_jiggle_variants(mode == JiggleMode::Baked);
@@ -1024,6 +1043,8 @@ impl Controller {
         self.stage
             .animator_mut()
             .set_max_severity(cfg.behavior.loneliness.cap());
+        // The kept pose depends on the severity cap just applied.
+        self.apply_kept_pose();
         if self.peek.is_none() && cfg.scale > 0.0 {
             self.cancel_tease();
             self.set_scale(cfg.overlay_scale(), false);
@@ -2338,6 +2359,26 @@ impl Controller {
     }
 
     // ---- right-click menu (M6) ----
+
+    /// Shows the saved "Keep this pose" clip, unless the current severity,
+    /// season or outfit settings no longer allow it (then she stays
+    /// automatic; the saved choice returns when it is allowed again).
+    fn apply_kept_pose(&mut self) {
+        let mut kept = self.kept_pose_setting.clone();
+        if let Some(k) = kept.clone() {
+            let active = self.outfit_active();
+            let anim = self.stage.animator();
+            let filter = lillith_anim::catalog::PoseFilter {
+                active,
+                max_severity: anim.max_severity(),
+                locked: anim.outfit_locked(),
+            };
+            if !lillith_anim::catalog::pickable(anim.manifest(), &filter).contains(&k) {
+                kept = None;
+            }
+        }
+        self.stage.animator_mut().set_kept_pose(kept.as_deref());
+    }
 
     /// Opens the right-click menu for the current state (replaces an open one).
     pub fn open_menu(&mut self) {

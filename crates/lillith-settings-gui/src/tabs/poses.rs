@@ -124,7 +124,7 @@ impl PosePicker {
         }
         self.manifest = manifest.and_then(|p| Manifest::load(p).ok());
         self.seasons = Some(Seasons::load_or_bundled(
-            Seasons::path_for_manifest(manifest).as_deref(),
+            manifest.and_then(Seasons::path_for_manifest).as_deref(),
         ));
         self.loaded = Some(key);
     }
@@ -324,7 +324,7 @@ mod tests {
     fn shipped() -> (Manifest, Seasons) {
         let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/generated/manifest.toml");
         let m = Manifest::load(&p).unwrap();
-        let s = Seasons::load_or_bundled(Seasons::path_for_manifest(Some(&p)).as_deref());
+        let s = Seasons::load_or_bundled(Seasons::path_for_manifest(&p).as_deref());
         (m, s)
     }
 
