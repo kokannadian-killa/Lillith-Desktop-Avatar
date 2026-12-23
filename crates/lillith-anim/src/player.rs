@@ -13,6 +13,11 @@ pub struct ClipPlayer {
     /// are in use; `None` means fixed `fps`.
     frame_ends: Option<Vec<f32>>,
     elapsed: f32,
+    /// Longer holds on sexy clips: peak ranges `[start, end)` in authored
+    /// seconds, sorted and disjoint, each slowed so it lasts `hold_s`
+    /// (when that is longer). Empty = play as authored.
+    holds: Vec<(f32, f32)>,
+    hold_s: f32,
 }
 
 impl ClipPlayer {
@@ -24,7 +29,79 @@ impl ClipPlayer {
             mode,
             frame_ends: None,
             elapsed: 0.0,
+            holds: Vec::new(),
+            hold_s: 0.0,
         }
+    }
+
+    /// "Longer holds on sexy clips": each peak range `holds` (authored
+    /// seconds from the clip start, sorted, disjoint, inside the clip) is
+    /// slowed down so it lasts `hold_s` seconds of clip time, when that is
+    /// longer than it was. Every frame of the range still plays, in order,
+    /// so she keeps moving; nothing is frozen or repeated.
+    pub fn set_holds(&mut self, holds: &[(f32, f32)], hold_s: f32) {
+        let d = self.duration_s();
+        let mut v: Vec<(f32, f32)> = holds
+            .iter()
+            .map(|&(a, b)| (a.clamp(0.0, d), b.clamp(0.0, d)))
+            .filter(|&(a, b)| b - a > 1e-3)
+            .collect();
+        v.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut clean: Vec<(f32, f32)> = Vec::new();
+        for (a, b) in v {
+            if clean.last().is_none_or(|&(_, pb)| a >= pb) {
+                clean.push((a, b));
+            }
+        }
+        self.holds = if hold_s.is_finite() && hold_s > 0.0 {
+            clean
+        } else {
+            Vec::new()
+        };
+        self.hold_s = hold_s;
+    }
+
+    /// Length of peak range `(a, b)` as played (slowed to `hold_s` at most).
+    fn held_len(&self, (a, b): (f32, f32)) -> f32 {
+        (b - a).max(self.hold_s)
+    }
+
+    /// Played time → authored time (the inverse of the hold slow-down).
+    /// A looping clip wraps over its played length first.
+    fn authored(&self, mut t: f32) -> f32 {
+        if self.holds.is_empty() {
+            return t;
+        }
+        let played_total = self.played_duration_s();
+        if self.mode == LoopMode::Loop && played_total > 0.0 {
+            t = t.rem_euclid(played_total);
+        }
+        let mut played = 0.0; // played time at the authored point `src`
+        let mut src = 0.0;
+        for &h in &self.holds {
+            let gap = h.0 - src;
+            if t < played + gap {
+                return src + (t - played);
+            }
+            played += gap;
+            let len = self.held_len(h);
+            if t < played + len {
+                return h.0 + (t - played) * (h.1 - h.0) / len;
+            }
+            played += len;
+            src = h.1;
+        }
+        src + (t - played)
+    }
+
+    /// Length of one pass as played, holds included.
+    fn played_duration_s(&self) -> f32 {
+        self.duration_s()
+            + self
+                .holds
+                .iter()
+                .map(|&h| self.held_len(h) - (h.1 - h.0))
+                .sum::<f32>()
     }
 
     /// Player with explicit per-frame durations in milliseconds. Falls back to
@@ -93,9 +170,10 @@ impl ClipPlayer {
 
     /// Current frame index.
     pub fn frame(&self) -> usize {
+        let elapsed = self.authored(self.elapsed);
         match &self.frame_ends {
             None => {
-                let raw = (self.elapsed * self.fps) as usize;
+                let raw = (elapsed * self.fps) as usize;
                 match self.mode {
                     LoopMode::Loop => raw % self.frame_count,
                     LoopMode::Once => raw.min(self.frame_count - 1),
@@ -104,8 +182,8 @@ impl ClipPlayer {
             Some(ends) => {
                 let total = self.duration_s();
                 let t = match self.mode {
-                    LoopMode::Loop if total > 0.0 => self.elapsed.rem_euclid(total),
-                    _ => self.elapsed,
+                    LoopMode::Loop if total > 0.0 && self.holds.is_empty() => elapsed.rem_euclid(total),
+                    _ => elapsed,
                 };
                 ends.iter()
                     .position(|&end| t < end)
@@ -124,8 +202,10 @@ impl ClipPlayer {
         };
         let total = self.duration_s();
         let t = match self.mode {
-            LoopMode::Loop if total > 0.0 => self.elapsed.rem_euclid(total),
-            _ => self.elapsed,
+            LoopMode::Loop if total > 0.0 && self.holds.is_empty() => {
+                self.elapsed.rem_euclid(total)
+            }
+            _ => self.authored(self.elapsed),
         };
         let frac = if end > start {
             ((t - start) / (end - start)).clamp(0.0, 1.0)
@@ -146,6 +226,9 @@ impl ClipPlayer {
     pub fn finished(&self) -> bool {
         if self.mode != LoopMode::Once {
             return false;
+        }
+        if !self.holds.is_empty() {
+            return self.elapsed >= self.played_duration_s();
         }
         match &self.frame_ends {
             None => (self.elapsed * self.fps) as usize >= self.frame_count,

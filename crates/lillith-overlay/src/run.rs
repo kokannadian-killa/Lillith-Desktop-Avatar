@@ -980,6 +980,13 @@ impl Controller {
     pub fn apply_config(&mut self, cfg: &Config) {
         let anim = self.stage.animator_mut();
         anim.set_playback_speed(cfg.anim.playback_speed);
+        anim.set_sexy_hold(
+            cfg.anim
+                .longer_holds
+                .then(|| lillith_core::config::clamp_sexy_hold_s(cfg.anim.sexy_hold_s)),
+        );
+        let kept = cfg.anim.kept_pose.clone();
+        anim.set_kept_pose(kept.as_deref());
         anim.set_smooth_frames(cfg.anim.smooth_frames, cfg.anim.crossfade);
         let mode = cfg.jiggle();
         anim.set_prefer_jiggle_variants(mode == JiggleMode::Baked);
@@ -2375,6 +2382,35 @@ impl Controller {
                     .collect(),
             })
             .collect();
+        let mut poses: Vec<PoseGroup> = poses;
+        // Poses ▸ "Zoom-in clips …": its own entry for the clips with a
+        // push-in; holding or clicking her is unchanged.
+        let zoom_menu = self
+            .config_path
+            .as_deref()
+            .and_then(|p| Config::load(p).ok())
+            .is_none_or(|c| c.anim.zoom_menu);
+        if zoom_menu {
+            let anim = self.stage.animator();
+            let filter = lillith_anim::catalog::PoseFilter {
+                active,
+                max_severity: anim.max_severity(),
+                locked: anim.outfit_locked(),
+            };
+            let zoom = lillith_anim::catalog::zoom_clips(m, &filter);
+            if !zoom.is_empty() {
+                poses.push(PoseGroup {
+                    label: lillith_anim::catalog::ZOOM_GROUP.into(),
+                    clips: zoom
+                        .into_iter()
+                        .map(|c| {
+                            let l = lillith_anim::catalog::label(&c);
+                            (c, l)
+                        })
+                        .collect(),
+                });
+            }
+        }
         let avatars = self
             .avatars
             .as_ref()
