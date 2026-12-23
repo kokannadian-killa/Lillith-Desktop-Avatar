@@ -36,10 +36,10 @@ final class OutfitChoice {
         List<Outfit> l = new ArrayList<>();
         l.add(new Outfit("halloween", "Micro Witch (Halloween)", true));
         l.add(new Outfit("xmas", "Santa Bikini (Christmas)", true));
+        l.add(new Outfit("newyear", "New Year Sparkle", true));
         l.add(new Outfit("valentines", "Heart Straps (Valentine's)", true));
         l.add(new Outfit("spring", "Spring Blossom", true));
         l.add(new Outfit("summer", "String Bikini (Summer)", true));
-        l.add(new Outfit("newyear", "New Year Sparkle", true));
         return l;
     }
 
@@ -54,7 +54,19 @@ final class OutfitChoice {
                 out.add(new Outfit(f[0].trim(), name, "1".equals(f[2].trim())));
             }
         }
-        return out.isEmpty() ? fallback() : out;
+        if (out.isEmpty()) return fallback();
+        out.sort((a, b) -> Integer.compare(rank(a.id), rank(b.id)));
+        return out;
+    }
+
+    /** Picker order: Halloween, Christmas, New Year, Valentine's, Spring, Summer (unknown ids last). */
+    static final String[] ORDER = {"halloween", "xmas", "newyear", "valentines", "spring", "summer"};
+
+    static int rank(String id) {
+        for (int i = 0; i < ORDER.length; i++) {
+            if (ORDER[i].equals(id)) return i;
+        }
+        return ORDER.length;
     }
 
     /** An outfit id is a short word of letters, digits, - and _ (so it can't carry a path or markup). */
