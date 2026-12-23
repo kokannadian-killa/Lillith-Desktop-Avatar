@@ -86,6 +86,10 @@ final class SwarmOps {
                     continue;
                 }
                 String c = content.toString();
+                if (path.equals("filename.txt") && (c.trim().isEmpty() || c.trim().equals("(file content)"))) {
+                    notes.add("Ignored the example file copied from the instructions");
+                    continue;
+                }
                 if (!c.isEmpty()) c = c + "\n";
                 if (c.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > SwarmPaths.MAX_FILE_BYTES) {
                     notes.add("Ignored a file bigger than " + (SwarmPaths.MAX_FILE_BYTES / 1024) + " KB (" + shortPath(path) + ")");

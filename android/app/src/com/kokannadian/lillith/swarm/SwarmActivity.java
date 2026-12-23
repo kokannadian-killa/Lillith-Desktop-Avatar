@@ -203,11 +203,21 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
         board.addView(Ui.sectionTitle(this, "Task board", 16));
         List<SwarmEngine.Task> ts = engine.tasks();
         if (ts.isEmpty()) addSpaced(board, label(engine.running() ? "Planning..." : "No tasks yet.", Ui.TEXT_MUTE, 13));
-        for (SwarmEngine.Task t : ts) {
+        for (int i = 0; i < ts.size(); i++) {
+            SwarmEngine.Task t = ts.get(i);
+            final int index = i;
             TextView h = label(stateName(t.state) + "  ·  " + t.bot + ": " + t.title, stateColor(t.state), 14);
             h.setTypeface(Typeface.DEFAULT_BOLD);
             addSpaced(board, h);
-            if (t.result != null && !t.result.isEmpty()) addSpaced(board, label(t.result, Ui.TEXT, 13));
+            if (t.result != null && !t.result.isEmpty()) {
+                addSpaced(board, label(t.result, Ui.TEXT, 13));
+                if (t.state == SwarmEngine.State.DONE && !engine.running() && !engine.project().isEmpty()) {
+                    addSpaced(board, btn("Save as file", false, v -> {
+                        message = engine.saveResult(index);
+                        render();
+                    }));
+                }
+            }
         }
         addSpaced(col, board);
 
@@ -471,7 +481,8 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
 
     private static String show(String s) {
         if (s == null) return "(none)";
-        return s.length() > 6000 ? s.substring(0, 6000) + "\n[...]" : s;
+        // Never cut what an approval card shows: bot files are capped at SwarmPaths.MAX_FILE_BYTES.
+        return s.length() > SwarmPaths.MAX_FILE_BYTES ? s.substring(0, SwarmPaths.MAX_FILE_BYTES) + "\n[...]" : s;
     }
 
     static String stateName(SwarmEngine.State s) {

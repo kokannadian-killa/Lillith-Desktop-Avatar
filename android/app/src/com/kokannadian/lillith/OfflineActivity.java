@@ -97,7 +97,10 @@ public final class OfflineActivity extends Activity {
         CheckBox bots = new CheckBox(this);
         bots.setText("Offline bots: let the swarm work on goals (opt-in, uses the local model)");
         bots.setChecked(prefs.getBoolean(KEY_BOTS, false));
-        bots.setOnCheckedChangeListener((v, on) -> prefs.edit().putBoolean(KEY_BOTS, on).apply());
+        bots.setOnCheckedChangeListener((v, on) -> {
+            prefs.edit().putBoolean(KEY_BOTS, on).apply();
+            if (!on) SwarmHost.engine(this).stopAll(); // turning it off ends a run in progress
+        });
         col.addView(bots);
 
         col.addView(title("Local model endpoint (loopback only)", 18));

@@ -521,6 +521,38 @@ public final class SwarmEngine {
         }
     }
 
+    /** File name offered for saving a task's text result. */
+    static String resultFileName(int index, String title) {
+        String s = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        if (s.length() > 40) s = s.substring(0, 40).replaceAll("-+$", "");
+        return "result-" + (index + 1) + (s.isEmpty() ? "" : "-" + s) + ".txt";
+    }
+
+    /**
+     * Ko taps "Save as file" under a finished task whose text is on screen: that tap is the approval.
+     * Only makes a new file in the run's folder, never overwrites, and is audited first.
+     */
+    public synchronized String saveResult(int index) {
+        if (running) return "Wait until the swarm is finished.";
+        if (projectDir == null || index < 0 || index >= tasks.size()) return "Nothing to save.";
+        Task t = tasks.get(index);
+        if (t.state != State.DONE || t.result.trim().isEmpty()) return "Nothing to save.";
+        String rel = resultFileName(index, t.title);
+        try {
+            File f = SwarmPaths.resolve(projectDir, rel);
+            if (Files.exists(f.toPath(), LinkOption.NOFOLLOW_LINKS)) return rel + " is already saved.";
+            byte[] b = (t.result + "\n").getBytes(StandardCharsets.UTF_8);
+            if (!audit.log("write", "create " + rel + " (" + b.length + " bytes, saved by tap)")) {
+                return "The audit log couldn't be written, so nothing was saved.";
+            }
+            atomicWrite(f, b);
+            addLog("Saved " + rel);
+            return "Saved " + rel;
+        } catch (SwarmPaths.Refused | IOException e) {
+            return "Couldn't save: " + e.getMessage();
+        }
+    }
+
     synchronized File projectDir() {
         return projectDir;
     }

@@ -191,6 +191,17 @@ public final class SwarmTests {
         check(e.auditTail().contains("SWARM refused"), "refusal audited");
         check(e.tasks().get(0).result.contains("Not done"), "denial shown in result");
 
+        // The copied example block is dropped, and a text result is only saved by Ko's tap, once.
+        check(SwarmOps.parse("=== WRITE filename.txt\n(file content)\n=== END").ops.isEmpty(), "copied example block ignored");
+        SwarmEngine e5 = start(new SwarmEngine(tmp("save"), new Fake(), null, new React()), "x");
+        e5.awaitIdle(5000);
+        check(e5.files().isEmpty(), "text result not saved by itself");
+        String saved = e5.saveResult(0);
+        check(saved.startsWith("Saved result-1-") && e5.files().size() == 1, "tap saves the text result: " + saved);
+        check(e5.readFile(e5.files().get(0)).contains("Here is the result."), "saved text matches");
+        check(e5.saveResult(0).contains("already saved") && e5.saveResult(99).equals("Nothing to save."), "never overwrites; bad index refused");
+        check(e5.auditTail().contains("saved by tap"), "tap save audited");
+
         // Leaving the screen = no.
         Fake m2 = new Fake();
         m2.work.put("Draft the list", writeReply("b.txt", "B"));

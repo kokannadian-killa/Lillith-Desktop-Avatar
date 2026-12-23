@@ -63,17 +63,15 @@ final class SwarmModel implements SwarmEngine.Model, SwarmEngine.ChatGate {
             turns.add(new String[]{"user", user});
             cancelCall = false;
             inCall = true;
-            boolean yielded;
             LocalLlm.Reply r;
             try {
                 r = llm.chat(turns, cfg, soFar -> !(cancelCall || cancel.cancelled() || chatBusy()));
             } finally {
                 inCall = false;
             }
-            yielded = r.stopped && !cancelCall && !cancel.cancelled() && chatBusy();
             if (cancelCall || cancel.cancelled()) throw new InterruptedException("stopped");
-            if (yielded) continue; // chat went first; ask again afterwards
-            if (r.stopped) throw new InterruptedException("stopped");
+            // Not our own stop: chat went first, or chat's Stop landed on this call. Ask again afterwards.
+            if (r.stopped) continue;
             if (r.failed) throw new IllegalStateException(r.why == null ? "model error" : r.why);
             return r.text;
         }

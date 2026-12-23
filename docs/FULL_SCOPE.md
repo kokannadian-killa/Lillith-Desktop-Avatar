@@ -267,10 +267,10 @@ Plan: [`docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md`](GEMINI_OFFLINE_INTEGRATION_PLA
 
 ## 16. Main gaps, in priority order
 
-1. **Offline entitlements** are on `main` for desktop and Android; the Android endpoint and bots switch, and the wiring to program control, the swarm and the builders, are not done.
+1. **Offline entitlements** are on `main` for desktop and Android; the Android saved endpoint (not used yet), and the wiring to program control, the swarm and the builders, are not done.
 2. **User approval on every action**: gate exists, but no full audit across all action paths and new tier actions.
 3. **Poses for every system state, action and choice**: only event reactions exist; the branch cue map is display-only.
-4. **Swarm deployment**: engine on `main` without UI; UI only on `feat/swarm-ui` (WIP); not tried with a real model; Android has a first, limited swarm screen on `feat/android-swarm` (no commands or app building, not tried on a phone).
+4. **Swarm deployment**: engine on `main` without UI; UI only on `feat/swarm-ui` (WIP); not tried with a real model; Android has a first, limited swarm screen on `main` (no commands or app building, not tried on a phone).
 5. **App building / Forge**: Build tab and builder bots exist; the Forge workspace (file drop, per-file change comments) is not built.
 6. **Program control**: open/list programs exists; the wider request is not specified.
 7. **Faster responses**: no speed work found.
