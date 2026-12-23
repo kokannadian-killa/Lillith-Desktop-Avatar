@@ -69,6 +69,9 @@ public final class OverlayService extends Service implements Choreographer.Frame
     private Bitmap bitmap;
     private ByteBuffer pixels;
     private SystemStatusWatch sysStatus;
+    private TapThrough tapThrough;
+    private boolean tapPass;
+    private boolean tapBubbleAllowed = true;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -176,7 +179,44 @@ public final class OverlayService extends Service implements Choreographer.Frame
         });
         sysStatus.start();
         Choreographer.getInstance().postFrameCallback(this);
+        tapThrough = new TapThrough(this, tapHost, main);
+        tapThrough.start();
         return true;
+    }
+
+    private final TapThrough.Host tapHost = new TapThrough.Host() {
+        @Override public void applyTapThrough(TapThroughPolicy.Decision d) {
+            applyTapThrough(d);
+        }
+
+        @Override public boolean touchInProgress() {
+            return view instanceof SpriteView && ((SpriteView) view).tracking;
+        }
+    };
+
+    /** Main thread: FLAG_NOT_TOUCHABLE on/off, opacity for Android 12+ pass-through, bubble. */
+    private void applyTapThrough(TapThroughPolicy.Decision d) {
+        if (view == null || lp == null || view.getParent() == null) return;
+        boolean pass = !d.touchable;
+        if (pass && !tapPass && view instanceof SpriteView) ((SpriteView) view).cancelTouch();
+        tapPass = pass;
+        tapBubbleAllowed = d.bubbleAllowed;
+        int flags = pass ? lp.flags | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                : lp.flags & ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        if (flags != lp.flags || lp.alpha != d.alpha) {
+            lp.flags = flags;
+            lp.alpha = d.alpha;
+            try {
+                wm.updateViewLayout(view, lp);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "tap-through update failed", e);
+            }
+        }
+        if (bubble != null && bubble.getParent() != null) {
+            // Window opacity, not view alpha: Android 12+ judges blocked touches by the window's.
+            bubbleLp.alpha = tapBubbleAllowed ? 1f : 0f;
+            wm.updateViewLayout(bubble, bubbleLp);
+        }
     }
 
     /** Wears the saved outfit setting and writes the outfit list for the settings / menu picker. */
@@ -228,6 +268,7 @@ public final class OverlayService extends Service implements Choreographer.Frame
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         if (engine != 0) pushScreen();
+        if (tapThrough != null) tapThrough.refresh();
     }
 
     @Override
@@ -302,6 +343,7 @@ public final class OverlayService extends Service implements Choreographer.Frame
         }
         bubble.setText(text);
         placeBubble();
+        bubbleLp.alpha = tapBubbleAllowed ? 1f : 0f;
         if (bubble.getParent() == null) {
             wm.addView(bubble, bubbleLp);
         } else {
@@ -325,6 +367,10 @@ public final class OverlayService extends Service implements Choreographer.Frame
     @Override
     public void onDestroy() {
         running = false;
+        if (tapThrough != null) {
+            tapThrough.stop();
+            tapThrough = null;
+        }
         if (sysStatus != null) {
             sysStatus.stop();
             sysStatus = null;
@@ -342,7 +388,13 @@ public final class OverlayService extends Service implements Choreographer.Frame
 
     /** Draws the current frame; forwards touches (screen px) to the engine. */
     private final class SpriteView extends View {
-        private boolean tracking;
+        boolean tracking;
+
+        /** Pass-through started mid-press: tell the engine the touch was cancelled. */
+        void cancelTouch() {
+            if (tracking && engine != 0) NativeEngine.nTouch(engine, NativeEngine.TOUCH_CANCEL, 0, 0);
+            tracking = false;
+        }
 
         SpriteView(Context c) {
             super(c);

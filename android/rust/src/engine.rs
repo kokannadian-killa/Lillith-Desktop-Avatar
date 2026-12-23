@@ -659,7 +659,8 @@ impl Engine {
     /// plays what it is dressed for. Auto (by date) stays add-only.
     fn refresh_outfit(&mut self, date: MonthDay) {
         let m = self.anim.manifest();
-        let active = lillith_anim::catalog::worn_outfit(&self.seasons, m, date, &self.outfit_setting);
+        let active =
+            lillith_anim::catalog::worn_outfit(&self.seasons, m, date, &self.outfit_setting);
         let id = active.map(|o| o.id.clone());
         let manual = matches!(
             OutfitSetting::parse(&self.outfit_setting),
@@ -693,7 +694,10 @@ impl Engine {
         self.outfit_check_s = 0.0;
         let today = seasons::today();
         if today != last
-            && matches!(OutfitSetting::parse(&self.outfit_setting), OutfitSetting::Auto)
+            && matches!(
+                OutfitSetting::parse(&self.outfit_setting),
+                OutfitSetting::Auto
+            )
         {
             self.refresh_outfit(today);
         }
@@ -731,8 +735,10 @@ impl Engine {
                 format!("{}	{}	{}", o.id, o.label(), u8::from(have))
             })
             .collect::<Vec<_>>()
-            .join("
-")
+            .join(
+                "
+",
+            )
     }
 
     pub fn base(&self) -> &str {

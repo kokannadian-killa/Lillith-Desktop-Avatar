@@ -18,6 +18,8 @@ crate-type = ["cdylib", "rlib"]
 lillith-core.workspace = true
 lillith-anim.workspace = true
 lillith-setup.workspace = true
+lillith-memory.workspace = true
+serde_json.workspace = true
 tiny-skia.workspace = true
 
 [dev-dependencies]

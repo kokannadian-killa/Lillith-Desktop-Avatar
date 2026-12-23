@@ -12,7 +12,7 @@
 > **Current status (2026-12-23, `main` = `scaffold/rust-workspace` = `dd85cf7`):**
 > - The milestones M0-M8 and most later requests are on `main`: right-click menu, settings tabs, setup wizard, local chat, voice, memory and learning, Bots tab, Build tab, system access with the Soul Contract, seasonal outfits, QuantumSec, and the Linux, Windows and Android installers. The README roadmap table is older than this.
 > - Landed today: the Android outfit selector (`dd85cf7`). Not confirmed in a published APK yet.
-> - Waiting on branches: desktop offline entitlements with the debug-only Dev Mode drawer and the wizard step *Offline & Local Models* (`feat/offline-entitlements`, WIP); swarm UI slice 2 (`feat/swarm-ui`, WIP); Arch host defense (`feat/qsec-host-defense`, paused); security finding A6 (`fix/security-a6-rust189`).
+> - On `main` since 2026-12-23: desktop offline entitlements with the debug-only Dev Mode drawer and the wizard step *Offline & Local Models*. Waiting on branches: swarm UI slice 2 (`feat/swarm-ui`, WIP); Arch host defense (`feat/qsec-host-defense`, paused); security finding A6 (`fix/security-a6-rust189`).
 > - Still open from the latest requests: faster responses; wider program control; swarm deployment with its UI and on Android; the Forge app-building workspace; a full check that every action is user-gated; poses for every system state, action and choice; the Android mirror of offline entitlements.
 > - Safeword note: since 2026-10-24 the safeword stops her talking and drops queued lines and open cards; it no longer stops running commands or bots.
 
