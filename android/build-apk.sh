@@ -253,6 +253,8 @@ fi
 
 echo "==> 1/7 Rust engine (liblillith_android.so)"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$LLVM/aarch64-linux-android$API-clang"
+export CC_aarch64_linux_android="$LLVM/aarch64-linux-android$API-clang"
+export AR_aarch64_linux_android="$LLVM/llvm-ar"
 "$CARGO" build --locked --release -p lillith-android --target aarch64-linux-android \
   --manifest-path "$REPO/Cargo.toml"
 cp "$CARGO_TARGET_DIR/aarch64-linux-android/release/liblillith_android.so" "$STAGE/lib/arm64-v8a/"
