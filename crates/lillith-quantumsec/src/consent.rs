@@ -88,7 +88,7 @@ impl ConsentLog {
 
     /// Record an approval for `proposal` and issue a [`ConsentToken`].
     pub fn approve(&self, proposal: &LockdownProposal) -> io::Result<ConsentToken> {
-        let token = ConsentToken::issue(&proposal.id);
+        let token = ConsentToken::issue_for(proposal);
         let rec = ConsentRecord {
             unix: now_unix(),
             ts: format_utc(SystemTime::now()),
@@ -96,7 +96,7 @@ impl ConsentLog {
             id: proposal.id.clone(),
             decision: ConsentDecision::Approve,
             commands: proposal.commands.clone(),
-            token_nonce: token.nonce.clone(),
+            token_nonce: token.nonce().to_owned(),
             summary: proposal.summary.clone(),
         };
         self.append(&rec)?;
@@ -294,7 +294,7 @@ mod tests {
         let log = ConsentLog::open_in(dir.clone()).unwrap();
         let p = LockdownProposal::local_simulation_default();
         let tok = log.approve(&p).unwrap();
-        assert_eq!(tok.proposal_id, p.id);
+        assert_eq!(tok.proposal_id(), p.id);
         log.deny(&p).unwrap();
         let text = std::fs::read_to_string(log.today_path()).unwrap();
         let lines: Vec<_> = text.lines().filter(|l| !l.is_empty()).collect();

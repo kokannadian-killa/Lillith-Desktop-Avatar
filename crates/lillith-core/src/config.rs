@@ -174,6 +174,24 @@ pub struct MonitorConfig {
     pub battery_low_percent: f32,
     /// Re-arms at or above this, or as soon as AC is plugged in.
     pub battery_rearm_percent: f32,
+    /// `cpu.hot` (overheat reaction) when the CPU temperature is ≥ this (°C)
+    /// for `cpu_hot_sustain_s`.
+    pub cpu_hot_c: f32,
+    pub cpu_hot_sustain_s: f32,
+    /// Re-arms once the CPU temperature stayed below this (°C) for
+    /// `cpu_hot_sustain_s`.
+    pub cpu_hot_rearm_c: f32,
+    /// Which status reactions play a clip (the readings stay available).
+    /// Overheat → `idle_tease_fan_flustered`.
+    pub react_overheat: bool,
+    /// Low battery → `event_battery_low` (`battery.low`).
+    pub react_battery_low: bool,
+    /// "How's my system" typed in the chat bubble → `event_diagnostics`.
+    pub react_diagnostics: bool,
+    /// Add a one-line status (battery, CPU, temperature, RAM, disk, network)
+    /// to the chat system prompt so she can answer "how's my system". Read on
+    /// this machine only; nothing leaves it.
+    pub chat_context: bool,
     /// `net.lost` / `net.restored` only after the new state held this long.
     pub net_debounce_s: f32,
     /// `brightness.changed` when the backlight moved at least this many points.
@@ -213,6 +231,13 @@ impl Default for MonitorConfig {
             ram_rearm_percent: 80.0,
             battery_low_percent: 15.0,
             battery_rearm_percent: 20.0,
+            cpu_hot_c: 85.0,
+            cpu_hot_sustain_s: 10.0,
+            cpu_hot_rearm_c: 75.0,
+            react_overheat: true,
+            react_battery_low: true,
+            react_diagnostics: true,
+            chat_context: true,
             net_debounce_s: 4.0,
             brightness_min_delta_percent: 2.0,
             usb: true,
@@ -1076,6 +1101,67 @@ impl Default for LearnWorkersConfig {
 /// ~220 px tall from the 400 px cells (Ko's choice).
 pub const DEFAULT_OVERLAY_SCALE: f32 = 0.55;
 
+/// `[offline]` — Offline & Entitlements (docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md).
+/// Additive: every key defaults, so existing config files parse unchanged.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OfflineConfig {
+    /// Explicit local-only mode (Lillith is local already; this makes it a
+    /// visible setting). Default `true`.
+    pub local_only_mode: bool,
+    /// How long a cached entitlement stays fresh, seconds. Default 86400.
+    pub entitlement_cache_ttl_secs: u64,
+    /// Opt-in offline bots / taskbots on the local llama-server.
+    pub offline_bots_enabled: bool,
+    /// Local llama-server endpoint; must be loopback
+    /// ([`crate::entitlements::is_loopback_endpoint`]).
+    pub local_llm_endpoint: String,
+    /// Debug builds only: `real` / `free` / `pro` / `ultra`. Ignored in
+    /// release builds.
+    pub dev_tier_override: String,
+    /// Debug builds only: use the mock identity. Ignored in release builds.
+    pub dev_mock_auth: bool,
+    /// Debug builds only: simulate being offline. Ignored in release builds.
+    pub dev_offline_sim: bool,
+}
+
+impl Default for OfflineConfig {
+    fn default() -> Self {
+        Self {
+            local_only_mode: true,
+            entitlement_cache_ttl_secs: crate::entitlements::DEFAULT_CACHE_TTL_SECS,
+            offline_bots_enabled: false,
+            local_llm_endpoint: crate::entitlements::DEFAULT_LOCAL_LLM_ENDPOINT.into(),
+            dev_tier_override: "real".into(),
+            dev_mock_auth: false,
+            dev_offline_sim: false,
+        }
+    }
+}
+
+impl OfflineConfig {
+    /// The local endpoint is loopback-only.
+    pub fn endpoint_is_loopback(&self) -> bool {
+        crate::entitlements::is_loopback_endpoint(&self.local_llm_endpoint)
+    }
+
+    /// The endpoint to use: `local_llm_endpoint` if it is loopback, else
+    /// the default `http://127.0.0.1:8080` (a hand-edited remote endpoint is
+    /// never used).
+    pub fn effective_local_llm_endpoint(&self) -> &str {
+        if self.endpoint_is_loopback() {
+            &self.local_llm_endpoint
+        } else {
+            crate::entitlements::DEFAULT_LOCAL_LLM_ENDPOINT
+        }
+    }
+
+    /// TTL clamped to at least 1 second.
+    pub fn cache_ttl_secs(&self) -> u64 {
+        self.entitlement_cache_ttl_secs.max(1)
+    }
+}
+
 /// Top-level config.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1139,6 +1225,8 @@ pub struct Config {
     pub memory: MemoryConfig,
     /// Self-learning while idle (`[learn]`).
     pub learn: LearnConfig,
+    /// Offline & Entitlements (`[offline]`).
+    pub offline: OfflineConfig,
 }
 
 impl Default for Config {
@@ -1178,6 +1266,7 @@ impl Default for Config {
             build: BuildConfig::default(),
             memory: MemoryConfig::default(),
             learn: LearnConfig::default(),
+            offline: OfflineConfig::default(),
         }
     }
 }
@@ -1392,13 +1481,82 @@ pub fn update_config(path: &Path, f: impl FnOnce(&mut toml::Table)) -> Result<()
         Err(e) => return Err(e.into()),
     };
     let out = update_config_text(&text, f)?;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let tmp = path.with_extension("toml.tmp");
-    std::fs::write(&tmp, out)?;
-    std::fs::rename(&tmp, path)?;
+    // SECURITY-AUDIT A2: config.toml can hold [chat] api_key; write it 0600.
+    write_private_config(path, &out)?;
     Ok(())
+}
+
+/// Creates the config directory (and parents) if missing; new folders are
+/// 0700 on Unix. Existing folders keep their permissions.
+pub fn make_config_dir(dir: &Path) -> std::io::Result<()> {
+    let mut b = std::fs::DirBuilder::new();
+    b.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        b.mode(0o700);
+    }
+    b.create(dir)
+}
+
+/// SECURITY-AUDIT A2: writes `contents` to the config file `path` privately
+/// and atomically, creating the directory (0700 on Unix) if needed. Shared
+/// by every `config.toml` writer (`update_config`, the settings store, the
+/// overlay's "Open settings" template) so none of them puts the file back
+/// to the umask default (usually 0644).
+///
+/// The temp file is `<path>.lillith-tmp` next to it: any stale temp file or
+/// planted symlink is removed first, the new one is created exclusively
+/// with 0600 on Unix (and set to 0600 before anything is written), flushed
+/// with `sync_all`, then renamed over `path`, which is set to 0600 again (so
+/// an existing world-readable file is tightened). On error the temp file is
+/// removed and the old file is left whole.
+pub fn write_private_config(path: &Path, contents: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        make_config_dir(dir)?;
+    }
+    let mut tmp_name = path
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_else(|| std::ffi::OsString::from("config.toml"));
+    tmp_name.push(".lillith-tmp");
+    let tmp = path.with_file_name(tmp_name);
+    match std::fs::symlink_metadata(&tmp) {
+        Ok(_) => std::fs::remove_file(&tmp)?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let written = o.open(&tmp).and_then(|mut f| {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
+        f.write_all(contents.as_bytes())?;
+        f.sync_all()
+    });
+    match written.and_then(|()| std::fs::rename(&tmp, path)) {
+        Ok(()) => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+            }
+            Ok(())
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            Err(e)
+        }
+    }
 }
 
 /// [`update_config`] on the file's text: the new text.
@@ -1594,6 +1752,47 @@ mode = \"auto\"\n";
         })
         .unwrap();
         assert_eq!(out.trim(), "scale = 0.55");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn update_config_keeps_config_private_0600() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let base = std::env::temp_dir().join(format!(
+            "lillith-core-private-config-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let dir = base.join("lillith");
+        let p = dir.join("config.toml");
+        // new file in a newly created directory
+        save_muted(&p, true).unwrap();
+        assert_eq!(mode(&p), 0o600, "new config.toml is 0600");
+        assert_eq!(mode(&dir), 0o700, "new config dir is 0700");
+        let tmp = dir.join("config.toml.lillith-tmp");
+        assert!(!tmp.exists(), "no leftover temp file");
+        // a 0600 file with an api_key stays 0600 after later updates
+        std::fs::write(&p, "[chat]\napi_key = \"secret\"\nmuted = true\n").unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
+        save_muted(&p, false).unwrap();
+        assert_eq!(mode(&p), 0o600, "update_config does not loosen 0600");
+        save_overlay(&p, &OverlayPos::default()).unwrap();
+        assert_eq!(mode(&p), 0o600, "save_overlay does not loosen 0600");
+        assert!(std::fs::read_to_string(&p).unwrap().contains("secret"));
+        // an existing world-readable file is tightened
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        // a stale, loose temp file is not reused
+        std::fs::write(&tmp, "stale").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o666)).unwrap();
+        save_muted(&p, true).unwrap();
+        assert_eq!(
+            mode(&p),
+            0o600,
+            "existing 0644 config.toml tightened to 0600"
+        );
+        assert!(!tmp.exists(), "no leftover temp file");
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
@@ -2191,5 +2390,55 @@ mode = \"auto\"\n";
         // It round-trips as a plain string array.
         let back: Config = toml::from_str(&toml::to_string(&c).unwrap()).unwrap();
         assert_eq!(back.learn.dream.blocklist_terms, *t);
+    }
+
+    #[test]
+    fn offline_section_defaults_for_existing_configs() {
+        // An existing config without [offline] parses with the defaults.
+        let c =
+            Config::from_toml_str("scale = 0.8\n[chat]\nendpoint = \"http://127.0.0.1:8080\"\n")
+                .unwrap();
+        assert_eq!(c.offline, OfflineConfig::default());
+        assert!(c.offline.local_only_mode);
+        assert_eq!(c.offline.entitlement_cache_ttl_secs, 86_400);
+        assert!(!c.offline.offline_bots_enabled);
+        assert!(c.offline.endpoint_is_loopback());
+        assert_eq!(c.offline.dev_tier_override, "real");
+        // A partial [offline] table keeps defaults for the rest.
+        let c = Config::from_toml_str("[offline]\noffline_bots_enabled = true\n").unwrap();
+        assert!(c.offline.offline_bots_enabled && c.offline.local_only_mode);
+        assert!(unknown_keys("[offline]\noffline_bots_enabled = true\n").is_empty());
+    }
+
+    #[test]
+    fn offline_section_round_trips() {
+        let mut c = Config::default();
+        c.offline.local_only_mode = false;
+        c.offline.entitlement_cache_ttl_secs = 3_600;
+        c.offline.offline_bots_enabled = true;
+        c.offline.local_llm_endpoint = "http://localhost:8081".into();
+        c.offline.dev_tier_override = "pro".into();
+        c.offline.dev_mock_auth = true;
+        c.offline.dev_offline_sim = true;
+        let text = toml::to_string(&c).unwrap();
+        assert!(text.contains("[offline]"), "{text}");
+        let back = Config::from_toml_str(&text).unwrap();
+        assert_eq!(back.offline, c.offline);
+        assert!(unknown_keys(&text).is_empty());
+        assert_eq!(back.offline.cache_ttl_secs(), 3_600);
+    }
+
+    #[test]
+    fn offline_endpoint_falls_back_to_loopback_default() {
+        let mut c = OfflineConfig {
+            local_llm_endpoint: "http://localhost:8081".into(),
+            ..OfflineConfig::default()
+        };
+        assert_eq!(c.effective_local_llm_endpoint(), "http://localhost:8081");
+        c.local_llm_endpoint = "http://example.com:8080".into();
+        assert_eq!(
+            c.effective_local_llm_endpoint(),
+            crate::entitlements::DEFAULT_LOCAL_LLM_ENDPOINT
+        );
     }
 }

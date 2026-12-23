@@ -143,6 +143,9 @@ pub const DREAM_LABEL: &str = "Dream learning…";
 pub const END_DREAM_LABEL: &str = "End dream early";
 
 /// Menu / settings label of [`MenuAction::ToggleSpeaker`].
+/// Right-click item that opens Settings ▸ Offline & Entitlements.
+pub const OFFLINE_ENTITLEMENTS_LABEL: &str = "Offline & Entitlements…";
+
 pub const SPEAKER_LABEL: &str = "Speak out loud (speakers)";
 
 /// What a leaf does when picked.
@@ -199,6 +202,9 @@ pub enum MenuAction {
     QuantumSecStatus,
     /// Open Settings on the QuantumSec tab (lockdown / blood seal live there).
     OpenQuantumSec,
+    /// "Offline & Entitlements…": open Settings on its Offline &
+    /// Entitlements tab (debug builds also show the Dev Mode drawer there).
+    OpenOfflineEntitlements,
     /// "Close": quit Lillith.
     Quit,
 }
@@ -311,7 +317,21 @@ impl MenuExtras {
             },
             Some(OUTFIT_OFF) => "Off".into(),
             Some(n) => self.outfits[n as usize - 2].label.clone(),
-            None => "Off".into(),
+            // A picked outfit this animation set has no clips for: it is
+            // still her choice (it comes back with its art), not "Off".
+            None => self
+                .missing_outfit()
+                .map_or_else(|| "Off".into(), |id| format!("{id} (not in this set)")),
+        }
+    }
+
+    /// The hand-picked outfit id the menu has no entry for (its clips are
+    /// not in the loaded animation set), if any.
+    pub fn missing_outfit(&self) -> Option<String> {
+        use crate::seasons::OutfitSetting;
+        match OutfitSetting::parse(&self.outfit) {
+            OutfitSetting::Manual(id) if self.outfit_index().is_none() => Some(id),
+            _ => None,
         }
     }
 }
@@ -678,6 +698,11 @@ pub fn build_menu(s: &MenuState) -> Menu {
         ],
     });
     items.push(MenuItem::leaf(
+        OFFLINE_ENTITLEMENTS_LABEL,
+        MenuAction::OpenOfflineEntitlements,
+        Check::None,
+    ));
+    items.push(MenuItem::leaf(
         "About Lillith",
         MenuAction::About,
         Check::None,
@@ -757,6 +782,19 @@ fn outfit_page(x: &MenuExtras) -> Menu {
     if !x.outfits.is_empty() {
         items.push(MenuItem::Separator);
     }
+    // The saved pick stays visible (checked, not selectable) when its art
+    // is not in this set; picking anything else changes it.
+    if let Some(id) = x.missing_outfit() {
+        if x.outfits.is_empty() {
+            items.push(MenuItem::Separator);
+        }
+        items.push(MenuItem::Leaf {
+            label: format!("{id} (not in this set)"),
+            action: MenuAction::MenuBack,
+            check: Check::Radio(true),
+            enabled: false,
+        });
+    }
     for (i, o) in x.outfits.iter().enumerate().take(usize::from(u8::MAX) - 2) {
         let n = i as u8 + 2;
         items.push(MenuItem::Leaf {
@@ -823,6 +861,8 @@ pub enum MenuEffect {
     ShowQuantumSecStatus(String),
     /// Open the settings window on its QuantumSec tab.
     OpenQuantumSec,
+    /// Open the settings window on its Offline & Entitlements tab.
+    OpenOfflineEntitlements,
 }
 
 /// What to do after a pick.
@@ -921,6 +961,9 @@ pub fn on_menu_action(action: MenuAction, brain: &mut Brain, state: &MenuState) 
             out.effects.push(MenuEffect::ShowQuantumSecStatus(line));
         }
         MenuAction::OpenQuantumSec => out.effects.push(MenuEffect::OpenQuantumSec),
+        MenuAction::OpenOfflineEntitlements => {
+            out.effects.push(MenuEffect::OpenOfflineEntitlements)
+        }
         MenuAction::Quit => out.actions.push(Action::Quit),
     }
     out
@@ -1010,6 +1053,8 @@ pub mod wire {
     pub const OPEN_QUANTUMSEC: &str = "open_quantumsec";
     /// "Close": quit Lillith.
     pub const QUIT: &str = "quit";
+    /// Offline & Entitlements… (opens that Settings tab).
+    pub const OPEN_OFFLINE_ENTITLEMENTS: &str = "open_offline_entitlements";
     /// config.toml changed on disk (Motion / Avatar / Chat knobs): the
     /// overlay re-reads it and applies it live.
     pub const RELOAD_CONFIG: &str = "reload_config";
@@ -1103,6 +1148,7 @@ pub fn action_line(a: MenuAction) -> String {
         MenuAction::About => (ABOUT, None),
         MenuAction::QuantumSecStatus => (QUANTUMSEC_STATUS, None),
         MenuAction::OpenQuantumSec => (OPEN_QUANTUMSEC, None),
+        MenuAction::OpenOfflineEntitlements => (OPEN_OFFLINE_ENTITLEMENTS, None),
         MenuAction::Quit => (QUIT, None),
     };
     line_of(name, value)
@@ -1205,6 +1251,7 @@ pub fn parse_action_line(line: &str) -> Option<MenuAction> {
         ABOUT => MenuAction::About,
         QUANTUMSEC_STATUS => MenuAction::QuantumSecStatus,
         OPEN_QUANTUMSEC => MenuAction::OpenQuantumSec,
+        OPEN_OFFLINE_ENTITLEMENTS => MenuAction::OpenOfflineEntitlements,
         QUIT => MenuAction::Quit,
         _ => return None,
     })
@@ -1380,6 +1427,7 @@ mod tests {
                 Some("Icon…"),
                 Some("Reset position"),
                 Some("QuantumSec"),
+                Some("Offline & Entitlements…"),
                 Some("About Lillith"),
                 None,
                 Some("Close"),
@@ -1387,7 +1435,7 @@ mod tests {
         );
         // Chat, avatar (Lillith + Custom), resize (5 + 2), minimize, mode,
         // mood, mute/monitor, settings/icon/reset/quantumsec(2)/about, close.
-        assert_eq!(m.leaves().len(), 1 + 2 + 7 + 1 + 3 + 5 + 2 + 4 + 2 + 1);
+        assert_eq!(m.leaves().len(), 1 + 2 + 7 + 1 + 3 + 5 + 2 + 4 + 2 + 1 + 1); // + Offline & Entitlements
         let moods: Vec<String> = radios(&m, "Mood").into_iter().map(|r| r.0).collect();
         assert_eq!(
             moods,
@@ -1638,6 +1686,22 @@ mod tests {
         assert!(outfit_radios(&build_menu(&state(&b).with_extras(unknown)))
             .iter()
             .all(|r| !r.1));
+        // A saved pick whose clips are not in this set is still her choice:
+        // named in the menu and checked, not shown as "Off".
+        let missing = MenuExtras {
+            outfit: "pirate".into(),
+            outfit_page: true,
+            ..extras()
+        };
+        assert_eq!(missing.missing_outfit().as_deref(), Some("pirate"));
+        assert_eq!(missing.outfit_summary(), "pirate (not in this set)");
+        let page = build_menu(&state(&b).with_extras(missing));
+        let kept = page.leaves().into_iter().any(|(_, it)| {
+            matches!(it, MenuItem::Leaf { label, check: Check::Radio(true), enabled: false, .. }
+                if label == "pirate (not in this set)")
+        });
+        assert!(kept, "the saved pick stays visible");
+        assert_eq!(extras().missing_outfit(), None);
         // Wire: auto/off are actions, ids go by name.
         assert_eq!(
             action_line(MenuAction::Outfit(0)),

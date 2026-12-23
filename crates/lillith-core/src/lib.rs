@@ -33,6 +33,7 @@ pub mod command;
 pub mod config;
 pub mod desktop;
 pub mod dream;
+pub mod entitlements;
 pub mod event;
 pub mod icons;
 pub mod idle;

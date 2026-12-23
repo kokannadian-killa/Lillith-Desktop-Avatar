@@ -1,6 +1,6 @@
 # Event mapping: rules.toml ↔ generated clips
 
-Reconciles the 58 `[[rule]]` events in `assets/rules.toml` with the generated
+Reconciles the 59 `[[rule]]` events in `assets/rules.toml` with the generated
 clip sets. Current counts (2026-10-20):
 
 | Set | Clips | Breakdown |
@@ -27,11 +27,11 @@ The mapping lives in `assets/rules.toml` under `[rule_clips]` (the older name
 `lillith_core::rules::RuleSet::clip_for(event)`; `event_clip()` is kept as an
 alias. A rule's clip can be an event reaction or any regular animation. A rule
 with no entry falls back to its `pose`. Tests in `lillith-core` (`rules::tests`)
-pin every mapped pair, check that 58 mapped + 0 unmapped = 58, and check that every target is in `KNOWN_EVENT_CLIPS` or
+pin every mapped pair, check that 59 mapped + 0 unmapped = 59, and check that every target is in `KNOWN_EVENT_CLIPS` or
 `KNOWN_BASE_CLIPS`.
 
-**Totals: 58 / 58 rules have a clip** (28 event-clip links + 14 dedicated
-batch-3 event clips + 6 dedicated batch-4 event clips + 10 regular animations).
+**Totals: 59 / 59 rules have a clip** (28 event-clip links + 14 dedicated
+batch-3 event clips + 6 dedicated batch-4 event clips + 11 regular animations).
 **0 low-confidence stand-ins, 0 true art gaps.** All 44 event clips are used.
 
 ## 1. Event reaction clips: 28 rules → 24 clips
@@ -74,10 +74,11 @@ batch-3 event clips + 6 dedicated batch-4 event clips + 10 regular animations).
   personality doesn't. **Unchanged, pending Ko's tone decision.** (`input.click.left`
   now uses `knife_tap`, so the knife still has a home either way.)
 
-## 2. Regular animations reused for rules: 10 (safe)
+## 2. Regular animations reused for rules: 11 (safe)
 
 | Rule event | Rule pose | Clip | Notes |
 |---|---|---|---|
+| `cpu.hot` | busy | idle_tease_fan_flustered | overheat: she fans herself; no dedicated overheated art |
 | `idle.asleep` | sleep | sleep | |
 | `input.drag` | drag_drop | drag_held | position by the clip's `grab_point` [200,76], not the feet |
 | `input.click.left` | knife | knife_tap | |
@@ -137,7 +138,7 @@ compose.
 
 ## 5. TRUE art gaps: none
 
-All 58 rules have a clip. `UNMAPPED` in `rules::tests` is empty; a new rule
+All 59 rules have a clip. `UNMAPPED` in `rules::tests` is empty; a new rule
 without art fails the tests until it is either mapped or listed there.
 
 ## 6. Event clips with NO rule: 0

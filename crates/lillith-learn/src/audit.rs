@@ -221,6 +221,23 @@ fn append(log: Option<&Path>, l: &str) {
     }
 }
 
+/// A swarm line: `<ts>\tSWARM\t<op>\t<field>\t…` (ids, counts and states
+/// only; never task text, file contents or commands).
+pub fn swarm_line(t: f64, op: &str, fields: &[String]) -> String {
+    let mut l = format!("{}\tSWARM\t{}", utc(t), col(op));
+    for f in fields {
+        l.push('\t');
+        l.push_str(&col(f));
+    }
+    l.push('\n');
+    l
+}
+
+/// Appends a [`swarm_line`] to `log` (fail closed: callers stop on error).
+pub fn record_swarm(log: &Path, op: &str, fields: &[String]) -> std::io::Result<()> {
+    write_line(log, &swarm_line(crate::now_s(), op, fields))
+}
+
 /// Appends `l` to `log` (created 0600, parents made), synced to disk.
 fn write_line(log: &Path, l: &str) -> std::io::Result<()> {
     use std::io::Write;
@@ -259,6 +276,10 @@ mod tests {
                 &["pages=5".into(), "a\tb\nc".into()]
             ),
             "1970-01-01T00:00:00Z\tPROPOSED\tonline_research\tcard=c-1\tpages=5\ta b c\n"
+        );
+        assert_eq!(
+            swarm_line(0.0, "task", &["task=g1-1".into(), "state=done\tx".into()]),
+            "1970-01-01T00:00:00Z\tSWARM\ttask\ttask=g1-1\tstate=done x\n"
         );
     }
 }

@@ -62,6 +62,7 @@ use lillith_mind::chat::{
     CardChoice, ChatSession, Outcome, ServerCardSlot, MAX_TOOL_CHAIN, RESTART_WAIT_MAX,
     SERVER_CARD_TIMEOUT,
 };
+use lillith_mind::chats::{ChatStore, ChatSummary, ExportFormat};
 use lillith_mind::llm::Message;
 use lillith_voice::daemon::{route_transcript, Transcript, VoiceRoute};
 use std::path::PathBuf;
@@ -111,7 +112,14 @@ pub struct BubbleOptions {
     /// app spawns it (and stops it on exit). `false`: the bubble's session
     /// spawns it itself.
     pub app_server: bool,
+    /// Live system status for the prompt and the "how's my system" reaction
+    /// (`[monitor] chat_context` / `react_diagnostics`); `None` = neither.
+    pub status: Option<lillith_mind::chat::StatusHook>,
 }
+
+/// Event the bubble emits when Ko asks how the system is doing (the app
+/// turns it into `system.status`, which plays `event_diagnostics`).
+pub const SYSTEM_STATUS_EVENT: &str = "chat.system_status";
 
 /// Event asking the app to start `[chat.server]`: emitted only after a
 /// clicked Yes on the model-server Soul Contract card (audited `CONFIRM`).
@@ -147,6 +155,10 @@ pub const CARD_CLOSED_NOTE: &str = "chat bubble closed before an answer";
 enum Req {
     Send(String),
     Clear,
+    /// Start a new chat (the old one stays saved).
+    NewChat,
+    /// Open the saved chat with this id.
+    SwitchChat(String),
     /// Answer the pending Soul Contract (skill, file write, or shell): Yes
     /// (run it) or No (discard). `Confirm(true)` only ever comes from a
     /// mouse click on the popup's Yes plate, never from typed text.
@@ -243,6 +255,8 @@ impl DeletionPrompt {
 enum Ui {
     /// A new reply starts streaming (after a tool result was fed back).
     Begin,
+    /// The open chat changed (new chat / another chat opened): show these lines.
+    Chat(Vec<Line>),
     /// A deletion is waiting for Ko's signature.
     Deletion(DeletionPrompt),
     Token(String),
@@ -327,6 +341,13 @@ struct Bubble {
     /// What the input holds from the mic, unedited: it is never read as a
     /// typed command (`/contract yes`).
     voice_text: Option<String>,
+    /// The saved chats (`None`: history is off or its folder is unusable).
+    chats: Option<ChatStore>,
+    /// The History list is showing instead of the conversation.
+    history_open: bool,
+    history_list: Vec<ChatSummary>,
+    /// The last export result (or refusal), shown in the History list.
+    history_note: Option<String>,
 }
 
 /// The talk button's look and tooltip for each [`MicState`].
@@ -433,18 +454,21 @@ pub fn new_session(opts: &BubbleOptions) -> ChatSession {
         .with_memory(&opts.memory)
         // The bubble can show the model-server card (previews can't).
         .with_server_card(!opts.demo && opts.screenshot.is_none())
+        .with_status(opts.status.clone())
 }
 
 fn spawn_worker(
     opts: &BubbleOptions,
     ctx: egui::Context,
     card_slot: ServerCardSlot,
+    hist: &OpenHistory,
 ) -> (Sender<Req>, Receiver<Ui>) {
     let (req_tx, req_rx) = channel::<Req>();
     let (ui_tx, ui_rx) = channel::<Ui>();
     let mut session = new_session(opts).with_server_card_slot(card_slot);
-    if let Some(p) = &opts.history {
-        session = session.with_history_file(p.clone());
+    let chats = hist.as_ref().and_then(|(store, _)| store.clone());
+    if let Some((_, file)) = hist {
+        session = session.with_history_file(file.clone());
     }
     let import = !opts.demo && opts.screenshot.is_none();
     let emit = opts.emit.clone();
@@ -473,6 +497,7 @@ fn spawn_worker(
                 plan: None,
                 app_server,
                 last_sent: None,
+                chats,
             };
             if import {
                 // One-time notes from the app (e.g. the KWin start-up check).
@@ -489,6 +514,8 @@ fn spawn_worker(
             while let Ok(req) = req_rx.recv() {
                 match req {
                     Req::Clear => w.session.clear(),
+                    Req::NewChat => w.new_chat(),
+                    Req::SwitchChat(id) => w.switch_chat(&id),
                     Req::Send(text) => {
                         if lillith_core::access::kill_switch::is_safeword(&text) {
                             // Nothing gated survives the safeword.
@@ -540,12 +567,64 @@ struct Worker {
     app_server: bool,
     /// Ko's last message (re-sent once the approved server is up).
     last_sent: Option<String>,
+    /// The saved chats (new chat / switch); `None`: a single in-memory chat.
+    chats: Option<ChatStore>,
 }
 
 impl Worker {
     fn ui(&self, m: Ui) {
         let _ = self.ui_tx.send(m);
         self.ctx.request_repaint();
+    }
+
+    /// The chat can change only while nothing waits for an answer.
+    fn chat_switch_blocked(&self) -> bool {
+        self.pending.is_some()
+            || self.deletion.is_some()
+            || self.plan.is_some()
+            || !self.session.can_switch_history()
+    }
+
+    fn new_chat(&mut self) {
+        let Some(store) = self.chats.clone() else {
+            return;
+        };
+        self.change_chat(&store, ChatStore::new_chat);
+    }
+
+    fn switch_chat(&mut self, id: &str) {
+        let Some(store) = self.chats.clone() else {
+            return;
+        };
+        self.change_chat(&store, |s| s.select(id));
+    }
+
+    /// Moves the session to the chat `pick` chooses (the old one is saved
+    /// first) and tells the bubble what to show. A failure leaves her on the
+    /// chat she was in.
+    fn change_chat(
+        &mut self,
+        store: &ChatStore,
+        pick: impl FnOnce(&ChatStore) -> std::io::Result<PathBuf>,
+    ) {
+        if self.chat_switch_blocked() {
+            self.note("Answer the card first, darling; then we can change chats.".into());
+            return;
+        }
+        let before = store.current_id();
+        match pick(store).and_then(|p| self.session.switch_history_file(p)) {
+            Ok(()) => {
+                let lines = lines_of(self.session.history().to_vec());
+                self.ui(Ui::Chat(lines));
+            }
+            Err(e) => {
+                tracing::warn!("chat: could not change chats: {e}");
+                if let Some(id) = before {
+                    let _ = store.set_current(&id);
+                }
+                self.note("I couldn't change chats just now.".into());
+            }
+        }
     }
 
     fn note(&self, text: String) {
@@ -557,6 +636,9 @@ impl Worker {
     fn turn(&mut self, text: &str, follow_up: bool) -> Option<String> {
         if follow_up {
             self.ui(Ui::Begin);
+        }
+        if !follow_up && self.session.system_status_question(text) {
+            (self.emit)(SYSTEM_STATUS_EVENT, None);
         }
         (self.emit)("chat.start", None);
         let mut streamed = false;
@@ -999,13 +1081,32 @@ fn short(text: &str) -> String {
     format!("{}…", &text[..end])
 }
 
-fn history_lines(opts: &BubbleOptions) -> Vec<Line> {
-    let h: Vec<Message> = opts
-        .history
+/// The open history: the saved chats (if usable) and the file the session
+/// saves into. `None` when history is off.
+type OpenHistory = Option<(Option<ChatStore>, PathBuf)>;
+
+/// Restores the last chat from the folder next to the history file (the
+/// old single history file is copied in once).
+fn open_history(opts: &BubbleOptions) -> OpenHistory {
+    opts.history
         .as_ref()
+        .map(|p| lillith_mind::chats::resolve_current(p))
+}
+
+#[cfg(test)]
+fn history_lines(opts: &BubbleOptions) -> Vec<Line> {
+    lines_in(open_history(opts).map(|(_, file)| file).as_deref())
+}
+
+fn lines_in(file: Option<&std::path::Path>) -> Vec<Line> {
+    let h: Vec<Message> = file
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|s| serde_json_lines(&s))
         .unwrap_or_default();
+    lines_of(h)
+}
+
+fn lines_of(h: Vec<Message>) -> Vec<Line> {
     h.into_iter()
         .filter(|m| m.role == "user" || m.role == "assistant")
         // Tool results fed back to her are not Ko's words.
@@ -1047,6 +1148,7 @@ impl Bubble {
         // The safeword works right now, on the UI thread: the chat worker
         // may be busy (a running command, which the safeword leaves alone),
         // so her voice and queued lines are cut here, not after the queue.
+        self.history_open = false;
         let safeword = hush_now_if_safeword(&text);
         if safeword {
             // Her voice stops too: the overlay cuts it on this event, and
@@ -1127,6 +1229,10 @@ impl Bubble {
                 }
                 Ui::Note(text) => self.lines.push(Line { me: false, text }),
                 Ui::Begin => self.streaming = Some(String::new()),
+                Ui::Chat(lines) => {
+                    self.lines = lines;
+                    self.history_open = false;
+                }
                 Ui::Deletion(p) => {
                     self.deletion = Some(p);
                     self.deletion_state = DeletionState::default();
@@ -1431,6 +1537,126 @@ impl Bubble {
     }
 }
 
+/// What a click in the History list asks for.
+enum HistoryAct {
+    Open(String),
+    Export(String, ExportFormat),
+}
+
+impl Bubble {
+    /// She is answering or a card is up: the chat can't change right now.
+    fn chat_busy(&self) -> bool {
+        self.streaming.is_some()
+            || self.contract.is_some()
+            || self.deletion.is_some()
+            || self.plan.is_some()
+    }
+
+    /// Shows or hides the History list (read fresh from disk).
+    fn toggle_history(&mut self) {
+        let Some(store) = &self.chats else { return };
+        self.history_open = !self.history_open;
+        if self.history_open {
+            self.history_list = store.list();
+            self.history_note = None;
+        }
+    }
+
+    /// New chat: the old one stays saved (the worker does the switching).
+    fn new_chat(&mut self) {
+        if self.chats.is_some() && !self.chat_busy() {
+            self.history_open = false;
+            let _ = self.tx.send(Req::NewChat);
+        }
+    }
+
+    /// Opens a saved chat. Never while she is answering.
+    fn open_chat(&mut self, id: String) {
+        if self.chats.is_none() {
+            return;
+        }
+        if self.chat_busy() {
+            self.history_note = Some("She is busy. Open a chat when she is done.".into());
+        } else {
+            self.history_open = false;
+            let _ = self.tx.send(Req::SwitchChat(id));
+        }
+    }
+
+    /// Exports a chat into the exports folder (local file, no network).
+    fn export_chat(&mut self, id: &str, fmt: ExportFormat) {
+        let Some(store) = &self.chats else { return };
+        self.history_note = Some(match store.export(id, fmt) {
+            Ok(p) => format!("Saved {}", p.display()),
+            Err(e) => format!("Couldn't export: {e}"),
+        });
+    }
+
+    fn history_act(&mut self, act: HistoryAct) {
+        match act {
+            HistoryAct::Open(id) => self.open_chat(id),
+            HistoryAct::Export(id, fmt) => self.export_chat(&id, fmt),
+        }
+    }
+
+    /// The History list: one card per saved chat with Open and the four
+    /// export formats. Returns what was clicked.
+    fn history_view(&self, ui: &mut egui::Ui) -> Option<HistoryAct> {
+        let mut act = None;
+        let busy = self.chat_busy();
+        if self.history_list.is_empty() {
+            bubble_line(ui, false, "No saved chats yet, darling. Talk to me first.");
+        }
+        for c in &self.history_list {
+            look::line_frame(false).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                let mark = if c.current { "● " } else { "" };
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(format!("{mark}{}", c.title))
+                            .color(NEON)
+                            .strong(),
+                    )
+                    .wrap(),
+                );
+                ui.label(
+                    egui::RichText::new(format!(
+                        "{} · {} messages",
+                        lillith_mind::chats::stamp(c.modified),
+                        c.messages
+                    ))
+                    .color(EMBER)
+                    .small(),
+                );
+                ui.horizontal_wrapped(|ui| {
+                    let open = ui
+                        .add_enabled(!c.current && !busy, egui::Button::new("Open").small())
+                        .on_hover_text("Open this chat (not while she is answering)");
+                    if open.clicked() {
+                        act = Some(HistoryAct::Open(c.id.clone()));
+                    }
+                    for f in ExportFormat::ALL {
+                        let b =
+                            ui.add(egui::Button::new(f.label()).small())
+                                .on_hover_text(format!(
+                                    "Export as {} (saved on this computer)",
+                                    f.label()
+                                ));
+                        if b.clicked() {
+                            act = Some(HistoryAct::Export(c.id.clone(), f));
+                        }
+                    }
+                });
+            });
+            ui.add_space(4.0);
+        }
+        if let Some(n) = &self.history_note {
+            ui.add(egui::Label::new(egui::RichText::new(n).color(EMBER).small()).wrap());
+        }
+        act
+    }
+}
+
 fn bubble_line(ui: &mut egui::Ui, me: bool, text: &str) {
     let max_w = ui.available_width() * 0.82;
     let layout = if me {
@@ -1491,6 +1717,7 @@ impl eframe::App for Bubble {
             .stroke(egui::Stroke::new(2.0, CRIMSON))
             .corner_radius(egui::CornerRadius::same(look::CORNER + 1))
             .inner_margin(egui::Margin::same(10));
+        let mut hist_act: Option<HistoryAct> = None;
         let t = self.opened.elapsed().as_secs_f32();
         let flicker = 0.5 + 0.5 * (t * 3.1).sin() * (t * 1.7).cos();
         if self.streaming.is_some() || self.screenshot.is_none() {
@@ -1529,6 +1756,36 @@ impl eframe::App for Bubble {
                             {
                                 self.close(ctx);
                             }
+                            if self.chats.is_some() {
+                                let hist_color = if self.history_open { NEON } else { EMBER };
+                                if ui
+                                    .add(
+                                        egui::Button::new(
+                                            egui::RichText::new("History")
+                                                .small()
+                                                .color(hist_color),
+                                        )
+                                        .frame(false),
+                                    )
+                                    .on_hover_text("Past chats, and export them")
+                                    .clicked()
+                                {
+                                    self.toggle_history();
+                                }
+                                if ui
+                                    .add_enabled(
+                                        !self.chat_busy(),
+                                        egui::Button::new(
+                                            egui::RichText::new("New").small().color(EMBER),
+                                        )
+                                        .frame(false),
+                                    )
+                                    .on_hover_text("New chat (this one stays saved)")
+                                    .clicked()
+                                {
+                                    self.new_chat();
+                                }
+                            }
                         });
                     });
                     let drag = ui.interact(
@@ -1554,6 +1811,10 @@ impl eframe::App for Bubble {
                         .stick_to_bottom(true)
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
+                            if self.history_open {
+                                hist_act = self.history_view(ui);
+                                return;
+                            }
                             if self.lines.is_empty() && self.streaming.is_none() {
                                 bubble_line(ui, false, self.opener);
                             }
@@ -1607,6 +1868,9 @@ impl eframe::App for Bubble {
                     3.0,
                 );
             });
+        if let Some(act) = hist_act {
+            self.history_act(act);
+        }
         self.contract_popup(ctx);
         self.server_popup(ctx);
         self.deletion_popup(ctx);
@@ -1728,7 +1992,9 @@ pub fn run_chat_bubble(opts: BubbleOptions) -> eframe::Result<()> {
             look::apply(&cc.egui_ctx);
             cc.egui_ctx.set_fonts(bubble_fonts());
             let card_slot = ServerCardSlot::default();
-            let (tx, rx) = spawn_worker(&opts, cc.egui_ctx.clone(), card_slot.clone());
+            // Restore the last chat (the old single history file is copied in once).
+            let hist = open_history(&opts);
+            let (tx, rx) = spawn_worker(&opts, cc.egui_ctx.clone(), card_slot.clone(), &hist);
             if opts.screenshot.is_none() {
                 (opts.emit)("chat.opened", None);
             }
@@ -1741,7 +2007,7 @@ pub fn run_chat_bubble(opts: BubbleOptions) -> eframe::Result<()> {
                     })
                     .collect()
             } else {
-                history_lines(&opts)
+                lines_in(hist.as_ref().map(|(_, file)| file.as_path()))
             };
             // Screenshots stay reproducible with the first opener.
             let salt = if opts.screenshot.is_some() {
@@ -1781,6 +2047,10 @@ pub fn run_chat_bubble(opts: BubbleOptions) -> eframe::Result<()> {
                     Mic::from_config(opts.config_path.as_deref(), move || ctx.request_repaint())
                 },
                 voice_text: None,
+                chats: hist.and_then(|(store, _)| store),
+                history_open: false,
+                history_list: Vec::new(),
+                history_note: None,
             }))
         }),
     )
@@ -1857,6 +2127,10 @@ mod tests {
             plan_state: PlanState::default(),
             mic: None,
             voice_text: None,
+            chats: None,
+            history_open: false,
+            history_list: Vec::new(),
+            history_note: None,
         };
         (b, req_rx)
     }
@@ -2357,6 +2631,7 @@ mod tests {
             demo: false,
             demo_contract: false,
             app_server: false,
+            status: None,
         };
         let lines = history_lines(&opts);
         assert_eq!(lines.len(), 3);
@@ -2385,6 +2660,7 @@ mod tests {
             demo: false,
             demo_contract: false,
             app_server: false,
+            status: None,
         };
         // Custom prompts are used as written, plus Lily's hard limit line.
         let p = new_session(&opts).system_prompt().to_string();
@@ -2523,6 +2799,7 @@ mod tests {
             plan: None,
             app_server: false,
             last_sent: None,
+            chats: None,
         };
         let file = |w: &mut Worker| {
             let (plan, _) = plan_prompt_for(&dir);
@@ -2586,6 +2863,7 @@ mod tests {
             plan: None,
             app_server: false,
             last_sent: None,
+            chats: None,
         };
         (w, ui_rx)
     }
@@ -2681,6 +2959,7 @@ mod tests {
             plan: None,
             app_server: false,
             last_sent: None,
+            chats: None,
         };
         let ctx = egui::Context::default();
         ctx.set_fonts(bubble_fonts());
@@ -2765,5 +3044,263 @@ mod tests {
         assert!(!other.exists(), "a click for another card ran nothing");
         assert!(!dir.join("shown.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // ---- saved chats: new chat, History, export ----
+
+    fn chats_dir(tag: &str) -> PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("lillith-bubble-chats-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// A store whose current chat holds one exchange; returns (store, id).
+    fn store_with_chat(dir: &std::path::Path) -> (ChatStore, String) {
+        let store = ChatStore::new(dir, None);
+        let file = store.open_current().unwrap();
+        let msgs = vec![
+            Message::user("hello there"),
+            Message::assistant("hi darling"),
+        ];
+        std::fs::write(&file, serde_json::to_string(&msgs).unwrap()).unwrap();
+        let id = store.current_id().unwrap();
+        (store, id)
+    }
+
+    fn chat_lines(m: Option<Ui>) -> Vec<Line> {
+        match m {
+            Some(Ui::Chat(l)) => l,
+            _ => panic!("expected the chat to change"),
+        }
+    }
+
+    #[test]
+    fn worker_new_chat_keeps_the_old_one_and_switching_brings_it_back() {
+        let d = chats_dir("worker");
+        let (store, a_id) = store_with_chat(&d);
+        let a = store.path_of(&a_id).unwrap();
+        let (mut w, ui_rx) = bare_worker();
+        w.session = ChatSession::new(&ChatConfig::default(), true).with_history_file(&a);
+        w.chats = Some(store.clone());
+        assert_eq!(w.session.history().len(), 2, "last chat restored");
+
+        w.new_chat();
+        assert!(chat_lines(ui_rx.try_recv().ok()).is_empty());
+        assert!(w.session.history().is_empty());
+        let b_id = store.current_id().unwrap();
+        assert_ne!(b_id, a_id);
+        assert!(std::fs::read_to_string(&a).unwrap().contains("hi darling"));
+
+        w.switch_chat(&a_id);
+        let lines = chat_lines(ui_rx.try_recv().ok());
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].me && lines[0].text == "hello there");
+        assert_eq!(store.current_id().unwrap(), a_id);
+
+        // A bad id changes nothing: she stays in the chat she was in.
+        w.switch_chat("../../etc/passwd");
+        assert!(matches!(ui_rx.try_recv(), Ok(Ui::Note(_))));
+        assert_eq!(store.current_id().unwrap(), a_id);
+        assert_eq!(w.session.history().len(), 2);
+        assert_eq!(w.session.history_file(), Some(a.as_path()));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn worker_will_not_change_chats_while_a_card_waits() {
+        let d = chats_dir("workerblock");
+        let (store, a_id) = store_with_chat(&d);
+        let a = store.path_of(&a_id).unwrap();
+        let (mut w, ui_rx) = bare_worker();
+        w.session = ChatSession::new(&ChatConfig::default(), true).with_history_file(&a);
+        w.chats = Some(store.clone());
+        let (plan, _) = plan_prompt_for(&d);
+        let mut sc = SoulContract::new(None);
+        let id = sc.request(PendingAction::Plan { plan });
+        w.plan = Some((sc, id));
+        w.new_chat();
+        w.switch_chat(&a_id);
+        assert!(matches!(ui_rx.try_recv(), Ok(Ui::Note(_))));
+        assert!(matches!(ui_rx.try_recv(), Ok(Ui::Note(_))));
+        assert_eq!(store.current_id().unwrap(), a_id);
+        assert_eq!(store.list().len(), 1, "no new chat was started");
+        assert_eq!(w.session.history().len(), 2);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn history_and_new_chat_buttons_are_blocked_while_she_is_answering() {
+        let d = chats_dir("bubble");
+        let (store, a_id) = store_with_chat(&d);
+        let (mut b, rx) = test_bubble(None, false);
+        b.chats = Some(store);
+
+        b.toggle_history();
+        assert!(b.history_open);
+        assert_eq!(b.history_list.len(), 1);
+        assert!(b.history_list[0].current);
+        b.toggle_history();
+        assert!(!b.history_open);
+
+        // Generating: nothing is sent, and the list says why.
+        b.streaming = Some(String::new());
+        b.new_chat();
+        b.open_chat(a_id.clone());
+        assert!(rx.try_recv().is_err());
+        assert!(b.history_note.as_deref().unwrap().contains("busy"));
+        // A waiting card blocks it too.
+        b.streaming = None;
+        b.contract = Some(demo_contract());
+        b.new_chat();
+        b.open_chat(a_id.clone());
+        assert!(rx.try_recv().is_err());
+
+        b.contract = None;
+        b.history_open = true;
+        b.open_chat(a_id.clone());
+        assert!(matches!(rx.try_recv(), Ok(Req::SwitchChat(id)) if id == a_id));
+        assert!(!b.history_open);
+        b.new_chat();
+        assert!(matches!(rx.try_recv(), Ok(Req::NewChat)));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn without_saved_chats_there_is_no_history() {
+        let (mut b, rx) = test_bubble(None, false);
+        b.toggle_history();
+        b.new_chat();
+        b.open_chat("x".into());
+        b.export_chat("x", ExportFormat::Text);
+        assert!(!b.history_open && b.history_note.is_none());
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn the_chat_change_reaches_the_bubble_and_sending_closes_the_list() {
+        let (mut b, _rx) = test_bubble(None, false);
+        let (ui_tx, ui_rx) = channel();
+        b.rx = ui_rx;
+        b.history_open = true;
+        b.lines.push(Line {
+            me: true,
+            text: "old".into(),
+        });
+        ui_tx
+            .send(Ui::Chat(vec![Line {
+                me: false,
+                text: "restored".into(),
+            }]))
+            .unwrap();
+        b.drain();
+        assert_eq!(b.lines.len(), 1);
+        assert_eq!(b.lines[0].text, "restored");
+        assert!(!b.history_open);
+        b.history_open = true;
+        b.input = "hello".into();
+        b.send();
+        assert!(!b.history_open);
+    }
+
+    #[test]
+    fn export_buttons_write_every_format_locally() {
+        let d = chats_dir("export");
+        let (store, id) = store_with_chat(&d);
+        let (mut b, _rx) = test_bubble(None, false);
+        b.chats = Some(store.clone());
+        for f in ExportFormat::ALL {
+            b.export_chat(&id, f);
+            let note = b.history_note.clone().unwrap();
+            let path = note
+                .strip_prefix("Saved ")
+                .unwrap_or_else(|| panic!("{note}"));
+            let text = std::fs::read_to_string(path).unwrap();
+            assert!(
+                text.contains("hello there") && text.contains("hi darling"),
+                "{path}"
+            );
+            assert!(path.starts_with(store.exports_dir().to_str().unwrap()));
+        }
+        b.export_chat("../nope", ExportFormat::Json);
+        assert!(b
+            .history_note
+            .as_deref()
+            .unwrap()
+            .starts_with("Couldn't export"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_history_list_draws_and_reports_clicks_only_when_clicked() {
+        let d = chats_dir("draw");
+        let (store, _id) = store_with_chat(&d);
+        let (mut b, _rx) = test_bubble(None, false);
+        b.chats = Some(store);
+        b.toggle_history();
+        let ctx = egui::Context::default();
+        ctx.set_fonts(bubble_fonts());
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(BUBBLE_SIZE.0, BUBBLE_SIZE.1),
+            )),
+            ..Default::default()
+        };
+        let mut act = None;
+        let _ = ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| act = b.history_view(ui));
+        });
+        assert!(act.is_none());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_last_chat_is_restored_from_the_history_folder() {
+        let d = chats_dir("restore");
+        // An old single history file is copied into the first chat.
+        let legacy = d.join("chat_history.json");
+        let msgs = vec![
+            Message::user("from before"),
+            Message::assistant("remembered"),
+        ];
+        std::fs::write(&legacy, serde_json::to_string(&msgs).unwrap()).unwrap();
+        let opts = BubbleOptions {
+            pos: None,
+            chat: ChatConfig::default(),
+            mind: MindConfig::default(),
+            memory: MemoryConfig::disabled(),
+            config_path: None,
+            offline: true,
+            history: Some(legacy.clone()),
+            emit: Arc::new(|_, _| {}),
+            screenshot: None,
+            demo: false,
+            demo_contract: false,
+            app_server: false,
+            status: None,
+        };
+        let hist = open_history(&opts);
+        let (store, file) = hist.clone().unwrap();
+        assert!(store.is_some());
+        assert!(file.starts_with(d.join("chats")));
+        let lines = lines_in(Some(&file));
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[1].text, "remembered");
+        // A second start restores the same chat; the old file is untouched.
+        assert_eq!(open_history(&opts).unwrap().1, file);
+        assert!(std::fs::read_to_string(&legacy)
+            .unwrap()
+            .contains("remembered"));
+        // The worker's session opens on it too.
+        let (tx, _rx) = spawn_worker(
+            &opts,
+            egui::Context::default(),
+            ServerCardSlot::default(),
+            &hist,
+        );
+        drop(tx);
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

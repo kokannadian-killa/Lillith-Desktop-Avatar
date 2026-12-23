@@ -103,7 +103,7 @@ mod tests {
         std::env::set_var("PATH", &path);
 
         let p = enable_quantumsec_unit_proposal(&unit_src);
-        let mut tok = ConsentToken::issue(&p.id);
+        let mut tok = ConsentToken::issue_for(&p);
         let outs = execute_with_token(&p, &mut tok).expect("execute");
         assert_eq!(outs.len(), p.commands.len());
         assert!(tok.consumed);

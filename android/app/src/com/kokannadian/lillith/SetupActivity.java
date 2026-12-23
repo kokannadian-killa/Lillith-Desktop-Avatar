@@ -24,6 +24,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -42,6 +43,8 @@ import java.io.OutputStream;
  */
 public final class SetupActivity extends Activity {
     private static final int REQ_PICK_MODEL = 10;
+    /** Intent extra: open the GGUF file picker straight away (from {@link ModelActivity}). */
+    static final String EXTRA_PICK_MODEL = "pick_model";
     private static final int REQ_NOTIFY = 11;
     /** Ko's phone pick (S23 Ultra): uncensored Dolphin, Q4_0 (fastest quant on ARM). */
     static final String PHONE_MODEL_FILE = "dolphin3.0-llama3.1-8b-q4_0.gguf";
@@ -55,6 +58,11 @@ public final class SetupActivity extends Activity {
     private TextView iconStatus;
     private ImageButton[] iconBtns;
     private boolean busy;
+    /**
+     * A GGUF import is copying (process-wide, so a recreated window can't start
+     * a second one; the copy finishes and is saved even if setup is closed).
+     */
+    private static volatile boolean importing;
     private TextView packStatus;
     private Button packBtn, packCancel;
     /** Ko paused the clip download in this process: don't auto-start it again until he taps Download. */
@@ -71,6 +79,8 @@ public final class SetupActivity extends Activity {
             if (ClipPackService.running || ClipPackService.pending) ui.postDelayed(this, 500);
         }
     };
+    private TextView pillOverlay, pillModel, pillClips;
+    private Button quickToggle;
     private TextView crashStatus;
     private Button crashShare;
 
@@ -83,8 +93,33 @@ public final class SetupActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(pad, pad, pad, pad);
 
-        col.addView(title("Lillith setup", 24));
-        col.addView(text("Your desktop demon, now on your phone. Three quick steps."));
+        // Branded header: live status pills + quick action bar (same hub look as the desktop settings).
+        LinearLayout pills = new LinearLayout(this);
+        pills.setOrientation(LinearLayout.VERTICAL);
+        pills.setGravity(android.view.Gravity.END);
+        pillOverlay = Ui.pill(this, "", Ui.TEXT_MUTE);
+        pillModel = Ui.pill(this, "", Ui.TEXT_MUTE);
+        pillClips = Ui.pill(this, "", Ui.TEXT_MUTE);
+        pills.addView(pillOverlay);
+        for (TextView p : new TextView[]{pillModel, pillClips}) {
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            pl.topMargin = (int) (4 * dp);
+            pills.addView(p, pl);
+        }
+        col.addView(Ui.header(this, "Lillith", "Your desktop demon, now on your phone", pills));
+        quickToggle = new Button(this);
+        Ui.primary(quickToggle, false);
+        quickToggle.setOnClickListener(v -> toggle());
+        Button quickChat = new Button(this);
+        quickChat.setText("Chat");
+        Ui.ghost(quickChat);
+        quickChat.setOnClickListener(v -> startActivity(new Intent(this, ChatActivity.class)));
+        Button quickPose = new Button(this);
+        quickPose.setText("Pose");
+        Ui.ghost(quickPose);
+        quickPose.setOnClickListener(v -> showClipPicker());
+        col.addView(Ui.actionBar(this, quickToggle, quickChat, quickPose));
 
         col.addView(title("1. Float over other apps", 18));
         overlayStatus = text("");
@@ -103,15 +138,16 @@ public final class SetupActivity extends Activity {
         });
         col.addView(notifyBtn);
 
-        col.addView(title("3. Local chat model (optional)", 18));
-        col.addView(text("Pick a .gguf model you copied onto this phone (USB, file manager). "
-                + "Lily runs it with llama.cpp right here on the device. The model is never "
-                + "downloaded and chat never leaves the phone. "
-                + "Recommended: " + PHONE_MODEL_NAME + " (" + PHONE_MODEL_FILE + ", about 4.7 GB; "
-                + "uncensored, needs a 12 GB phone such as the S23 Ultra). "
-                + "On an 8 GB phone pick a 3B Dolphin at Q4 instead."));
+        col.addView(title("3. Local chat model", 18));
+        col.addView(text("Lily chats with a GGUF model that runs with llama.cpp right here on the phone, "
+                + "fully offline: nothing you say leaves the phone. Tap Download a model to get "
+                + ModelDownload.ABLITERATED.name + " (4.9 GB, recommended on phones with 8 GB+ RAM such as "
+                + "the S23 Ultra), the standard Dolphin 8B, or the 3B (2.0 GB, any phone); it only downloads "
+                + "when you tap, and you can edit her model file while it downloads. "
+                + "Or pick a .gguf you already copied onto the phone."));
         modelStatus = text("");
         col.addView(modelStatus);
+        col.addView(button("Download a model…", v -> startActivity(new Intent(this, ModelActivity.class))));
         pickBtn = button("Pick GGUF file…", v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -159,6 +195,22 @@ public final class SetupActivity extends Activity {
         col.addView(iconStatus);
         col.addView(iconPicker(dp));
 
+        col.addView(title("Pick a clip", 18));
+        pickStatus = text("");
+        col.addView(pickStatus);
+        col.addView(button("Choose her clip...", v -> showClipPicker()));
+        updatePickStatus();
+
+        col.addView(title("Outfit", 18));
+        outfitStatus = text("");
+        col.addView(outfitStatus);
+        col.addView(button("Choose her outfit...", v -> OutfitPicker.show(this, this::updateOutfitStatus)));
+        updateOutfitStatus();
+
+        col.addView(title("Offline & Entitlements", 18));
+        col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
+        col.addView(button("Offline & Entitlements...", v -> startActivity(new Intent(this, OfflineActivity.class))));
+
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
             col.addView(title("6. The rest of her clips (downloads by itself)", 18));
@@ -191,7 +243,8 @@ public final class SetupActivity extends Activity {
             col.addView(packCancel);
         }
 
-        col.addView(title(pack != null ? "7. Go" : "6. Go", 18));
+        int go = SystemStatusSettings.addSection(this, col, pack != null ? 7 : 6);
+        col.addView(title(go + ". Go", 18));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setVisibility(View.GONE);
         col.addView(progress);
@@ -210,9 +263,23 @@ public final class SetupActivity extends Activity {
         crashShare = button("Share crash log", v -> CrashLog.share(this));
         col.addView(crashShare);
 
+        Ui.cardify(col);
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
         setContentView(sv);
+        if (b == null && getIntent() != null && getIntent().getBooleanExtra(EXTRA_PICK_MODEL, false)) {
+            pickBtn.post(pickBtn::performClick);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // singleTask: "Pick a GGUF I already have" from the model screen lands here
+        if (intent != null && intent.getBooleanExtra(EXTRA_PICK_MODEL, false) && pickBtn != null) {
+            pickBtn.post(pickBtn::performClick);
+        }
     }
 
     @Override
@@ -307,8 +374,9 @@ public final class SetupActivity extends Activity {
                     : ". Heads-up: that looks like a stock (censored) model, which may refuse or "
                     + "soften Lily. " + PHONE_MODEL_NAME + " is the pick.")
                 : "No model yet: she'll still play, just no chat.");
-        removeBtn.setEnabled(hasModel && !busy);
-        pickBtn.setEnabled(!busy);
+        removeBtn.setEnabled(hasModel && !busy && !importing);
+        pickBtn.setEnabled(!busy && !importing);
+        if (importing && !busy) modelStatus.setText("Still copying the model in the background…");
         sizeLabel.setText(String.format("%d%% of the desktop default size", Math.round(Prefs.size(this) * 100)));
         String icon = Prefs.icon(this);
         iconStatus.setText("Launcher icon: " + iconName(icon)
@@ -358,6 +426,22 @@ public final class SetupActivity extends Activity {
         crashShare.setEnabled(haveLog);
                 startBtn.setText(OverlayService.running ? "Hide Lillith" : "Start Lillith");
         startBtn.setEnabled(overlay && !busy);
+        updateHeader(overlay, hasModel);
+    }
+
+    /** Header pills + quick Start/Hide button mirror the live overlay / model / clip-pack state. */
+    private void updateHeader(boolean overlayAllowed, boolean hasModel) {
+        boolean on = OverlayService.running;
+        Ui.setPill(pillOverlay, on ? "● Overlay running" : overlayAllowed ? "○ Overlay stopped" : "○ Overlay not allowed",
+                on ? Ui.OK : overlayAllowed ? Ui.TEXT_MUTE : Ui.WARN);
+        Ui.setPill(pillModel, hasModel ? "Local model ready" : "No local model", hasModel ? Ui.VIOLET : Ui.WARN);
+        boolean dl = ClipPackService.running || ClipPackService.pending;
+        ClipPack.Info pk = ClipPack.info(this);
+        if (pk == null || ClipPack.installed(this)) Ui.setPill(pillClips, "Clips ready", Ui.PINK);
+        else Ui.setPill(pillClips, dl ? "Clips downloading…" : "Clips pending", Ui.WARN);
+        quickToggle.setText(on ? "Hide" : "Start");
+        quickToggle.setEnabled(overlayAllowed && !busy);
+        Ui.primary(quickToggle, on);
     }
 
     /** A row of the launcher icons ({@link IconSet}); a tap switches the icon. */
@@ -523,7 +607,8 @@ public final class SetupActivity extends Activity {
      * and a crash-log entry instead of closing the app.
      */
     private void importModel(Uri uri) {
-        if (busy) return;
+        if (busy || importing) return;
+        importing = true;
         busy = true;
         progress.setVisibility(View.VISIBLE);
         progress.setMax(1000);
@@ -541,16 +626,16 @@ public final class SetupActivity extends Activity {
                     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (Throwable ignored) {
                 }
-                String name = displayName(uri);
-                if (name == null || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".gguf")) {
-                    throw new java.io.IOException("that isn't a .gguf file (" + name + ")");
+                String name = ModelConfig.ggufName(displayName(uri));
+                if (name == null) {
+                    throw new java.io.IOException("that isn't a .gguf file (" + displayName(uri) + ")");
                 }
                 long total = size(uri);
                 File dir = new File(getFilesDir(), "models");
                 //noinspection ResultOfMethodCallIgnored
                 dir.mkdirs();
                 if (!dir.isDirectory()) throw new java.io.IOException("can't create " + dir);
-                String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+                String safe = name; // already sanitized by ggufName
                 done = new File(dir, safe);
                 part = new File(dir, safe + ".part");
                 //noinspection ResultOfMethodCallIgnored
@@ -594,8 +679,14 @@ public final class SetupActivity extends Activity {
                     os.flush();
                     if (os instanceof FileOutputStream) ((FileOutputStream) os).getFD().sync();
                 }
+                // Providers may report no size or a wrong one: the GGUF itself decides. Its header
+                // and every tensor must fit in what was copied (a short copy fails here).
                 if (total > 0 && copied != total) {
-                    throw new java.io.IOException("copy stopped early (" + copied + " of " + total + " bytes)");
+                    android.util.Log.w("lillith_setup", "provider said " + total + " bytes, copied " + copied);
+                }
+                String bad = LocalLlm.check(part.getAbsolutePath());
+                if (bad != null) {
+                    throw new java.io.IOException("the copied file isn't a complete GGUF (" + bad + ")");
                 }
                 //noinspection ResultOfMethodCallIgnored
                 done.delete();
@@ -606,18 +697,25 @@ public final class SetupActivity extends Activity {
                     part.delete();
                 done = null;
             }
+            if (err == null && done != null) {
+                // saved here, not on the UI thread: it sticks even if setup was closed or rotated meanwhile
+                String old = Prefs.modelPath(this);
+                // replace an earlier picked copy; a downloaded model stays (switch back in Model)
+                if (old != null && !old.equals(done.getAbsolutePath())
+                        && new File(old).getParentFile() != null
+                        && new File(old).getParentFile().equals(new File(getFilesDir(), "models")))
+                    //noinspection ResultOfMethodCallIgnored
+                    new File(old).delete();
+                Prefs.get(this).edit().putString(Prefs.KEY_MODEL, done.getAbsolutePath())
+                        .remove(Prefs.KEY_MODEL_LOADING).commit();
+            }
+            importing = false;
             final String fe = err;
-            final File out = done;
             runOnUiThread(() -> {
                 try {
                     busy = false;
+                    if (isDestroyed()) return;
                     progress.setVisibility(View.GONE);
-                    if (fe == null && out != null) {
-                        String old = Prefs.modelPath(this);
-                        if (old != null && !old.equals(out.getAbsolutePath())) //noinspection ResultOfMethodCallIgnored
-                            new File(old).delete();
-                        Prefs.get(this).edit().putString(Prefs.KEY_MODEL, out.getAbsolutePath()).apply();
-                    }
                     safeRefresh();
                     if (fe != null) {
                         modelStatus.setText("Copy failed: " + fe);
@@ -690,18 +788,64 @@ public final class SetupActivity extends Activity {
     }
 
     private TextView title(String s, int sp) {
-        TextView t = text(s);
-        t.setTextSize(sp);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, (int) (14 * getResources().getDisplayMetrics().density), 0, 4);
-        return t;
+        return Ui.sectionTitle(this, s, sp);
     }
 
     private TextView text(String s) {
-        TextView t = new TextView(this);
-        t.setText(s);
+        TextView t = Ui.body(this, s);
         t.setTextSize(15);
         return t;
+    }
+
+    private TextView pickStatus;
+    private TextView outfitStatus;
+
+    private void updateOutfitStatus() {
+        outfitStatus.setText(OutfitChoice.status(Prefs.outfit(this), OutfitPicker.list(this)));
+    }
+
+    private void updatePickStatus() {
+        String pinned = Prefs.pinnedClip(this);
+        pickStatus.setText(pinned == null
+                ? "Automatic: she picks, with her sexy clips coming up most."
+                : "She keeps playing: " + ClipChoice.pretty(pinned) + " (pick Automatic to let her choose again).");
+    }
+
+    private void showClipPicker() {
+        java.util.List<String> poses = new java.util.ArrayList<>();
+        File f = new File(getFilesDir(), ClipChoice.NAMES_FILE);
+        if (f.isFile()) {
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                poses = ClipChoice.poses(new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException ignored) {
+            }
+        }
+        if (poses.isEmpty()) {
+            Toast.makeText(this, "Start Lillith once first, so her clip list is ready", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final java.util.List<String> names = poses;
+        String[] items = new String[names.size() + 1];
+        items[0] = "Automatic (sexy-weighted)";
+        for (int i = 0; i < names.size(); i++) items[i + 1] = ClipChoice.pretty(names.get(i));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Pick a clip")
+                .setItems(items, (d, which) -> {
+                    android.content.SharedPreferences.Editor e = Prefs.get(this).edit();
+                    if (which == 0) e.remove(Prefs.KEY_PINNED_CLIP);
+                    else e.putString(Prefs.KEY_PINNED_CLIP, names.get(which - 1));
+                    e.apply();
+                    if (OverlayService.running) {
+                        startService(new Intent(this, OverlayService.class).setAction(OverlayService.ACTION_PIN));
+                    }
+                    updatePickStatus();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private Button button(String s, View.OnClickListener l) {

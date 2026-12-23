@@ -805,7 +805,8 @@ mod tests {
         // Collapsed (no poses): 5 headers (Avatar, Resize, Mode, Mood, QuantumSec) +
         // 9 top leaves (Chat, Minimize, Mute, Pause, Settings, Icon, Reset,
         // About, Close) + 3 separators.
-        assert_eq!(rows_of(&p.menu, None).len(), 17);
+        // + 1 for Offline & Entitlements (additive).
+        assert_eq!(rows_of(&p.menu, None).len(), 18);
         assert!(p.size().1 >= p.content_height());
     }
 
@@ -952,6 +953,7 @@ mod tests {
         };
         #[cfg(not(feature = "text"))]
         {
+            let _ = path;
             panic!(
                 "LILLITH_MENU_SHOT requires: cargo test -p lillith-overlay --features text …                  (without `text` the harness draws blades/arrows only; production enables text)"
             );

@@ -17,7 +17,7 @@
 use anyhow::Result;
 use lillith_core::access::deletion::{DeleteMode, DeletionSignature};
 use lillith_core::card_process::CardText;
-use lillith_core::config::{ChatConfig, MemoryConfig, MindConfig};
+use lillith_core::config::{ChatConfig, MemoryConfig, MindConfig, MonitorConfig};
 use lillith_core::soul_contract::{ContractError, PendingAction, RequestId, SoulContract};
 use lillith_core::Event;
 use lillith_mind::chat::{default_history_path, ChatSession, Outcome, MAX_TOOL_CHAIN};
@@ -231,6 +231,12 @@ fn pump(
             continue;
         }
         closed |= ev.name == "chat.closed";
+        // "How's my system" typed in the bubble plays her diagnostics reaction.
+        let ev = if ev.name == lillith_panel::chat_bubble::SYSTEM_STATUS_EVENT {
+            Event::new("system.status")
+        } else {
+            ev
+        };
         if feed.send(ev).is_err() {
             break;
         }
@@ -513,6 +519,10 @@ fn new_session(
     if let Some(p) = config_path {
         session = session.with_config_file(&cfg.system_prompt, p);
     }
+    // A Save in the Brain tab's Modelfile editor reaches this chat live.
+    if let Some(p) = lillith_setup::modelfile_editor::active_modelfile_path() {
+        session = session.with_active_profile(p);
+    }
     session.with_mind(mind).with_memory(memory)
 }
 
@@ -544,9 +554,24 @@ pub fn bubble_main(
     demo: bool,
     demo_contract: bool,
     app_server: bool,
+    monitor: MonitorConfig,
 ) -> Result<()> {
     let emit = stdout_emit();
     crate::dream_wiring::register_bubble(emit.clone());
+    // The status line is read on this machine only; the sampler thread
+    // stops when the bubble closes.
+    let sampler = (monitor.enabled && monitor.chat_context)
+        .then(|| lillith_sense::status::StatusSampler::start(monitor.clone()));
+    let status =
+        (monitor.enabled && (monitor.chat_context || monitor.react_diagnostics)).then(|| {
+            lillith_mind::chat::StatusHook {
+                line: match &sampler {
+                    Some(s) => s.reader(),
+                    None => std::sync::Arc::new(|| None::<String>),
+                },
+                react: monitor.react_diagnostics,
+            }
+        });
     let opts = BubbleOptions {
         pos,
         history: if demo { None } else { history_path(&cfg) },
@@ -560,6 +585,7 @@ pub fn bubble_main(
         demo,
         demo_contract,
         app_server,
+        status,
     };
     run_chat_bubble(opts).map_err(|e| anyhow::anyhow!("chat bubble: {e}"))
 }
@@ -607,7 +633,9 @@ pub async fn cli_chat(
     let mut session = new_session(&cfg, &mind, &memory, config_path.as_deref());
     if !no_history {
         if let Some(p) = history_path(&cfg) {
-            session = session.with_history_file(p);
+            // The same saved chat the bubble restores.
+            let (_store, file) = lillith_mind::chats::resolve_current(&p);
+            session = session.with_history_file(file);
         }
     }
     if let Some(d) = lillith_core::config::data_dir() {

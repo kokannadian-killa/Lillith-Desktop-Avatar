@@ -1,5 +1,12 @@
 # Lillith OS + QuantumSec — Phase 5 handover
 
+> **Update 2026-12-23:** for the current state of every feature and option see [`docs/FULL_SCOPE.md`](FULL_SCOPE.md).
+> This handover describes the QuantumSec integration as of 2026-10-30 and is kept as history.
+> Since then `quantumsec/integration` was merged into `main`, and `main` and `scaffold/rust-workspace` are identical at `dd85cf7`.
+> The Android outfit selector is on `main`. Desktop offline entitlements are on `main` too; the Android version is next.
+> Next: finish and merge that branch, then its Android mirror, swarm UI, program control, app building, faster responses, user gating on every action and poses for every state, action and choice (see FULL_SCOPE.md section 16).
+
+
 Branch `quantumsec/integration` holds the finished work: Phases 0–3 plus the DemonOS PhantomCore ISO tooling (Phase 4, PR #13), synced with current `main` (`07a7e9f`: Dream learning and the Bots tab) in PR #17. Everything is **additive** on top of `main`: nothing that existed was removed, hidden or renamed. `main` is untouched; merging it is Ko's call (see the integration → main PR).
 
 Preservation is audited against two baselines:

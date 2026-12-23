@@ -157,6 +157,15 @@
 # event_cooldown_s = 20.0
 # cpu_high_percent = 72.0
 # cpu_high_sustain_s = 10.0
+# CPU temperature (hwmon / thermal_zone; Linux only): overheat reaction.
+# cpu_hot_c = 85.0
+# cpu_hot_rearm_c = 75.0
+# cpu_hot_sustain_s = 10.0
+# Which status reactions play a clip, and whether chat sees a status line.
+# react_overheat = true       # idle_tease_fan_flustered
+# react_battery_low = true    # event_battery_low
+# react_diagnostics = true    # "how's my system" in chat -> event_diagnostics
+# chat_context = true         # one status line in the chat system prompt (local only)
 # cpu_rearm_percent = 62.0
 # cpu_rearm_sustain_s = 10.0
 # ram_high_percent = 85.0
@@ -376,3 +385,13 @@
 # max_restarts = 3
 # backoff_base_s = 5
 # breaker_failures = 3
+
+# Offline & Entitlements (docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md). Fully local.
+# [offline]
+# local_only_mode = true                 # explicit local-only mode
+# entitlement_cache_ttl_secs = 86400      # cached entitlement TTL (24 h)
+# offline_bots_enabled = false           # opt-in local offline bots (127.0.0.1 only)
+# local_llm_endpoint = "http://127.0.0.1:8080"   # loopback only
+# dev_tier_override = "real"             # debug builds only: real | free | pro | ultra
+# dev_mock_auth = false                  # debug builds only
+# dev_offline_sim = false                # debug builds only

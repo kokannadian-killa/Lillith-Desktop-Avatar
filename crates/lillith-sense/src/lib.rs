@@ -33,8 +33,10 @@ pub mod notifications;
 pub mod presence;
 pub mod procfs;
 pub mod service;
+pub mod status;
 pub mod sysfs;
 pub mod win_focus;
+pub mod winstat;
 
 #[cfg(feature = "wayland-idle")]
 pub mod idle_wayland;

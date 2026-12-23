@@ -122,6 +122,7 @@ pub const KNOWN_BASE_CLIPS: &[&str] = &[
     "facepalm",
     "hip_sway",
     "idle",
+    "idle_tease_fan_flustered",
     "knife_tap",
     "lean_forward",
     "nod",
@@ -337,6 +338,7 @@ mod tests {
         ("cpu.high", "event_cpu_busy"),
         ("system.status", "event_diagnostics"),
         ("battery.low", "event_battery_low"),
+        ("cpu.hot", "idle_tease_fan_flustered"),
         ("brightness.changed", "event_brightness"),
         ("wifi.changed", "event_wifi"),
         ("net.restored", "event_wifi"),
@@ -482,8 +484,8 @@ mod tests {
     #[test]
     fn counts_and_aliases() {
         let rs = RuleSet::bundled();
-        assert_eq!(rs.rules.len(), 58);
-        assert_eq!(MAPPED.len(), 58);
+        assert_eq!(rs.rules.len(), 59);
+        assert_eq!(MAPPED.len(), 59);
         assert_eq!(UNMAPPED.len(), 0);
         assert_eq!(rs.rules_without_clip().count(), 0);
         assert_eq!(KNOWN_EVENT_CLIPS.len(), 44);

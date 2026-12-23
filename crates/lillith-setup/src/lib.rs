@@ -43,6 +43,8 @@ pub mod bundle;
 pub mod check;
 pub mod config;
 pub mod detect;
+#[cfg(not(target_os = "android"))]
+pub mod download;
 pub mod extra_args;
 pub mod gguf;
 pub mod host;
@@ -50,6 +52,7 @@ pub mod http;
 pub mod launch;
 pub mod local;
 pub mod modelfile;
+pub mod modelfile_editor;
 pub mod paths;
 pub mod pick;
 pub mod proc;

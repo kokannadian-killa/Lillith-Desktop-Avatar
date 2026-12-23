@@ -10,9 +10,10 @@ all-in-one zip per OS: `Lillith-main-linux.zip` and `Lillith-main-windows.zip`
 Rust 1.85. On Android you chat with her model in Termux (plus an experimental
 APK, see below).
 
-Everything runs on your own machine. Lillith only talks to `127.0.0.1`
-(loopback), and nothing is downloaded while she runs. You get the model file
-yourself.
+Everything runs on your own machine. Lillith's chat only talks to
+`127.0.0.1` (loopback), and nothing is downloaded while she runs. Get the
+model with one click (**Download model** in the Brain tab, see [Her brain](#3-her-brain-a-local-gguf-model-on-1270018080)),
+or bring your own `.gguf`.
 
 - [From the all-in-one zip (recommended)](#from-the-all-in-one-zip-recommended)
 - [From the main zip (GitHub "Download ZIP")](#from-the-main-zip-github-download-zip)
@@ -59,7 +60,9 @@ bash ~/Downloads/Lillith-main-linux/install.sh
 2. **Install:** the bundled programs and art, as below (steps 4 and 5).
 3. **Brain:** `~/AI/models/dolphin3.0-llama3.2-3b-q4_k_m.gguf`, else
    `~/models/*.gguf`, else it searches your home folder. The model is never
-   in the zip and never downloaded (`bundle/models/README.txt`). The
+   in the zip and the installer never downloads it (`bundle/models/README.txt`);
+   no model yet? Brain tab → **Download model** (one pinned Dolphin GGUF,
+   see step 3). The
    bundled `bundle/llama/linux-x64/llama-server` (copied to
    `~/.local/share/lillith/llama/`) is used if present, else your system `llama-server`.
 4. **Voice:** a venv in `~/.local/share/lillith-voice` installed offline from
@@ -209,14 +212,61 @@ graphics, `vulkan-intel`); pick its `llama-server` in the Brain tab to try it.
 No model is included: drop your `.gguf` into `bundle/models/` or `~/AI/models/`.
 `linux/install.sh` copies the bundled server to `~/.local/share/lillith/llama/`.
 
-1. **Get the model yourself.** Ko uses **Dolphin 3.0 Llama 3.2 3B
-   Q4_K_M** (`dolphin3.0-llama3.2-3b-q4_k_m.gguf`). Download the `.gguf` file
-   from the model's Hugging Face page in your browser. Lillith never downloads
-   anything. Then put it in `~/models/`:
+1. **Get the model: one click, or bring your own.**
+
+   *One click:* in `./bin/lillith-settings` → **Brain** → **Pick model**,
+   press **↓ Download Dolphin 3.0 Llama 3.1 8B abliterated (Q4_K_M) · 4.9 GB**
+   (recommended: Dolphin with its refusal direction ablated, so it never
+   breaks character), the standard **Dolphin 3.0 Llama 3.2 3B (Q4_K_M) ·
+   2.0 GB** (fastest; the pick for a 2-core laptop) or the optional
+   **Dolphin 3.0 Llama 3.1 8B (Q4_K_M) · 4.9 GB**. Both 8B files want ~8 GB
+   free RAM and are about 2.5× slower than the 3B on CPU. No ~3B abliterated
+   Dolphin GGUF exists on Hugging Face (only 1B, 8B and 24B abliterations),
+   hence the 8B.
+
+   | id | file | repo @ revision | bytes | sha256 |
+   |----|------|-----------------|-------|--------|
+   | `abliterated` | `Dolphin3.0-Llama3.1-8B-abliterated.Q4_K_M.gguf` | `mradermacher/Dolphin3.0-Llama3.1-8B-abliterated-GGUF` @ `a58298bb7ca5393024d1844e97cc5e078bb002c1` | 4920746784 | `66068764f4a5dcd25619357bd24f656509edb6371f5735c1b0df406280119c6a` |
+   | `3b` | `Dolphin3.0-Llama3.2-3B-Q4_K_M.gguf` | `bartowski/Dolphin3.0-Llama3.2-3B-GGUF` @ `ac6b1ee98e3864ebd5998216f800a07d74b166b5` | 2019382400 | `5d6d02eeefa1ab5dbf23f97afdf5c2c95ad3d946dc3b6e9ab72e6c1637d54177` |
+   | `8b` | `Dolphin3.0-Llama3.1-8B-Q4_K_M.gguf` | `bartowski/Dolphin3.0-Llama3.1-8B-GGUF` @ `a6274707ba8c5f12d4521eabbce1b318bb2f27f5` | 4920749472 | `268390e07edd407ad93ea21a868b7ae995b5950e01cad0db9e1802ae5049d405` |
+
+   - Saved to `~/AI/models/` (Windows: `%LOCALAPPDATA%\Lillith\models\`).
+   - Built for a poor connection: 4 MiB `Range` pieces into `<file>.part`,
+     retries with backoff (2 s → 60 s), **Pause / Resume / Cancel** in the
+     GUI. A dropped line, a closed window or a reboot loses nothing: click
+     Download again and it resumes. The free space is
+     checked first, and the finished file must match the sha256 above
+     before it is renamed into place (a mismatch deletes the `.part`).
+   - Anonymous and locked down: https only, to `huggingface.co` and its CDN
+     (`*.hf.co`, checked on every redirect), a generic User-Agent, no
+     account, token, cookies or telemetry. It only starts when you click.
+     This is the only internet access in Lillith's chat setup; chat text
+     never leaves the machine.
+   - When it finishes, the Brain tab makes it Lily's model, saves the config
+     and starts `llama-server` on 127.0.0.1:8080 (`--jinja -c 4096 -t
+     <physical cores>`; untick the box to skip the start).
+   - **Modelfile editor.** When a download starts, a **Lily's Modelfile**
+     window pops up so you can work on her while it downloads: the persona
+     (system prompt, prefilled with Lily's built-in one, hard-limit line
+     included), temperature, top_p, top_k, repeat_penalty, ctx (`-c`),
+     threads (`-t`, 0 = physical cores) and max tokens, plus the raw
+     Modelfile text, kept in sync both ways. Values are range-checked;
+     **↺ Reset to default** restores Lily's. **Save · use now** writes
+     `~/.config/lillith/models/active.modelfile` (Windows
+     `%LOCALAPPDATA%\Lillith\models\active.modelfile`) and makes that model +
+     Modelfile active. Every start of Lillith reloads it (llama-server on
+     127.0.0.1:8080 with `--jinja` and those `-c` / `-t`; sampling and
+     persona for the chat). Edit it later from the Brain tab (**✎ Edit
+     Modelfile**): Save restarts the tab's llama-server if it runs, and an
+     open chat picks the new sampling + persona up with the next message. A
+     custom persona always gets the hard-limit line appended if it lacks it.
+
+   *I already have one:* put the `.gguf` in `~/AI/models/` or `~/models/`
+   and press **⟳ Rescan** (or **Browse…** to it):
 
    ```fish
-   mkdir -p ~/models
-   mv ~/Downloads/*.gguf ~/models/
+   mkdir -p ~/AI/models
+   mv ~/Downloads/*.gguf ~/AI/models/
    ```
 
 2. **Run the first-run setup.** It points her at the model and at
@@ -382,10 +432,16 @@ SmartScreen may block it: click **More info ▸ Run anyway**. Or unzip the
 portable zip and run `lillith.exe`. The installer can add a desktop shortcut
 and **Start Lillith when I sign in** (autostart).
 
-**Brain:** get the model file yourself (Lillith never downloads anything) and
-put it in `%USERPROFILE%\models\`. That's the Windows `~/models`, and the
-**Brain** tab scans it (along with `%USERPROFILE%\Downloads`,
-`%LOCALAPPDATA%\lillith\models` and the LM Studio / Ollama folders). On a
+**Brain:** in the **Brain** tab press **↓ Download Dolphin 3.0 Llama 3.1 8B
+abliterated (Q4_K_M)** (recommended) or the faster **Dolphin 3.0 Llama 3.2 3B
+(Q4_K_M). The Modelfile editor pops up while it downloads and saves
+to `%LOCALAPPDATA%\Lillith\models\active.modelfile`. It is saved to `%LOCALAPPDATA%\Lillith\models\`, resumable and
+sha256-checked, anonymous, and only on your click; then `llama-server.exe`
+starts on 127.0.0.1:8080. Or bring your own model: put it in
+`%USERPROFILE%\models\`. That's the Windows `~/models`, and the
+**Brain** tab scans it (along with `%USERPROFILE%\AI\models`,
+`%LOCALAPPDATA%\Lillith\models`, `%USERPROFILE%\Downloads` and the
+LM Studio / Ollama folders). On a
 low-power CPU with 8–16 GB of RAM it recommends
 `dolphin3.0-llama3.2-3b-q4_k_m.gguf` (Dolphin 3.0 Llama 3.2 3B Q4_K_M), and
 it ranks uncensored models (Dolphin, abliterated, Hermes) above stock ones of

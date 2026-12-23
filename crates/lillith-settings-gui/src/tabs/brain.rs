@@ -2,9 +2,368 @@
 //! (Avatar ✔ › Runtime › Pick model › Persona › Test & save) on top of
 //! `lillith-setup`.
 
+/// The Modelfile editor window: Lily's active model profile
+/// ([`lillith_setup::modelfile_editor`]) as fields (persona, temperature, top_p,
+/// top_k, repeat_penalty, ctx, threads, max tokens) plus the raw Modelfile
+/// text, kept in sync both ways. It pops up when a download starts (so the
+/// persona can be worked on while the model arrives) and opens from
+/// "✎ Edit Modelfile" any time later.
+mod editor {
+    use crate::chrome;
+    use egui::RichText;
+    use lillith_setup::modelfile_editor::{self as active, ActiveProfile};
+    use lillith_setup::validate::FieldError;
+    use lillith_theme::egui_theme::c32;
+    use lillith_theme::palette as pal;
+    use std::path::PathBuf;
+
+    /// What the window asked for this frame.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum EditorAction {
+        None,
+        Save,
+    }
+
+    pub struct ModelfileEditor {
+        pub open: bool,
+        /// `active.modelfile` (`None`: no home / config folder).
+        pub path: Option<PathBuf>,
+        /// The fields.
+        pub profile: ActiveProfile,
+        /// The profile as last saved / loaded (for "unsaved").
+        pub saved: ActiveProfile,
+        /// The raw view.
+        pub raw: String,
+        /// The raw text doesn't parse (fields keep the last good value).
+        pub raw_error: Option<String>,
+        pub note: Option<Result<String, String>>,
+    }
+
+    impl ModelfileEditor {
+        /// Loads `path` (Lily's defaults for `gguf` when it is missing or bad).
+        pub fn load(path: Option<PathBuf>, gguf: &str) -> Self {
+            let (profile, note) = match path.as_deref().map(active::load) {
+                Some(Ok(Some(p))) => (p, None),
+                Some(Err(e)) => (
+                    ActiveProfile::for_model(gguf),
+                    Some(Err(format!("{e} — showing Lily's defaults"))),
+                ),
+                _ => (ActiveProfile::for_model(gguf), None),
+            };
+            let raw = profile.render();
+            Self {
+                open: false,
+                path,
+                saved: profile.clone(),
+                profile,
+                raw,
+                raw_error: None,
+                note,
+            }
+        }
+
+        pub fn dirty(&self) -> bool {
+            self.profile != self.saved
+        }
+
+        /// Field edit → raw text.
+        pub fn fields_changed(&mut self) {
+            self.raw = self.profile.render();
+            self.raw_error = None;
+        }
+
+        /// Raw edit → fields (when it parses).
+        pub fn raw_changed(&mut self) {
+            match ActiveProfile::parse(&self.raw) {
+                Ok(p) => {
+                    self.profile = p;
+                    self.raw_error = None;
+                }
+                Err(e) => self.raw_error = Some(e.to_string()),
+            }
+        }
+
+        /// Lily's default persona and sampling; the model is kept.
+        pub fn reset(&mut self) {
+            self.profile.reset_to_default();
+            self.fields_changed();
+        }
+
+        /// Sets the model (download started / finished, model picked).
+        pub fn set_model(&mut self, gguf: &str) {
+            if self.profile.gguf != gguf {
+                self.profile.gguf = gguf.to_string();
+                self.saved.gguf = gguf.to_string();
+                self.fields_changed();
+            }
+        }
+
+        pub fn errors(&self) -> Vec<FieldError> {
+            let mut e = self.profile.validate();
+            if let Some(r) = &self.raw_error {
+                e.insert(
+                    0,
+                    FieldError {
+                        key: "modelfile".into(),
+                        message: r.clone(),
+                    },
+                );
+            }
+            e
+        }
+
+        /// Validates and writes the file; the caller then applies it.
+        pub fn write(&mut self) -> Result<PathBuf, String> {
+            if let Some(e) = self.errors().first() {
+                return Err(format!("{}: {}", e.key, e.message));
+            }
+            let path = self
+                .path
+                .clone()
+                .ok_or("no config folder to save active.modelfile in")?;
+            active::save(&path, &self.profile).map_err(|e| e.to_string())?;
+            self.saved = self.profile.clone();
+            Ok(path)
+        }
+
+        /// The window. `downloading`: the model's progress line, if any.
+        pub fn window(&mut self, ctx: &egui::Context, downloading: Option<String>) -> EditorAction {
+            if !self.open {
+                return EditorAction::None;
+            }
+            let mut open = true;
+            let mut action = EditorAction::None;
+            egui::Window::new("Lily's Modelfile")
+                .id(egui::Id::new("lily-active-modelfile"))
+                .open(&mut open)
+                .default_size([640.0, 560.0])
+                .resizable(true)
+                .collapsible(false)
+                .show(ctx, |ui| {
+                    action = self.body(ui, downloading.as_deref());
+                });
+            self.open = open;
+            action
+        }
+
+        fn body(&mut self, ui: &mut egui::Ui, downloading: Option<&str>) -> EditorAction {
+            let mut action = EditorAction::None;
+            if let Some(d) = downloading {
+                ui.label(
+                    RichText::new(format!("↓ {d}"))
+                        .small()
+                        .color(c32(pal::TEXT_MUTE)),
+                );
+                chrome::hint(
+                    ui,
+                    "edit while it downloads; Save now, it is used when the model is ready",
+                );
+            }
+            let model = if self.profile.gguf.is_empty() {
+                "(no model yet)".to_string()
+            } else {
+                self.profile.gguf.clone()
+            };
+            chrome::hint(ui, &format!("FROM {model}"));
+            let mut changed = false;
+            ui.label(RichText::new("SYSTEM · persona").strong());
+            changed |= ui
+                .add(
+                    egui::TextEdit::multiline(&mut self.profile.system)
+                        .desired_rows(7)
+                        .desired_width(f32::INFINITY),
+                )
+                .changed();
+            chrome::hint(
+            ui,
+            "the hard-limit line (and the read-aloud rule) is added on save if a custom persona lacks it",
+        );
+            let p = &mut self.profile;
+            egui::Grid::new("lily-active-params")
+                .num_columns(4)
+                .spacing([12.0, 4.0])
+                .show(ui, |ui| {
+                    let (lo, hi) = active::TEMPERATURE_RANGE;
+                    ui.label("temperature");
+                    changed |= ui
+                        .add(
+                            egui::DragValue::new(&mut p.temperature)
+                                .speed(0.01)
+                                .range(lo..=hi)
+                                .max_decimals(2),
+                        )
+                        .changed();
+                    let (lo, hi) = active::TOP_P_RANGE;
+                    ui.label("top_p");
+                    changed |= ui
+                        .add(
+                            egui::DragValue::new(&mut p.top_p)
+                                .speed(0.01)
+                                .range(lo..=hi)
+                                .max_decimals(2),
+                        )
+                        .changed();
+                    ui.end_row();
+                    let (lo, hi) = active::TOP_K_RANGE;
+                    ui.label("top_k");
+                    changed |= ui
+                        .add(egui::DragValue::new(&mut p.top_k).range(lo..=hi))
+                        .changed();
+                    let (lo, hi) = active::REPEAT_PENALTY_RANGE;
+                    ui.label("repeat_penalty");
+                    changed |= ui
+                        .add(
+                            egui::DragValue::new(&mut p.repeat_penalty)
+                                .speed(0.01)
+                                .range(lo..=hi)
+                                .max_decimals(2),
+                        )
+                        .changed();
+                    ui.end_row();
+                    let (lo, hi) = active::CTX_RANGE;
+                    ui.label("ctx (-c)");
+                    changed |= ui
+                        .add(egui::DragValue::new(&mut p.ctx).speed(64).range(lo..=hi))
+                        .changed();
+                    let (lo, hi) = active::THREADS_RANGE;
+                    ui.label("threads (-t, 0 = cores)");
+                    changed |= ui
+                        .add(egui::DragValue::new(&mut p.threads).range(lo..=hi))
+                        .changed();
+                    ui.end_row();
+                    let (lo, hi) = active::MAX_TOKENS_RANGE;
+                    ui.label("max tokens");
+                    changed |= ui
+                        .add(
+                            egui::DragValue::new(&mut p.max_tokens)
+                                .speed(8)
+                                .range(lo..=hi),
+                        )
+                        .changed();
+                    ui.end_row();
+                });
+            if changed {
+                self.fields_changed();
+            }
+            ui.add_space(4.0);
+            egui::CollapsingHeader::new("Raw Modelfile")
+                .default_open(false)
+                .show(ui, |ui| {
+                    egui::ScrollArea::vertical()
+                        .max_height(220.0)
+                        .show(ui, |ui| {
+                            if ui
+                                .add(
+                                    egui::TextEdit::multiline(&mut self.raw)
+                                        .code_editor()
+                                        .desired_rows(10)
+                                        .desired_width(f32::INFINITY),
+                                )
+                                .changed()
+                            {
+                                self.raw_changed();
+                            }
+                        });
+                });
+            for e in self.errors() {
+                ui.label(
+                    RichText::new(format!("⚠ {}: {}", e.key, e.message))
+                        .small()
+                        .color(c32(pal::WARN)),
+                );
+            }
+            ui.horizontal(|ui| {
+                let ok = self.errors().is_empty();
+                if chrome::blade_button(ui, "SAVE · USE NOW", ok).clicked() && ok {
+                    action = EditorAction::Save;
+                }
+                if chrome::stone_button(ui, "↺ Reset to default").clicked() {
+                    self.reset();
+                }
+                if self.dirty() {
+                    chrome::hint(ui, "unsaved");
+                }
+            });
+            if let Some(p) = &self.path {
+                chrome::hint(ui, &format!("→ {}", p.display()));
+            }
+            match &self.note {
+                Some(Ok(n)) => {
+                    ui.label(RichText::new(format!("✔ {n}")).small().color(c32(pal::OK)));
+                }
+                Some(Err(e)) => {
+                    ui.label(
+                        RichText::new(format!("⚠ {e}"))
+                            .small()
+                            .color(c32(pal::WARN)),
+                    );
+                }
+                None => {}
+            }
+            action
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use lillith_setup::modelfile::{HARD_LIMIT_RULE, LILY_SYSTEM_PROMPT};
+
+        fn tmp(tag: &str) -> PathBuf {
+            let d = std::env::temp_dir()
+                .join(format!("lillith-mf-editor-{tag}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&d);
+            d.join("active.modelfile")
+        }
+
+        #[test]
+        fn fields_and_raw_stay_in_sync() {
+            let mut e = ModelfileEditor::load(None, "/m/a.gguf");
+            assert_eq!(e.profile.system, LILY_SYSTEM_PROMPT);
+            e.profile.top_k = 77;
+            e.fields_changed();
+            assert!(e.raw.contains("PARAMETER top_k 77"));
+            e.raw = e.raw.replace("top_k 77", "top_k 12");
+            e.raw_changed();
+            assert_eq!(e.profile.top_k, 12);
+            e.raw = e.raw.replace("top_k 12", "top_k twelve");
+            e.raw_changed();
+            assert_eq!(e.profile.top_k, 12, "fields keep the last good value");
+            assert!(e.write().is_err(), "a broken raw view can't be saved");
+            assert!(e.errors()[0].message.contains("top_k"));
+        }
+
+        #[test]
+        fn save_validates_writes_and_reset_keeps_the_model() {
+            let f = tmp("save");
+            let mut e = ModelfileEditor::load(Some(f.clone()), "/m/a.gguf");
+            e.profile.temperature = 5.0;
+            e.fields_changed();
+            assert!(e.write().unwrap_err().contains("temperature"));
+            assert!(!f.exists());
+            e.profile.temperature = 0.5;
+            e.profile.system = "Be Lily.".into();
+            e.fields_changed();
+            assert!(e.dirty());
+            assert_eq!(e.write().unwrap(), f);
+            assert!(!e.dirty());
+            let back = active::load(&f).unwrap().unwrap();
+            assert_eq!(back.temperature, 0.5);
+            assert!(back.system.contains(HARD_LIMIT_RULE), "hard limit appended");
+            let again = ModelfileEditor::load(Some(f.clone()), "");
+            assert_eq!(again.profile.gguf, "/m/a.gguf");
+            let mut r = again;
+            r.reset();
+            assert_eq!(r.profile, ActiveProfile::for_model("/m/a.gguf"));
+            let _ = std::fs::remove_dir_all(f.parent().unwrap());
+        }
+    }
+}
+
 use super::{SettingsTab, Shared};
 use crate::chrome;
 use crate::task::Task;
+use editor::{EditorAction, ModelfileEditor};
 use egui::{pos2, vec2, Align2, RichText, Sense};
 use lillith_core::soul_contract::{
     MODEL_SERVER_KIND, OLLAMA_CREATE_KIND, OLLAMA_CREATE_UNGATED_TAG, SETTINGS_UNGATED_TAG,
@@ -12,6 +371,8 @@ use lillith_core::soul_contract::{
 use lillith_quantumsec::consent::AwakeningState;
 use lillith_setup::check::{self, ServerHealth};
 use lillith_setup::config::{self as llm, Backend, LlmConfig};
+use lillith_setup::download::catalog::{self, CatalogModel};
+use lillith_setup::download::{self, DownloadControl, Progress};
 use lillith_setup::modelfile::{
     lily_modelfile, Instruction, LilyParams, Modelfile, LILY_SYSTEM_PROMPT,
 };
@@ -33,17 +394,20 @@ pub enum Step {
     PickModel,
     Persona,
     TestSave,
+    /// Offline & Local Models (additive; docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md).
+    Offline,
     /// QuantumSec / DemonOS shield intro (additive; nothing removed).
     QuantumSec,
 }
 
 impl Step {
-    pub const ALL: [Step; 6] = [
+    pub const ALL: [Step; 7] = [
         Step::Avatar,
         Step::Runtime,
         Step::PickModel,
         Step::Persona,
         Step::TestSave,
+        Step::Offline,
         Step::QuantumSec,
     ];
     pub fn label(self) -> &'static str {
@@ -53,6 +417,7 @@ impl Step {
             Step::PickModel => "Pick model",
             Step::Persona => "Persona",
             Step::TestSave => "Test & save",
+            Step::Offline => "Offline & Local Models",
             Step::QuantumSec => "QuantumSec",
         }
     }
@@ -68,6 +433,7 @@ impl Step {
             "pickmodel" | "model" | "pick" => Step::PickModel,
             "persona" | "modelfile" => Step::Persona,
             "testsave" | "test" | "save" => Step::TestSave,
+            "offline" | "offlinelocalmodels" | "localmodels" | "entitlements" => Step::Offline,
             "quantumsec" | "qsec" | "phantomcore" | "demonos" => Step::QuantumSec,
             _ => return None,
         })
@@ -121,6 +487,21 @@ pub struct BrainTab {
     create_result: Option<Result<String, String>>,
     server: Option<std::process::Child>,
     server_note: Option<String>,
+    // one-click model download (the only internet access; on click only)
+    dl: Option<DownloadJob>,
+    dl_note: Option<Result<String, String>>,
+    /// Start llama-server on the new model when the download finishes.
+    dl_autostart: bool,
+    /// The active model profile editor (`active.modelfile`).
+    editor: ModelfileEditor,
+}
+
+/// A running one-click download.
+struct DownloadJob {
+    model: CatalogModel,
+    ctl: DownloadControl,
+    progress: std::sync::Arc<std::sync::Mutex<Progress>>,
+    task: Task<Result<PathBuf, String>>,
 }
 
 fn params_of(m: &Modelfile) -> Vec<(String, String)> {
@@ -198,7 +579,18 @@ impl BrainTab {
             create_result: None,
             server: None,
             server_note: None,
+            dl: None,
+            dl_note: None,
+            dl_autostart: true,
+            editor: ModelfileEditor::load(
+                lillith_setup::modelfile_editor::active_modelfile_path(),
+                "",
+            ),
         };
+        if t.editor.profile.gguf.is_empty() && !t.cfg.gguf_path.is_empty() {
+            let g = t.cfg.gguf_path.clone();
+            t.editor.set_model(&g);
+        }
         t.set_modelfile(mf, false);
         t.manual_path = t.cfg.gguf_path.clone();
         t.start_scan();
@@ -286,6 +678,19 @@ impl BrainTab {
 
     fn scan_options(&self) -> ScanOptions {
         let mut o = ScanOptions::default();
+        // Where the one-click download saves (`~/AI/models` is already in
+        // the default list; on Windows `%LOCALAPPDATA%\Lillith\models`).
+        for d in [
+            download::models_download_dir(),
+            download::windows_models_dir(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if !o.dirs.contains(&d) {
+                o.dirs.push(d);
+            }
+        }
         for p in &self.cfg.scan_paths {
             let p = paths::expand_tilde(p);
             if !o.dirs.contains(&p) {
@@ -301,6 +706,272 @@ impl BrainTab {
         }
         self.scan = Some(scan::spawn_scan(self.scan_options()));
         self.scan_status = "scanning…".into();
+    }
+
+    /// Starts the one-click download of `m` into
+    /// [`download::models_download_dir`] (only ever called from a click).
+    fn start_download(&mut self, ctx: &egui::Context, m: CatalogModel) {
+        if self.dl.is_some() {
+            return;
+        }
+        let Some(dir) = download::models_download_dir() else {
+            self.dl_note = Some(Err("no home folder to save the model in".into()));
+            return;
+        };
+        let job = download::Job::for_model(&m, &dir);
+        // The Modelfile editor pops up so the persona and sampling can be
+        // worked on while the model downloads.
+        self.editor.set_model(&job.dest.display().to_string());
+        self.editor.note = None;
+        self.editor.open = true;
+        let ctl = DownloadControl::new();
+        let progress = std::sync::Arc::new(std::sync::Mutex::new(Progress {
+            phase: download::Phase::Starting,
+            done: job.resume_offset(),
+            total: m.size,
+            bytes_per_sec: 0,
+        }));
+        let (ctl2, prog2, ctx2) = (ctl.clone(), progress.clone(), ctx.clone());
+        let task = Task::spawn(ctx, "gguf-download", move || {
+            download::download(
+                &job,
+                &download::DownloadOptions::default(),
+                &ctl2,
+                &mut |p| {
+                    if let Ok(mut g) = prog2.lock() {
+                        *g = p.clone();
+                    }
+                    ctx2.request_repaint();
+                },
+            )
+            .map_err(|e| e.to_string())
+        });
+        self.dl_note = None;
+        self.dl = Some(DownloadJob {
+            model: m,
+            ctl,
+            progress,
+            task,
+        });
+    }
+
+    /// A finished download: make it the active model, save, and (if
+    /// ticked) start llama-server on it, loopback only.
+    fn finish_download(&mut self, m: &CatalogModel, path: &Path, shared: &mut Shared) {
+        match ModelInfo::from_path(path, scan::ModelSource::File) {
+            Ok(info) => {
+                self.cfg.backend = Backend::LlamaServer;
+                self.apply_model(&info);
+                // The downloaded model + the edited Modelfile become the
+                // active profile (loaded again on every start).
+                self.editor.set_model(&path.display().to_string());
+                match self.editor.write() {
+                    Ok(mf) => self.editor.profile.apply_to_llm(&mut self.cfg, &mf),
+                    Err(e) => {
+                        self.editor.open = true;
+                        self.editor.note = Some(Err(format!("Modelfile not saved: {e}")));
+                    }
+                }
+                match SettingsTab::save(self, shared) {
+                    Ok(()) => {
+                        self.dl_note = Some(Ok(format!(
+                            "{} downloaded and checked (sha256) → {}; it is now Lily's model",
+                            m.name,
+                            path.display()
+                        )));
+                        if self.dl_autostart {
+                            if let Some(mut c) = self.server.take() {
+                                let _ = c.kill();
+                                let _ = c.wait();
+                            }
+                            self.start_llama_server();
+                        }
+                    }
+                    Err(e) => {
+                        self.dl_note = Some(Err(format!(
+                            "downloaded to {}, but saving the config failed: {e}",
+                            path.display()
+                        )))
+                    }
+                }
+                self.start_scan();
+            }
+            Err(e) => self.dl_note = Some(Err(format!("{}: {e}", path.display()))),
+        }
+    }
+
+    /// Starts llama-server for the current config (127.0.0.1 only, the same
+    /// audited, window-tied launch as the "Start llama-server" button).
+    fn start_llama_server(&mut self) {
+        match launch::llama_server_command(&self.cfg, None) {
+            Ok(c) => self.start_llama_server_with(&c),
+            Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
+        }
+    }
+
+    fn start_llama_server_with(&mut self, c: &launch::LaunchCommand) {
+        audit_settings_start(lillith_core::config::audit_log_path(), c);
+        let mut cmd = c.to_command();
+        cmd.stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        // Tied to this window (dies with it, crash included) and killed by
+        // a stop (Ctrl-C / Stop all / kill switch, from any Lillith
+        // process): gaps S-3 / S-4.
+        match lillith_core::access::owned::spawn_tied(cmd, true) {
+            Ok(child) => {
+                self.server_note = Some(format!(
+                    "started (pid {}) — model load can take a minute",
+                    child.id()
+                ));
+                self.server = Some(child);
+            }
+            Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
+        }
+    }
+
+    /// The editor's Save: write `active.modelfile`, point `[llm]` /
+    /// `[chat]` at it, save, and restart this tab's llama-server if it is
+    /// running (a running chat picks the sampling + persona up by itself).
+    fn save_profile(&mut self, shared: &mut Shared) {
+        let path = match self.editor.write() {
+            Ok(p) => p,
+            Err(e) => {
+                self.editor.note = Some(Err(e));
+                return;
+            }
+        };
+        let model_ready = Path::new(self.editor.profile.gguf.trim()).is_file();
+        if !model_ready {
+            self.editor.note = Some(Ok(format!(
+                "saved → {}; it becomes active when the model is on disk",
+                path.display()
+            )));
+            return;
+        }
+        self.editor.profile.apply_to_llm(&mut self.cfg, &path);
+        self.manual_path = self.cfg.gguf_path.clone();
+        if let Err(e) = SettingsTab::save(self, shared) {
+            self.editor.note = Some(Err(format!("Modelfile saved, config not: {e}")));
+            return;
+        }
+        let running = self
+            .server
+            .as_mut()
+            .is_some_and(|c| matches!(c.try_wait(), Ok(None)));
+        if running {
+            if let Some(mut c) = self.server.take() {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+            self.start_llama_server();
+        }
+        self.editor.note = Some(Ok(if running {
+            "saved and active · llama-server restarted with it".into()
+        } else {
+            "saved and active (used on every start)".into()
+        }));
+    }
+
+    /// GET_A_MODEL: one-click download, or "I already have one".
+    fn download_ui(&mut self, ui: &mut egui::Ui, _shared: &mut Shared) {
+        let dir = download::models_download_dir();
+        let sub = dir
+            .as_ref()
+            .map(|d| format!("one click · saved to {}", d.display()))
+            .unwrap_or_else(|| "one click".into());
+        chrome::section(ui, "GET_A_MODEL", Some(&sub), |ui| {
+            if let Some(job) = &self.dl {
+                let p = job.progress.lock().map(|g| g.clone()).ok();
+                ui.label(
+                    RichText::new(format!("↓ {}", job.model.name))
+                        .strong()
+                        .color(c32(pal::TEXT)),
+                );
+                if let Some(p) = &p {
+                    ui.add(egui::ProgressBar::new(p.fraction()).text(p.describe()));
+                }
+                ui.horizontal(|ui| {
+                    if job.ctl.is_paused() {
+                        if chrome::stone_button(ui, "▶ Resume").clicked() {
+                            job.ctl.resume();
+                        }
+                    } else if chrome::stone_button(ui, "‖ Pause").clicked() {
+                        job.ctl.pause();
+                    }
+                    if chrome::stone_button(ui, "✕ Cancel").clicked() {
+                        job.ctl.cancel();
+                    }
+                    chrome::hint(
+                        ui,
+                        "closing the window keeps what arrived; Download again resumes",
+                    );
+                });
+            } else {
+                let ram = scan::total_ram_bytes();
+                let mut clicked = None;
+                for m in catalog::CATALOG {
+                    let on_disk = dir
+                        .as_ref()
+                        .map(|d| download::Job::for_model(&m, d).resume_offset())
+                        .unwrap_or(0);
+                    let label = if on_disk > 0 {
+                        format!(
+                            "↓ Resume {} · {} ({:.0}% on disk)",
+                            m.name,
+                            m.size_label(),
+                            on_disk as f64 * 100.0 / m.size as f64
+                        )
+                    } else {
+                        format!("↓ Download {} · {}", m.name, m.size_label())
+                    };
+                    ui.horizontal_wrapped(|ui| {
+                        if chrome::stone_button(ui, &label).clicked() {
+                            clicked = Some(m);
+                        }
+                        let mut why = m.blurb.to_string();
+                        if !lillith_setup::pick::fits(m.size, ram) {
+                            why.push_str(" · may not fit this computer's RAM");
+                        }
+                        chrome::hint(ui, &why);
+                    });
+                }
+                ui.checkbox(
+                    &mut self.dl_autostart,
+                    "when done: make it Lily's model and start llama-server (127.0.0.1:8080)",
+                );
+                if let Some(m) = clicked {
+                    self.start_download(ui.ctx(), m);
+                }
+            }
+            chrome::hint(
+                ui,
+                "Pinned Dolphin GGUF from huggingface.co, sha256-checked. Anonymous: no account, \
+                 token, cookies or telemetry, and nothing is fetched until you click. Chat itself \
+                 never leaves this computer.",
+            );
+            chrome::hint(
+                ui,
+                "I already have one: Browse… or ⟳ Rescan below (bundle/models, ~/AI/models, \
+                 ~/models, ~/.biotekengine/models, …).",
+            );
+            if chrome::stone_button(ui, "✎ Edit Modelfile (persona + sampling)").clicked() {
+                self.editor.open = true;
+            }
+            match &self.dl_note {
+                Some(Ok(n)) => {
+                    ui.label(RichText::new(format!("✔ {n}")).small().color(c32(pal::OK)));
+                }
+                Some(Err(e)) => {
+                    ui.label(
+                        RichText::new(format!("⚠ {e}"))
+                            .small()
+                            .color(c32(pal::BLOOD_SHEEN)),
+                    );
+                }
+                None => {}
+            }
+        });
     }
 
     fn pick_model(&mut self, i: usize) {
@@ -354,6 +1025,7 @@ impl BrainTab {
             Step::PickModel => !self.cfg.gguf_path.trim().is_empty(),
             Step::Persona => self.mf_path.exists() && !self.mf_dirty,
             Step::TestSave => matches!(&self.ping_result, Some(Ok(h)) if h.ready),
+            Step::Offline => true,
             Step::QuantumSec => true,
         }
     }
@@ -753,6 +1425,7 @@ impl BrainTab {
     fn pick_model_ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
         let wide = ui.available_width() > 760.0;
         let left = |ui: &mut egui::Ui, this: &mut Self, shared: &mut Shared| {
+            this.download_ui(ui, shared);
             let n = this.report.as_ref().map(|r| r.models.len()).unwrap_or(0);
             let ram = scan::total_ram_bytes()
                 .map(|b| format!(" · RAM {:.0} GB", b as f64 / 1e9))
@@ -994,6 +1667,9 @@ impl BrainTab {
                         self.mf_system = LILY_SYSTEM_PROMPT.into();
                         self.mf_dirty = true;
                     }
+                    if chrome::stone_button(ui, "✎ Active Modelfile (llama-server)").clicked() {
+                        self.editor.open = true;
+                    }
                     chrome::hint(ui, &format!("→ {}", self.mf_path.display()));
                 });
             },
@@ -1191,27 +1867,7 @@ impl BrainTab {
                                     self.server_note = Some("stopped".into());
                                 }
                             } else if chrome::stone_button(ui, "▶ Start llama-server").clicked() {
-                                audit_settings_start(lillith_core::config::audit_log_path(), c);
-                                let mut cmd = c.to_command();
-                                cmd.stdin(std::process::Stdio::null())
-                                    .stdout(std::process::Stdio::null())
-                                    .stderr(std::process::Stdio::null());
-                                // Tied to this window (dies with it, crash
-                                // included) and killed by a stop (Ctrl-C /
-                                // Stop all / kill switch, from any Lillith
-                                // process): gaps S-3 / S-4.
-                                match lillith_core::access::owned::spawn_tied(cmd, true) {
-                                    Ok(child) => {
-                                        self.server_note = Some(format!(
-                                            "started (pid {}) — model load can take a minute",
-                                            child.id()
-                                        ));
-                                        self.server = Some(child);
-                                    }
-                                    Err(e) => {
-                                        self.server_note = Some(format!("couldn't start: {e}"))
-                                    }
-                                }
+                                self.start_llama_server_with(c);
                             }
                             if let Some(n) = &self.server_note {
                                 chrome::hint(ui, n);
@@ -1358,6 +2014,77 @@ impl BrainTab {
         } else {
             trials(ui, self);
             seal(ui, self, shared);
+        }
+    }
+
+    /// "Offline & Local Models": confirm the GGUF path and the loopback
+    /// llama-server endpoint, opt-in offline bots, entitlement cache TTL,
+    /// and (debug builds only) the dev / mock switches.
+    fn offline_wizard_ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+        let mut changed = false;
+        chrome::section(
+            ui,
+            "OFFLINE & LOCAL MODELS",
+            Some("fully local · loopback only"),
+            |ui| {
+                let gguf = self.cfg.gguf_path.trim();
+                ui.label(
+                    RichText::new(format!(
+                        "GGUF model: {}",
+                        if gguf.is_empty() {
+                            "(pick one in Pick model)"
+                        } else {
+                            gguf
+                        }
+                    ))
+                    .color(c32(pal::TEXT)),
+                );
+                changed |= crate::tabs::offline::offline_controls(ui, shared);
+                chrome::hint(
+                ui,
+                "Offline bots stay opt-in and only talk to the local llama-server on 127.0.0.1. Every action they take still asks you first.",
+            );
+            },
+        );
+        #[cfg(debug_assertions)]
+        chrome::section(ui, "DEV MODE", Some("debug builds only"), |ui| {
+            let cfg = crate::tabs::offline::read_offline(shared);
+            use lillith_core::entitlements::DevTierOverride;
+            let mut over = DevTierOverride::parse(&cfg.dev_tier_override);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Tier override").color(c32(pal::TEXT)));
+                egui::ComboBox::from_id_salt("wizard_dev_tier")
+                    .selected_text(over.key())
+                    .show_ui(ui, |ui| {
+                        for k in DevTierOverride::KEYS {
+                            let v = DevTierOverride::parse(k);
+                            if ui.selectable_label(v == over, k).clicked() {
+                                over = v;
+                            }
+                        }
+                    });
+            });
+            if over.key() != DevTierOverride::parse(&cfg.dev_tier_override).key() {
+                shared
+                    .store
+                    .set_str(&["offline", "dev_tier_override"], over.key());
+                changed = true;
+            }
+            let mut mock = cfg.dev_mock_auth;
+            if chrome::rune_check(ui, mock, "Mock auth (test user)").clicked() {
+                mock = !mock;
+                shared.store.set_bool(&["offline", "dev_mock_auth"], mock);
+                changed = true;
+            }
+            let mut sim = cfg.dev_offline_sim;
+            if chrome::rune_check(ui, sim, "Simulate offline").clicked() {
+                sim = !sim;
+                shared.store.set_bool(&["offline", "dev_offline_sim"], sim);
+                changed = true;
+            }
+        });
+        if changed {
+            crate::tabs::offline::apply_offline(shared);
         }
     }
 
@@ -1520,6 +2247,21 @@ impl SettingsTab for BrainTab {
                 self.create_result = Some(r);
             }
         }
+        if let Some(job) = &mut self.dl {
+            if let Some(r) = job.task.poll() {
+                let m = job.model;
+                self.dl = None;
+                match r {
+                    Ok(p) => {
+                        self.finish_download(&m, &p, shared);
+                        shared.toast(format!("{} ready", m.name), pal::OK);
+                    }
+                    Err(e) => self.dl_note = Some(Err(e)),
+                }
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(250));
+            }
+        }
     }
     fn ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
         if let Some(e) = &self.load_error {
@@ -1541,12 +2283,20 @@ impl SettingsTab for BrainTab {
                 .color(c32(pal::TEXT_MUTE)),
         );
         ui.add_space(4.0);
+        let downloading = self.dl.as_ref().map(|j| {
+            let p = j.progress.lock().map(|g| g.describe()).unwrap_or_default();
+            format!("{} · {p}", j.model.name)
+        });
+        if self.editor.window(ui.ctx(), downloading) == EditorAction::Save {
+            self.save_profile(shared);
+        }
         match self.step {
             Step::Avatar => self.avatar_ui(ui, shared),
             Step::Runtime => self.runtime_ui(ui, shared),
             Step::PickModel => self.pick_model_ui(ui, shared),
             Step::Persona => self.persona_ui(ui, shared),
             Step::TestSave => self.test_save_ui(ui, shared),
+            Step::Offline => self.offline_wizard_ui(ui, shared),
             Step::QuantumSec => self.quantumsec_wizard_ui(ui, shared),
         }
         ui.add_space(6.0);
@@ -1833,6 +2583,8 @@ mod tests {
         assert_eq!(Step::from_name("pick-model"), Some(Step::PickModel));
         assert_eq!(Step::from_name("Test & save"), Some(Step::TestSave));
         assert_eq!(Step::from_name("quantumsec"), Some(Step::QuantumSec));
-        assert_eq!(Step::ALL.len(), 6);
+        assert_eq!(Step::ALL.len(), 7);
+        assert_eq!(Step::from_name("offline"), Some(Step::Offline));
+        assert_eq!(Step::ALL[Step::ALL.len() - 1], Step::QuantumSec);
     }
 }

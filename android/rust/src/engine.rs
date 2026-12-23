@@ -12,6 +12,7 @@ use lillith_anim::Canvas;
 use lillith_core::config::Config;
 use lillith_core::interaction::Button;
 use lillith_core::rules::RuleSet;
+use lillith_core::seasons::{self, MonthDay, OutfitSetting, Seasons};
 use lillith_core::state::{Action, BehaviorConfig, Brain, Input};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -23,6 +24,8 @@ pub const DRAG_SLOP_DP: f32 = 10.0;
 /// Hold (s) without moving that counts as a long-press (the desktop's
 /// right click: the menu).
 pub const LONG_PRESS_S: f32 = 0.5;
+/// Seconds between date checks while the outfit setting is Auto.
+pub const OUTFIT_CHECK_S: f32 = 300.0;
 
 /// Requests for the Java side, OR-ed into [`Engine::take_requests`].
 pub const REQ_OPEN_CHAT: u32 = 1;
@@ -107,6 +110,18 @@ pub struct Engine {
     left: f32,
     top: f32,
     fall: Option<Fall>,
+    /// Clip the user pinned in settings: she holds it as her base pose
+    /// (looping) and the brain's own pose/walk choices are ignored until
+    /// it is cleared. Event reactions still play over it.
+    pinned: Option<String>,
+    /// Seasonal outfits (the bundled seasons.toml) and the seasonal_outfit
+    /// setting ("auto" / "off" / an outfit id); applied by
+    /// Engine::set_outfit_setting, not before.
+    seasons: Seasons,
+    outfit_setting: String,
+    /// Set once an outfit setting was applied: Auto then re-checks the date.
+    outfit_date: Option<MonthDay>,
+    outfit_check_s: f32,
     press: Option<Press>,
     key: Option<RenderKey>,
     says: VecDeque<String>,
@@ -159,6 +174,12 @@ pub fn drop_uninstalled_clips(manifest: &mut Manifest, installed: impl Fn(&str) 
     before - manifest.clips.len()
 }
 
+/// On Android the zoom-in close-ups (`cleavage_zoom`) and the sultry
+/// `allure` poses come up this many times per idle round, against once for
+/// a neutral take ([`AnimatorConfig::boosted_take_weight`]). Tune here.
+/// Event clips (status, diagnostics, chat reactions) are not affected.
+pub const BOOSTED_TAKE_WEIGHT: u32 = 3;
+
 impl Engine {
     pub fn load(opts: EngineOptions) -> Result<Self, String> {
         let manifest = Manifest::load(&opts.manifest).map_err(|e| e.to_string())?;
@@ -200,6 +221,7 @@ impl Engine {
             talk_speed: cfg.anim.talk_speed,
             smooth_frames: cfg.anim.smooth_frames,
             crossfade: cfg.anim.crossfade,
+            boosted_take_weight: BOOSTED_TAKE_WEIGHT,
             ..AnimatorConfig::default()
         };
         let anim = Animator::new(manifest, anim_cfg).map_err(|e| e.to_string())?;
@@ -229,6 +251,11 @@ impl Engine {
             left: 0.0,
             top: 0.0,
             fall: None,
+            pinned: None,
+            seasons: Seasons::bundled(),
+            outfit_setting: "auto".to_string(),
+            outfit_date: None,
+            outfit_check_s: 0.0,
             press: None,
             key: None,
             says: VecDeque::new(),
@@ -303,6 +330,7 @@ impl Engine {
     /// changed (call [`Engine::pixels`] and redraw).
     pub fn tick(&mut self, dt: f32) -> bool {
         let dt = dt.clamp(0.0, 0.25);
+        self.recheck_outfit_date(dt);
         if let Some(p) = &mut self.press {
             p.held_s += dt;
             if !p.dragging && !p.long_fired && p.held_s >= LONG_PRESS_S {
@@ -315,6 +343,7 @@ impl Engine {
             self.anim.overlay_clip().is_some() || self.anim.queued() > 0 || self.fall.is_some();
         let a = self.brain.tick(dt, busy);
         self.apply(a);
+        self.hold_pinned();
         self.anim.tick(dt);
         let dx = self.anim.take_root_motion() * self.scale;
         let a = self.brain.root_motion(dx);
@@ -349,8 +378,30 @@ impl Engine {
         self.fall = Some(Fall::new(self.top));
     }
 
+    /// Keeps the pinned clip (if any) as the base pose.
+    fn hold_pinned(&mut self) {
+        let Some(p) = self.pinned.clone() else {
+            return;
+        };
+        if self.anim.base() != p {
+            let _ = self.anim.set_base(&p, false);
+        }
+    }
+
     fn apply(&mut self, actions: Vec<Action>) {
+        let pinned = self.pinned.is_some();
         for a in actions {
+            if pinned
+                && matches!(
+                    a,
+                    Action::SetBase { .. }
+                        | Action::Stand
+                        | Action::Walk { .. }
+                        | Action::MoveTo { .. }
+                )
+            {
+                continue;
+            }
             match a {
                 Action::React { clip, priority } => {
                     if self.anim.has_clip(&clip) {
@@ -560,6 +611,134 @@ impl Engine {
     /// Plays a reaction clip by name (menu picks, chat replies).
     pub fn react(&mut self, clip: &str) -> bool {
         self.anim.has_clip(clip) && self.anim.react(clip, 60).is_ok()
+    }
+
+    /// Every clip she can play right now (installed ones only), sorted.
+    pub fn clip_names(&self) -> Vec<String> {
+        self.anim.clip_names().map(str::to_string).collect()
+    }
+
+    /// Pins `clip` as her looping base pose, or `None` to go back to the
+    /// automatic (sexy-weighted) idle cycle. An unknown clip also goes back
+    /// to automatic and returns `false`.
+    pub fn set_pinned(&mut self, clip: Option<&str>) -> bool {
+        match clip {
+            Some(c) if self.anim.has_clip(c) => {
+                self.pinned = Some(c.to_string());
+                self.hold_pinned();
+                true
+            }
+            other => {
+                if self.pinned.take().is_some() {
+                    self.anim.stand();
+                }
+                other.is_none()
+            }
+        }
+    }
+
+    /// Applies the seasonal_outfit setting ("auto" = by today's date, "off",
+    /// or an outfit id) the way the desktop does: see refresh_outfit. Returns
+    /// the outfit now worn (None = base outfit, also when the outfit has no
+    /// clips in this set yet).
+    pub fn set_outfit_setting(&mut self, setting: &str) -> Option<String> {
+        self.set_outfit_setting_on(setting, seasons::today())
+    }
+
+    /// Same as set_outfit_setting for a given calendar date.
+    pub fn set_outfit_setting_on(&mut self, setting: &str, date: MonthDay) -> Option<String> {
+        self.outfit_setting = setting.trim().to_string();
+        self.refresh_outfit(date);
+        self.outfit().map(str::to_string)
+    }
+
+    /// Picks the outfit for date and the current setting, and hides every
+    /// other outfit's seasonal clips from her random picks (desktop
+    /// Overlay::refresh_outfit). A hand-picked outfit is locked: it is drawn
+    /// on every clip (Animator::set_outfit_locked) and the idle cycle only
+    /// plays what it is dressed for. Auto (by date) stays add-only.
+    fn refresh_outfit(&mut self, date: MonthDay) {
+        let m = self.anim.manifest();
+        let active =
+            lillith_anim::catalog::worn_outfit(&self.seasons, m, date, &self.outfit_setting);
+        let id = active.map(|o| o.id.clone());
+        let manual = matches!(
+            OutfitSetting::parse(&self.outfit_setting),
+            OutfitSetting::Manual(_)
+        );
+        let locked = active.filter(|_| manual);
+        let hidden = lillith_anim::catalog::hidden_seasonal(m, active);
+        let pool = match locked {
+            Some(o) => lillith_anim::catalog::idle_pool_locked(m, o),
+            None => lillith_anim::catalog::idle_pool(m, active),
+        };
+        let locked = locked.is_some();
+        self.brain.set_hidden_clips(hidden);
+        self.anim.set_outfit(id.as_deref());
+        self.anim.set_outfit_locked(locked);
+        self.anim.set_idle_pool(pool);
+        self.outfit_date = Some(date);
+        self.outfit_check_s = 0.0;
+        self.dirty = true;
+    }
+
+    /// Auto follows the calendar: look at the date every few minutes.
+    fn recheck_outfit_date(&mut self, dt: f32) {
+        let Some(last) = self.outfit_date else {
+            return;
+        };
+        self.outfit_check_s += dt;
+        if self.outfit_check_s < OUTFIT_CHECK_S {
+            return;
+        }
+        self.outfit_check_s = 0.0;
+        let today = seasons::today();
+        if today != last
+            && matches!(
+                OutfitSetting::parse(&self.outfit_setting),
+                OutfitSetting::Auto
+            )
+        {
+            self.refresh_outfit(today);
+        }
+    }
+
+    /// The outfit worn now (None = base outfit).
+    pub fn outfit(&self) -> Option<&str> {
+        self.anim.outfit()
+    }
+
+    /// The worn outfit was hand-picked, so it is locked on every clip.
+    pub fn outfit_locked(&self) -> bool {
+        self.anim.outfit_locked()
+    }
+
+    /// The locked outfit's stand-in take (see Animator::outfit_standin).
+    pub fn outfit_standin(&self) -> Option<&str> {
+        self.anim.outfit_standin()
+    }
+
+    /// The worn outfit's take drawn in place of clip name, if any.
+    pub fn outfit_take(&self, name: &str) -> Option<&str> {
+        self.anim.outfit_take(name)
+    }
+
+    /// The outfits the menu lists, one per line: id, a tab, its name, a tab
+    /// and 1 if any of its clips is in this set (0 = the clip pack has not
+    /// arrived yet).
+    pub fn outfit_list(&self) -> String {
+        let m = self.anim.manifest();
+        self.seasons
+            .listed()
+            .map(|o| {
+                let have = o.available(|c| m.clips.contains_key(c));
+                format!("{}	{}	{}", o.id, o.label(), u8::from(have))
+            })
+            .collect::<Vec<_>>()
+            .join(
+                "
+",
+            )
     }
 
     pub fn base(&self) -> &str {

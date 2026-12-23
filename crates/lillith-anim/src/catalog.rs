@@ -173,6 +173,37 @@ pub fn idle_pool(m: &Manifest, active: Option<&Outfit>) -> Vec<String> {
     v
 }
 
+/// Poses `outfit` is drawn in (a take of the move, or one of its own
+/// seasonal clips): the only ones a hand-picked, locked outfit idles
+/// through ([`crate::animator::Animator::set_outfit_locked`]). The others
+/// would be drawn as its stand-in again and again.
+pub fn outfit_covered(m: &Manifest, outfit: &Outfit) -> BTreeSet<String> {
+    let mut v: BTreeSet<String> = crate::animator::outfit_variant_map(m)
+        .remove(&outfit.id)
+        .map(|t| t.into_keys().collect())
+        .unwrap_or_default();
+    v.extend(
+        m.clips
+            .iter()
+            .filter(|(_, c)| {
+                c.tags
+                    .iter()
+                    .any(|t| t.strip_prefix("outfit:").map(str::trim) == Some(outfit.id.as_str()))
+            })
+            .map(|(n, _)| n.clone()),
+    );
+    v
+}
+
+/// [`idle_pool`] for a locked outfit: only the poses it is drawn in
+/// ([`outfit_covered`]).
+pub fn idle_pool_locked(m: &Manifest, active: &Outfit) -> Vec<String> {
+    let covered = outfit_covered(m, active);
+    let mut v = idle_pool(m, Some(active));
+    v.retain(|n| covered.contains(n));
+    v
+}
+
 /// Clips of `m` with no `outfit_of` take for `outfit` (see
 /// [`crate::animator::OUTFIT_OF_TAG`]): every pose, base loop and walk
 /// she draws in her base outfit while it is worn. Its own seasonal clips
@@ -310,11 +341,27 @@ pub fn show_off(m: &Manifest, seed: u64) -> Vec<String> {
 /// (they play once each, whatever their loop mode) and at least one of
 /// them is in the sequence. Other outfits' clips never are.
 pub fn show_off_for(m: &Manifest, seed: u64, active: Option<&Outfit>) -> Vec<String> {
+    show_off_in(m, seed, active, None)
+}
+
+/// [`show_off_for`] for a locked outfit: only poses it is drawn in
+/// ([`outfit_covered`]).
+pub fn show_off_locked(m: &Manifest, seed: u64, active: &Outfit) -> Vec<String> {
+    show_off_in(m, seed, Some(active), Some(&outfit_covered(m, active)))
+}
+
+fn show_off_in(
+    m: &Manifest,
+    seed: u64,
+    active: Option<&Outfit>,
+    only: Option<&BTreeSet<String>>,
+) -> Vec<String> {
     let mut pool: Vec<String> = m
         .clips
         .iter()
         .filter(|(n, c)| {
-            is_pose(n, m)
+            only.is_none_or(|o| o.contains(*n))
+                && is_pose(n, m)
                 && !is_seasonal(n, m)
                 && category_of(n) == 0
                 && c.mode == crate::atlas::LoopMode::Once
@@ -656,5 +703,53 @@ frames = [ { x = 0, y = 0, w = 1, h = 1 } ]
         assert_eq!(clips_without_outfit_take(&m, witch), ["idle"]);
         let xmas = seasons.outfit("xmas").unwrap();
         assert_eq!(clips_without_outfit_take(&m, xmas), ["idle", "wave"]);
+    }
+
+    #[test]
+    fn locked_outfit_only_idles_through_what_it_is_drawn_in() {
+        let mut text = String::new();
+        let mut clip = |name: &str, tags: &str| {
+            text += &format!(
+                "[clips.{name}]\npage = \"{name}.png\"\nmode = \"once\"\ntags = [{tags}]\nframes = [{{ x = 0, y = 0, w = 400, h = 400, anchor = [200, 392] }}]\n"
+            );
+        };
+        for n in ["blow_kiss", "hip_sway", "wave"] {
+            clip(n, "\"allure\"");
+        }
+        clip(
+            "halloween__wave",
+            "\"seasonal\", \"outfit:halloween\", \"outfit_of:wave\", \"season:halloween\"",
+        );
+        clip(
+            "halloween_hat_tip_wink",
+            "\"allure\", \"seasonal\", \"season:halloween\", \"outfit:halloween\"",
+        );
+        clip(
+            "xmas_bow_wink",
+            "\"seasonal\", \"season:xmas\", \"outfit:xmas\"",
+        );
+        let m = Manifest::from_toml_str(&text).unwrap();
+        let seasons = lillith_core::seasons::Seasons::bundled();
+        let witch = seasons.outfit("halloween").unwrap();
+        let covered: Vec<String> = outfit_covered(&m, witch).into_iter().collect();
+        assert_eq!(
+            covered,
+            ["halloween__wave", "halloween_hat_tip_wink", "wave"]
+        );
+        // Worn by date: every pose; locked: just the ones dressed for it.
+        assert!(idle_pool(&m, Some(witch)).contains(&"blow_kiss".to_string()));
+        assert_eq!(
+            idle_pool_locked(&m, witch),
+            ["halloween_hat_tip_wink", "wave"]
+        );
+        for seed in 0..40 {
+            let seq = show_off_locked(&m, seed, witch);
+            assert!(!seq.is_empty());
+            assert!(
+                seq.iter()
+                    .all(|c| c == "wave" || c == "halloween_hat_tip_wink"),
+                "{seq:?}"
+            );
+        }
     }
 }

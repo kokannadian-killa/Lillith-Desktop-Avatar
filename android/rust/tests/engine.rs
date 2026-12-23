@@ -198,3 +198,82 @@ fn missing_pack_clips_are_left_out_until_installed() {
     e.set_screen(SCREEN.0, SCREEN.1);
     assert!(run(&mut e, 2.0) > 0);
 }
+
+#[test]
+fn pinned_clip_holds_until_automatic_is_picked() {
+    let mut e = engine(2.0);
+    run(&mut e, 0.5);
+    assert!(e.clip_names().iter().any(|c| c == "hip_sway"));
+    assert!(e.set_pinned(Some("hip_sway")));
+    // Past the brain's usual idle/walk changes: she is still on the pin.
+    for _ in 0..30 {
+        run(&mut e, 4.0);
+        assert_eq!(e.base(), "hip_sway");
+    }
+    // An unknown name goes back to automatic and says so.
+    assert!(!e.set_pinned(Some("no_such_clip")));
+    assert_ne!(e.base(), "hip_sway");
+    assert!(e.set_pinned(Some("hip_sway")));
+    assert!(e.set_pinned(None));
+    assert_ne!(e.base(), "hip_sway");
+}
+
+#[test]
+fn outfit_setting_follows_the_desktop_rules() {
+    use lillith_core::seasons::MonthDay;
+    let day = |m, d| MonthDay::new(m, d).unwrap();
+    let mut e = engine(2.0);
+    assert_eq!(e.outfit(), None, "no outfit until a setting is applied");
+    // Auto = the season's outfit by date (newyear beats xmas on Dec 31), add-only (not locked).
+    for (date, want) in [
+        (day(10, 15), Some("halloween")),
+        (day(7, 4), Some("summer")),
+        (day(12, 25), Some("xmas")),
+        (day(12, 31), Some("newyear")),
+        (day(2, 1), None),
+    ] {
+        assert_eq!(
+            e.set_outfit_setting_on("auto", date).as_deref(),
+            want,
+            "{date}"
+        );
+        assert!(!e.outfit_locked(), "auto is not locked");
+    }
+    // Off = base art.
+    assert_eq!(e.set_outfit_setting_on("off", day(7, 4)), None);
+    assert_eq!(e.outfit(), None);
+    // A hand pick wins over the date and is locked: clips without a take of it get its stand-in,
+    // locomotion keeps its own art, and the outfit's own take replaces its base clip.
+    assert_eq!(
+        e.set_outfit_setting_on("summer", day(12, 25)).as_deref(),
+        Some("summer")
+    );
+    assert!(e.outfit_locked());
+    let standin = e
+        .outfit_standin()
+        .expect("summer has takes, so it has a stand-in")
+        .to_string();
+    assert!(standin.starts_with("summer__"), "{standin}");
+    assert_eq!(e.outfit_take("walk_right"), Some("summer__walk_right"));
+    assert!(e.outfit_take("run_right").is_some());
+    assert_eq!(
+        e.outfit_take("summer__walk_right"),
+        None,
+        "an outfit clip keeps its own art"
+    );
+    // An unknown id means the base outfit, and "auto"/"off" are case-insensitive.
+    assert_eq!(e.set_outfit_setting_on("no_such_outfit", day(7, 4)), None);
+    assert_eq!(
+        e.set_outfit_setting_on(" AUTO ", day(7, 4)).as_deref(),
+        Some("summer")
+    );
+    assert!(!e.outfit_locked());
+    // The picker list: all six, with their clips installed.
+    let list = e.outfit_list();
+    let lines: Vec<&str> = list.lines().collect();
+    assert_eq!(lines.len(), 6, "{list}");
+    assert!(lines.iter().all(|l| l.ends_with("\t1")), "{list}");
+    assert!(lines
+        .iter()
+        .any(|l| l.starts_with("summer\tString Bikini (Summer)\t")));
+}

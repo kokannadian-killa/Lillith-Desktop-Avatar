@@ -24,7 +24,7 @@ use lillith_core::menu::{
     MenuState, OutfitChoice, PoseGroup,
 };
 use lillith_core::rules::RuleSet;
-use lillith_core::seasons::{MonthDay, Outfit, Seasons};
+use lillith_core::seasons::{MonthDay, Outfit, OutfitSetting, Seasons};
 use lillith_core::state::{Action, BehaviorConfig, Brain, Input, Key, Phase};
 use lillith_core::tease::{fit_peak, keep_on_screen, Tease, TeaseCue, TeasePhase, TeasePlan};
 use lillith_core::Event;
@@ -471,6 +471,10 @@ pub struct Controller {
     outfit_check_s: f32,
     /// The last opened menu is the Avatar ▸ Outfit page.
     menu_outfit_page: bool,
+    /// The last write of `seasonal_outfit` failed: Ko's pick is newer than
+    /// config.toml, so a reload must not put the old value back
+    /// ([`Controller::set_seasonal_outfit`]); retried until it lands.
+    outfit_unsaved: bool,
     /// Seconds since loneliness last polled system UI / hour / hush.
     lonely_poll_s: f32,
     /// The kill-switch hush epoch last seen (a change = the safeword).
@@ -610,6 +614,7 @@ impl Controller {
             test_today: None,
             outfit_check_s: 0.0,
             menu_outfit_page: false,
+            outfit_unsaved: false,
             lonely_poll_s: LONELY_POLL_S,
             lonely_hush_epoch: lillith_core::access::kill_switch::hush_epoch(),
         }
@@ -630,14 +635,28 @@ impl Controller {
         let active =
             lillith_anim::catalog::worn_outfit(&self.seasons, m, date, &self.outfit_setting);
         let id = active.map(|o| o.id.clone());
+        // A hand-picked outfit is locked: it is drawn on every clip (see
+        // `Animator::set_outfit_locked`), and the idle cycle only plays what
+        // it is dressed for. Auto (by date) stays the add-only seasonal extra.
+        let locked = active.filter(|_| {
+            matches!(
+                OutfitSetting::parse(&self.outfit_setting),
+                OutfitSetting::Manual(_)
+            )
+        });
         let hidden = lillith_anim::catalog::hidden_seasonal(m, active);
-        let pool = lillith_anim::catalog::idle_pool(m, active);
+        let pool = match locked {
+            Some(o) => lillith_anim::catalog::idle_pool_locked(m, o),
+            None => lillith_anim::catalog::idle_pool(m, active),
+        };
+        let locked = locked.is_some();
         self.brain.set_hidden_clips(hidden);
         // The outfit stays on for every animation that has a take in it
         // (`outfit_of`), and the idle cycle plays every pose (her worn
         // outfit's clips included, other outfits' left out).
         let anim = self.stage.animator_mut();
         anim.set_outfit(id.as_deref());
+        anim.set_outfit_locked(locked);
         anim.set_idle_pool(pool);
         if id != self.outfit_active || self.outfit_date.is_none() {
             tracing::info!(
@@ -691,6 +710,7 @@ impl Controller {
 
     /// Re-picks the outfit if the local date changed (auto mode).
     fn check_outfit_date(&mut self) {
+        self.save_outfit_setting();
         let today = self.today_for_outfit();
         if self.outfit_date != Some(today) {
             self.refresh_outfit(today);
@@ -727,13 +747,25 @@ impl Controller {
         self.showoff
             .retain(|c| lillith_anim::catalog::seasonal_visible(c, m, active));
         if save {
-            if let Some(path) = &self.config_path {
-                if let Err(e) =
-                    lillith_core::config::save_seasonal_outfit(path, &self.outfit_setting)
-                {
-                    tracing::warn!("could not save seasonal_outfit: {e}");
-                }
-            }
+            self.outfit_unsaved = true;
+            self.save_outfit_setting();
+        }
+    }
+
+    /// Writes the pick to config.toml; while that has not worked the pick
+    /// stays pending (and wins over a reload of the older file).
+    fn save_outfit_setting(&mut self) {
+        if !self.outfit_unsaved {
+            return;
+        }
+        let Some(path) = &self.config_path else {
+            // --no-save: nothing to write, nothing to reload.
+            self.outfit_unsaved = false;
+            return;
+        };
+        match lillith_core::config::save_seasonal_outfit(path, &self.outfit_setting) {
+            Ok(()) => self.outfit_unsaved = false,
+            Err(e) => tracing::warn!("could not save seasonal_outfit (will retry): {e}"),
         }
     }
 
@@ -871,11 +903,16 @@ impl Controller {
                 self.restore();
                 self.retreat_tease();
                 self.check_outfit_date();
-                let seq = lillith_anim::catalog::show_off_for(
+                let (m, seed) = (
                     self.stage.animator().manifest(),
                     self.seed ^ (self.clock * 1000.0) as u64,
-                    self.outfit_active(),
                 );
+                let seq = match self.outfit_active() {
+                    Some(o) if self.stage.animator().outfit_locked() => {
+                        lillith_anim::catalog::show_off_locked(m, seed, o)
+                    }
+                    active => lillith_anim::catalog::show_off_for(m, seed, active),
+                };
                 tracing::info!(?seq, "show off");
                 self.stage.animator_mut().clear_overlays();
                 self.showoff = seq.into();
@@ -968,7 +1005,10 @@ impl Controller {
             self.level = Some(cfg.always_on_top);
         }
         self.avatar_cfg = cfg.avatar.clone();
-        if cfg.seasonal_outfit != self.outfit_setting {
+        if self.outfit_unsaved {
+            // Ko's pick never reached the file: the file is the stale one.
+            self.save_outfit_setting();
+        } else if cfg.seasonal_outfit != self.outfit_setting {
             self.set_seasonal_outfit(&cfg.seasonal_outfit, false);
         }
         self.tease.set_config(cfg.behavior.tease.clone());
@@ -2519,6 +2559,7 @@ impl Controller {
                 self.apply(vec![Action::Say(text)]);
             }
             MenuEffect::OpenQuantumSec => self.open_settings_tab(Some("quantumsec")),
+            MenuEffect::OpenOfflineEntitlements => self.open_settings_tab(Some("offline")),
         }
     }
 
@@ -2574,10 +2615,8 @@ impl Controller {
 /// `xdg-open`s it without blocking (a thread reaps the child).
 fn open_settings(path: &std::path::Path) {
     if !path.exists() {
-        let r = path
-            .parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::write(path, settings_template()));
+        // SECURITY-AUDIT A2: create it privately (0600, new dir 0700).
+        let r = lillith_core::config::write_private_config(path, &settings_template());
         match r {
             Ok(()) => tracing::info!(path = %path.display(), "settings file created"),
             Err(e) => {
@@ -5562,6 +5601,103 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0,
         assert_eq!(c.stage.animator().drawn_clip("wave"), "wave");
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(dir2);
+    }
+
+    #[test]
+    fn chosen_outfit_is_locked_and_survives_a_failed_save_and_reload() {
+        let frames = r#"page = "idle.png"
+mode = "once"
+frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }, { x = 40, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
+"#;
+        let mut extra = String::new();
+        for c in ["halloween_hat_tip_wink", "halloween_cape_swirl_arch"] {
+            extra.push_str(&format!(
+                "[clips.{c}]\n{frames}severity = 3\ntags = [\"allure\", \"seasonal\", \"season:halloween\", \"outfit:halloween\"]\n"
+            ));
+        }
+        extra.push_str(&format!(
+            "[clips.halloween_wave]\n{frames}tags = [\"seasonal\", \"outfit:halloween\", \"outfit_of:wave\"]\n"
+        ));
+        extra.push_str(&format!("[clips.oops_drop_bend]\n{frames}severity = 4\n"));
+        let (dir, mut c) = m3_controller_with("outfitlock3", MoveMode::Stay, &extra);
+        let md = |m, d| MonthDay::new(m, d).unwrap();
+        let worn = |c: &Controller| c.outfit_active().map(|o| o.id.clone());
+        let witch = Some("halloween".to_string());
+        c.refresh_outfit(md(7, 4));
+
+        // By date (auto) the outfit is an add-only extra: base art stays.
+        c.set_seasonal_outfit("auto", false);
+        c.refresh_outfit(md(10, 31));
+        assert_eq!(worn(&c), witch);
+        assert!(!c.stage.animator().outfit_locked());
+        assert_eq!(
+            c.stage.animator().drawn_clip("oops_drop_bend"),
+            "oops_drop_bend"
+        );
+
+        // A hand pick is locked: every clip is drawn in it, and the idle
+        // cycle only plays what it is dressed for.
+        let good = dir.join("cfg-good/config.toml");
+        // A config path that can't be written (its parent is a file).
+        let blocker = dir.join("not-a-dir");
+        std::fs::write(&blocker, "x").unwrap();
+        c.config_path = Some(blocker.join("config.toml"));
+        c.set_seasonal_outfit("halloween", true);
+        assert!(c.stage.animator().outfit_locked());
+        let standin = c.stage.animator().outfit_standin().map(str::to_string);
+        assert_eq!(standin.as_deref(), Some("halloween_wave"));
+        assert_eq!(
+            c.stage.animator().drawn_clip("oops_drop_bend"),
+            "halloween_wave"
+        );
+        let pool = c.stage.animator().idle_pool().to_vec();
+        assert!(!pool.iter().any(|p| p == "oops_drop_bend"), "{pool:?}");
+        assert!(pool.iter().any(|p| p == "halloween_hat_tip_wink"));
+        // Menu: the pick is checked and named.
+        let x = c.menu_state(None).extras;
+        assert_eq!(x.outfit_index(), Some(2));
+        assert_eq!(x.outfit_summary(), "Micro Witch (Halloween)");
+
+        // The save failed, then the old file is re-read: still her outfit.
+        assert!(c.outfit_unsaved);
+        let stale = Config {
+            seasonal_outfit: "off".into(),
+            ..Default::default()
+        };
+        c.apply_config(&stale);
+        assert_eq!(c.outfit_setting(), "halloween");
+        assert_eq!(worn(&c), witch);
+        c.apply_config(&Config::default());
+        assert_eq!(worn(&c), witch);
+        // The save is retried until it lands; then the file has it.
+        c.config_path = Some(good.clone());
+        c.check_outfit_date();
+        assert!(!c.outfit_unsaved);
+        assert_eq!(Config::load(&good).unwrap().seasonal_outfit, "halloween");
+        // Saved: now a real change from outside (Settings) is followed.
+        let ext = Config {
+            seasonal_outfit: "off".into(),
+            ..Default::default()
+        };
+        c.apply_config(&ext);
+        assert_eq!(worn(&c), None);
+        assert!(!c.stage.animator().outfit_locked());
+        assert_eq!(
+            c.stage.animator().drawn_clip("oops_drop_bend"),
+            "oops_drop_bend"
+        );
+        // Back by hand: locked again, and no timer or date moves it.
+        c.set_seasonal_outfit("halloween", true);
+        for date in [md(12, 25), md(2, 14), md(7, 4)] {
+            c.refresh_outfit(date);
+            assert_eq!(worn(&c), witch, "{date}");
+            assert!(c.stage.animator().outfit_locked(), "{date}");
+        }
+        for _ in 0..(OUTFIT_DATE_CHECK_S as usize * 30 + 60) {
+            c.tick(1.0 / 30.0).unwrap();
+            assert_eq!(c.stage.animator().outfit(), Some("halloween"));
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

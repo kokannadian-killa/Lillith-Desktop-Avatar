@@ -37,6 +37,7 @@ pub mod sha256;
 pub mod share;
 pub mod store;
 pub mod summarize;
+pub mod swarm;
 pub mod workers;
 
 pub use learner::{Learner, StepReport};

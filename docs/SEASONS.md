@@ -65,6 +65,8 @@ A manual pick always wins over the date and survives restarts, Show off, pose pi
 `lillith settings` panel re-reads `seasonal_outfit` before it saves, so it can't write a stale copy back). The worn outfit's
 own clips join the idle cycle; other outfits' clips stay out. To dress a regular clip in an outfit, add an `outfit_of`
 take for it: see [OUTFIT_COVERAGE.md](OUTFIT_COVERAGE.md), which also lists the clips that still lack one.
+A hand-picked outfit is also *locked*: a clip without a take is drawn as that outfit's stand-in (never base art; walk
+cycles excepted) and the idle cycle only plays what it is dressed for. Details in OUTFIT_COVERAGE.md.
 
 ## Idle cycle
 

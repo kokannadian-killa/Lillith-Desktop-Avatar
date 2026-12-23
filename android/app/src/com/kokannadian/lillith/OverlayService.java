@@ -45,6 +45,10 @@ public final class OverlayService extends Service implements Choreographer.Frame
     static final String ACTION_STOP = "com.kokannadian.lillith.STOP";
     static final String ACTION_SAY = "com.kokannadian.lillith.SAY";
     static final String ACTION_REACT = "com.kokannadian.lillith.REACT";
+    /** Re-read the pinned clip from {@link Prefs} (settings "Pick a clip"). */
+    static final String ACTION_PIN = "com.kokannadian.lillith.PIN";
+    /** Re-read the outfit setting from {@link Prefs} (settings / menu "Outfit"). */
+    static final String ACTION_OUTFIT = "com.kokannadian.lillith.OUTFIT";
     static final String EXTRA_TEXT = "text";
     static final String EXTRA_CLIP = "clip";
     private static final String CHANNEL = "overlay";
@@ -64,6 +68,7 @@ public final class OverlayService extends Service implements Choreographer.Frame
     private final int[] geo = new int[4];
     private Bitmap bitmap;
     private ByteBuffer pixels;
+    private SystemStatusWatch sysStatus;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -97,6 +102,10 @@ public final class OverlayService extends Service implements Choreographer.Frame
         } else if (ACTION_REACT.equals(action)) {
             String clip = intent.getStringExtra(EXTRA_CLIP);
             if (clip != null) NativeEngine.nReact(engine, clip);
+        } else if (ACTION_PIN.equals(action)) {
+            NativeEngine.nSetPinned(engine, Prefs.pinnedClip(this));
+        } else if (ACTION_OUTFIT.equals(action)) {
+            applyOutfit();
         }
         return START_STICKY;
     }
@@ -141,6 +150,9 @@ public final class OverlayService extends Service implements Choreographer.Frame
             Toast.makeText(this, "Lillith couldn't load her clips", Toast.LENGTH_LONG).show();
             return false;
         }
+        publishClipNames();
+        NativeEngine.nSetPinned(engine, Prefs.pinnedClip(this));
+        applyOutfit();
         wm = getSystemService(WindowManager.class);
         pushScreen();
         NativeEngine.nTick(engine, 0f);
@@ -159,8 +171,37 @@ public final class OverlayService extends Service implements Choreographer.Frame
         wm.addView(view, lp);
         running = true;
         lastFrameNs = 0;
+        sysStatus = new SystemStatusWatch(this, main, clip -> {
+            if (engine != 0) NativeEngine.nReact(engine, clip);
+        });
+        sysStatus.start();
         Choreographer.getInstance().postFrameCallback(this);
         return true;
+    }
+
+    /** Wears the saved outfit setting and writes the outfit list for the settings / menu picker. */
+    private void applyOutfit() {
+        NativeEngine.nSetOutfit(engine, Prefs.outfit(this));
+        byte[] list = NativeEngine.nOutfits(engine);
+        if (list == null) return;
+        try (java.io.FileOutputStream out =
+                     new java.io.FileOutputStream(new java.io.File(getFilesDir(), OutfitChoice.OUTFITS_FILE))) {
+            out.write(list);
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "couldn't write the outfit list", e);
+        }
+    }
+
+    /** Writes the clips she can play now for the settings "Pick a clip" list. */
+    private void publishClipNames() {
+        byte[] names = NativeEngine.nClipNames(engine);
+        if (names == null) return;
+        try (java.io.FileOutputStream out =
+                     new java.io.FileOutputStream(new java.io.File(getFilesDir(), ClipChoice.NAMES_FILE))) {
+            out.write(names);
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "couldn't write the clip list", e);
+        }
     }
 
     /** Usable screen in px: full display minus the navigation bar at the bottom. */
@@ -245,8 +286,8 @@ public final class OverlayService extends Service implements Choreographer.Frame
             int pad = (int) (10 * getResources().getDisplayMetrics().density);
             bubble.setPadding(pad, pad / 2, pad, pad / 2);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xE0301040);
-            bg.setStroke(pad / 4, 0xFFE040A0);
+            bg.setColor(0xF0181027); // Lillith plum surface, violet/pink border
+            bg.setStroke(Math.max(2, pad / 5), 0xFFC84DFF);
             bg.setCornerRadius(pad * 1.5f);
             bubble.setBackground(bg);
             bubble.setMaxWidth((int) (260 * getResources().getDisplayMetrics().density));
@@ -284,6 +325,10 @@ public final class OverlayService extends Service implements Choreographer.Frame
     @Override
     public void onDestroy() {
         running = false;
+        if (sysStatus != null) {
+            sysStatus.stop();
+            sysStatus = null;
+        }
         Choreographer.getInstance().removeFrameCallback(this);
         main.removeCallbacks(hideBubble);
         hideBubble();
