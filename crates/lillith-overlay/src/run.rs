@@ -83,6 +83,14 @@ pub const LONELY_PRESENCE: &str = "lonely.presence";
 
 /// How often (s) loneliness polls system UI, the hour and the hush.
 const LONELY_POLL_S: f32 = 1.0;
+/// Avatar cues (P12): audit-log poll interval, seconds.
+const CUE_POLL_S: f32 = 0.5;
+/// Avatar cues play below a pose Ko picked (priority 95).
+const CUE_PRIORITY: u8 = 60;
+/// How long a pose Ko picked is protected from avatar cues, seconds.
+const USER_POSE_HOLD_S: f32 = 8.0;
+/// No avatar cues for this long after a safeword hush, seconds.
+const CUE_HUSH_S: f32 = 30.0;
 
 /// Parses a [`LONELY_PRESENCE`] detail.
 pub fn parse_presence(detail: Option<&str>) -> Option<[f32; 8]> {
@@ -461,6 +469,8 @@ pub struct Controller {
     outfit_setting: String,
     /// Outfit worn now (`None` = base outfit): only its seasonal clips show.
     outfit_active: Option<String>,
+    /// `[anim] kept_pose` as saved (Settings ▸ Avatar ▸ "Keep this pose").
+    kept_pose_setting: Option<String>,
     /// The local date [`Controller::outfit_active`] was picked for.
     outfit_date: Option<MonthDay>,
     /// Tests pin "today" here so Show Off / the date check don't jump to
@@ -479,6 +489,19 @@ pub struct Controller {
     lonely_poll_s: f32,
     /// The kill-switch hush epoch last seen (a change = the safeword).
     lonely_hush_epoch: u64,
+    /// Avatar cues (P12): new audit-log lines from the card / bot / swarm
+    /// processes.
+    cue_tail: lillith_core::avatar_cues::AuditTail,
+    cue_gate: lillith_core::avatar_cues::CueGate,
+    cue_poll_s: f32,
+    /// The saved [offline] choices, to notice offline / tier / bots choices.
+    offline_seen: lillith_core::config::OfflineConfig,
+    /// A pose Ko picked (menu / settings) is playing until this clock time.
+    user_pose_until: f32,
+    /// Safeword hush epoch last seen by the avatar cues.
+    cue_hush_epoch: u64,
+    /// No avatar cues before this clock time (after a safeword).
+    cue_hush_until: f32,
 }
 
 /// How often (s) the overlay re-checks today's date for `auto` outfits.
@@ -609,6 +632,7 @@ impl Controller {
             ),
             outfit_setting: opts.seasonal_outfit.clone(),
             outfit_active: None,
+            kept_pose_setting: None,
             outfit_date: None,
             #[cfg(test)]
             test_today: None,
@@ -617,6 +641,20 @@ impl Controller {
             outfit_unsaved: false,
             lonely_poll_s: LONELY_POLL_S,
             lonely_hush_epoch: lillith_core::access::kill_switch::hush_epoch(),
+            cue_tail: lillith_core::avatar_cues::AuditTail::new(
+                lillith_core::config::audit_log_path(),
+            ),
+            cue_gate: Default::default(),
+            cue_poll_s: 0.0,
+            offline_seen: opts
+                .config_path
+                .as_deref()
+                .and_then(|p| Config::load(p).ok())
+                .map(|c| c.offline)
+                .unwrap_or_default(),
+            user_pose_until: 0.0,
+            cue_hush_epoch: lillith_core::access::kill_switch::hush_epoch(),
+            cue_hush_until: 0.0,
         }
         .with_click_through(opts.click_through)
         .with_outfit_for(lillith_core::seasons::today())
@@ -624,6 +662,20 @@ impl Controller {
 
     fn with_outfit_for(mut self, date: MonthDay) -> Self {
         self.refresh_outfit(date);
+        // "Longer holds on sexy clips" and "Keep this pose" from
+        // config.toml at startup (later changes arrive via apply_config).
+        let cfg = self
+            .config_path
+            .as_deref()
+            .and_then(|p| Config::load(p).ok())
+            .unwrap_or_default();
+        self.stage.animator_mut().set_sexy_hold(
+            cfg.anim
+                .longer_holds
+                .then(|| lillith_core::config::clamp_sexy_hold_s(cfg.anim.sexy_hold_s)),
+        );
+        self.kept_pose_setting = cfg.anim.kept_pose.clone();
+        self.apply_kept_pose();
         self
     }
 
@@ -668,6 +720,7 @@ impl Controller {
         }
         self.outfit_active = id;
         self.outfit_date = Some(date);
+        self.apply_kept_pose();
         #[cfg(test)]
         {
             self.test_today = Some(date);
@@ -880,11 +933,63 @@ impl Controller {
         tracing::info!("restored from the peek icon");
     }
 
+    /// Reads new audit lines and plays the newest action cue (P12).
+    fn poll_avatar_cues(&mut self) {
+        let lines = self.cue_tail.poll();
+        let cue = lines
+            .iter()
+            .rev()
+            .find_map(|l| lillith_core::avatar_cues::cue_for_audit_line(l));
+        if let Some(cue) = cue {
+            self.play_avatar_cue(cue);
+        }
+    }
+
+    /// Plays the existing clip for an avatar cue, if allowed: never while
+    /// she sleeps, is minimized, was hushed by the safeword, talks, or a
+    /// reaction / pose Ko picked is playing; rate-limited. Missing clips
+    /// fall back, or nothing plays.
+    pub fn play_avatar_cue(&mut self, cue: lillith_core::entitlements::AvatarStateCue) {
+        let epoch = lillith_core::access::kill_switch::hush_epoch();
+        if epoch != self.cue_hush_epoch {
+            self.cue_hush_epoch = epoch;
+            self.cue_hush_until = self.clock + CUE_HUSH_S;
+        }
+        let anim = self.stage.animator();
+        let busy = self.brain.asleep()
+            || self.clock < self.cue_hush_until
+            || self.peek.is_some()
+            || self.chat_stopped
+            || self.talk.active()
+            || anim.overlay_clip().is_some()
+            || anim.queued() > 0
+            || !self.showoff.is_empty()
+            || self.clock < self.user_pose_until
+            || self.drag.active()
+            || self.tease.active();
+        if let Err(why) = self.cue_gate.allow(cue, self.clock, busy) {
+            tracing::debug!(?cue, ?why, "avatar cue skipped");
+            return;
+        }
+        let anim = self.stage.animator_mut();
+        let Some(clip) = lillith_core::avatar_cues::resolve_clip(cue, |c| anim.has_clip(c)) else {
+            tracing::debug!(?cue, "avatar cue: no clip");
+            return;
+        };
+        // Below a pose Ko picked (95): never interrupts one.
+        if anim.react(clip, CUE_PRIORITY).is_ok() {
+            self.cue_gate.played(cue, self.clock);
+            self.stage.avatar_react(1.0);
+            tracing::debug!(?cue, clip, "avatar cue");
+        }
+    }
+
     /// Runs a menu/settings command.
     pub fn command(&mut self, cmd: Command) {
         tracing::info!(?cmd, "ui command");
         match cmd {
             Command::Pose(clip) => {
+                self.user_pose_until = self.clock + USER_POSE_HOLD_S;
                 self.restore();
                 self.retreat_tease();
                 self.showoff.clear();
@@ -956,6 +1061,13 @@ impl Controller {
         let Some(path) = self.config_path.clone() else {
             return;
         };
+        if let Ok(c) = Config::load(&path) {
+            let cue = lillith_core::avatar_cues::offline_choice_cue(&self.offline_seen, &c.offline);
+            self.offline_seen = c.offline.clone();
+            if let Some(cue) = cue {
+                self.play_avatar_cue(cue);
+            }
+        }
         let cfg = match Config::load(&path) {
             Ok(c) => c,
             Err(e) => {
@@ -980,6 +1092,14 @@ impl Controller {
     pub fn apply_config(&mut self, cfg: &Config) {
         let anim = self.stage.animator_mut();
         anim.set_playback_speed(cfg.anim.playback_speed);
+        anim.set_sexy_hold(
+            cfg.anim
+                .longer_holds
+                .then(|| lillith_core::config::clamp_sexy_hold_s(cfg.anim.sexy_hold_s)),
+        );
+        self.kept_pose_setting = cfg.anim.kept_pose.clone();
+        self.apply_kept_pose();
+        let anim = self.stage.animator_mut();
         anim.set_smooth_frames(cfg.anim.smooth_frames, cfg.anim.crossfade);
         let mode = cfg.jiggle();
         anim.set_prefer_jiggle_variants(mode == JiggleMode::Baked);
@@ -1017,6 +1137,8 @@ impl Controller {
         self.stage
             .animator_mut()
             .set_max_severity(cfg.behavior.loneliness.cap());
+        // The kept pose depends on the severity cap just applied.
+        self.apply_kept_pose();
         if self.peek.is_none() && cfg.scale > 0.0 {
             self.cancel_tease();
             self.set_scale(cfg.overlay_scale(), false);
@@ -1618,6 +1740,11 @@ impl Controller {
             !self.drag.active() && !self.tease.active() && !self.gravity.sitting();
         self.talk.tick(dt, self.stage.animator_mut());
         self.pump_showoff();
+        self.cue_poll_s += dt;
+        if self.cue_poll_s >= CUE_POLL_S {
+            self.cue_poll_s = 0.0;
+            self.poll_avatar_cues();
+        }
         let view = self.talk.speech.as_ref().map(|s| s.view());
         self.stage.set_speech(view);
         if self.stage.avatar_id().is_some() {
@@ -2332,6 +2459,26 @@ impl Controller {
 
     // ---- right-click menu (M6) ----
 
+    /// Shows the saved "Keep this pose" clip, unless the current severity,
+    /// season or outfit settings no longer allow it (then she stays
+    /// automatic; the saved choice returns when it is allowed again).
+    fn apply_kept_pose(&mut self) {
+        let mut kept = self.kept_pose_setting.clone();
+        if let Some(k) = kept.clone() {
+            let active = self.outfit_active();
+            let anim = self.stage.animator();
+            let filter = lillith_anim::catalog::PoseFilter {
+                active,
+                max_severity: anim.max_severity(),
+                locked: anim.outfit_locked(),
+            };
+            if !lillith_anim::catalog::pickable(anim.manifest(), &filter).contains(&k) {
+                kept = None;
+            }
+        }
+        self.stage.animator_mut().set_kept_pose(kept.as_deref());
+    }
+
     /// Opens the right-click menu for the current state (replaces an open one).
     pub fn open_menu(&mut self) {
         self.open_menu_page(None);
@@ -2375,6 +2522,35 @@ impl Controller {
                     .collect(),
             })
             .collect();
+        let mut poses: Vec<PoseGroup> = poses;
+        // Poses ▸ "Zoom-in clips …": its own entry for the clips with a
+        // push-in; holding or clicking her is unchanged.
+        let zoom_menu = self
+            .config_path
+            .as_deref()
+            .and_then(|p| Config::load(p).ok())
+            .is_none_or(|c| c.anim.zoom_menu);
+        if zoom_menu {
+            let anim = self.stage.animator();
+            let filter = lillith_anim::catalog::PoseFilter {
+                active,
+                max_severity: anim.max_severity(),
+                locked: anim.outfit_locked(),
+            };
+            let zoom = lillith_anim::catalog::zoom_clips(m, &filter);
+            if !zoom.is_empty() {
+                poses.push(PoseGroup {
+                    label: lillith_anim::catalog::ZOOM_GROUP.into(),
+                    clips: zoom
+                        .into_iter()
+                        .map(|c| {
+                            let l = lillith_anim::catalog::label(&c);
+                            (c, l)
+                        })
+                        .collect(),
+                });
+            }
+        }
         let avatars = self
             .avatars
             .as_ref()

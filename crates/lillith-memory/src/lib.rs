@@ -16,6 +16,7 @@
 //! See `docs/MEMORY.md` for the design.
 
 pub mod bridge;
+pub mod browse;
 pub mod compact;
 pub mod decay;
 pub mod errors;
@@ -31,6 +32,7 @@ mod brain;
 
 pub use brain::{Brain, Ctx, ForgetReport, Memory, Observed, Stats, FORGET_EXAMPLES};
 pub use bridge::{EventFilter, MemoryBridge, Proactive};
+pub use browse::NodeSummary;
 pub use errors::{ErrorRecord, FixOutcome, KnownFix};
 pub use extract::{Extractor, Fact, Polarity, RuleExtractor};
 pub use forget::{

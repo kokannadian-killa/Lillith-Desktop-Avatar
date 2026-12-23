@@ -31,7 +31,7 @@ impl std::fmt::Display for SandboxError {
         match self {
             SandboxError::Bad(p) => write!(f, "bad path {p:?}"),
             SandboxError::Escape(p) => write!(f, "{p:?} leaves the project sandbox; refused"),
-            SandboxError::Outside(p) => write!(f, "{} is outside the project sandbox", p.display()),
+            SandboxError::Outside(_) => write!(f, "path is outside the project sandbox"),
             SandboxError::Io(e) => write!(f, "{e}"),
             SandboxError::TooBig(n) => write!(f, "{n} bytes is over the limit"),
         }
@@ -114,7 +114,21 @@ impl Sandbox {
     /// Up to [`MAX_READ`] bytes of a file (lossy UTF-8).
     pub fn read(&self, p: &str) -> Result<String, SandboxError> {
         let path = self.resolve(p)?;
-        let f = std::fs::File::open(&path).map_err(io_err)?;
+        let mut o = std::fs::OpenOptions::new();
+        o.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            o.custom_flags(libc::O_NOFOLLOW);
+        }
+        let f = o.open(&path).map_err(io_err)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if f.metadata().map_err(io_err)?.nlink() > 1 {
+                return Err(SandboxError::Escape(p.into()));
+            }
+        }
         let mut buf = Vec::new();
         f.take(MAX_READ as u64 + 1)
             .read_to_end(&mut buf)
@@ -165,11 +179,17 @@ impl Sandbox {
         if let Some(parent) = path.parent() {
             crate::store::private_dir(parent).map_err(io_err)?;
         }
-        if std::fs::symlink_metadata(&path)
-            .map(|m| m.file_type().is_symlink())
-            .unwrap_or(false)
-        {
-            return Err(SandboxError::Escape(p.into()));
+        if let Ok(m) = std::fs::symlink_metadata(&path) {
+            if m.file_type().is_symlink() {
+                return Err(SandboxError::Escape(p.into()));
+            }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                if m.nlink() > 1 {
+                    return Err(SandboxError::Escape(p.into()));
+                }
+            }
         }
         // Re-resolve after creating parents (a raced symlink is caught).
         let again = self.resolve(p)?;

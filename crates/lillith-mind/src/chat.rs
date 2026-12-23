@@ -836,12 +836,16 @@ impl ChatSession {
         }
         s.push_str("\n\n");
         s.push_str(REFERENCE_RULE);
-        // Live readings (numbers only, built by the monitor), never stored.
-        if let Some(line) = self.status.as_ref().and_then(|h| (h.line)()) {
-            s.push_str("\n\n");
-            s.push_str(line.trim());
-        }
         s
+    }
+
+    /// The live system-status line (numbers only), if there is one.
+    fn status_line(&self) -> Option<String> {
+        self.status
+            .as_ref()
+            .and_then(|h| (h.line)())
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty())
     }
 
     /// The reference message for `user`: matching knowledge/skill notes and
@@ -875,7 +879,12 @@ impl ChatSession {
     /// [`reference_notes`](Self::reference_notes). `user` is kept so callers
     /// don't change.
     pub fn full_system_prompt(&self, _user: &str) -> String {
-        self.system_message()
+        let mut s = self.system_message();
+        if let Some(line) = self.status_line() {
+            s.push_str("\n\n");
+            s.push_str(&line);
+        }
+        s
     }
 
     /// `text` as it may be stored (history, memory, learning): clipboard
@@ -1142,6 +1151,13 @@ impl ChatSession {
             m.push(Message::user(notes));
             m.push(Message::assistant(REFERENCE_ACK));
         }
+        // The live status changes between turns, so it goes last, right
+        // before Ko's new message: everything before it stays a stable
+        // prefix that llama-server can reuse from its prompt cache.
+        if let Some(line) = self.status_line() {
+            m.push(Message::user(line));
+            m.push(Message::assistant(REFERENCE_ACK));
+        }
         m.push(Message::user(user));
         m
     }
@@ -1191,6 +1207,17 @@ impl ChatSession {
         }
         let messages = self.request_messages(&user_for_model);
         self.salt = self.salt.wrapping_add(1);
+        // Speed log (debug only, numbers only: no chat text).
+        let speed_start = std::time::Instant::now();
+        let mut speed_first: Option<std::time::Duration> = None;
+        let mut speed_chunks: u32 = 0;
+        let mut timed = |t: &str| {
+            if !t.is_empty() {
+                speed_first.get_or_insert_with(|| speed_start.elapsed());
+                speed_chunks += 1;
+            }
+            on_token(t);
+        };
         let result = match &self.client {
             None => {
                 on_token(persona::OFFLINE_LINE);
@@ -1203,9 +1230,21 @@ impl ChatSession {
                 // Chat always wins the model: ask, take the lock (a learner
                 // drops its request within 200 ms), never wait long.
                 let _llm = take_llm_gate(self.llm_gate.clone()).await;
-                self.stream_recovering(&messages, &mut on_token).await
+                self.stream_recovering(&messages, &mut timed).await
             }
         };
+        let _ = &timed;
+        if let Some(first) = speed_first {
+            let total = speed_start.elapsed().as_secs_f64();
+            let gen = (total - first.as_secs_f64()).max(0.001);
+            tracing::debug!(
+                first_word_ms = first.as_millis() as u64,
+                chunks = speed_chunks,
+                chunks_per_s = f64::from(speed_chunks.saturating_sub(1)) / gen,
+                prompt_messages = messages.len(),
+                "chat speed"
+            );
+        }
         match result {
             Ok(reply) if !reply.trim().is_empty() => {
                 self.server_seen = true;

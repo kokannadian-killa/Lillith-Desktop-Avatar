@@ -81,24 +81,28 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | A20 | Click-to-chat window position on Wayland | The chat window can't place itself on Wayland | — | Linux | partly built (known limit) | `crates/lillith-panel/src/chat_bubble.rs` |
 | A21 | More close-up clips, and bounce on sit / hang clips | More zoom-in and close-up clips; jiggle carried through the sit-down, perch and hang clips | Idle picks; Poses menu | All | partly built (sit, perch, hang and zoom clips are in the manifest; whether enough were added, and bounce on each one, is unconfirmed) | `assets/generated/manifest.toml` |
 | A22 | Idle cycle covers every animation | The idle cycle should reach every clip, mature-rated ones included, up to the severity cap | Automatic; `max_severity = 5` | All | partly built (a shuffle bag plays every take of a clip before repeating; that every clip reaches the idle pool has not been checked) | `crates/lillith-anim/src/animator.rs` |
+| A23 | Longer holds on sexy clips | Sexy poses hold their peak for about 10–20 s and play longer, slowly | Automatic; Poses menu | All | partly built (desktop: Settings ▸ Avatar ▸ "Longer holds on sexy clips", on by default, peak hold 10–20 s, default 15 s, `[anim] longer_holds` / `sexy_hold_s`; the peak is slowed, not frozen, so she keeps moving. Only clips with a marked peak are slowed: push-in clips (camera keyframes in the clip JSON) and the `_long` takes; other sexy clips play as made. Not tried on a real desktop; Android unchanged) | `crates/lillith-anim/src/holds.rs`, `crates/lillith-anim/src/player.rs`, `crates/lillith-settings-gui/src/tabs/poses.rs` |
+| A24 | Drool and oral-gesture clips | Drool into her cleavage, and oral-fixation gestures, in the newer poses | Idle picks; Poses menu | All | partly built (drool is named on many manifest entries; oral-gesture clips were not checked one by one) | `assets/generated/manifest.toml` |
 
 ## 4. Poses, outfits and avatars
 
 | # | Feature / option | What it does | How the user reaches it (default) | Platforms | Status | Code |
 |---|---|---|---|---|---|---|
 | P1 | Poses menu | Plays a chosen pose; categories Flirty / Allure, Idle habits, Gestures, Dance & fun, Events / reactions, Talk, paged with More… | Right-click ▸ Poses ▸ **Show off ✨** or a category | Linux, Windows | built | `menu.rs`, `crates/lillith-anim/src/catalog.rs` |
-| P2 | Desktop pose / clip picker setting | A setting to choose any clip or pose | — | Linux, Windows | planned (the Poses menu already plays any listed clip; a dedicated "any clip" setting was not found) | — |
-| P3 | Hold her to play zoom-in clips | Holding her should play zoom-in clips instead of opening the menu | Hold on her | Linux, Windows, Android | planned (not found in code; on Android a hold opens the menu) | — |
+| P2 | Desktop pose / clip picker setting | A setting to choose any clip or pose | — | Linux, Windows | built on desktop (Settings ▸ Avatar ▸ "Choose any pose": searchable list of every shipped pose by friendly name, Play now, "Keep this pose" (`[anim] kept_pose`) and "Back to automatic"; follows the rating, season and outfit settings and never lists blend / transition clips; not tried on a real desktop) | `crates/lillith-settings-gui/src/tabs/poses.rs`, `crates/lillith-anim/src/catalog.rs` |
+| P3 | Hold her to play zoom-in clips | Holding her should play zoom-in clips instead of opening the menu | Hold on her | Linux, Windows, Android | partly built (desktop: zoom-in clips, tagged `cleavage_zoom` / `face_zoom`, have their own "Zoom-in clips" entry in the right-click Poses menu and their own list with Play in Settings ▸ Avatar, switch `[anim] zoom_menu`, on by default; holding or clicking her is unchanged, and on Android a hold still opens the menu; not tried on a real desktop) | `crates/lillith-overlay/src/run.rs`, `crates/lillith-settings-gui/src/tabs/poses.rs` |
 | P4 | Seasonal outfits | Halloween, Christmas, New Year, Valentine's, Spring, Summer; Auto by date, Off, or a locked hand pick | Right-click ▸ Avatar ▸ **Outfit (…) …**; `seasonal_outfit = "auto"` | Linux, Windows | built | `crates/lillith-core/src/seasons.rs`, `assets/seasons.toml` |
 | P5 | Outfit lock and outfit takes | A hand-picked outfit stays on across restarts and every animation, using `<id>__<clip>` takes or a stand-in | Same as P4 | Linux, Windows, Android | partly built (lock built; outfit takes incomplete: xmas base loops and summer locomotion done, others open per `OUTFIT_COVERAGE.md`) | `crates/lillith-anim` `set_outfit_locked` |
 | P6 | Android outfit selector | Same Auto / Off / outfit list as desktop | Android long-press menu ▸ **Outfit**; Setup ▸ **Choose her outfit...** | Android | built (on `main` since `dd85cf7`, 2026-12-23; not confirmed in a published APK) | `android/app/src/com/kokannadian/lillith/OutfitPicker.java`, `OutfitChoice.java`, `android/rust/src/engine.rs` |
 | P7 | Android clip picker | Pins one clip, or Automatic (sexy-weighted) | Setup ▸ **Choose her clip...** | Android | built | `SetupActivity.java`, `ClipChoice.java` |
 | P8 | Sexier / zoom-in clips more often on Android | Clip-weight boost | Automatic mode in P7 | Android | built | `ClipChoice.java` |
 | P9 | Custom avatars | Single image animated in 2.5D, anchor editor | Right-click ▸ Avatar ▸ **Custom image…**; Settings ▸ Avatar | Linux, Windows | built | `crates/lillith-settings-gui/src/tabs/avatar.rs` |
-| P10 | Pose Builder (video import) | Turns your videos into poses; approve / reject candidates | Settings ▸ Pose Builder; Soul Contract Yes per import | Linux, Windows | built (Phase 1 remix and Phase 2 generation backend: planned) | `crates/lillith-settings-gui/src/tabs/import.rs`, `docs/VIDEO_IMPORT.md` |
+| P10 | Pose Builder (video import) | Turns your videos into poses; approve / reject candidates | Settings ▸ Pose Builder; Soul Contract Yes per import | Linux, Windows | built (Phase 1 remix and Phase 2 generation backend: planned). On 2026-12-23 the owner asked again for automated clip and pose creation that makes new content from old clips or a newly uploaded one; that is the planned remix / generation part | `crates/lillith-settings-gui/src/tabs/import.rs`, `docs/VIDEO_IMPORT.md` |
 | P11 | Hidden / unlockable outfits | `hidden` + `unlock` in `seasons.toml` | — | — | planned (reserved, unused) | `assets/seasons.toml` |
 | P12 | Poses for every system state, action and choice | She plays a matching pose for each state, action and menu / settings choice | Automatic | All | planned (event reactions exist for 57 events, A/§5; a general state→pose map for actions and choices does not). On `main` an `AvatarStateCue` → clip map exists, but it only shows the clip *name* as text in the Offline tab; it does not play on the avatar | branch: `crates/lillith-core/src/entitlements.rs` |
 | P13 | Avatar-aware, system-integrated actions | Actions reflect what the system and avatar are doing | — | All | planned (requirement; only event-driven reactions exist) | — |
+| P14 | Secret "missed slip" pose | A rare secret pose where she misses catching a slip at least once | Hidden until unlocked | All | planned (hidden / secret clip keys are reserved in `seasons.toml` but unused; a missed-slip clip was not found) | `assets/seasons.toml` |
+| P15 | See-through outfits kept for dev testing only | See-through outfit files saved in a dev folder, never in the cycled poses | Not reachable in the app | — | planned (no see-through outfit files found in `assets`; whether they are kept elsewhere is unconfirmed) | — |
 
 ## 5. Interaction and system monitor
 
@@ -131,7 +135,9 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | G8 | "Offline & Entitlements…" menu item and tab | Opens the Offline & Entitlements tab | Right-click ▸ Offline & Entitlements… | Linux, Windows | built | `crates/lillith-core/src/entitlements.rs`, `tabs/offline.rs` |
 | G9 | Android Lillith GUI | Desktop-style dark GUI, compact header with status pills | Android app | Android | built | `android/.../Ui.java` |
 | G10 | Android long-press menu | Chat with Lily, Blow a kiss, Wave, Dance, Outfit, Settings, Security (QuantumSec), Offline & Entitlements, Hide Lillith | Long-press her | Android | built | `android/.../MenuActivity.java` |
-| G11 | Demon forge / skull logo in the chat corner | A hell-forge skull logo in place of the heart | Chat window corner | Linux, Windows | partly built (skull and forge ornaments are in the menu theme; a chat corner logo is unconfirmed) | `crates/lillith-overlay/src/relic.rs` |
+| G11 | Demon forge / skull logo in the chat corner | A hell-forge skull logo in place of the heart | Chat window corner | Linux, Windows | built (the chat bubble draws a hellforge emblem in the corner where the heart emoji was; checked in code 2026-12-23, not looked at on screen) | `crates/lillith-panel/src/chat_bubble.rs` |
+| G12 | Android tap-through while typing or chatting | While the keyboard is up or her chat is open, taps pass through her floating window to what is underneath | Android Setup ▸ "Let taps through while typing or chatting" (on by default) | Android | built (on `main` at `2a8bd01`, 2026-12-23; not tried on a phone) | `android/app/src/com/kokannadian/lillith/TapThrough.java`, `TapThroughPolicy.java`, `SetupActivity.java` |
+| G13 | More room for the chat on Android | The Android chat header stays compact so the current chat has more room | Android chat screen | Android | built ("compact Lillith header so the chat gets more room" is on `main`; not looked at on a phone) | `android/app/src/com/kokannadian/lillith/ChatActivity.java` |
 
 ## 7. Chat and brain
 
@@ -143,10 +149,10 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | C4 | In-app model download | Download a catalog GGUF (resumable) or pick one you have | Settings ▸ Chat / Brain ▸ Download model; Android Setup ▸ Download a model… | Android, Linux | built | `crates/lillith-setup/src/download.rs`, `android/.../ModelActivity.java` |
 | C5 | Bundled llama-server | All-in-one zip ships llama-server | Installer | Linux | built | `bundle/llama` |
 | C6 | Self-started server gate | Starting llama-server from chat asks on a card | Soul Contract card | Linux, Windows | built | `apps/lillith/src/server_consent.rs` |
-| C7 | Chat history | New chat, History, export | Chat window History / New chat buttons; Android chat ▸ History | Linux, Windows, Android | built | `crates/lillith-mind/src/chats.rs`, `android/.../chat/` |
+| C7 | Chat history | Persistent local chats that reopen on the last conversation, New chat, History, export in Markdown / text / JSON / HTML; on Android the system file dialog picks where the export is saved | Chat window History / New chat buttons; Android chat ▸ History | Linux, Windows, Android | built | `crates/lillith-mind/src/chats.rs`, `android/.../chat/` |
 | C8 | Reply length | Caps reply tokens | `[chat] max_tokens = 160` | Linux, Windows | built | `config.rs` |
 | C9 | Sampling | temperature, top_p, top_k, repeat penalty, context, threads | Settings ▸ Chat / Brain ▸ Sampling · context | Linux, Windows | built | `tabs/brain.rs` |
-| C10 | **Faster responses** | Make her less slow | — | All | planned (no dedicated speed work found; reply cap C8 and the 3B model choice are the only related items). Target and measure are unconfirmed | — |
+| C10 | **Faster responses** | Make her less slow | — | All | partly built on branch `feat/gated-actions-poses`: the live status line moved out of the system prompt so llama-server can reuse its prompt cache, and an unset thread count now starts llama-server with one thread per physical core; time to first word and chunks per second go to the debug log. Not measured (no llama-server on the build box) | — |
 | C11 | Personality modes (Hacker, Assistant, Sweet, Playful, Feral) | Switchable personality modules | — | — | planned | `docs/PLAN.md` §5.1 #27 |
 
 ## 8. Setup wizard
@@ -172,11 +178,12 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | V2 | Mute | Mutes voice and SFX | Right-click ▸ **Mute voice**; key `M` | Linux, Windows | built | `menu.rs` |
 | V3 | Voice engine choice | auto / daemon / piper / espeak-ng / spd-say / none; rate, volume, cooldown | Settings ▸ Voice | Linux, Windows | built | `tabs/knobs.rs` |
 | V4 | Cloned voice | Local Pocket TTS voice kit, offline | Voice kit install | Linux, Windows | built | `tools/lillith-voice` |
-| V5 | 5 selectable voices | Carolin (default), Maya, Valerie, Eve, Alea | `lillith-say --voices`, `-p <name>` | Linux, Windows | partly built (command line only; no picker found in Settings or the menu) | `tools/lillith-voice/lillith_voice/cli.py` |
+| V5 | 5 selectable voices | Carolin (default), Maya, Valerie, Eve, Alea | `lillith-say --voices`, `-p <name>` | Linux, Windows | partly built (desktop: Settings ▸ Voice ▸ "Her voice" picks the 5 voices or a similar preset, sets pitch −6 to +6 semitones, and has Preview through the local `lillith-say`; saved as `[voice] preset` / `[voice] pitch`; her lines use it after Lillith restarts; if the voice kit is missing, Preview says so. Preview not heard on this machine, where the voice kit is not installed; Android voice picker not found) | `crates/lillith-settings-gui/src/tabs/voice_pick.rs`, `crates/lillith-voice/src/config.rs`, `tools/lillith-voice/lillith_voice/cli.py` |
 | V6 | Push-to-talk speech-to-text | Mic → local whisper → chat; a card on every press | Chat bubble mic; `[voice.stt] enabled = true` | Linux | built (Windows: unconfirmed) | `crates/lillith-voice` |
 | V7 | Emoji skipped in speech | TTS skips emoji; bubble still shows them | Automatic | All | built | `textnorm` |
-| V8 | Android voice | Speaks replies on the phone, no microphone | Automatic in chat | Android | built (Android voice picker: not found) | `android/.../LillithVoice.java`, `android/VOICE-RUNTIME.md` |
+| V8 | Android voice | Speaks replies on the phone, no microphone (asked for on 2026-10-23, then the owner chose speaking only on 2026-10-24, so no mic permission); the chosen sexy voice and the voice choices should also come to Android (2026-12-13) | Automatic in chat | Android | built (Android voice picker: not found; whether the chosen voice is on Android is unconfirmed) | `android/.../LillithVoice.java`, `android/VOICE-RUNTIME.md` |
 | V9 | Safeword hushes speech | `red` stops speech and queued lines | Type or say it | All | built | `crates/lillith-mind/src/chat.rs` |
+| V10 | Voice character | A sexy, cute, higher-pitched valley-girl voice; later the owner picked a specific voice, cloned locally for offline use at a slightly higher pitch, plus 4 similar choices (V5), with the original-quality audio rather than fuzzy copies | Settings ▸ Voice (picker planned, V5) | Linux, Windows (Android asked 2026-12-13) | partly built (the cloned voice and 5 choices exist on the command line; the picker is missing; audio quality was not judged here) | `tools/lillith-voice` |
 
 ## 10. Memory and learning
 
@@ -194,6 +201,7 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | M10 | Helper workers | Supervised local workers with TTL / heartbeat | Dream sessions | Linux | built | `crates/lillith-learn/src/workers` |
 | M11 | Memory compaction | Digests, compression, size budget | Idle | Linux | built | `crates/lillith-memory` |
 | M12 | Practice sandbox | Compile / run practice, card per run | `[learn] practice = false` | Linux | partly built (unconfirmed how far the UI goes) | `workers/build.rs` |
+| M13 | Memory on Android | Her learning memory available in the Android app, for the final Android build | Android menu / Setup | Android | partly built (only on `feat/android-memory-ui`, not merged as of 2026-12-23) | branch |
 
 ## 11. Actions, access and approval
 
@@ -201,14 +209,17 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 |---|---|---|---|---|---|---|
 | X1 | Soul Contract card | Mouse-click-only Yes for every change | Appears when she proposes an action | Linux, Windows (Android: tap / blood seal) | built | `crates/lillith-core/src/soul_contract.rs` |
 | X2 | File access | List / read / search home and drives; secrets hidden | Chat; `[mind.access] files = true` | Linux, Windows | built | `crates/lillith-core/src/access` |
-| X3 | Organize files | Move / rename / copy / mkdir, never overwrites, undo | `[mind.access] organize = true`; `lillith undo-organize` | Linux, Windows | built | `access/organize.rs` |
+| X3 | Organize files | Move / rename / copy / mkdir, never overwrites, undo; she shows the full plan so the user can check it in detail and approve all, tick only some items, or decline | `[mind.access] organize = true`; `lillith undo-organize` | Linux, Windows | built | `access/organize.rs` |
 | X4 | Delete | To Trash by click; permanent delete needs typed phrase | Card | Linux, Windows | built | `access/deletion.rs` |
 | X5 | Commands / terminal | Run commands, each approved | `[mind.access] commands = true`, `command_timeout_s = 30` | Linux, Windows | built | `access/commands.rs` |
-| X6 | **Program control** | See installed apps and open them (with files); control program usage | Chat; Settings ▸ Access ▸ "Programs"; `[mind.access] programs = true` | Linux, Windows | partly built (listing / opening programs built; wider "program control for program usage" not specified or found). Tier flag `program_control` is on `main`, not wired yet | `access/programs.rs` |
+| X6 | **Program control** | See installed apps and open them (with files); control program usage | Chat; Settings ▸ Access ▸ "Programs"; `[mind.access] programs = true` | Linux, Windows | partly built (listing / opening built; on branch `feat/gated-actions-poses`: `focus_program`, `close_program` (polite quit, never force) and `program_usage` (memory + current CPU), each focus/close behind the plan card, system/session programs and Lillith refused; Windows not checked). Tier flag `program_control` is on `main`, not wired yet | `access/programs.rs` |
 | X7 | Windows admin commands | Elevated runs through `lillith-admin`, UAC prompt per session or command | `[mind.access.windows]` | Windows | built | `crates/lillith-admin` |
 | X8 | Skills and knowledge folders | Skills she can read/write after approval | Settings ▸ Access ▸ Skills | Linux, Windows | built | `access/skill_import.rs` |
 | X9 | Kill switch / Stop | Ctrl-C, Stop all, SIGTERM stop running work across processes | Stop all, Ctrl-C | Linux, Windows | built | `access/kill_switch.rs` |
 | X10 | **User approval on every action** | Every action she takes asks first | Approval cards | All | partly built (gate built for files, commands, programs, builds, bots, swarm, QuantumSec; a full audit that *every* action path, including new tier actions and Android, is gated has not been done; known ungated: settings Start llama-server, per owner decision) | `soul_contract.rs`, `access/plan.rs` |
+| X11 | Android file, program and Termux access | File and program access on the phone, and Termux access, as on desktop | Android | Android | planned (no Termux code found in `android/`; `FEATURES.md` listed an Android/Termux companion as out of scope; the owner confirmed on 2026-12-23 that he wants it) | — |
+
+Approval audit of every changing path: [APPROVAL_AUDIT.md](APPROVAL_AUDIT.md) (branch `feat/gated-actions-poses`).
 
 ## 12. Bots, swarm, building apps
 
@@ -221,8 +232,10 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | B5 | Swarm slices 3–4: Forge templates, building, packaging | — | — | — | planned | `docs/BOTS.md` |
 | B6 | Build tab | Local scaffold / build / run for Rust, Python, fish, each behind a card | Settings ▸ Build; `[build] projects_dir` (~`/Projects/lillith-builds`) | Linux, Windows | built | `tabs/build.rs`, `crates/lillith-core/src/build.rs` |
 | B7 | **Application and app building** (Forge) | Replit/Cursor-style coding workspace with file drop and per-file change comments; Lillith builds apps and programs | Options tab | Linux | partly built (Build tab B6 and builder bots B2 exist; Forge workspace with file drop and change comments not found) | — |
-| B8 | Swarm on Android | Swarm in the Android build | — | Android | planned (asked for; not found in Android code) | — |
+| B8 | Swarm on Android | Swarm screen: goal, Start + confirm, task board, live log, approval cards, Stop all, files produced; templates (save, My templates, run again, 4 starters); Offline bots switch turns it on | Android long-press menu > Swarm; Setup > Swarm... | Android | partly built (first version on `main` since 2026-12-23, merged from `feat/android-swarm`: Java swarm using the loaded local model, at most 4 tasks for Nyx / Raven / Vesper / Lilith-2, app-private folder per run, every file create / overwrite / delete needs a fresh approval card, audit log fails closed; no commands, no app building, no web; JVM tests only, not tried on a phone) | `android/app/src/com/kokannadian/lillith/swarm/` |
 | B9 | Tier capabilities for workers / actions | `max_local_workers`, `program_control`, `swarm_deploy`, `app_builder` per tier | Offline tab | Linux, Windows | partly built (flags are on `main` but not wired to the swarm or builders) | `crates/lillith-core/src/entitlements.rs` |
+| B10 | Swarm templates and creation workflow | Bots do simple tasks and make templates; a simple workflow to save and reuse later | Android: Swarm templates (B8); desktop: B2 / B5 | Linux, Android | partly built (Android templates are on `main` with B8; desktop Forge templates B5 are planned) | `android/app/src/com/kokannadian/lillith/swarm/SwarmTemplates.java` |
+| B11 | Hardened, anonymous swarm | Swarm bots stay anonymous and hardened: no fingerprinting or footprinting, bot lifespans, hardware-address randomizing | — | Linux, Android | planned (`FEATURES.md` lists the Tor/anon bot pool and the MAC randomizer as deliberately excluded; the owner confirmed on 2026-12-23 that he wants it) | `docs/FEATURES.md` |
 
 ## 13. Offline entitlements (Gemini plan)
 
@@ -267,10 +280,10 @@ Plan: [`docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md`](GEMINI_OFFLINE_INTEGRATION_PLA
 
 ## 16. Main gaps, in priority order
 
-1. **Offline entitlements** are on `main` for desktop and Android; the Android endpoint and bots switch, and the wiring to program control, the swarm and the builders, are not done.
+1. **Offline entitlements** are on `main` for desktop and Android; the Android saved endpoint (not used yet), and the wiring to program control, the swarm and the builders, are not done.
 2. **User approval on every action**: gate exists, but no full audit across all action paths and new tier actions.
 3. **Poses for every system state, action and choice**: only event reactions exist; the branch cue map is display-only.
-4. **Swarm deployment**: engine on `main` without UI; UI only on `feat/swarm-ui` (WIP); not tried with a real model; not on Android.
+4. **Swarm deployment**: engine on `main` without UI; UI only on `feat/swarm-ui` (WIP); not tried with a real model; Android has a first, limited swarm screen on `main` (no commands or app building, not tried on a phone).
 5. **App building / Forge**: Build tab and builder bots exist; the Forge workspace (file drop, per-file change comments) is not built.
 6. **Program control**: open/list programs exists; the wider request is not specified.
 7. **Faster responses**: no speed work found.
@@ -288,3 +301,12 @@ The project lead set these on 2026-12-23 so work can continue. The owner can cha
 - **Hold on Android** keeps opening the menu. Zoom-in clips get their own menu entry instead of replacing it.
 
 Sources: project docs, saved project notes, the code on `main`, and a pass over the owner's earlier requests. Items marked unconfirmed still need a check in the running app.
+
+## 18. Requests found in other chats (change note, 2026-12-23)
+
+The owner's own messages from 18 bot chats were compared with this document. Most requests were already covered. Changes made in this pass:
+
+- **Corrected:** B8 (the Android swarm is on `main`, not only on `feat/android-swarm`), G11 (the chat corner emblem is in the code), C7 (adds persistence and export formats / save location), V8 (records the speaking-only decision and the Android voice ask), P10 (adds the 2026-12-23 request for automated new clips from old or uploaded ones), X3 (adds the review-and-tick approval plan).
+- **Added:** A23 longer holds on sexy clips, A24 drool and oral-gesture clips, P14 secret missed-slip pose, P15 see-through outfits for dev only, G12 Android tap-through, G13 more room for the Android chat, V10 voice character, M13 memory on Android, X11 Android file / program / Termux access, B10 swarm templates and creation workflow, B11 hardened anonymous swarm.
+- **Covered elsewhere, not repeated:** explicit adult persona and poses (C2, A16, A21), outfit lock (P5), seasonal outfits (P4), unmoderated local GGUF and editable model file (C1–C4), Soul Contract on every action and asking before deletes (X1, X4, X10), poses for every state and choice (P12, P13), Forge (B7), speed (C10), program control (X6), full build only (N6), installers and shortcuts (N1–N3), Windows console windows (N8), QuantumSec host defense (Q5), Biotek naming and ISO (Q6).
+- **Confirmed by the owner on 2026-12-23 (build every request):** B11 (anon swarm and hardware-address randomizing were listed as excluded in `FEATURES.md`, but asked for again on 2026-12-23); X11 Termux access (listed as out of scope in `FEATURES.md`); P14 / P15 (secret and dev-only art never confirmed as made).

@@ -102,13 +102,25 @@ impl std::fmt::Display for BotError {
 /// allowed); everything else, other loopback ports and `localhost` included,
 /// is refused (one model server, one address).
 pub fn check_endpoint(e: &str) -> Result<&'static str, BotError> {
+    use std::net::ToSocketAddrs;
     let t = e.trim();
     let t = t.strip_suffix('/').unwrap_or(t);
-    if t == ENDPOINT && lillith_mind::llm::local_base(t).is_ok() {
-        Ok(ENDPOINT)
-    } else {
-        Err(BotError::NotLoopback(e.to_string()))
+    if t != ENDPOINT {
+        return Err(BotError::NotLoopback(e.to_string()));
     }
+    let parsed =
+        lillith_mind::llm::local_base(t).map_err(|_| BotError::NotLoopback(e.to_string()))?;
+    let host_port = parsed
+        .strip_prefix("http://")
+        .ok_or_else(|| BotError::NotLoopback(e.to_string()))?;
+    let addrs: Vec<_> = host_port
+        .to_socket_addrs()
+        .map_err(|_| BotError::NotLoopback(e.to_string()))?
+        .collect();
+    if addrs.is_empty() || !addrs.iter().all(|a| a.ip().is_loopback()) {
+        return Err(BotError::NotLoopback(e.to_string()));
+    }
+    Ok(ENDPOINT)
 }
 
 /// A model alias: 1..=128 of `[A-Za-z0-9._:-]` (a GGUF file *name*, never a
@@ -315,7 +327,8 @@ impl Bot {
 
     /// Adds a memory note (one line, capped; oldest drop first).
     pub fn remember(&mut self, note: &str) {
-        let n: String = lillith_core::launch_audit::one_column(note)
+        let clean = super::redact::redact_text(note);
+        let n: String = lillith_core::launch_audit::one_column(&clean)
             .chars()
             .take(400)
             .collect();

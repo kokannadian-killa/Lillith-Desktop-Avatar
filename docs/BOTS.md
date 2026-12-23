@@ -295,3 +295,41 @@ or give up on anything non-trivial. To give a coder bot a stronger **local** mod
    request. With no alias, a bot uses the chat model.
 
 A 7B model on a CPU-only laptop is slow, and bots wait in one queue because there is one model.
+
+
+## Swarm on Android (first version, feat/android-swarm)
+
+A small Java swarm in the Android app, in `android/app/src/com/kokannadian/lillith/swarm/`
+(plus `SwarmHost.java` and `SwarmModel.java`). It follows the desktop engine's rules but does not
+reuse the Rust crate: `lillith-learn` brings tokio, rustls, memory and mind code and the desktop
+loopback llama-server client, while the phone runs her GGUF in-process through llama.cpp JNI, so a
+Java package that calls the already loaded model was the simpler route. Desktop behaviour is unchanged.
+
+- **Where:** long-press menu > **Swarm**, or Setup > **Swarm...**. The **Offline bots** switch on
+  Offline & Entitlements (off by default) is the swarm's on/off switch; the Swarm screen offers to turn it on with a tap.
+- **Run:** type a goal, tap Start, then confirm on a card. If no model is loaded the screen says so and
+  nothing runs. The model splits the goal into at most 4 tasks (numbered list or JSON array); if the reply
+  can't be read, the goal is split on lines, `;` and "then". Tasks go round robin to the bots **Nyx**,
+  **Raven**, **Vesper** and **Lilith-2**, one at a time. One model request at a time; chat goes first
+  (a swarm request waits for chat, and steps aside if chat starts while it is generating).
+- **Files:** each run gets a new folder `files/swarm/projects/run-<time>-<n>/`. Bots ask for files with
+  `=== WRITE path` ... `=== END` and `=== DELETE path` blocks (at most 3 per task, 32 KB each).
+  `..`, `.`, absolute paths, backslashes and symbolic links are refused. No commands, no network, no new permissions.
+- **Approval:** every create, overwrite and delete shows a card with the exact path and content (before and
+  after for an overwrite). The approval is bound by SHA-256 to the nonce, action, path, new content and the
+  content before, and works once. Deny, no answer within 5 minutes, or leaving the screen means no.
+- **Stop all** ends the swarm's own model call, queued tasks and any open card. The safeword is unchanged
+  (it hushes her voice only, as on desktop).
+- **Audit:** `files/swarm/audit.log` gets a line for start, each approval or refusal, each write or delete,
+  refused paths and stop. If the line can't be written, the action doesn't happen.
+- **Avatar:** reactions through the overlay's REACT action: `event_loading` (working),
+  `event_approval_needed` (needs OK), `victory_jump` (done), `pose_shush` (refused / stopped), `event_error` (failed).
+- **Restart:** the board is saved; after the app process dies, unfinished tasks show as Stopped and nothing restarts.
+- **Templates:** Save as template on a finished run, My templates (Run again, Rename, Delete with confirm),
+  and 4 starters (Checklist, Packing list, Message draft, Simple README). One JSON file per template in
+  `files/swarm/templates/`, format `lillith-swarm-template` version 1 (see `SwarmTemplates.java`).
+  Blanks `{{key}}` are filled as plain text in one pass. A template never stores approvals, results,
+  produced file contents or absolute paths. Run again always makes a new run in a new folder, and every
+  file change asks again.
+- **Not built / not tested:** no shell commands, no app building, no web, no parallel bots, no per-bot memory.
+  Tested only with JVM unit tests (`android/swarm-tests.sh`); not tried on a phone or emulator.

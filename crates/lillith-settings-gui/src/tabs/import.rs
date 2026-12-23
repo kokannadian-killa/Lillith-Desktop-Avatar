@@ -19,7 +19,9 @@
 use super::{SettingsTab, Shared};
 use crate::chrome;
 use crate::task::Task;
-use crate::video_import::{self as vi, Candidate, Event, ImportCmd, Job, JobMsg, Matte, Outcome};
+use crate::video_import::{
+    self as vi, Candidate, CreateCmd, Event, ImportCmd, Job, JobMsg, Matte, Outcome,
+};
 use egui::RichText;
 use lillith_anim::user_clips;
 use lillith_core::soul_contract::{PendingAction, SoulContract};
@@ -49,10 +51,22 @@ struct Tools {
     model: Option<PathBuf>,
 }
 
+/// Active workflow inside Pose Builder (additive: Import Video stays default).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum PoseMode {
+    #[default]
+    Import,
+    Create,
+}
+
 /// The decision waiting on the card.
 enum Pending {
     Start {
         cmd: ImportCmd,
+        action: PendingAction,
+    },
+    StartCreate {
+        cmd: CreateCmd,
         action: PendingAction,
     },
     Approve {
@@ -67,13 +81,16 @@ enum Pending {
 impl Pending {
     fn action(&self) -> &PendingAction {
         match self {
-            Pending::Start { action, .. } | Pending::Approve { action, .. } => action,
+            Pending::Start { action, .. }
+            | Pending::StartCreate { action, .. }
+            | Pending::Approve { action, .. } => action,
         }
     }
     /// The audit-line note.
     fn note(&self) -> String {
         match self {
             Pending::Start { cmd, .. } => format!("pose builder import {}", file_name(&cmd.input)),
+            Pending::StartCreate { cmd, .. } => format!("pose builder create batch={}", cmd.batch),
             Pending::Approve { name, .. } => format!("pose builder add clip {name}"),
         }
     }
@@ -82,6 +99,11 @@ impl Pending {
             Pending::Start { cmd, .. } => format!(
                 "Import {} into Pose Builder (staging: {})",
                 file_name(&cmd.input),
+                cmd.out.display()
+            ),
+            Pending::StartCreate { cmd, .. } => format!(
+                "Create {} local remix clip(s) in Pose Builder (add-only staging: {})",
+                cmd.batch,
                 cmd.out.display()
             ),
             Pending::Approve {
@@ -148,6 +170,33 @@ pub struct ImportTab {
     /// Advanced: `--matte`, `--max-candidates`.
     matte: Matte,
     max_candidates: u32,
+    /// Pose Builder mode: Import Video (default) or Create / Remix.
+    mode: PoseMode,
+    /// Discovered loadable clips (built-in + user) for remixing.
+    available_clips: Vec<String>,
+    /// Selected existing source clips for Create / Remix.
+    selected_sources: std::collections::BTreeSet<String>,
+    /// Filter box for the existing clips picker.
+    clip_filter: String,
+    /// Plain-English creation request.
+    create_request: String,
+    /// Number of varied clips to propose in one batch (1..=6).
+    create_batch: u32,
+    /// Deterministic seed for reproducibility.
+    create_seed: u32,
+    /// Local loopback LLM URL (127.0.0.1 only).
+    llm_url: String,
+    /// Whether to ask the local loopback LLM before deterministic fallback.
+    use_llm: bool,
+    /// Optional loopback generation backend (off by default).
+    enable_gen_backend: bool,
+    gen_backend_url: String,
+    /// Opt-in: keep audio on uploaded video (default false = stripped).
+    keep_audio: bool,
+    /// Test hook: fixed planner script path.
+    planner_script_override: Option<PathBuf>,
+    /// Built-in clips directory override (default: repo assets/generated).
+    builtin_clips_dir: Option<PathBuf>,
 }
 
 fn file_name(p: &Path) -> String {
@@ -177,7 +226,34 @@ impl ImportTab {
             tools_override: None,
             matte: Matte::Auto,
             max_candidates: 0,
+            mode: PoseMode::Import,
+            available_clips: Vec::new(),
+            selected_sources: std::collections::BTreeSet::new(),
+            clip_filter: String::new(),
+            create_request: "smooth ping-pong loop with subtle zoom".into(),
+            create_batch: 2,
+            create_seed: 42,
+            llm_url: vi::DEFAULT_LLM_URL.into(),
+            use_llm: true,
+            enable_gen_backend: false,
+            gen_backend_url: vi::DEFAULT_GEN_BACKEND_URL.into(),
+            keep_audio: false,
+            planner_script_override: None,
+            builtin_clips_dir: Some(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/generated"),
+            ),
         }
+    }
+
+    fn refresh_available_clips(&mut self) {
+        let mut dirs: Vec<&Path> = Vec::new();
+        if let Some(d) = &self.builtin_clips_dir {
+            dirs.push(d.as_path());
+        }
+        if let Some(d) = &self.clips_dir {
+            dirs.push(d.as_path());
+        }
+        self.available_clips = vi::list_available_clips(&dirs);
     }
 
     fn log_line(&mut self, l: impl Into<String>) {
@@ -346,6 +422,7 @@ impl ImportTab {
         SoulContract::new(self.audit.clone()).record_note("CONFIRM", p.action(), &p.note());
         match p {
             Pending::Start { cmd, .. } => self.start(cmd, ctx),
+            Pending::StartCreate { cmd, .. } => self.start_create(cmd, ctx),
             Pending::Approve { card, .. } => self.approve(card),
         }
     }
@@ -357,6 +434,297 @@ impl ImportTab {
         };
         SoulContract::new(self.audit.clone()).record_note("DENY", p.action(), &p.note());
         self.log_line(format!("✕ denied: {}", p.summary()));
+    }
+
+    /// **Create clip batch**: validates loopback URLs and raises its Soul Contract card.
+    fn propose_create(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        if self.selected_sources.is_empty() && self.input.is_none() {
+            self.error =
+                Some("Pick at least one existing clip or choose a video to remix first.".into());
+            return;
+        }
+        if self.use_llm && !vi::is_loopback_url(&self.llm_url) {
+            self.error = Some(
+                "Local LLM URL must be loopback only (http://127.0.0.1:..., localhost, or [::1])."
+                    .into(),
+            );
+            return;
+        }
+        if self.enable_gen_backend && !vi::is_loopback_url(&self.gen_backend_url) {
+            self.error = Some(
+                "Optional generation backend URL must be loopback only (127.0.0.1 / localhost)."
+                    .into(),
+            );
+            return;
+        }
+        let tools = match self.tools() {
+            Ok(t) => t,
+            Err(m) => {
+                self.error = Some(m);
+                return;
+            }
+        };
+        let planner_script = self
+            .planner_script_override
+            .clone()
+            .or_else(vi::find_planner_script);
+        let Some(script) = planner_script else {
+            self.error = Some(
+                "The clip creator planner (tools/video-pipeline/clip_planner.py) wasn't found."
+                    .into(),
+            );
+            return;
+        };
+        let Some(root) = self.staging_root.clone() else {
+            self.error = Some("No data folder (set $HOME / %LOCALAPPDATA%).".into());
+            return;
+        };
+        let req = self.create_request.trim();
+        let request = if req.is_empty() {
+            "smooth varied remix loop".to_string()
+        } else {
+            req.to_string()
+        };
+        let cmd = CreateCmd {
+            python: tools.python,
+            script,
+            out: root.join(vi::new_job_id()),
+            clips_dir: self.builtin_clips_dir.clone(),
+            user_clips_dir: self.clips_dir.clone(),
+            sources: self.selected_sources.iter().cloned().collect(),
+            upload: self.input.clone(),
+            request,
+            batch: self.create_batch.clamp(1, 6),
+            seed: self.create_seed,
+            llm_url: self.llm_url.trim().to_string(),
+            use_llm: self.use_llm,
+            enable_gen_backend: self.enable_gen_backend,
+            gen_backend_url: self.gen_backend_url.trim().to_string(),
+            keep_audio: self.keep_audio,
+            max_ram_mb: vi::DEFAULT_MAX_RAM_MB,
+            matte: self.matte,
+            model: tools.model,
+            ffmpeg: tools.ffmpeg,
+            ffprobe: tools.ffprobe,
+        };
+        let action = PendingAction::RunCommand {
+            command: cmd.display(),
+            cwd: None,
+            timeout_s: 0,
+        };
+        self.error = None;
+        self.pending = Some(Pending::StartCreate { cmd, action });
+    }
+
+    fn start_create(&mut self, cmd: CreateCmd, ctx: &egui::Context) {
+        self.clear_cards();
+        let root = cmd.out.parent().map(Path::to_path_buf).unwrap_or_default();
+        let job = cmd
+            .out
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let staging = match vi::create_staging(&root, &job) {
+            Ok(d) => d,
+            Err(e) => {
+                self.error = Some(format!("Couldn't create {}: {e}", cmd.out.display()));
+                return;
+            }
+        };
+        let repaint = ctx.clone();
+        match Job::spawn(cmd.command(), staging.clone(), move || {
+            repaint.request_repaint()
+        }) {
+            Ok(j) => {
+                self.log_line(format!("▶ clip creator started (batch {})", cmd.batch));
+                self.job = Some(j);
+                self.staging = Some(staging);
+                self.stage = "planning".into();
+                self.pct = 0.0;
+                self.msg.clear();
+                self.error = None;
+            }
+            Err(e) => {
+                let _ = vi::remove_staging(&root, &staging);
+                self.error = Some(format!(
+                    "Couldn't start clip creator ({}): {e}",
+                    cmd.python.display()
+                ));
+            }
+        }
+    }
+
+    fn create_ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+        let ctx = ui.ctx().clone();
+        let idle = self.job.is_none();
+        chrome::section(
+            ui,
+            "CREATE / REMIX CLIPS",
+            Some("100% local · Soul Contract gated"),
+            |ui| {
+                ui.label(
+                RichText::new(
+                    "Build brand-new looping poses on your CPU from existing clips and/or a newly                      uploaded video. Optional local LLM planning connects only to 127.0.0.1 and                      falls back to deterministic CPU planning when offline. Every run and every                      added clip requires your mouse click.",
+                )
+                .color(c32(pal::TEXT_DIM)),
+            );
+                ui.add_space(6.0);
+
+                // Existing clips picker
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Existing clips").strong());
+                    if idle && chrome::stone_button(ui, "Refresh").clicked() {
+                        self.refresh_available_clips();
+                    }
+                    ui.add_enabled(
+                        idle,
+                        egui::TextEdit::singleline(&mut self.clip_filter)
+                            .hint_text("filter clips…")
+                            .desired_width(160.0),
+                    );
+                    chrome::hint(ui, &format!("{} selected", self.selected_sources.len()));
+                });
+                if self.available_clips.is_empty() {
+                    chrome::hint(
+                        ui,
+                        "Click Refresh to list installed clips, or upload a video below.",
+                    );
+                } else {
+                    let flt = self.clip_filter.trim().to_ascii_lowercase();
+                    egui::ScrollArea::vertical()
+                        .id_salt("create-clip-list")
+                        .max_height(110.0)
+                        .show(ui, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                for name in &self.available_clips {
+                                    if !flt.is_empty() && !name.to_ascii_lowercase().contains(&flt)
+                                    {
+                                        continue;
+                                    }
+                                    let mut picked = self.selected_sources.contains(name);
+                                    if ui
+                                        .add_enabled(idle, egui::SelectableLabel::new(picked, name))
+                                        .clicked()
+                                    {
+                                        picked = !picked;
+                                        if picked {
+                                            self.selected_sources.insert(name.clone());
+                                        } else {
+                                            self.selected_sources.remove(name);
+                                        }
+                                    }
+                                }
+                            });
+                        });
+                }
+
+                ui.add_space(6.0);
+                // Optional uploaded video
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Optional upload").strong());
+                    let r = ui.add_enabled(
+                        idle,
+                        egui::TextEdit::singleline(&mut self.input_buf)
+                            .hint_text("path to a video (metadata stripped before processing)")
+                            .desired_width(280.0),
+                    );
+                    if r.lost_focus() && !self.input_buf.trim().is_empty() {
+                        let p = PathBuf::from(self.input_buf.trim());
+                        if self.input.as_deref() != Some(p.as_path()) {
+                            self.choose(p, shared);
+                        }
+                    }
+                    if cfg!(feature = "file-dialog")
+                        && idle
+                        && self.browsing.is_none()
+                        && chrome::stone_button(ui, "Browse…").clicked()
+                    {
+                        self.browsing = browse_video(&ctx);
+                    }
+                    if idle && self.input.is_some() && chrome::stone_button(ui, "Clear").clicked() {
+                        self.input = None;
+                        self.input_buf.clear();
+                    }
+                });
+
+                ui.add_space(6.0);
+                chrome::row(ui, "Request", |ui| {
+                    ui.add_enabled(
+                        idle,
+                        egui::TextEdit::singleline(&mut self.create_request)
+                            .hint_text("e.g. slow ping-pong loop with zoom and neon rim")
+                            .desired_width(360.0),
+                    );
+                });
+                chrome::row(ui, "Batch & seed", |ui| {
+                    ui.add_enabled(
+                        idle,
+                        egui::DragValue::new(&mut self.create_batch).range(1..=6),
+                    );
+                    chrome::hint(ui, "clips (1–6)   seed:");
+                    ui.add_enabled(
+                        idle,
+                        egui::DragValue::new(&mut self.create_seed).range(0..=999_999),
+                    );
+                });
+                chrome::row(ui, "Local LLM", |ui| {
+                    ui.add_enabled(
+                        idle,
+                        egui::Checkbox::new(&mut self.use_llm, "Use loopback LLM"),
+                    );
+                    ui.add_enabled(
+                        idle && self.use_llm,
+                        egui::TextEdit::singleline(&mut self.llm_url).desired_width(200.0),
+                    );
+                });
+
+                egui::CollapsingHeader::new("Optional loopback generator & privacy")
+                .id_salt("create-advanced")
+                .show(ui, |ui| {
+                    ui.add_enabled_ui(idle, |ui| {
+                        ui.checkbox(
+                            &mut self.keep_audio,
+                            "Keep audio when sanitizing uploaded video (default: dropped; metadata always stripped)",
+                        );
+                        ui.checkbox(
+                            &mut self.enable_gen_backend,
+                            "Probe optional local generator on loopback (off by default)",
+                        );
+                        if self.enable_gen_backend {
+                            chrome::row(ui, "Generator URL", |ui| {
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.gen_backend_url)
+                                        .desired_width(220.0),
+                                );
+                            });
+                            chrome::hint(
+                                ui,
+                                "Connects strictly to 127.0.0.1. If absent, CPU remixing runs instead (remixing is not generative video).",
+                            );
+                        }
+                    });
+                });
+
+                ui.add_space(6.0);
+                let can_create =
+                    idle && (!self.selected_sources.is_empty() || self.input.is_some());
+                if chrome::blade_button(ui, "✦ Create clip batch", can_create).clicked() {
+                    self.propose_create();
+                }
+
+                if self.job.is_some() || !self.stage.is_empty() {
+                    ui.add_space(6.0);
+                    self.progress(ui);
+                }
+                if let Some(e) = &self.error {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(e).color(c32(pal::BAD)));
+                }
+            },
+        );
     }
 
     fn start(&mut self, cmd: ImportCmd, ctx: &egui::Context) {
@@ -960,63 +1328,97 @@ impl SettingsTab for ImportTab {
         let ctx = ui.ctx().clone();
         let idle = self.job.is_none();
 
-        chrome::section(ui, "IMPORT VIDEO", Some("Soul Contract gated"), |ui| {
-            self.drop_zone(ui, shared);
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                let r = ui.add_enabled(
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled(
                     idle,
-                    egui::TextEdit::singleline(&mut self.input_buf)
-                        .hint_text("or paste a path to a video")
-                        .desired_width(320.0),
-                );
-                if r.lost_focus() && !self.input_buf.trim().is_empty() {
-                    let p = PathBuf::from(self.input_buf.trim());
-                    if self.input.as_deref() != Some(p.as_path()) {
-                        self.choose(p, shared);
-                    }
-                }
-                if cfg!(feature = "file-dialog")
-                    && idle
-                    && self.browsing.is_none()
-                    && chrome::stone_button(ui, "Browse…").clicked()
-                {
-                    self.browsing = browse_video(&ctx);
-                }
-                if chrome::blade_button(ui, "✦ Start import", idle && self.input.is_some())
-                    .clicked()
-                {
-                    self.propose_start();
-                }
-            });
-            egui::CollapsingHeader::new("Advanced")
-                .id_salt("import-advanced")
-                .show(ui, |ui| {
-                    ui.add_enabled_ui(idle, |ui| {
-                        chrome::row(ui, "Cut-out", |ui| {
-                            egui::ComboBox::from_id_salt("import-matte")
-                                .selected_text(self.matte.label())
-                                .show_ui(ui, |ui| {
-                                    for m in Matte::ALL {
-                                        ui.selectable_value(&mut self.matte, m, m.label());
-                                    }
-                                });
-                        });
-                        chrome::row(ui, "Max clips", |ui| {
-                            ui.add(egui::DragValue::new(&mut self.max_candidates).range(0..=99));
-                            chrome::hint(ui, "0 = no limit");
-                        });
-                    });
-                });
-            if self.job.is_some() || !self.stage.is_empty() {
-                ui.add_space(6.0);
-                self.progress(ui);
+                    egui::SelectableLabel::new(self.mode == PoseMode::Import, "Import Video"),
+                )
+                .clicked()
+            {
+                self.mode = PoseMode::Import;
             }
-            if let Some(e) = &self.error {
-                ui.add_space(4.0);
-                ui.label(RichText::new(e).color(c32(pal::BAD)));
+            if ui
+                .add_enabled(
+                    idle,
+                    egui::SelectableLabel::new(
+                        self.mode == PoseMode::Create,
+                        "Create / Remix (Local Agent)",
+                    ),
+                )
+                .clicked()
+            {
+                self.mode = PoseMode::Create;
+                if self.available_clips.is_empty() {
+                    self.refresh_available_clips();
+                }
             }
         });
+        ui.add_space(6.0);
+
+        if self.mode == PoseMode::Create {
+            self.create_ui(ui, shared);
+        } else {
+            chrome::section(ui, "IMPORT VIDEO", Some("Soul Contract gated"), |ui| {
+                self.drop_zone(ui, shared);
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    let r = ui.add_enabled(
+                        idle,
+                        egui::TextEdit::singleline(&mut self.input_buf)
+                            .hint_text("or paste a path to a video")
+                            .desired_width(320.0),
+                    );
+                    if r.lost_focus() && !self.input_buf.trim().is_empty() {
+                        let p = PathBuf::from(self.input_buf.trim());
+                        if self.input.as_deref() != Some(p.as_path()) {
+                            self.choose(p, shared);
+                        }
+                    }
+                    if cfg!(feature = "file-dialog")
+                        && idle
+                        && self.browsing.is_none()
+                        && chrome::stone_button(ui, "Browse…").clicked()
+                    {
+                        self.browsing = browse_video(&ctx);
+                    }
+                    if chrome::blade_button(ui, "✦ Start import", idle && self.input.is_some())
+                        .clicked()
+                    {
+                        self.propose_start();
+                    }
+                });
+                egui::CollapsingHeader::new("Advanced")
+                    .id_salt("import-advanced")
+                    .show(ui, |ui| {
+                        ui.add_enabled_ui(idle, |ui| {
+                            chrome::row(ui, "Cut-out", |ui| {
+                                egui::ComboBox::from_id_salt("import-matte")
+                                    .selected_text(self.matte.label())
+                                    .show_ui(ui, |ui| {
+                                        for m in Matte::ALL {
+                                            ui.selectable_value(&mut self.matte, m, m.label());
+                                        }
+                                    });
+                            });
+                            chrome::row(ui, "Max clips", |ui| {
+                                ui.add(
+                                    egui::DragValue::new(&mut self.max_candidates).range(0..=99),
+                                );
+                                chrome::hint(ui, "0 = no limit");
+                            });
+                        });
+                    });
+                if self.job.is_some() || !self.stage.is_empty() {
+                    ui.add_space(6.0);
+                    self.progress(ui);
+                }
+                if let Some(e) = &self.error {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(e).color(c32(pal::BAD)));
+                }
+            });
+        }
 
         if !self.cards.is_empty() {
             chrome::section(ui, "CLIPS", Some("approve to add"), |ui| {
@@ -1371,5 +1773,76 @@ say(event="done", candidates=2, peak_rss_mb=321)
         assert!(!staging.exists());
         assert!(t.cards.is_empty());
         let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn create_rejects_non_loopback_llm_url() {
+        let d = tmp("create-nonloop");
+        let mut t = tab_in(&d, &d.join("user_import.py"));
+        t.planner_script_override = Some(stub_script(&d, "ok"));
+        t.selected_sources.insert("idle_a".into());
+        t.llm_url = "https://api.example.com/v1".into();
+        t.use_llm = true;
+        t.propose_create();
+        assert!(t.pending.is_none());
+        assert!(t.error.as_deref().unwrap_or("").contains("loopback only"));
+    }
+
+    #[test]
+    fn create_batch_requires_soul_contract_and_escape_denies() {
+        let d = tmp("create-card");
+        let mut t = tab_in(&d, &d.join("user_import.py"));
+        t.planner_script_override = Some(stub_script(&d, "ok"));
+        t.selected_sources.insert("idle_a".into());
+        t.create_batch = 2;
+        t.propose_create();
+        assert!(t.pending.is_some());
+        assert!(t.job.is_none());
+
+        let ctx = egui::Context::default();
+        lillith_theme::egui_theme::install(&ctx);
+        let mut s = shared();
+        frame(&ctx, &mut t, &mut s, vec![]);
+        frame(
+            &ctx,
+            &mut t,
+            &mut s,
+            vec![egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        assert!(t.pending.is_none());
+        assert!(t.job.is_none());
+        let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
+        assert!(
+            log.contains("DENY") && log.contains("pose builder create batch=2"),
+            "audit log: {log}"
+        );
+    }
+
+    #[test]
+    fn create_batch_streams_candidates_and_approves_additively() {
+        let d = tmp("create-run");
+        let stub = stub_script(&d, "ok");
+        let mut t = tab_in(&d, &stub);
+        t.planner_script_override = Some(stub);
+        t.selected_sources.insert("idle_a".into());
+        t.create_batch = 1;
+        t.propose_create();
+        assert!(t.pending.is_some());
+        let ctx = egui::Context::default();
+        t.confirm(&ctx);
+        pump(&mut t, |t| t.job.is_none());
+        assert!(!t.cards.is_empty(), "expected streamed candidate cards");
+        let first_name = t.cards[0].name.clone();
+        t.propose_approve(0);
+        assert!(t.pending.is_some());
+        t.confirm(&ctx);
+        assert!(matches!(t.cards[0].state, CardState::Approved(_)));
+        assert!(t.clips_dir.as_ref().unwrap().join(&first_name).is_dir());
     }
 }

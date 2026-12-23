@@ -753,3 +753,164 @@ frames = [ { x = 0, y = 0, w = 1, h = 1 } ]
         }
     }
 }
+
+/// Tag of the close-ups on her face (a push-in like [`crate::animator::CLEAVAGE_ZOOM_TAG`]).
+pub const FACE_ZOOM_TAG: &str = "face_zoom";
+
+/// Internal clips that are never offered as a pose: the plumbing
+/// [`is_pose`] leaves out, plus blend / transition clips by name, tag or
+/// blend record (`sit_down`, `stand_up`).
+pub fn is_internal(name: &str, m: &Manifest) -> bool {
+    !is_pose(name, m)
+        || name.contains("blend")
+        || m.clips
+            .get(name)
+            .is_some_and(|c| c.is_blend() || c.tags.iter().any(|t| t == "blend"))
+}
+
+/// A zoom-in clip: tagged `cleavage_zoom` or [`FACE_ZOOM_TAG`].
+pub fn is_zoom(name: &str, m: &Manifest) -> bool {
+    m.clips.get(name).is_some_and(|c| {
+        c.tags
+            .iter()
+            .any(|t| t == crate::animator::CLEAVAGE_ZOOM_TAG || t == FACE_ZOOM_TAG)
+    })
+}
+
+/// What the user's settings allow the pose picker and the zoom list to
+/// offer (Settings ▸ Avatar ▸ "Choose any pose", Poses ▸ Zoom-in clips).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PoseFilter<'a> {
+    /// The outfit worn now (`None` = base outfit: no seasonal clips).
+    pub active: Option<&'a Outfit>,
+    /// `[behavior.loneliness] max_severity`: clips rated above it are left out.
+    pub max_severity: u8,
+    /// A hand-picked (locked) outfit: only clips it is drawn in
+    /// ([`outfit_covered`]), as its idle cycle does.
+    pub locked: bool,
+}
+
+/// Every shipped pose the settings allow, sorted by name: no internal
+/// blend / transition clips, only the worn outfit's seasonal clips, only
+/// clips within the severity cap, and for a locked outfit only its own.
+pub fn pickable(m: &Manifest, f: &PoseFilter) -> Vec<String> {
+    let covered = match (f.locked, f.active) {
+        (true, Some(o)) => Some(outfit_covered(m, o)),
+        _ => None,
+    };
+    let mut v: Vec<String> = m
+        .clips
+        .iter()
+        .filter(|(n, c)| {
+            !is_internal(n, m)
+                && seasonal_visible(n, m, f.active)
+                && c.severity <= f.max_severity
+                && covered.as_ref().is_none_or(|o| o.contains(*n))
+        })
+        .map(|(n, _)| n.clone())
+        .collect();
+    v.sort();
+    v
+}
+
+/// The zoom-in clips among [`pickable`].
+pub fn zoom_clips(m: &Manifest, f: &PoseFilter) -> Vec<String> {
+    pickable(m, f)
+        .into_iter()
+        .filter(|n| is_zoom(n, m))
+        .collect()
+}
+
+/// [`pickable`] clips whose friendly [`label`] or name contains `query`
+/// (case-insensitive, trimmed; empty = all).
+pub fn search(names: &[String], query: &str) -> Vec<String> {
+    let q = query.trim().to_lowercase();
+    names
+        .iter()
+        .filter(|n| {
+            q.is_empty()
+                || label(n).to_lowercase().contains(&q)
+                || n.replace('_', " ").to_lowercase().contains(&q)
+        })
+        .cloned()
+        .collect()
+}
+
+/// Label of the "Zoom-in clips" group in Poses.
+pub const ZOOM_GROUP: &str = "Zoom-in clips";
+
+#[cfg(test)]
+mod picker_tests {
+    use super::*;
+
+    fn shipped() -> Manifest {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../assets/generated/manifest.toml");
+        Manifest::load(&p).expect("shipped manifest")
+    }
+
+    #[test]
+    fn picker_lists_poses_but_no_internal_clips() {
+        let m = shipped();
+        let all = pickable(
+            &m,
+            &PoseFilter {
+                max_severity: 5,
+                ..Default::default()
+            },
+        );
+        assert!(all.len() > 50, "{} clips", all.len());
+        for n in &all {
+            assert!(!n.starts_with("blend_"), "{n}");
+            assert!(!m.clips[n].is_blend(), "{n}");
+            assert!(!n.ends_with("_jiggle"), "{n}");
+            assert!(!is_seasonal(n, &m), "{n} seasonal on the base outfit");
+        }
+        assert!(!all
+            .iter()
+            .any(|n| n == "sit_down" || n == "stand_up" || n == "drag_held"));
+        assert!(all.iter().any(|n| n == "body_roll_slow"));
+        // Severity cap.
+        let mild = pickable(
+            &m,
+            &PoseFilter {
+                max_severity: 1,
+                ..Default::default()
+            },
+        );
+        assert!(mild.iter().all(|n| m.clips[n].severity <= 1));
+        assert!(mild.len() < all.len());
+    }
+
+    #[test]
+    fn picker_search_matches_friendly_names() {
+        let names = vec![
+            "idle_flirt_hip_lean".to_string(),
+            "body_roll_slow".to_string(),
+        ];
+        assert_eq!(search(&names, "hip LEAN"), ["idle_flirt_hip_lean"]);
+        assert_eq!(search(&names, "body roll"), ["body_roll_slow"]);
+        assert_eq!(search(&names, "  ").len(), 2);
+        assert!(search(&names, "zzz").is_empty());
+        assert_eq!(label("idle_flirt_hip_lean"), "Hip lean");
+    }
+
+    #[test]
+    fn zoom_list_is_tagged_push_ins_only() {
+        let m = shipped();
+        let f = PoseFilter {
+            max_severity: 5,
+            ..Default::default()
+        };
+        let z = zoom_clips(&m, &f);
+        assert!(!z.is_empty());
+        assert!(z.iter().all(|n| is_zoom(n, &m)));
+        assert!(
+            z.iter()
+                .any(|n| n.starts_with("squeeze_") || n.starts_with("idle_tease_")),
+            "{z:?}"
+        );
+        let all = pickable(&m, &f);
+        assert!(z.iter().all(|n| all.contains(n)));
+    }
+}

@@ -382,6 +382,7 @@ fn ctx<'a>(
         ledger: l,
         audit_log: None,
         cancel: c,
+        recent_writes: &[],
     }
 }
 

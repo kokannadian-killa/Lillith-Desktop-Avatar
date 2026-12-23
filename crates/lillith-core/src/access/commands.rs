@@ -337,6 +337,10 @@ pub fn classify(cmd: &str, deny: &[PathBuf]) -> CommandClass {
     }
 }
 
+/// Best-effort denylist for file-removing commands. This is NOT a standalone
+/// security boundary (arbitrary code in a script or build step can still unlink
+/// files); sandboxed execution ([`run_captured_sandboxed`]) is the real
+/// filesystem and network boundary for swarm batches.
 fn removal_in(w: &[String]) -> Option<String> {
     let mut i = 0;
     while i < w.len() {
@@ -349,8 +353,19 @@ fn removal_in(w: &[String]) -> Option<String> {
                 "`{p}` deletes files — ask me to delete instead so you can sign the list"
             ));
         }
-        if p == "find" && w[i + 1..].iter().any(|a| a == "-delete") {
-            return Some("`find -delete` deletes files — ask me to delete instead".into());
+        if p == "find" {
+            if w[i + 1..].iter().any(|a| a == "-delete") {
+                return Some("`find -delete` deletes files — ask me to delete instead".into());
+            }
+            for (k, arg) in w[i + 1..].iter().enumerate() {
+                if matches!(arg.as_str(), "-exec" | "-execdir" | "-ok" | "-okdir") {
+                    if let Some(sub) = w.get(i + 1 + k + 1..) {
+                        if let Some(r) = removal_in(sub) {
+                            return Some(r);
+                        }
+                    }
+                }
+            }
         }
         if (p == "git" && w.get(i + 1).is_some_and(|s| s == "clean"))
             || (p == "rsync"
@@ -372,7 +387,17 @@ fn removal_in(w: &[String]) -> Option<String> {
             continue;
         }
         if ["sh", "bash", "zsh", "fish", "dash"].contains(&p.as_str()) {
-            if let Some(pos) = w.iter().position(|a| a == "-c") {
+            if let Some(pos) = w[i + 1..]
+                .iter()
+                .position(|a| {
+                    a == "-c"
+                        || (a.starts_with('-')
+                            && !a.starts_with("--")
+                            && a[1..].chars().all(|c| c.is_ascii_alphabetic())
+                            && a[1..].contains('c'))
+                })
+                .map(|p| i + 1 + p)
+            {
                 if let Some(inner) = w.get(pos + 1) {
                     if let CommandClass::Removal(r) = classify(inner, &[]) {
                         return Some(r);
@@ -475,6 +500,14 @@ fn touches_deny(arg: &str, deny: &[PathBuf]) -> bool {
 /// Runs `cmd` through `sh -c` in `cwd` (home if `None`), with no stdin, a
 /// `timeout` and output capped at `cap` bytes. Returns the combined output and
 /// an `[exit N]` line (`[timed out after Ns]` if it was stopped).
+/// Optional caller-owned cancellation probe (e.g. a swarm `Cancel` token).
+pub type CancelProbe<'a> = &'a dyn Fn() -> bool;
+
+/// Environment variables preserved for sandboxed swarm commands. Everything
+/// else (`SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS`, API keys, tokens, etc.)
+/// is scrubbed via `env_clear()`.
+pub const SANDBOX_ENV_ALLOWLIST: &[&str] = &["PATH", "LANG", "LC_ALL", "LC_CTYPE", "TERM", "TZ"];
+
 pub fn run_captured(
     cmd: &str,
     cwd: Option<&Path>,
@@ -489,6 +522,190 @@ pub fn run_captured(
         }
     }
     run_child(c, timeout, cap)
+}
+
+/// Runs `cmd` confined inside `sandbox_dir` using Linux bubblewrap (`bwrap`):
+/// - root filesystem read-only (`--ro-bind / /`), sensitive user secret dirs
+///   hidden (`~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/lillith`)
+/// - only `sandbox_dir` writable (`--bind`) plus a private `/tmp` (`--tmpfs`)
+/// - network namespace unshared (`--unshare-net`, no external or host loopback)
+/// - environment cleared and repopulated strictly from [`SANDBOX_ENV_ALLOWLIST`]
+///   with `HOME=sandbox_dir` and `TMPDIR=/tmp`
+/// - honours both the process-wide kill switch and `cancel` (re-checked before
+///   and immediately after spawn).
+///
+/// Fails closed if `bwrap` is not available; never falls back to unsandboxed `sh`.
+#[cfg(target_os = "linux")]
+pub fn run_captured_sandboxed(
+    cmd: &str,
+    sandbox_dir: &Path,
+    timeout: Duration,
+    cap: usize,
+    cancel: Option<CancelProbe<'_>>,
+) -> std::io::Result<String> {
+    let bwrap = if Path::new("/usr/bin/bwrap").is_file() {
+        "/usr/bin/bwrap"
+    } else {
+        "bwrap"
+    };
+    run_captured_sandboxed_with_bwrap(bwrap, cmd, sandbox_dir, timeout, cap, cancel)
+}
+
+/// Like [`run_captured_sandboxed`] with an explicit `bwrap` binary path (also
+/// used by tests to prove missing or failing `bwrap` refuses to run unsandboxed).
+#[cfg(target_os = "linux")]
+pub fn run_captured_sandboxed_with_bwrap(
+    bwrap: &str,
+    cmd: &str,
+    sandbox_dir: &Path,
+    timeout: Duration,
+    cap: usize,
+    cancel: Option<CancelProbe<'_>>,
+) -> std::io::Result<String> {
+    if !sandbox_dir.is_dir() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "sandbox directory does not exist; refusing to run unsandboxed",
+        ));
+    }
+    let sb = sandbox_dir.canonicalize()?;
+    // Probe that bwrap actually starts before running the user command; if it
+    // is missing or exits non-zero, refuse clearly (never fall back to plain sh).
+    let probe = crate::proc::command(bwrap)
+        .arg("--version")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+    match probe {
+        Ok(st) if st.success() => {}
+        Ok(st) => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                format!("bubblewrap ({bwrap}) failed to start (status {st}); refusing to run unsandboxed"),
+            ));
+        }
+        Err(e) => {
+            return Err(std::io::Error::new(
+                e.kind(),
+                format!("bubblewrap ({bwrap}) is unavailable ({e}); refusing to run unsandboxed"),
+            ));
+        }
+    }
+
+    let mut c = crate::proc::command(bwrap);
+    // Root filesystem read-only; fresh /tmp, /var/tmp, /run, /workspace (if present)
+    // and real $HOME hide X11, Wayland, D-Bus, PipeWire, voice sockets, SSH/GPG keys,
+    // browser profiles, keyrings, Lillith config, bots.json, audit.log and other bots'
+    // projects. The project itself is mounted at neutral `/sandbox`.
+    c.args([
+        "--ro-bind",
+        "/",
+        "/",
+        "--dev",
+        "/dev",
+        "--proc",
+        "/proc",
+        "--tmpfs",
+        "/tmp",
+        "--tmpfs",
+        "/run",
+    ]);
+    for hide in ["/var/tmp", "/workspace"] {
+        let p = Path::new(hide);
+        if p.is_dir() {
+            c.arg("--tmpfs").arg(p);
+        }
+    }
+    if let Some(home) = super::home() {
+        if home.is_dir() {
+            c.arg("--tmpfs").arg(&home);
+        }
+    }
+    if let Some(xdg_rt) = std::env::var_os("XDG_RUNTIME_DIR") {
+        let rt = PathBuf::from(xdg_rt);
+        if rt.is_dir() && !rt.starts_with("/run") && !rt.starts_with("/tmp") {
+            c.arg("--tmpfs").arg(&rt);
+        }
+    }
+    // Mount project at neutral /sandbox (no real username in cwd/HOME).
+    // Cap per-file write size inside the sandbox shell (32 MiB) to bound disk filling.
+    let wrapped = format!("ulimit -f 65536 2>/dev/null; {cmd}");
+    c.args(["--dir", "/tmp/sandbox", "--bind"])
+        .arg(&sb)
+        .arg("/tmp/sandbox")
+        .arg("--unshare-user")
+        .arg("--unshare-uts")
+        .args(["--hostname", "worker"])
+        .arg("--unshare-net")
+        .arg("--die-with-parent")
+        .args(["--chdir", "/tmp/sandbox", "--", "/bin/sh", "-c", &wrapped]);
+
+    c.env_clear();
+    for &key in SANDBOX_ENV_ALLOWLIST {
+        if let Some(val) = std::env::var_os(key) {
+            if key == "PATH" {
+                let real_home = super::home()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let clean: Vec<&str> = val
+                    .to_str()
+                    .unwrap_or("/usr/local/bin:/usr/bin:/bin")
+                    .split(':')
+                    .filter(|seg| {
+                        !seg.is_empty() && (real_home.is_empty() || !seg.starts_with(&real_home))
+                    })
+                    .collect();
+                c.env(
+                    "PATH",
+                    if clean.is_empty() {
+                        "/usr/local/bin:/usr/bin:/bin".to_string()
+                    } else {
+                        clean.join(":")
+                    },
+                );
+            } else {
+                c.env(key, val);
+            }
+        }
+    }
+    if std::env::var_os("PATH").is_none() {
+        c.env("PATH", "/usr/local/bin:/usr/bin:/bin");
+    }
+    c.env("USER", "worker");
+    c.env("LOGNAME", "worker");
+    c.env("HOSTNAME", "worker");
+    c.env("HOME", "/tmp/sandbox");
+    c.env("TMPDIR", "/tmp");
+
+    run_child_cancellable(c, timeout, cap, cancel)
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn run_captured_sandboxed(
+    _cmd: &str,
+    _sandbox_dir: &Path,
+    _timeout: Duration,
+    _cap: usize,
+    _cancel: Option<CancelProbe<'_>>,
+) -> std::io::Result<String> {
+    Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "sandboxed command batches require Linux bubblewrap",
+    ))
+}
+
+/// Like [`run_child`], plus an optional caller cancellation probe checked before
+/// spawn, immediately after spawn, and on every poll tick.
+pub fn run_child_cancellable(
+    c: std::process::Command,
+    timeout: Duration,
+    cap: usize,
+    cancel: Option<CancelProbe<'_>>,
+) -> std::io::Result<String> {
+    #[cfg(test)]
+    let _gate = test_gate();
+    run_child_impl(c, timeout, cap, None, cancel)
 }
 
 /// The last line of a command's output when a stop ([`super::kill_switch::stop_all`]:
@@ -562,7 +779,7 @@ pub fn run_child_streaming(
 ) -> std::io::Result<String> {
     #[cfg(test)]
     let _gate = test_gate();
-    run_child_impl(c, timeout, cap, Some(sink))
+    run_child_impl(c, timeout, cap, Some(sink), None)
 }
 
 fn run_child_ungated(
@@ -570,7 +787,7 @@ fn run_child_ungated(
     timeout: Duration,
     cap: usize,
 ) -> std::io::Result<String> {
-    run_child_impl(c, timeout, cap, None)
+    run_child_impl(c, timeout, cap, None, None)
 }
 
 /// Reads `r` line by line, sending each line on `lines` and keeping a
@@ -616,6 +833,7 @@ fn run_child_impl(
     timeout: Duration,
     cap: usize,
     mut sink: Option<LineSink<'_>>,
+    cancel: Option<CancelProbe<'_>>,
 ) -> std::io::Result<String> {
     let epoch = super::kill_switch::epoch();
     // A global stop disarms dispatch (every process, until re-armed).
@@ -624,6 +842,10 @@ fn run_child_impl(
             std::io::ErrorKind::PermissionDenied,
             super::stop_session::DISARMED_MSG,
         ));
+    }
+    let cancelled = || super::kill_switch::stopped_since(epoch) || cancel.is_some_and(|f| f());
+    if cancelled() {
+        return Ok(STOPPED_LINE.into());
     }
     c.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
@@ -665,6 +887,26 @@ fn run_child_impl(
     let mut tracked = super::stop_session::track_group(child.id(), epoch);
     // Descendants seen so far (a stop kills them even if they left the group).
     let mut seen: Vec<(u32, u64)> = Vec::new();
+    // Close the spawn race (QA L4): if a stop or swarm cancel arrived while
+    // spawning, kill the child tree immediately before entering the wait loop.
+    if cancelled() {
+        #[cfg(windows)]
+        if let Some(ref j) = job {
+            j.terminate();
+        }
+        freeze_group(child.id());
+        super::stop_session::kill_descendants(child.id(), &mut seen);
+        tracked.note_pids(&seen);
+        let unconfirmed = !kill_tree(&mut child);
+        drop(job);
+        if unconfirmed {
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+            return Ok(format!("{INCOMPLETE_LINE}\n{STOPPED_LINE}"));
+        }
+        return Ok(STOPPED_LINE.into());
+    }
     let so = child.stdout.take();
     let se = child.stderr.take();
     // Both pipes are drained continuously (so the child never blocks on a
@@ -715,7 +957,7 @@ fn run_child_impl(
                 tracked.note_pids(&seen);
             }
         }
-        let why = if super::kill_switch::stopped_since(epoch) {
+        let why = if cancelled() {
             Some("safeword")
         } else if start.elapsed() >= timeout {
             Some("timeout")
@@ -750,6 +992,7 @@ fn run_child_impl(
     };
     let mut drain = Drain {
         epoch,
+        cancel,
         deadline: start + timeout,
         child: &mut child,
         seen: &mut seen,
@@ -804,6 +1047,7 @@ fn run_child_impl(
 /// close-on-exec, so no unrelated program Lillith starts inherits them.)
 struct Drain<'a> {
     epoch: u64,
+    cancel: Option<CancelProbe<'a>>,
     /// The run's overall timeout: a pipe still held open by a background
     /// process after the child exited is not waited on past it.
     deadline: Instant,
@@ -833,7 +1077,9 @@ impl Drain<'_> {
                     }
                 }
                 Err(RecvTimeoutError::Timeout) => {
-                    let why = if super::kill_switch::stopped_since(self.epoch) {
+                    let why = if super::kill_switch::stopped_since(self.epoch)
+                        || self.cancel.is_some_and(|f| f())
+                    {
                         Some("safeword")
                     } else if Instant::now() >= self.deadline {
                         Some("timeout")

@@ -104,7 +104,21 @@ enum View {
     Chat,
     Settings,
     NewBot,
+    /// The local bot swarm: roster, task board, live logs.
+    Swarm,
 }
+
+/// Which card's Yes was clicked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shown {
+    /// Bot `i`'s next step.
+    Step(usize),
+    /// The swarm's front card.
+    Swarm,
+}
+
+/// Popup id of the swarm's Soul Contract card.
+pub const SWARM_CARD_ID: &str = "bots-swarm-contract";
 
 pub struct BotsTab {
     roster: Vec<BotDef>,
@@ -136,6 +150,8 @@ pub struct BotsTab {
     stop_all_fn: fn(Duration) -> StopOutcome,
     ctx: Option<egui::Context>,
     privacy: crate::bots::privacy::ui::PrivacyPanel,
+    /// The local bot swarm (slice 2).
+    swarm: bots::swarm_ui::SwarmUi,
 }
 
 /// The real "Stop all": barrier saved, then every process's confirmation.
@@ -185,6 +201,7 @@ impl BotsTab {
             stop_all_fn: real_stop_all,
             ctx: None,
             privacy: crate::bots::privacy::ui::PrivacyPanel::default(),
+            swarm: bots::swarm_ui::SwarmUi::from_config(&shared.config_path),
         }
     }
 
@@ -281,6 +298,7 @@ impl BotsTab {
     /// before this returns; whether every Lillith process confirmed is
     /// checked off the UI thread and shown as it really is.
     fn stop_everything(&mut self) {
+        self.swarm.stop_all("Stop all");
         let stop = self.stop_all_fn;
         let Some(ctx) = self.ctx.clone() else {
             self.stop_line = Some(stop(CONFIRM_DEADLINE).line());
@@ -297,6 +315,9 @@ impl BotsTab {
     /// The kill switch moved (Ctrl-C, Stop all, another stop): every bot
     /// drops its work.
     fn on_kill_switch(&mut self) {
+        // The goal's own token also sees the kill switch; this drops the
+        // cards now. The next goal gets a fresh coordinator and token.
+        self.swarm.stop_all("kill switch");
         for r in &mut self.runs {
             let active = r.busy() || !r.queue.is_empty();
             if let Some(t) = r.thinking.take() {
@@ -315,25 +336,67 @@ impl BotsTab {
 
     /// Mouse Yes on the card: run the front step of bot `i`.
     fn approve(&mut self, i: usize, ctx: &egui::Context) {
-        let audit = self.audit.clone();
+        self.card_yes(Shown::Step(i), ctx);
+    }
+
+    /// The tab's one click-token site. Called only for a card's Yes
+    /// (`soul_contract_popup` answers Yes only to a primary pointer click on
+    /// its non-focusable button), with the card that was shown: a bot step
+    /// (its exact action) or the swarm's front card (its batch / plan
+    /// fingerprint; `SwarmUi::approve` refuses any other).
+    fn card_yes(&mut self, shown: Shown, ctx: &egui::Context) {
+        enum Go {
+            Step(usize, PendingAction, Step),
+            Swarm,
+        }
+        let (go, source, fingerprint) = match shown {
+            Shown::Step(i) => {
+                let Some((action, step)) = self.take_step(i) else {
+                    return;
+                };
+                let fp = action.click_fingerprint();
+                (Go::Step(i, action, step), "settings bots card", fp)
+            }
+            Shown::Swarm => {
+                let Some(card) = self.swarm.card() else {
+                    return;
+                };
+                (Go::Swarm, "settings swarm card", card.fingerprint)
+            }
+        };
+        let click = lillith_core::soul_contract::ClickConfirm::pointer_clicked(source, fingerprint);
+        match go {
+            Go::Step(i, action, step) => self.run_step(i, ctx, action, step, click),
+            Go::Swarm => {
+                self.swarm.approve(click);
+            }
+        }
+    }
+
+    /// Bot `i`'s front step and its action, unless one is running.
+    fn take_step(&mut self, i: usize) -> Option<(PendingAction, Step)> {
         let journal = self.journal.clone();
+        let r = self.runs.get_mut(i)?;
+        if r.exec.is_some() {
+            return None;
+        }
+        let step = r.queue.pop_front()?;
+        Some((step.action(&journal), step))
+    }
+
+    fn run_step(
+        &mut self,
+        i: usize,
+        ctx: &egui::Context,
+        action: PendingAction,
+        step: Step,
+        click: lillith_core::soul_contract::ClickConfirm,
+    ) {
+        let audit = self.audit.clone();
         let id = self.roster[i].id.clone();
         let r = &mut self.runs[i];
-        if r.exec.is_some() {
-            return;
-        }
-        let Some(step) = r.queue.pop_front() else {
-            return;
-        };
-        let action = step.action(&journal);
         r.say(Who::System, format!("▶ {}", action.prompt().summary));
         r.status = BotStatus::Working;
-        // Only called for the card's Yes (`soul_contract_popup` answers Yes
-        // only to a primary pointer click on its non-focusable button).
-        let click = lillith_core::soul_contract::ClickConfirm::pointer_clicked(
-            "settings bots card",
-            action.click_fingerprint(),
-        );
         r.exec = Some((worker::execute(ctx, &id, action, audit, click), step));
     }
 
@@ -568,6 +631,10 @@ impl BotsTab {
             }
             if chrome::stone_button(ui, "■ Stop all").clicked() {
                 self.stop_everything();
+            }
+            // Same row as Stop all, so the Bots views keep their height.
+            if chrome::stone_button(ui, "Swarm").clicked() {
+                self.view = View::Swarm;
             }
         });
         chrome::hint(
@@ -953,7 +1020,7 @@ impl SettingsTab for BotsTab {
         13
     }
     fn busy(&self) -> bool {
-        self.runs.iter().any(Run::busy) || self.stop_all.is_some()
+        self.runs.iter().any(Run::busy) || self.stop_all.is_some() || self.swarm.running()
     }
     fn pending(&self) -> usize {
         usize::from(self.roster != self.saved)
@@ -979,6 +1046,7 @@ impl SettingsTab for BotsTab {
         match arg {
             "new" => self.view = View::NewBot,
             "settings" => self.view = View::Settings,
+            "swarm" => self.view = View::Swarm,
             a => {
                 if let Some(i) = self
                     .roster
@@ -1007,6 +1075,7 @@ impl SettingsTab for BotsTab {
             }
         }
         self.poll();
+        self.swarm.poll();
         if self.busy() {
             ctx.request_repaint_after(Duration::from_millis(250));
         }
@@ -1044,6 +1113,11 @@ impl SettingsTab for BotsTab {
             let w = ui.available_width();
             ui.allocate_ui_with_layout(vec2(w, h), Layout::top_down(Align::Min), |ui| {
                 ui.set_width(w);
+                if self.view == View::Swarm {
+                    self.swarm.ui(ui);
+                    self.swarm.templates_ui(ui);
+                    return;
+                }
                 if self.roster.is_empty() {
                     chrome::hint(ui, "No bots yet: + New bot.");
                     return;
@@ -1052,10 +1126,41 @@ impl SettingsTab for BotsTab {
                     View::Chat => self.chat_ui(ui),
                     View::Settings => self.settings_ui(ui, shared),
                     View::NewBot => self.new_bot_ui(ui, shared),
+                    View::Swarm => {}
                 }
             });
         });
 
+        // The swarm's front card (mouse-only Yes), on the Swarm view: every
+        // command / plan item listed, escaped.
+        if self.view == View::Swarm {
+            if let Some(card) = self.swarm.card() {
+                let title = match card.kind {
+                    bots::swarm_ui::CardKind::Batch => "RUN COMMANDS",
+                    bots::swarm_ui::CardKind::Plan => "SWARM PLAN",
+                };
+                let summary = card.summary.clone();
+                let detail = card.detail();
+                let view = ContractView {
+                    title,
+                    summary: &summary,
+                    target: None,
+                    detail: Some(&detail),
+                    busy: false,
+                    initiator: Initiator::Her,
+                    scroll_detail: true,
+                };
+                match soul_contract_popup(ui.ctx(), egui::Id::new(SWARM_CARD_ID), &view) {
+                    Some(ContractChoice::Yes) => {
+                        let ctx = ui.ctx().clone();
+                        self.card_yes(Shown::Swarm, &ctx);
+                    }
+                    Some(ContractChoice::No) => self.swarm.deny(),
+                    None => {}
+                }
+            }
+            return;
+        }
         // The card for the picked bot's next step (mouse-only Yes).
         if let Some((action, detail)) = self.card(self.selected) {
             // Every shown field escaped (QA re-run L-2): the escaped

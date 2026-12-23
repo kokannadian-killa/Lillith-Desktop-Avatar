@@ -22,10 +22,13 @@
 pub mod crash;
 pub mod engine;
 pub mod fall;
+pub mod memory;
 pub mod pages;
 
 #[cfg(target_os = "android")]
 mod jni_api;
+#[cfg(target_os = "android")]
+mod memory_jni;
 
 /// The system prompt the on-device chat uses (same persona as desktop).
 pub fn system_prompt() -> &'static str {

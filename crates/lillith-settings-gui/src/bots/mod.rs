@@ -36,6 +36,7 @@
 
 pub mod privacy;
 pub mod recipes;
+pub mod swarm_ui;
 pub mod worker;
 
 use lillith_core::access::organize::{OrganizeOp, OrganizePlan};
