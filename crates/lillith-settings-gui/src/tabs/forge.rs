@@ -173,9 +173,6 @@ impl SandboxRunner for BwrapRunner {
         sink: &mut dyn FnMut(&str),
     ) -> Result<RunOutput, String> {
         let argv = self.wrap(self.sandbox(project, inner)?);
-        if argv.is_empty() || !Path::new(&argv[5.min(argv.len() - 1)]).exists() && false {
-            return Err("unreachable".into());
-        }
         let _ = std::fs::remove_file(&self.cancel_file);
         let mut cmd = std::process::Command::new(&argv[0]);
         cmd.args(&argv[1..]);

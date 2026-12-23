@@ -1787,6 +1787,26 @@ pub fn scrub_output(text: &str, ids: &ScrubIds, truncated: bool) -> String {
 
 /// The replacement rules, longest first.
 fn scrub_rules(ids: &ScrubIds) -> Vec<(String, &'static str, bool)> {
+    let mut rules: Vec<(String, &'static str, bool)> = Vec::new();
+    if let Some(p) = &ids.project {
+        rules.extend(path_variants(p).into_iter().map(|s| (s, WORK, true)));
+    }
+    if let Some(h) = &ids.home {
+        rules.extend(path_variants(h).into_iter().map(|s| (s, "~", true)));
+    }
+    if let Some(h) = ids.hostname.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if h != SANDBOX_HOSTNAME {
+            rules.push((h.to_string(), SANDBOX_HOSTNAME, false));
+        }
+    }
+    if let Some(u) = ids.username.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        rules.push((u.to_string(), "<user>", false));
+    }
+    rules.sort_by_key(|(s, _, _)| std::cmp::Reverse(s.len()));
+    rules
+}
+
+fn scrub_with_end(text: &str, ids: &ScrubIds, truncated: bool, end_boundary: bool) -> String {
     let rules = scrub_rules(ids);
     let mut out = text.to_string();
     for (needle, with, is_path) in &rules {
