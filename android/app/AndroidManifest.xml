@@ -281,6 +281,14 @@
             android:exported="false"
             android:label="Offline &amp; Entitlements" />
 
+        <!-- Swarm: local helper bots (opened from Setup and the long-press menu). -->
+        <activity
+            android:name=".swarm.SwarmActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
+            android:windowSoftInputMode="adjustResize"
+            android:label="Swarm" />
+
         <!-- QuantumSec security scan + fixes (settings links; root fixes only after a tap on Run). -->
         <activity
             android:name=".qsec.SecurityActivity"

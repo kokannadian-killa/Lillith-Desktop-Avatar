@@ -210,6 +210,7 @@ public final class SetupActivity extends Activity {
         col.addView(title("Offline & Entitlements", 18));
         col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
         col.addView(button("Offline & Entitlements...", v -> startActivity(new Intent(this, OfflineActivity.class))));
+        col.addView(button("Swarm...", v -> startActivity(new Intent(this, com.kokannadian.lillith.swarm.SwarmActivity.class))));
 
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {

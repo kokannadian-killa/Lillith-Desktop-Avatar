@@ -95,7 +95,7 @@ public final class OfflineActivity extends Activity {
         col.addView(local);
 
         CheckBox bots = new CheckBox(this);
-        bots.setText("Offline bots (opt-in, use the local model)");
+        bots.setText("Offline bots: let the swarm work on goals (opt-in, uses the local model)");
         bots.setChecked(prefs.getBoolean(KEY_BOTS, false));
         bots.setOnCheckedChangeListener((v, on) -> prefs.edit().putBoolean(KEY_BOTS, on).apply());
         col.addView(bots);
