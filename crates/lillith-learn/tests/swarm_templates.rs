@@ -269,7 +269,10 @@ fn refuses_symlinks() {
         st::load(&dir, "starter-packing"),
         Err(TemplateError::Symlink)
     );
-    assert_eq!(st::save(&dir, &starters()[1].clone()), Err(TemplateError::Symlink));
+    assert_eq!(
+        st::save(&dir, &starters()[1].clone()),
+        Err(TemplateError::Symlink)
+    );
     let l = st::list(&dir).unwrap();
     assert!(l.templates.is_empty());
     assert_eq!(l.notes.len(), 1);
