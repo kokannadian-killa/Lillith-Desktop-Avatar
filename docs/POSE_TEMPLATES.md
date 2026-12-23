@@ -18,7 +18,13 @@ Thumbnails grid, category picker, search, and a preview with the key poses.
   landmark overlays) into staging; the template is then offered for **Combine**
   (its pose + the selected template's motion).
 - **Save as template**: saves a copy as one of your own templates (add-only, `_2` suffixes).
-Each of these only raises the Soul Contract card; it runs after a mouse-click **Yes**.
+- **Duplicate template**: the same copy button, labelled so it is clear it copies the selected template.
+- **My creations**: a picker of your creations, i.e. clips staged by Use / Combine or Pose Builder
+  (`<data>/lillith/import-staging/<job>/<clip>/`) and your own clips (`<data>/lillith/user-clips`).
+  **Save creation as template** runs `save-as-template --clip NAME --creation` for the picked clip, so your
+  own creation becomes a new template (add-only, `_2` suffixes). With no creations yet it says so.
+  **Rescan** refreshes the list.
+Each of these, and **Save creation as template**, only raises the Soul Contract card; it runs after a mouse-click **Yes**. Esc or No denies it, is audited, and runs nothing.
 Staged clips are added through Pose Builder's usual clip approval.
 
 ## Command line
