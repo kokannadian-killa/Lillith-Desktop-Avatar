@@ -12,6 +12,7 @@ public final class LillithApp extends Application {
         super.onCreate();
         CrashLog.install(this);
         TapThroughActivities.track(this);
+        MemoryIdle.install(this);
         try {
             if (Prefs.get(this).getBoolean(Prefs.KEY_SETUP_DONE, false)) LocalLlm.preload(this, null);
         } catch (Throwable e) {

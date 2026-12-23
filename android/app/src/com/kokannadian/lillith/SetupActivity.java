@@ -218,6 +218,9 @@ public final class SetupActivity extends Activity {
         tapThrough.setOnCheckedChangeListener((v, on) -> Prefs.get(this).edit().putBoolean(Prefs.KEY_TAP_THROUGH, on).apply());
         col.addView(tapThrough);
 
+        col.addView(title("What she knows", 18));
+        col.addView(button("What she knows (Lily's memory)...", v -> startActivity(new Intent(this, MemoryActivity.class))));
+
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
             col.addView(title("6. The rest of her clips (downloads by itself)", 18));
