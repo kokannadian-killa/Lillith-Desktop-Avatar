@@ -1,21 +1,19 @@
-# Asset license
+# Asset license — All Rights Reserved
 
-The Lillith character art under [`assets/`](assets/) (sprite sheets, pose
-stills, animation frames, atlases and reference sheets) is
+**Copyright (c) 2026 Kaine Mathew Couture. All Rights Reserved.**
 
-**© 2026 Ko Kannadian**, licensed under
-**[Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/)**.
+The art and other assets under [`assets/`](assets/) (sprite sheets, pose
+stills, animation frames, atlases, reference sheets and any other artwork),
+together with the rest of this repository, are proprietary and governed by the
+All Rights Reserved license in [`LICENSE`](LICENSE).
 
-You may share and adapt the art for **non-commercial** purposes, as long as you
-give appropriate credit ("Lillith art © 2026 Ko Kannadian"), link to the
-license, and indicate if changes were made. Commercial use needs separate
-written permission.
+No permission is granted to copy, share, adapt, modify, distribute, or use
+these assets, commercially or non-commercially, without the prior written
+permission of Kaine Mathew Couture.
 
-These assets are **not** covered by the MIT license in [`LICENSE`](LICENSE),
-which applies to the source code only. Data/config files in `assets/` that are
-not artwork (`rules.toml`, `physics.toml`, `README.md`) are part of the code
-and fall under MIT.
+> This notice replaces the earlier Creative Commons Attribution-NonCommercial
+> 4.0 (CC BY-NC 4.0) asset terms. Copies of these assets obtained while the
+> CC BY-NC 4.0 terms applied remain subject to those earlier terms only to the
+> extent required by that license.
 
-> Note: most of the art is not committed yet; it will land under
-> `assets/source/` / `assets/generated/` through Git LFS. This license applies
-> to it as soon as it is added.
+Repository: https://github.com/kokannadian-killa/Lillith-Desktop-Avatar

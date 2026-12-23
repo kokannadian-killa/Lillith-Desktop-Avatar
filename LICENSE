@@ -1,21 +1,124 @@
-MIT License
+Lillith Desktop Avatar
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 
-Copyright (c) 2026 Ko Kannadian (https://github.com/kokannadian-killa)
+Copyright (c) 2026 Kaine Mathew Couture. All Rights Reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Repository: https://github.com/kokannadian-killa/Lillith-Desktop-Avatar
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. OWNERSHIP
+
+   This repository, "Lillith-Desktop-Avatar", and all of its contents — including but not
+   limited to source code, scripts, configuration, documentation, designs,
+   artwork, graphics, sprites, models, audio, video, data, databases, build
+   files, and any compiled or generated output (collectively, the "Work") —
+   are the exclusive intellectual property of Kaine Mathew Couture.
+
+   Copyright in the Work arises automatically upon creation. All rights,
+   title, and interest in and to the Work, including all copyrights, and all
+   other intellectual property rights, are reserved by Kaine Mathew Couture.
+   No rights are granted except as expressly stated in a separate written
+   agreement signed by Kaine Mathew Couture.
+
+
+2. NO LICENSE GRANTED
+
+   No license, permission, or right — express, implied, or by estoppel — is
+   granted to any person to use the Work. Without the prior express written
+   permission of Kaine Mathew Couture, you may NOT, in whole or in part:
+
+     a) copy, reproduce, or duplicate the Work;
+     b) modify, adapt, translate, port, or create derivative works based on
+        the Work;
+     c) merge the Work into any other software, product, or project;
+     d) publish, upload, mirror, or otherwise make the Work available;
+     e) distribute, transmit, share, or transfer the Work;
+     f) sublicense, rent, lease, lend, sell, or otherwise commercially
+        exploit the Work;
+     g) reverse engineer, decompile, disassemble, or otherwise analyze the
+        Work for the purpose of reuse, reimplementation, or commercial
+        exploitation;
+     h) use the Work, or any part of it, to train, fine-tune, evaluate, or
+        otherwise develop machine-learning or artificial-intelligence
+        models, or include it in any dataset for that purpose;
+     i) remove, alter, or obscure any copyright, ownership, or proprietary
+        notice in the Work.
+
+   Any use not expressly authorized in writing by Kaine Mathew Couture is
+   unauthorized and may violate copyright and other applicable laws.
+
+
+3. PUBLIC AVAILABILITY ON GITHUB
+
+   This repository is publicly viewable on GitHub. Being able to view,
+   and — only to the extent GitHub's Terms of Service permit for public
+   repositories — to fork the repository within GitHub, does NOT grant any
+   license or right to use, copy, modify, distribute, or create derivative
+   works from the Work outside the scope of those Terms of Service. Public
+   visibility is not a waiver of any rights and does not place the Work in
+   the public domain or under any open-source or source-available license.
+
+   Any earlier version of this repository that was distributed under a
+   different license (for example, the MIT License) remains subject to that
+   earlier license only for the specific version(s) to which it applied, and
+   only to the extent required by law. This License governs the Work as
+   distributed from the commit that introduced it onward.
+
+
+4. CONTRIBUTIONS
+
+   Unless agreed otherwise in writing, any contribution submitted to this
+   repository (for example, by pull request) is provided with the
+   understanding that it becomes part of the Work and is owned and licensed
+   under the same terms, with all rights assigned to Kaine Mathew Couture to
+   the extent permitted by law.
+
+
+5. THIRD-PARTY COMPONENTS
+
+   Third-party software, libraries, frameworks, tools, fonts, and assets
+   included in or referenced by this repository remain the property of their
+   respective owners and are subject to their own respective license terms.
+   Nothing in this License alters, limits, or grants rights under those
+   third-party licenses. This License applies only to the portions of the
+   Work owned by Kaine Mathew Couture.
+
+
+6. DISCLAIMER OF WARRANTY
+
+   THE WORK IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND
+   NON-INFRINGEMENT. THE COPYRIGHT HOLDER MAKES NO REPRESENTATION THAT THE
+   WORK IS ERROR-FREE, SECURE, OR SUITABLE FOR ANY PARTICULAR PURPOSE.
+
+
+7. LIMITATION OF LIABILITY
+
+   IN NO EVENT SHALL KAINE MATHEW COUTURE BE LIABLE FOR ANY CLAIM, DAMAGES,
+   OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE,
+   ARISING FROM, OUT OF, OR IN CONNECTION WITH THE WORK OR THE USE OF OR
+   OTHER DEALINGS IN THE WORK, INCLUDING ANY DIRECT, INDIRECT, INCIDENTAL,
+   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES, EVEN IF ADVISED OF THE
+   POSSIBILITY OF SUCH DAMAGE.
+
+
+8. TERMINATION
+
+   Any permission granted in writing under this License terminates
+   automatically if its terms are violated. Upon termination, all copies of
+   the Work obtained under that permission must be destroyed.
+
+
+9. LICENSING INQUIRIES
+
+   To request permission to use, license, or collaborate on any part of the
+   Work, contact the copyright holder, Kaine Mathew Couture, through the
+   repository owner "kokannadian-killa" on GitHub:
+   https://github.com/kokannadian-killa
+
+   No permission is valid unless it is given in writing by
+   Kaine Mathew Couture.
+
+
+Copyright (c) 2026 Kaine Mathew Couture. All Rights Reserved.
