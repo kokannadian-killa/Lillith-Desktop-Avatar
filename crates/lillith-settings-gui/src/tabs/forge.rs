@@ -465,6 +465,20 @@ impl ForgeTab {
         let ok = self.overwrite_ok.clone();
         let rep = workspace::import_files(&root, "", &files, &move |r| ok.iter().any(|x| x == r));
         self.overwrite_ok.clear();
+        if let Some(p) = self.project.as_mut() {
+            for rel in &rep.copied {
+                let after = std::fs::read(root.join(rel))
+                    .map(|b| String::from_utf8_lossy(&b).into_owned())
+                    .unwrap_or_default();
+                p.changes.push(workspace::Change {
+                    file: rel.clone(),
+                    before: String::new(),
+                    after,
+                    comment: "copied into the project from a dropped or added file; the original was kept".into(),
+                    note: String::new(),
+                });
+            }
+        }
         let mut msg = format!("Copied {} file(s); originals kept.", rep.copied.len());
         for r in &rep.refused {
             msg.push_str(&format!(" Refused: {r}."));
@@ -574,6 +588,26 @@ impl ForgeTab {
                 CardKind::Run(_) => {
                     ui.label("Exact command:");
                     chrome::code_block(ui, &card.command_line());
+                }
+            }
+            // What changed since the project was opened, with the reason,
+            // shown before Ko approves the build or test.
+            if let (CardKind::Run(_), Some(p)) = (&kind, self.project.as_ref()) {
+                if !p.changes.is_empty() {
+                    ui.label("Changed files and why:");
+                    let mut seen: Vec<&str> = Vec::new();
+                    for ch in p.changes.iter().rev() {
+                        if seen.contains(&ch.file.as_str()) {
+                            continue;
+                        }
+                        seen.push(&ch.file);
+                        let why = if ch.comment.trim().is_empty() {
+                            "(no comment)"
+                        } else {
+                            ch.comment.as_str()
+                        };
+                        ui.label(workspace::show_safe(&format!("{}: {}", ch.file, why)));
+                    }
                 }
             }
             ui.label(format!("Project source hash: {}", card.source_hash));
