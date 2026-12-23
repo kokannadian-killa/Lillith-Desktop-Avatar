@@ -818,3 +818,143 @@ impl SettingsTab for ForgeTab {
         let _ = &self.log;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lillith_core::forge::workspace::source_hash;
+
+    struct Scripted(Vec<String>, Vec<String>);
+    impl LocalModel for Scripted {
+        fn complete(&mut self, _s: &str, prompt: &str) -> Result<String, String> {
+            self.1.push(prompt.to_string());
+            if self.0.is_empty() {
+                Err("script exhausted".into())
+            } else {
+                Ok(self.0.remove(0))
+            }
+        }
+    }
+
+    fn approve(p: &ForgeProject, r: &BwrapRunner, step: Step) -> (Card, ForgeApproval) {
+        let card = p.card(r, step).unwrap();
+        // Stands in for the Approve button click (tests only).
+        let click = ClickConfirm::pointer_clicked("forge test", card.fingerprint());
+        let a = approve_click(&click, &card).unwrap();
+        (card, a)
+    }
+
+    #[test]
+    fn forge_output_scrub_hides_planted_identifiers() {
+        let ids = sbx::ScrubIds {
+            project: Some("/home/ko/Projects/lillith-builds/forge/demo".into()),
+            home: Some("/home/ko".into()),
+            hostname: Some("ko-laptop".into()),
+            username: Some("ko".into()),
+        };
+        let text = "error[E0425]: x\n --> /home/ko/Projects/lillith-builds/forge/demo/src/main.rs:4:5\n host ko-laptop user ko; /home/kofi token tokio Kotlin";
+        let mut sc = sbx::StreamScrubber::new(ids.clone());
+        let mut streamed = String::new();
+        for ch in text.chars() {
+            streamed.push_str(&sc.push(&ch.to_string()));
+        }
+        streamed.push_str(&sc.finish(false));
+        for out in [sbx::scrub_output(text, &ids, false), streamed] {
+            assert!(out.contains("/work/src/main.rs:4:5"), "{out}");
+            assert!(!out.contains("/home/ko/"), "{out}");
+            assert!(!out.contains("ko-laptop"), "{out}");
+            assert!(!out.contains("user ko"), "{out}");
+            assert!(out.contains("/home/kofi token tokio Kotlin"), "{out}");
+        }
+    }
+
+    #[test]
+    fn real_sandbox_end_to_end_broken_then_fixed_then_packaged() {
+        let mut runner = BwrapRunner::new();
+        if let Err(e) = runner.available() {
+            eprintln!("SKIP real_sandbox_end_to_end_broken_then_fixed_then_packaged: {e}");
+            return;
+        }
+        let root = std::env::temp_dir().join(format!("lillith-forge-e2e-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let mut p = ForgeProject::create(&root, "e2e", Template::RustCli).unwrap();
+        let broken = "=== FILE: src/lib.rs ===\n=== COMMENT: adds add (broken on purpose) ===\npub fn add(a: i32, b: i32) -> i32 {\n    a - b\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn adds() {\n        assert_eq!(super::add(2, 3), 5);\n    }\n}\n=== END ===\n";
+        let fixed = "=== FILE: src/lib.rs ===\n=== COMMENT: add should add, not subtract ===\npub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn adds() {\n        assert_eq!(super::add(2, 3), 5);\n    }\n}\n=== END ===\n";
+        let mut model = Scripted(vec![broken.into(), fixed.into()], Vec::new());
+        p.ask_changes(&mut model, "add an add function").unwrap();
+        assert!(p.changes.last().unwrap().comment.contains("broken on purpose"));
+        let cancel = Cancel::new();
+
+        let (_, mut a) = approve(&p, &runner, Step::Build);
+        let mut log = String::new();
+        let b = p
+            .run_approved(&mut runner, Step::Build, &mut a, &cancel, &mut |s| log.push_str(s))
+            .unwrap();
+        assert!(b.ok, "build: {}", b.text);
+
+        let (card, mut a) = approve(&p, &runner, Step::Test);
+        assert!(card.command_line().contains("test --offline"), "{}", card.command_line());
+        let t = p
+            .run_approved(&mut runner, Step::Test, &mut a, &cancel, &mut |_| {})
+            .unwrap();
+        assert!(!t.ok, "broken version must fail its test: {}", t.text);
+        assert!(t.text.contains("adds"), "{}", t.text);
+
+        // The stale approval can't be reused after the fix changes sources.
+        p.fix_once(&mut model, &t.text, 1).unwrap();
+        let reuse = p.run_approved(&mut runner, Step::Test, &mut a, &cancel, &mut |_| {});
+        assert!(reuse.is_err());
+
+        let (_, mut a) = approve(&p, &runner, Step::Test);
+        let t = p
+            .run_approved(&mut runner, Step::Test, &mut a, &cancel, &mut |_| {})
+            .unwrap();
+        assert!(t.ok, "fixed version must pass: {}", t.text);
+
+        let out = p.package().unwrap();
+        assert!(out.join("e2e").is_file());
+        assert!(out.join("FILES.txt").is_file());
+
+        // No host identifiers in Forge output.
+        let all = format!("{}{}{}", b.text, t.text, log);
+        if let Some(h) = std::env::var_os("HOME") {
+            let h = h.to_string_lossy().into_owned();
+            if h.len() > 1 {
+                assert!(!all.contains(&h), "home leaked: {all}");
+            }
+        }
+        assert!(!all.contains(&*root.to_string_lossy()), "project path leaked: {all}");
+        let _ = source_hash(&p.root).unwrap();
+        eprintln!("RAN-BWRAP real_sandbox_end_to_end_broken_then_fixed_then_packaged");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn stop_kills_a_running_sandbox_command() {
+        let mut runner = BwrapRunner::new();
+        if let Err(e) = runner.available() {
+            eprintln!("SKIP stop_kills_a_running_sandbox_command: {e}");
+            return;
+        }
+        let root = std::env::temp_dir().join(format!("lillith-forge-stop-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let cancel = Cancel::new();
+        let file = runner.cancel_file.clone();
+        let t0 = std::time::Instant::now();
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                std::thread::sleep(Duration::from_secs(2));
+                let _ = std::fs::write(&file, b"stop");
+            });
+            let out = runner
+                .run(&root, &["/bin/sleep".into(), "120".into()], &cancel, &mut |_| {})
+                .unwrap();
+            assert!(out.stopped && !out.ok, "{out:?}");
+        });
+        assert!(t0.elapsed() < Duration::from_secs(30), "stop took too long");
+        eprintln!("RAN-BWRAP stop_kills_a_running_sandbox_command");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
