@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -213,3 +214,24 @@ def test_clip_planner_accepts_template_ids(tmp_path):
                        capture_output=True, text=True, env=env, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
     assert json.loads(r.stdout)["planner"] == "deterministic"
+
+def test_save_staged_clip_as_template_then_listed(tmp_path):
+    # a staged clip lives in <staging>/<job>/<clip>/, like the Templates screen writes it
+    job = tmp_path / "staging" / "job-1-1"
+    job.mkdir(parents=True)
+    shutil.copytree(REPO / "assets" / "generated" / "blow_kiss", job / "blow_kiss")
+    user = tmp_path / "u"
+    env = dict(os.environ, LILLITH_POSE_TEMPLATES=str(user))
+    r = subprocess.run([sys.executable, str(PIPE / "pose_templates.py"),
+                        "save-as-template", "--clip", "blow_kiss", "--creation", "--name", "staged kiss",
+                        "--user-clips-dir", str(job), "--approved"],
+                       capture_output=True, text=True, env=env, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    tid = json.loads(r.stdout)["saved"]
+    assert tid == "user_staged_kiss"
+    saved = json.loads((user / f"{tid}.json").read_text())
+    assert saved["source"]["kind"] == "creation"
+    r = subprocess.run([sys.executable, str(PIPE / "pose_templates.py"), "list"],
+                       capture_output=True, text=True, env=env, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert tid in r.stdout

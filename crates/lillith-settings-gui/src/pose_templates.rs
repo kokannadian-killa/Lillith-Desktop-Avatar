@@ -5,7 +5,8 @@
 //! plus Ko's own saved templates in `<data>/lillith/pose-templates`:
 //! categories, search, a thumbnail grid and a preview with the key poses.
 //!
-//! **Use**, **Use as reference** and **Save as template** change files, so each
+//! **Use**, **Use as reference**, **Duplicate template** (was **Save as template**)
+//! and **Save creation as template** change files, so each
 //! one only raises the shared Soul Contract card (mouse-click Yes only,
 //! audited). Nothing runs until Yes; No or Esc drops it. Everything is local:
 //! the tool runs on this machine and never touches the network.
@@ -171,6 +172,15 @@ pub enum TemplateAction {
     Reference { id: String },
     /// Save a copy of a template as one of Ko's own templates.
     SaveAs { id: String, name: String },
+    /// Save one of Ko's creations (a staged clip or one of his own clips) as
+    /// a new template with `save-as-template --clip`. `parent` is the folder
+    /// holding the clip's folder; it is passed as `--user-clips-dir` first so
+    /// the chosen creation wins over a same-named clip elsewhere.
+    SaveCreation {
+        clip: String,
+        parent: PathBuf,
+        name: String,
+    },
 }
 
 impl TemplateAction {
@@ -203,7 +213,25 @@ impl TemplateAction {
                 }
                 v
             }
+            Self::SaveCreation { clip, name, .. } => {
+                let mut v = vec![
+                    "save-as-template".into(),
+                    "--clip".into(),
+                    clip.clone(),
+                    "--creation".into(),
+                ];
+                if !name.trim().is_empty() {
+                    v.extend(["--name".into(), name.trim().to_string()]);
+                }
+                v
+            }
         }
+    }
+
+    /// True for the actions that write templates, which the tool refuses
+    /// without `--approved` (added only after the card's Yes).
+    fn writes_template(&self) -> bool {
+        matches!(self, Self::SaveAs { .. } | Self::SaveCreation { .. })
     }
 
     pub fn summary(&self) -> String {
@@ -213,7 +241,10 @@ impl TemplateAction {
                 "Make a new clip combining the pose of {pose} with the motion of {motion} (add-only staging)"
             ),
             Self::Reference { id } => format!("Write the reference pack for pose template {id} (add-only)"),
-            Self::SaveAs { id, .. } => format!("Save pose template {id} as one of your own templates (add-only)"),
+            Self::SaveAs { id, .. } => format!("Duplicate pose template {id} as one of your own templates (add-only)"),
+            Self::SaveCreation { clip, .. } => {
+                format!("Save your creation {clip} as a new pose template (add-only)")
+            }
         }
     }
 
@@ -223,6 +254,7 @@ impl TemplateAction {
             Self::Combine { pose, motion } => format!("pose templates combine {pose} + {motion}"),
             Self::Reference { id } => format!("pose templates reference {id}"),
             Self::SaveAs { id, .. } => format!("pose templates save {id}"),
+            Self::SaveCreation { clip, .. } => format!("pose templates save creation {clip}"),
         }
     }
 
@@ -230,8 +262,92 @@ impl TemplateAction {
         match self {
             Self::Use { id } | Self::Reference { id } | Self::SaveAs { id, .. } => vec![id.clone()],
             Self::Combine { pose, motion } => vec![pose.clone(), motion.clone()],
+            Self::SaveCreation { .. } => Vec::new(),
         }
     }
+}
+
+/// One of Ko's creations that can be saved as a template: a clip staged by
+/// the Templates screen / Pose Builder, or one of his own clips.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Creation {
+    /// Clip name (its folder name), as `save-as-template --clip` takes it.
+    pub name: String,
+    /// Folder that holds the clip's folder (passed as `--user-clips-dir`).
+    pub parent: PathBuf,
+    /// "staged" or "your clip".
+    pub origin: &'static str,
+}
+
+/// Same rule as `clip_remix.discover_clips`: `<name>/<name>.mp4` or
+/// `<name>/<name>_sheet.png`, bigger than a Git LFS pointer stub.
+fn is_clip_dir(d: &Path, name: &str) -> bool {
+    if name.starts_with('.') {
+        return false;
+    }
+    [
+        d.join(format!("{name}.mp4")),
+        d.join(format!("{name}_sheet.png")),
+    ]
+    .iter()
+    .any(|f| {
+        std::fs::metadata(f)
+            .map(|m| m.is_file() && m.len() > 512)
+            .unwrap_or(false)
+    })
+}
+
+fn scan_clip_root(root: &Path, origin: &'static str, out: &mut Vec<Creation>) {
+    let Ok(rd) = std::fs::read_dir(root) else {
+        return;
+    };
+    let mut found: Vec<Creation> = rd
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let name = p.file_name()?.to_str()?.to_string();
+            (p.is_dir() && is_clip_dir(&p, &name)).then(|| Creation {
+                name,
+                parent: root.to_path_buf(),
+                origin,
+            })
+        })
+        .collect();
+    found.sort_by(|a, b| a.name.cmp(&b.name));
+    out.extend(found);
+}
+
+/// List the creations `save-as-template --clip` can read besides the
+/// built-in art: staged clips in `<staging>/<job>/<clip>/` (and any clip
+/// folder directly in staging), then Ko's own clips in `user_clips`.
+/// Read-only.
+pub fn list_creations(staging: Option<&Path>, user_clips: Option<&Path>) -> Vec<Creation> {
+    let mut out = Vec::new();
+    if let Some(s) = staging {
+        scan_clip_root(s, "staged", &mut out);
+        let mut jobs: Vec<PathBuf> = std::fs::read_dir(s)
+            .map(|rd| {
+                rd.flatten()
+                    .map(|e| e.path())
+                    .filter(|p| {
+                        p.is_dir()
+                            && p.file_name()
+                                .and_then(|n| n.to_str())
+                                .is_some_and(|n| n.starts_with("job-"))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        jobs.sort();
+        jobs.reverse(); // newest job first (job-<unix ms>-<pid>)
+        for j in jobs {
+            scan_clip_root(&j, "staged", &mut out);
+        }
+    }
+    if let Some(u) = user_clips {
+        scan_clip_root(u, "your clip", &mut out);
+    }
+    out
 }
 
 /// A change waiting on the card.
@@ -260,12 +376,27 @@ pub struct TemplatesPanel {
     /// Template picked with **Use as reference**, offered for Combine.
     reference: Option<String>,
     save_name: String,
+    /// Ko's own clips folder (tests override it).
+    user_clips_root: Option<PathBuf>,
+    /// Creations offered by the "My creations" picker.
+    creations: Vec<Creation>,
+    /// Index into `creations` picked in the "My creations" picker.
+    creation_pick: Option<usize>,
+    creation_name: String,
     thumbs: HashMap<String, Option<egui::TextureHandle>>,
     pending: Option<Pending>,
     running: Option<Task<RunResult>>,
     results: Vec<(String, Option<egui::TextureHandle>)>,
     status: String,
     error: Option<String>,
+}
+
+#[cfg(test)]
+fn d_user_clips(staging: &Path) -> PathBuf {
+    staging
+        .parent()
+        .map(|p| p.join("user-clips"))
+        .unwrap_or_else(|| staging.join("user-clips"))
 }
 
 impl Default for TemplatesPanel {
@@ -396,6 +527,10 @@ impl TemplatesPanel {
             selected: None,
             reference: None,
             save_name: String::new(),
+            user_clips_root: user_clips::user_clips_dir(),
+            creations: Vec::new(),
+            creation_pick: None,
+            creation_name: String::new(),
             thumbs: HashMap::new(),
             pending: None,
             running: None,
@@ -420,11 +555,46 @@ impl TemplatesPanel {
         self.staging_root = Some(staging.to_path_buf());
         self.audit = Some(audit.to_path_buf());
         self.script_override = Some(script.to_path_buf());
+        self.user_clips_root = Some(d_user_clips(staging));
         self.loaded = false;
+    }
+
+    /// Tests: the user clips folder sits beside staging.
+    #[cfg(test)]
+    pub fn set_user_clips_for_test(&mut self, dir: &Path) {
+        self.user_clips_root = Some(dir.to_path_buf());
+    }
+
+    /// Rescan the staged and own clips for the "My creations" picker.
+    pub fn refresh_creations(&mut self) {
+        let picked = self
+            .creation_pick
+            .and_then(|i| self.creations.get(i))
+            .cloned();
+        self.creations = list_creations(
+            self.staging_root.as_deref(),
+            self.user_clips_root.as_deref(),
+        );
+        self.creation_pick = picked
+            .and_then(|c| self.creations.iter().position(|x| *x == c))
+            .or(if self.creations.is_empty() {
+                None
+            } else {
+                Some(0)
+            });
+    }
+
+    #[cfg(test)]
+    pub fn creations_for_test(&self) -> Vec<(String, &'static str)> {
+        self.creations
+            .iter()
+            .map(|c| (c.name.clone(), c.origin))
+            .collect()
     }
 
     pub fn reload(&mut self) {
         self.loaded = true;
+        self.refresh_creations();
         if self.lib_dir.is_none() {
             self.lib_dir = find_library_dir();
         }
@@ -499,12 +669,23 @@ impl TemplatesPanel {
                 return;
             }
         }
+        if let TemplateAction::SaveCreation { clip, parent, .. } = &what {
+            self.refresh_creations();
+            if !self
+                .creations
+                .iter()
+                .any(|c| &c.name == clip && &c.parent == parent)
+            {
+                self.error = Some(format!("Your creation {clip} wasn't found any more."));
+                return;
+            }
+        }
         let Some(root) = self.staging_root.clone().or_else(|| self.user_dir.clone()) else {
             self.error = Some("No data folder (set $HOME / %LOCALAPPDATA%).".into());
             return;
         };
         let out = match &what {
-            TemplateAction::SaveAs { .. } => self
+            TemplateAction::SaveAs { .. } | TemplateAction::SaveCreation { .. } => self
                 .user_dir
                 .clone()
                 .unwrap_or_else(|| root.join("pose-templates")),
@@ -515,7 +696,7 @@ impl TemplatesPanel {
         };
         let script = self.script_override.clone().or_else(find_tool);
         let mut args = what.tool_args(&out);
-        if matches!(what, TemplateAction::SaveAs { .. }) {
+        if what.writes_template() {
             args.push("--approved".into());
         }
         let shown = format!(
@@ -570,20 +751,26 @@ impl TemplatesPanel {
         };
         let mut cmd = lillith_core::proc::command(python);
         cmd.arg(&script);
+        // The tool takes its folder options after the subcommand, so the
+        // action's own arguments (subcommand first) go before them.
+        cmd.args(p.what.tool_args(&p.out));
         if let Some(l) = &self.lib_dir {
             cmd.arg("--lib").arg(l);
         }
         if let Some(u) = &self.user_dir {
             cmd.arg("--user-dir").arg(u);
         }
-        if let Some(c) = user_clips::user_clips_dir() {
+        if let TemplateAction::SaveCreation { parent, .. } = &p.what {
+            // First, so the picked creation is found before a same-named clip.
+            cmd.arg("--user-clips-dir").arg(parent);
+        }
+        if let Some(c) = &self.user_clips_root {
             cmd.arg("--user-clips-dir").arg(c);
         }
         if let Some(f) = vi::bundled_tool("ffmpeg") {
             cmd.arg("--ffmpeg").arg(f);
         }
-        cmd.args(p.what.tool_args(&p.out));
-        if matches!(p.what, TemplateAction::SaveAs { .. }) {
+        if p.what.writes_template() {
             // The tool refuses template writes without the click approval.
             cmd.arg("--approved");
         }
@@ -624,6 +811,16 @@ impl TemplatesPanel {
             Ok((what, out, stdout)) => {
                 let v = serde_json::from_str::<Value>(stdout.trim()).ok();
                 match &what {
+                    TemplateAction::SaveCreation { clip, .. } => {
+                        let id = v
+                            .as_ref()
+                            .and_then(|v| v.get("saved"))
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        self.status = format!("✓ saved your creation {clip} as your template {id}");
+                        self.reload();
+                    }
                     TemplateAction::SaveAs { .. } => {
                         let id = v
                             .as_ref()
@@ -842,6 +1039,8 @@ impl TemplatesPanel {
             self.preview_ui(ui, &id, busy);
         }
 
+        self.creations_ui(ui, busy);
+
         if !self.results.is_empty() {
             chrome::section(ui, "CLIPS MADE FROM TEMPLATES", Some("staged"), |ui| {
                 for (dir, tex) in &self.results {
@@ -865,6 +1064,78 @@ impl TemplatesPanel {
             ui.label(RichText::new(e).color(c32(pal::BAD)));
         }
         self.draw_card(&ctx);
+    }
+
+    /// "My creations": pick a staged clip or one of Ko's own clips and save it
+    /// as a new template. The button only raises the Soul Contract card.
+    fn creations_ui(&mut self, ui: &mut egui::Ui, busy: bool) {
+        let mut action = None;
+        let mut rescan = false;
+        chrome::section(ui, "MY CREATIONS", Some("Soul Contract gated"), |ui| {
+            chrome::hint(
+                ui,
+                "Save a clip you made (staged by Use / Combine or Pose Builder) or one of your own 
+                 clips as a new pose template. New files only; nothing is replaced.",
+            );
+            if self.creations.is_empty() {
+                ui.label(
+                    RichText::new(
+                        "No creations yet. Use a template to make a clip, or add your own clips in 
+                         Pose Builder, then press Rescan.",
+                    )
+                    .color(c32(pal::TEXT_DIM)),
+                );
+                if chrome::stone_button(ui, "Rescan").clicked() {
+                    rescan = true;
+                }
+                return;
+            }
+            let idle = !busy && self.pending.is_none();
+            ui.horizontal_wrapped(|ui| {
+                ui.label("My creations");
+                let cur = self
+                    .creation_pick
+                    .and_then(|i| self.creations.get(i))
+                    .map(|c| format!("{} ({})", c.name, c.origin))
+                    .unwrap_or_else(|| "pick one".to_string());
+                egui::ComboBox::from_id_salt("pose-template-creations")
+                    .selected_text(cur)
+                    .show_ui(ui, |ui| {
+                        for (i, c) in self.creations.iter().enumerate() {
+                            ui.selectable_value(
+                                &mut self.creation_pick,
+                                Some(i),
+                                format!("{} ({})", c.name, c.origin),
+                            );
+                        }
+                    });
+                if chrome::stone_button(ui, "Rescan").clicked() {
+                    rescan = true;
+                }
+            });
+            ui.horizontal_wrapped(|ui| {
+                if chrome::stone_button(ui, "Save creation as template").clicked() && idle {
+                    if let Some(c) = self.creation_pick.and_then(|i| self.creations.get(i)) {
+                        action = Some(TemplateAction::SaveCreation {
+                            clip: c.name.clone(),
+                            parent: c.parent.clone(),
+                            name: self.creation_name.clone(),
+                        });
+                    }
+                }
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.creation_name)
+                        .hint_text("name for the new template")
+                        .desired_width(160.0),
+                );
+            });
+        });
+        if rescan {
+            self.refresh_creations();
+        }
+        if let Some(a) = action {
+            self.propose(a);
+        }
     }
 
     fn preview_ui(&mut self, ui: &mut egui::Ui, id: &str, busy: bool) {
@@ -945,7 +1216,7 @@ impl TemplatesPanel {
                         if chrome::stone_button(ui, "Use as reference").clicked() && idle {
                             action = Some(TemplateAction::Reference { id: t.id.clone() });
                         }
-                        if chrome::stone_button(ui, "Save as template").clicked() && idle {
+                        if chrome::stone_button(ui, "Duplicate template").clicked() && idle {
                             action = Some(TemplateAction::SaveAs {
                                 id: t.id.clone(),
                                 name: self.save_name.clone(),
@@ -1170,7 +1441,7 @@ mod tests {
         }
         let c = calls(&d);
         assert!(
-            c.contains("duplicate pt_blow_kiss --name mine --approved"),
+            c.contains("duplicate pt_blow_kiss --name mine") && c.contains("--approved"),
             "calls: {c}"
         );
         let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
@@ -1191,5 +1462,139 @@ mod tests {
             frame(&ctx, &mut p, vec![]);
         }
         assert!(p.error.is_none(), "{:?}", p.error);
+    }
+
+    fn make_clip(root: &Path, name: &str) {
+        let d = root.join(name);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join(format!("{name}.mp4")), vec![7u8; 2048]).unwrap();
+    }
+
+    #[test]
+    fn creations_list_staged_clips_and_own_clips() {
+        let d = tmp("creations");
+        let staging = d.join("staging");
+        make_clip(&staging.join("job-100-1"), "user_tpl_blow_kiss_slow");
+        make_clip(&staging.join("job-200-1"), "user_tpl_sit_pose_kiss_motion");
+        std::fs::create_dir_all(staging.join("job-300-1").join("template-refs")).unwrap();
+        make_clip(&d.join("user-clips"), "my_dance");
+        // too small to be a real clip (LFS pointer stub size)
+        let tiny = d.join("user-clips").join("stub");
+        std::fs::create_dir_all(&tiny).unwrap();
+        std::fs::write(tiny.join("stub.mp4"), b"x").unwrap();
+        let mut p = panel(&d);
+        p.refresh_creations();
+        assert_eq!(
+            p.creations_for_test(),
+            vec![
+                ("user_tpl_sit_pose_kiss_motion".to_string(), "staged"),
+                ("user_tpl_blow_kiss_slow".to_string(), "staged"),
+                ("my_dance".to_string(), "your clip"),
+            ]
+        );
+        let empty = tmp("creations-empty");
+        let mut q = panel(&empty);
+        q.refresh_creations();
+        assert!(q.creations_for_test().is_empty());
+        let ctx = egui::Context::default();
+        lillith_theme::egui_theme::install(&ctx);
+        for _ in 0..2 {
+            frame(&ctx, &mut q, vec![]);
+        }
+        assert!(q.error.is_none(), "{:?}", q.error);
+    }
+
+    #[test]
+    fn save_creation_escape_denies_and_nothing_runs() {
+        let d = tmp("creation-deny");
+        make_clip(
+            &d.join("staging").join("job-1-1"),
+            "user_tpl_blow_kiss_slow",
+        );
+        let mut p = panel(&d);
+        p.refresh_creations();
+        p.propose(TemplateAction::SaveCreation {
+            clip: "user_tpl_blow_kiss_slow".into(),
+            parent: d.join("staging").join("job-1-1"),
+            name: "kiss".into(),
+        });
+        assert!(p.pending_summary().is_some(), "{:?}", p.error);
+        assert!(calls(&d).is_empty());
+        let ctx = egui::Context::default();
+        lillith_theme::egui_theme::install(&ctx);
+        frame(&ctx, &mut p, vec![]);
+        frame(
+            &ctx,
+            &mut p,
+            vec![egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Default::default(),
+            }],
+        );
+        frame(&ctx, &mut p, vec![]);
+        assert!(p.pending_summary().is_none());
+        assert!(!p.is_running());
+        assert!(calls(&d).is_empty());
+        assert!(!d.join("user").exists());
+        let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
+        assert!(
+            log.contains("DENY")
+                && log.contains("pose templates save creation user_tpl_blow_kiss_slow"),
+            "audit: {log}"
+        );
+        // a creation that isn't there raises no card
+        p.propose(TemplateAction::SaveCreation {
+            clip: "not_there".into(),
+            parent: d.join("staging").join("job-1-1"),
+            name: String::new(),
+        });
+        assert!(p.pending_summary().is_none());
+    }
+
+    #[test]
+    fn save_creation_no_denies_and_yes_runs_save_as_template() {
+        let d = tmp("creation-yes");
+        make_clip(&d.join("user-clips"), "my_dance");
+        let mut p = panel(&d);
+        p.refresh_creations();
+        let act = TemplateAction::SaveCreation {
+            clip: "my_dance".into(),
+            parent: d.join("user-clips"),
+            name: "dance".into(),
+        };
+        p.propose(act.clone());
+        assert!(p.pending_summary().is_some(), "{:?}", p.error);
+        p.deny(); // the card's No
+        assert!(p.pending_summary().is_none());
+        assert!(calls(&d).is_empty());
+        let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
+        assert!(log.contains("DENY"), "audit: {log}");
+
+        p.propose(act);
+        assert!(calls(&d).is_empty());
+        let ctx = egui::Context::default();
+        p.confirm(&ctx);
+        let end = Instant::now() + Duration::from_secs(20);
+        while p.is_running() {
+            assert!(Instant::now() < end, "timed out");
+            p.poll(&ctx);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let c = calls(&d);
+        let line = c.lines().next().unwrap_or("");
+        let uc = d.join("user-clips").display().to_string();
+        assert!(
+            line.contains(&format!("--user-clips-dir {uc}")),
+            "calls: {c}"
+        );
+        assert!(
+            line.contains("save-as-template --clip my_dance --creation --name dance")
+                && line.contains("--approved"),
+            "calls: {c}"
+        );
+        assert_eq!(c.lines().count(), 1, "calls: {c}");
     }
 }
