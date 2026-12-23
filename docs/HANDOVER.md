@@ -3,7 +3,7 @@
 > **Update 2026-12-23:** for the current state of every feature and option see [`docs/FULL_SCOPE.md`](FULL_SCOPE.md).
 > This handover describes the QuantumSec integration as of 2026-10-30 and is kept as history.
 > Since then `quantumsec/integration` was merged into `main`, and `main` and `scaffold/rust-workspace` are identical at `dd85cf7`.
-> The Android outfit selector is on `main`. Desktop offline entitlements are waiting on `feat/offline-entitlements` (WIP, not merged).
+> The Android outfit selector is on `main`. Desktop offline entitlements are on `main` too; the Android version is next.
 > Next: finish and merge that branch, then its Android mirror, swarm UI, program control, app building, faster responses, user gating on every action and poses for every state, action and choice (see FULL_SCOPE.md section 16).
 
 

@@ -14,9 +14,12 @@ pub mod import;
 pub mod jiggle;
 pub mod knobs;
 pub mod knowledge;
+pub mod offline;
+pub mod poses;
 pub mod quantumsec;
 pub mod sealed;
 pub mod sysstatus;
+pub mod voice_pick;
 
 use crate::store::ConfigStore;
 use lillith_core::menu::MenuPick;
@@ -115,6 +118,8 @@ impl TabRegistry {
         r.register(Box::new(knowledge::KnowledgeTab::new(&shared.config_path)));
         r.register(Box::new(about::AboutTab));
         r.register(Box::new(quantumsec::QuantumSecTab::new()));
+        // Offline & Entitlements (+ debug-only Dev Mode drawer).
+        r.register(Box::new(offline::OfflineTab::new(shared)));
         for n in 1..=2 {
             r.register(Box::new(sealed::SealedTab::new(n)));
         }
@@ -201,6 +206,7 @@ pub(crate) mod tests {
                 "knowledge",
                 "about",
                 "quantumsec",
+                "offline",
                 "access",
                 "import"
             ]
@@ -208,6 +214,6 @@ pub(crate) mod tests {
         assert_eq!(r.tabs.iter().filter(|t| t.sealed()).count(), 0);
         // No sealed slot left: an add-in is appended.
         r.unseal(Box::new(Dummy));
-        assert_eq!(r.index_of("dummy"), Some(13));
+        assert_eq!(r.index_of("dummy"), Some(14));
     }
 }

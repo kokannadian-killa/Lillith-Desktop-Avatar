@@ -94,6 +94,8 @@ pub enum Request {
         wait: bool,
         preset: Option<String>,
         speed: Option<f32>,
+        /// `[voice] pitch` in semitones (`None` = the preset's own pitch).
+        pitch: Option<f32>,
     },
     /// Stop playback and drop the queue (`reason` is echoed, e.g. `barge_in`).
     Stop {
@@ -147,6 +149,7 @@ impl Request {
                 wait,
                 preset,
                 speed,
+                pitch,
             } => {
                 let mut v = json!({ "text": text, "wait": wait, "actions": "drop" });
                 if let Some(p) = preset {
@@ -154,6 +157,9 @@ impl Request {
                 }
                 if let Some(s) = speed.filter(|s| s.is_finite() && (*s - 1.0).abs() > 1e-3) {
                     v["speed"] = json!(s);
+                }
+                if let Some(p) = pitch.filter(|p| p.is_finite() && p.abs() > 1e-3) {
+                    v["pitch"] = json!(p.clamp(-6.0, 6.0));
                 }
                 v
             }
@@ -1213,6 +1219,7 @@ mod tests {
                 wait: true,
                 preset: Some("lillith".into()),
                 speed: Some(1.0),
+                pitch: None,
             }
             .encode(),
         )
@@ -1495,6 +1502,7 @@ mod tests {
             wait: false,
             preset: None,
             speed: None,
+            pitch: None,
         };
         let e = c.send(&big, None).err().expect("refused");
         assert!(e.to_string().contains("1 MiB"), "{e}");

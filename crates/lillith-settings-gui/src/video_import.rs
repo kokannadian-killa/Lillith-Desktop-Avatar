@@ -46,6 +46,12 @@ pub const CANCEL_GRACE: Duration = Duration::from_secs(5);
 pub const EXIT_CANCELLED: i32 = 130;
 /// The script, relative to the repo / install root.
 pub const SCRIPT_REL: &str = "tools/video-pipeline/user_import.py";
+/// The local clip-creator planner script, relative to the repo / install root.
+pub const PLANNER_SCRIPT_REL: &str = "tools/video-pipeline/clip_planner.py";
+/// Default loopback LLM URL for clip planning (127.0.0.1 only).
+pub const DEFAULT_LLM_URL: &str = "http://127.0.0.1:8080";
+/// Default optional loopback generation backend URL (off by default).
+pub const DEFAULT_GEN_BACKEND_URL: &str = "http://127.0.0.1:8188";
 /// Longest stdout line kept (a broken script can't eat memory).
 const MAX_LINE: usize = 64 * 1024;
 /// stderr lines kept for the error message.
@@ -607,6 +613,209 @@ impl ImportCmd {
     }
 
     /// The child process (unbuffered stdout, own process group).
+    pub fn command(&self) -> Command {
+        let argv = self.argv();
+        let mut c = lillith_core::proc::command(&argv[0]);
+        c.args(&argv[1..]).env("PYTHONUNBUFFERED", "1");
+        c
+    }
+}
+
+/// Locate `tools/video-pipeline/clip_planner.py` (same lookup order as [`find_script`]).
+pub fn find_planner_script() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("LILLITH_CLIP_PLANNER").filter(|v| !v.is_empty()) {
+        let p = PathBuf::from(p);
+        return p.is_file().then_some(p);
+    }
+    let mut c = Vec::new();
+    if let Some(dir) = exe_dir() {
+        c.push(dir.join(PLANNER_SCRIPT_REL));
+        c.push(dir.join("../share/lillith").join(PLANNER_SCRIPT_REL));
+        c.push(dir.join("../..").join(PLANNER_SCRIPT_REL));
+    }
+    c.push(PathBuf::from(PLANNER_SCRIPT_REL));
+    c.push(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(PLANNER_SCRIPT_REL),
+    );
+    c.into_iter().find(|p| p.is_file())
+}
+
+/// Strictly checks that `url` is an `http://` or `https://` loopback URL
+/// (`127.0.0.1`, `localhost`, or `[::1]`) with no credentials.
+pub fn is_loopback_url(url: &str) -> bool {
+    let s = url.trim();
+    let rest = if let Some(r) = s.strip_prefix("http://") {
+        r
+    } else if let Some(r) = s.strip_prefix("https://") {
+        r
+    } else {
+        return false;
+    };
+    let authority = rest.split('/').next().unwrap_or("");
+    if authority.is_empty() || authority.contains('@') {
+        return false;
+    }
+    let host = if let Some(bracketed) = authority.strip_prefix('[') {
+        match bracketed.split_once(']') {
+            Some((h, _)) => h,
+            None => return false,
+        }
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    let h = host.to_ascii_lowercase();
+    if h == "localhost" {
+        return true;
+    }
+    h.parse::<std::net::IpAddr>()
+        .is_ok_and(|ip| ip.is_loopback())
+}
+
+fn is_lfs_pointer(path: &Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return true;
+    };
+    if !meta.is_file() || meta.len() > 512 {
+        return false;
+    }
+    std::fs::read(path)
+        .map(|b| b.starts_with(b"version https://git-lfs.github.com/spec/"))
+        .unwrap_or(true)
+}
+
+/// Discover loadable clip names from built-in and user clip directories
+/// (skipping un-smudged Git LFS pointer stubs).
+pub fn list_available_clips(dirs: &[&Path]) -> Vec<String> {
+    let mut names = std::collections::BTreeSet::new();
+    for dir in dirs {
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for entry in rd.flatten() {
+            let p = entry.path();
+            if !p.is_dir() {
+                continue;
+            }
+            let Some(name) = p.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            let mp4 = p.join(format!("{name}.mp4"));
+            let sheet = p.join(format!("{name}_sheet.png"));
+            let has_mp4 = mp4.is_file() && !is_lfs_pointer(&mp4);
+            let has_sheet = sheet.is_file() && !is_lfs_pointer(&sheet);
+            if has_mp4 || has_sheet {
+                names.insert(name.to_string());
+            }
+        }
+    }
+    names.into_iter().collect()
+}
+
+/// One local Clip & Pose Creator batch run, fully specified for the Soul Contract card.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CreateCmd {
+    pub python: PathBuf,
+    pub script: PathBuf,
+    pub out: PathBuf,
+    pub clips_dir: Option<PathBuf>,
+    pub user_clips_dir: Option<PathBuf>,
+    pub sources: Vec<String>,
+    pub upload: Option<PathBuf>,
+    pub request: String,
+    pub batch: u32,
+    pub seed: u32,
+    pub llm_url: String,
+    pub use_llm: bool,
+    pub enable_gen_backend: bool,
+    pub gen_backend_url: String,
+    pub keep_audio: bool,
+    pub max_ram_mb: u32,
+    pub matte: Matte,
+    pub model: Option<PathBuf>,
+    pub ffmpeg: Option<PathBuf>,
+    pub ffprobe: Option<PathBuf>,
+}
+
+impl CreateCmd {
+    pub fn argv(&self) -> Vec<String> {
+        let mut v = vec![
+            self.python.display().to_string(),
+            self.script.display().to_string(),
+            "--out".into(),
+            self.out.display().to_string(),
+            "--request".into(),
+            self.request.clone(),
+            "--batch".into(),
+            self.batch.clamp(1, 6).to_string(),
+            "--seed".into(),
+            self.seed.to_string(),
+            "--json-progress".into(),
+            "--max-ram-mb".into(),
+            self.max_ram_mb.to_string(),
+            "--threads".into(),
+            THREADS.to_string(),
+        ];
+        if let Some(d) = &self.clips_dir {
+            v.extend(["--clips-dir".into(), d.display().to_string()]);
+        }
+        if let Some(d) = &self.user_clips_dir {
+            v.extend(["--user-clips-dir".into(), d.display().to_string()]);
+        }
+        if !self.sources.is_empty() {
+            v.extend(["--sources".into(), self.sources.join(",")]);
+        }
+        if let Some(u) = &self.upload {
+            v.extend(["--upload".into(), u.display().to_string()]);
+            if self.keep_audio {
+                v.push("--keep-audio".into());
+            }
+        }
+        if self.use_llm {
+            v.extend(["--llm-url".into(), self.llm_url.clone()]);
+        } else {
+            v.push("--no-llm".into());
+        }
+        if self.enable_gen_backend {
+            v.push("--enable-gen-backend".into());
+            v.extend(["--gen-backend-url".into(), self.gen_backend_url.clone()]);
+        }
+        if self.matte != Matte::Auto {
+            v.extend(["--matte".into(), self.matte.as_str().into()]);
+        }
+        if let (Some(m), Matte::Auto | Matte::Isnet) = (&self.model, self.matte) {
+            v.extend(["--model".into(), m.display().to_string()]);
+        }
+        for (flag, p) in [("--ffmpeg", &self.ffmpeg), ("--ffprobe", &self.ffprobe)] {
+            if let Some(p) = p {
+                v.extend([flag.into(), p.display().to_string()]);
+            }
+        }
+        v
+    }
+
+    /// Shell-quoted argv for the Soul Contract card / audit log (never executed via shell).
+    pub fn display(&self) -> String {
+        self.argv()
+            .iter()
+            .map(|a| {
+                if !a.is_empty()
+                    && a.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "-_./:=+@%,\\".contains(c))
+                {
+                    a.clone()
+                } else {
+                    format!("'{}'", a.replace('\'', "'\\''"))
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
     pub fn command(&self) -> Command {
         let argv = self.argv();
         let mut c = lillith_core::proc::command(&argv[0]);
@@ -1386,5 +1595,50 @@ echo '{"event":"done","candidates":0}'"#,
         j.cancel();
         let o = j.wait_exit(CANCEL_GRACE + Duration::from_secs(5));
         assert_eq!(o, Some(Outcome::Cancelled));
+    }
+
+    #[test]
+    fn loopback_url_check_accepts_only_loopback() {
+        assert!(is_loopback_url("http://127.0.0.1:8080"));
+        assert!(is_loopback_url("http://localhost:8080/v1"));
+        assert!(is_loopback_url("http://[::1]:8188"));
+        assert!(!is_loopback_url("https://api.openai.com/v1"));
+        assert!(!is_loopback_url("http://192.168.1.50:8080"));
+        assert!(!is_loopback_url("http://user:pass@127.0.0.1:8080"));
+        assert!(!is_loopback_url("file:///etc/passwd"));
+    }
+
+    #[test]
+    fn create_cmd_argv_builds_loopback_and_sources() {
+        let cmd = CreateCmd {
+            python: "/usr/bin/python3".into(),
+            script: "/opt/l/tools/video-pipeline/clip_planner.py".into(),
+            out: "/tmp/stage/job-1".into(),
+            clips_dir: Some("/opt/l/assets/generated".into()),
+            user_clips_dir: None,
+            sources: vec!["idle_a".into(), "idle_b".into()],
+            upload: None,
+            request: "smooth ping-pong loop".into(),
+            batch: 3,
+            seed: 77,
+            llm_url: DEFAULT_LLM_URL.into(),
+            use_llm: true,
+            enable_gen_backend: false,
+            gen_backend_url: DEFAULT_GEN_BACKEND_URL.into(),
+            keep_audio: false,
+            max_ram_mb: DEFAULT_MAX_RAM_MB,
+            matte: Matte::Auto,
+            model: None,
+            ffmpeg: None,
+            ffprobe: None,
+        };
+        let argv = cmd.argv();
+        assert!(argv.contains(&"--sources".to_string()));
+        assert!(argv.contains(&"idle_a,idle_b".to_string()));
+        assert!(argv.contains(&"--batch".to_string()));
+        assert!(argv.contains(&"3".to_string()));
+        assert!(argv.contains(&"--llm-url".to_string()));
+        assert!(!argv.contains(&"--enable-gen-backend".to_string()));
+        assert!(!argv.contains(&"--keep-audio".to_string()));
     }
 }

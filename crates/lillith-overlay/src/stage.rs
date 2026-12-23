@@ -156,7 +156,10 @@ impl Stage {
             .parent()
             .unwrap_or(Path::new("."))
             .to_path_buf();
-        Self::new(manifest, PageCache::new(dir), scale, cfg)
+        let mut stage = Self::new(manifest, PageCache::new(dir.clone()), scale, cfg)?;
+        // Longer holds on sexy clips: where each sexy clip peaks.
+        stage.animator_mut().load_peaks(&dir);
+        Ok(stage)
     }
 
     pub fn new(

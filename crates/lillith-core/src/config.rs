@@ -376,6 +376,17 @@ pub struct AnimConfig {
     pub smooth_frames: bool,
     /// Fraction (0..1) of each frame spent cross-fading (smooth mode).
     pub crossfade: f32,
+    /// Settings ▸ Avatar ▸ "Choose any pose" ▸ "Keep this pose": the clip
+    /// she keeps as her idle pose (`None` / empty = automatic).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept_pose: Option<String>,
+    /// Poses ▸ "Zoom-in clips …" in the right-click menu (default on).
+    pub zoom_menu: bool,
+    /// "Longer holds on sexy clips": sexy clips stay at their peak for
+    /// about [`Self::sexy_hold_s`] seconds (default on).
+    pub longer_holds: bool,
+    /// Target peak hold of a sexy clip in seconds, 10..=20 (default 15).
+    pub sexy_hold_s: f32,
 }
 
 impl Default for AnimConfig {
@@ -385,7 +396,23 @@ impl Default for AnimConfig {
             talk_speed: 0.62,
             smooth_frames: true,
             crossfade: 0.5,
+            kept_pose: None,
+            zoom_menu: true,
+            longer_holds: true,
+            sexy_hold_s: DEFAULT_SEXY_HOLD_S,
         }
+    }
+}
+
+/// Default `[anim] sexy_hold_s`: the middle of the 10–20 s asked for.
+pub const DEFAULT_SEXY_HOLD_S: f32 = 15.0;
+
+/// `[anim] sexy_hold_s` sanitised to 10..=20 (non-finite = default).
+pub fn clamp_sexy_hold_s(s: f32) -> f32 {
+    if s.is_finite() {
+        s.clamp(10.0, 20.0)
+    } else {
+        DEFAULT_SEXY_HOLD_S
     }
 }
 
@@ -1101,6 +1128,67 @@ impl Default for LearnWorkersConfig {
 /// ~220 px tall from the 400 px cells (Ko's choice).
 pub const DEFAULT_OVERLAY_SCALE: f32 = 0.55;
 
+/// `[offline]` — Offline & Entitlements (docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md).
+/// Additive: every key defaults, so existing config files parse unchanged.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OfflineConfig {
+    /// Explicit local-only mode (Lillith is local already; this makes it a
+    /// visible setting). Default `true`.
+    pub local_only_mode: bool,
+    /// How long a cached entitlement stays fresh, seconds. Default 86400.
+    pub entitlement_cache_ttl_secs: u64,
+    /// Opt-in offline bots / taskbots on the local llama-server.
+    pub offline_bots_enabled: bool,
+    /// Local llama-server endpoint; must be loopback
+    /// ([`crate::entitlements::is_loopback_endpoint`]).
+    pub local_llm_endpoint: String,
+    /// Debug builds only: `real` / `free` / `pro` / `ultra`. Ignored in
+    /// release builds.
+    pub dev_tier_override: String,
+    /// Debug builds only: use the mock identity. Ignored in release builds.
+    pub dev_mock_auth: bool,
+    /// Debug builds only: simulate being offline. Ignored in release builds.
+    pub dev_offline_sim: bool,
+}
+
+impl Default for OfflineConfig {
+    fn default() -> Self {
+        Self {
+            local_only_mode: true,
+            entitlement_cache_ttl_secs: crate::entitlements::DEFAULT_CACHE_TTL_SECS,
+            offline_bots_enabled: false,
+            local_llm_endpoint: crate::entitlements::DEFAULT_LOCAL_LLM_ENDPOINT.into(),
+            dev_tier_override: "real".into(),
+            dev_mock_auth: false,
+            dev_offline_sim: false,
+        }
+    }
+}
+
+impl OfflineConfig {
+    /// The local endpoint is loopback-only.
+    pub fn endpoint_is_loopback(&self) -> bool {
+        crate::entitlements::is_loopback_endpoint(&self.local_llm_endpoint)
+    }
+
+    /// The endpoint to use: `local_llm_endpoint` if it is loopback, else
+    /// the default `http://127.0.0.1:8080` (a hand-edited remote endpoint is
+    /// never used).
+    pub fn effective_local_llm_endpoint(&self) -> &str {
+        if self.endpoint_is_loopback() {
+            &self.local_llm_endpoint
+        } else {
+            crate::entitlements::DEFAULT_LOCAL_LLM_ENDPOINT
+        }
+    }
+
+    /// TTL clamped to at least 1 second.
+    pub fn cache_ttl_secs(&self) -> u64 {
+        self.entitlement_cache_ttl_secs.max(1)
+    }
+}
+
 /// Top-level config.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1164,6 +1252,8 @@ pub struct Config {
     pub memory: MemoryConfig,
     /// Self-learning while idle (`[learn]`).
     pub learn: LearnConfig,
+    /// Offline & Entitlements (`[offline]`).
+    pub offline: OfflineConfig,
 }
 
 impl Default for Config {
@@ -1203,6 +1293,7 @@ impl Default for Config {
             build: BuildConfig::default(),
             memory: MemoryConfig::default(),
             learn: LearnConfig::default(),
+            offline: OfflineConfig::default(),
         }
     }
 }
@@ -2326,5 +2417,55 @@ mode = \"auto\"\n";
         // It round-trips as a plain string array.
         let back: Config = toml::from_str(&toml::to_string(&c).unwrap()).unwrap();
         assert_eq!(back.learn.dream.blocklist_terms, *t);
+    }
+
+    #[test]
+    fn offline_section_defaults_for_existing_configs() {
+        // An existing config without [offline] parses with the defaults.
+        let c =
+            Config::from_toml_str("scale = 0.8\n[chat]\nendpoint = \"http://127.0.0.1:8080\"\n")
+                .unwrap();
+        assert_eq!(c.offline, OfflineConfig::default());
+        assert!(c.offline.local_only_mode);
+        assert_eq!(c.offline.entitlement_cache_ttl_secs, 86_400);
+        assert!(!c.offline.offline_bots_enabled);
+        assert!(c.offline.endpoint_is_loopback());
+        assert_eq!(c.offline.dev_tier_override, "real");
+        // A partial [offline] table keeps defaults for the rest.
+        let c = Config::from_toml_str("[offline]\noffline_bots_enabled = true\n").unwrap();
+        assert!(c.offline.offline_bots_enabled && c.offline.local_only_mode);
+        assert!(unknown_keys("[offline]\noffline_bots_enabled = true\n").is_empty());
+    }
+
+    #[test]
+    fn offline_section_round_trips() {
+        let mut c = Config::default();
+        c.offline.local_only_mode = false;
+        c.offline.entitlement_cache_ttl_secs = 3_600;
+        c.offline.offline_bots_enabled = true;
+        c.offline.local_llm_endpoint = "http://localhost:8081".into();
+        c.offline.dev_tier_override = "pro".into();
+        c.offline.dev_mock_auth = true;
+        c.offline.dev_offline_sim = true;
+        let text = toml::to_string(&c).unwrap();
+        assert!(text.contains("[offline]"), "{text}");
+        let back = Config::from_toml_str(&text).unwrap();
+        assert_eq!(back.offline, c.offline);
+        assert!(unknown_keys(&text).is_empty());
+        assert_eq!(back.offline.cache_ttl_secs(), 3_600);
+    }
+
+    #[test]
+    fn offline_endpoint_falls_back_to_loopback_default() {
+        let mut c = OfflineConfig {
+            local_llm_endpoint: "http://localhost:8081".into(),
+            ..OfflineConfig::default()
+        };
+        assert_eq!(c.effective_local_llm_endpoint(), "http://localhost:8081");
+        c.local_llm_endpoint = "http://example.com:8080".into();
+        assert_eq!(
+            c.effective_local_llm_endpoint(),
+            crate::entitlements::DEFAULT_LOCAL_LLM_ENDPOINT
+        );
     }
 }

@@ -1390,6 +1390,11 @@ impl SoulContract {
             _ => action.execute_with(sink),
         };
         self.log_command("CONFIRM", &action, &res);
+        if res.is_err() {
+            // Avatar cue only (docs/FULL_SCOPE.md P12): the approved action
+            // failed while running. The error still goes back to the caller.
+            self.audit("FAILED", &action);
+        }
         let (path, output) = res?;
         self.audit("CONFIRM", &action);
         Ok(Confirmed {

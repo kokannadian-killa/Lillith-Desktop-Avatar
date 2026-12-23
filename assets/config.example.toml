@@ -45,6 +45,9 @@
 # talk_speed = 0.62      # lip-flap pace while she talks (1.0 = the old fast pace)
 # smooth_frames = true   # cross-fade into the next sprite frame
 # crossfade = 0.5        # fraction of each frame spent cross-fading
+# zoom_menu = true       # Poses > "Zoom-in clips" entry in the right-click menu
+# longer_holds = true    # "Longer holds on sexy clips"
+# sexy_hold_s = 15.0     # peak hold of a sexy clip in seconds, 10..=20
 
 # Custom single-image avatars (Settings ▸ Avatar)
 # [avatar]
@@ -385,3 +388,13 @@
 # max_restarts = 3
 # backoff_base_s = 5
 # breaker_failures = 3
+
+# Offline & Entitlements (docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md). Fully local.
+# [offline]
+# local_only_mode = true                 # explicit local-only mode
+# entitlement_cache_ttl_secs = 86400      # cached entitlement TTL (24 h)
+# offline_bots_enabled = false           # opt-in local offline bots (127.0.0.1 only)
+# local_llm_endpoint = "http://127.0.0.1:8080"   # loopback only
+# dev_tier_override = "real"             # debug builds only: real | free | pro | ultra
+# dev_mock_auth = false                  # debug builds only
+# dev_offline_sim = false                # debug builds only
