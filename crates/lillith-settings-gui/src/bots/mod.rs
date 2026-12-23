@@ -34,6 +34,7 @@
 //! The roster (names, descriptions, folders, model, on/off) lives in
 //! `bots.toml` next to `config.toml`, so Ko can rename every bot.
 
+pub mod privacy;
 pub mod recipes;
 pub mod swarm_ui;
 pub mod worker;
@@ -60,6 +61,7 @@ pub enum BotKind {
     OsBuilder,
     RedTeam,
     PoseBuilder,
+    Privacy,
 }
 
 /// One operation a step performs (what [`BotKind::allows`] checks).
@@ -75,13 +77,14 @@ pub enum Op {
 }
 
 impl BotKind {
-    pub const ALL: [BotKind; 6] = [
+    pub const ALL: [BotKind; 7] = [
         BotKind::FileOrganizer,
         BotKind::ProgramBuilder,
         BotKind::WebPageBuilder,
         BotKind::OsBuilder,
         BotKind::RedTeam,
         BotKind::PoseBuilder,
+        BotKind::Privacy,
     ];
 
     /// Stable token in `bots.toml`.
@@ -93,6 +96,7 @@ impl BotKind {
             BotKind::OsBuilder => "os-builder",
             BotKind::RedTeam => "red-team",
             BotKind::PoseBuilder => "pose-builder",
+            BotKind::Privacy => "privacy",
         }
     }
 
@@ -109,6 +113,7 @@ impl BotKind {
             BotKind::OsBuilder => "OS Builder",
             BotKind::RedTeam => "Red Team (your machine only)",
             BotKind::PoseBuilder => "Lillith Pose Builder",
+            BotKind::Privacy => "Privacy (your machine only)",
         }
     }
 
@@ -121,6 +126,7 @@ impl BotKind {
             BotKind::OsBuilder => "Baal",
             BotKind::RedTeam => "Andras",
             BotKind::PoseBuilder => "Naamah",
+            BotKind::Privacy => "Balam",
         }
     }
 
@@ -133,6 +139,7 @@ impl BotKind {
             BotKind::OsBuilder => "DemonOS / Phantomcore respin helper: package lists, configs and build scripts. Writes files; never runs a system-changing command without your Yes.",
             BotKind::RedTeam => "Security auditor for your own machine and projects: local, read-only scans and a findings report. Never touches other people's systems.",
             BotKind::PoseBuilder => "Drives the Pose Builder video pipeline: turns your videos into pose candidates for you to approve in Pose Builder.",
+            BotKind::Privacy => "Local privacy helper for your own machine: NetworkManager MAC randomization with auto-rollback, signed footprint cleanup, file metadata stripping, and browser/KDE anti-fingerprinting with undo. Local only; does not hide your IP online (use Tor or a VPN for that).",
         }
     }
 
@@ -145,6 +152,7 @@ impl BotKind {
             BotKind::OsBuilder => &["~/Projects/demonos-respin"],
             BotKind::RedTeam => &["~/Projects"],
             BotKind::PoseBuilder => &["~/Videos"],
+            BotKind::Privacy => &["~/Downloads"],
         }
     }
 
@@ -159,6 +167,8 @@ impl BotKind {
             // Andras only writes his report.
             BotKind::RedTeam => matches!(op, WriteFile),
             BotKind::PoseBuilder => matches!(op, Run),
+            // Balam's chat recipe writes a redacted report; its system actions use the isolated privacy module.
+            BotKind::Privacy => matches!(op, WriteFile),
         }
     }
 
@@ -181,6 +191,7 @@ impl BotKind {
             BotKind::OsBuilder => pal::VIOLET,
             BotKind::RedTeam => pal::BLOOD_NEON,
             BotKind::PoseBuilder => pal::EMBER,
+            BotKind::Privacy => pal::VIOLET,
         }
     }
 
@@ -193,6 +204,7 @@ impl BotKind {
             BotKind::OsBuilder => "⛭",
             BotKind::RedTeam => "⚔",
             BotKind::PoseBuilder => "★",
+            BotKind::Privacy => "🛡",
         }
     }
 }

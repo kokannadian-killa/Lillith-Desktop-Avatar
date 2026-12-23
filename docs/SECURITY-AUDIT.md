@@ -256,6 +256,21 @@ environment. With the fix neither file is created. A test checks every script in
 `tools/video-pipeline` that imports onnxruntime. Leftover files from earlier
 builds are not removed; the folder can be deleted by hand.
 
+### A18 MEDIUM: privacy bot (Balam) network changes and undo, found in merge review
+
+Found before the merge, so no released build had these. **Fixed 2026-12-23:**
+- An error partway through a network change returned without restoring the old
+  settings, which could leave the connection down. Every failure now restores.
+- A restore that itself failed was still reported as "rolled back". It is now an
+  error that says so, and the backup stays available for Undo.
+- "deactivated" was accepted as "activated" in the reconnect check.
+- Undo staged a file that root installs under a guessable name in shared `/tmp`.
+  It is now staged in the owner-only (0700) backup folder.
+- Network changes and undo ran on the window's thread, freezing the window (and
+  Stop all) during an admin prompt. They now run in the background, one at a time.
+
+Not checked: a real NetworkManager, real pkexec prompts, or a real desktop window.
+
 ## Checked and OK
 
 - **LLM on loopback only:** `lillith-mind/src/server.rs` `bind_host`

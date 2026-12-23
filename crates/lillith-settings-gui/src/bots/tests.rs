@@ -21,7 +21,15 @@ fn six_stock_demons_with_roles() {
     let names: Vec<_> = r.iter().map(|b| b.name.as_str()).collect();
     assert_eq!(
         names,
-        ["Mammon", "Belphegor", "Paimon", "Baal", "Andras", "Naamah"]
+        [
+            "Mammon",
+            "Belphegor",
+            "Paimon",
+            "Baal",
+            "Andras",
+            "Naamah",
+            "Balam"
+        ]
     );
     assert_eq!(r[0].kind, BotKind::FileOrganizer);
     assert_eq!(r[5].kind.role(), "Lillith Pose Builder");
@@ -40,8 +48,8 @@ fn roster_round_trips_and_renames_stick() {
     save_roster(&p, &r).unwrap();
     let back = load_roster(&p).unwrap();
     assert_eq!(back, r);
-    assert_eq!(back[6].name, "Asmodeus");
-    assert_eq!(back[6].id, "bot-7");
+    assert_eq!(back[7].name, "Asmodeus");
+    assert_eq!(back[7].id, "bot-8");
     let _ = std::fs::remove_dir_all(&d);
 }
 

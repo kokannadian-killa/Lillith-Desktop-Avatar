@@ -14,6 +14,7 @@ files it made, or open **Settings** to set its name, description, on/off, model 
 | Baal | OS Builder (DemonOS / Phantomcore respin) | write an archiso profile (package list, configs, `build.sh`); running it is a separate gated step |
 | Andras | Red Team: **your own machine and projects only** | a read-only local audit (permissions, setuid, secret-looking file names, listening ports) written as a report; refuses URLs, public IPs and domains |
 | Naamah | Lillith Pose Builder | run the video pose import pipeline on your videos; candidates land in Pose Builder for approval |
+| Balam | Privacy (**your own machine only**) | local NetworkManager MAC randomization (with auto-rollback), signed-list footprint cleanup, non-destructive JPEG/PNG metadata cleaner, and browser/KDE anti-fingerprinting with backup & undo (see `docs/PRIVACY_BOT.md`) |
 
 The roster lives in `bots.toml` next to `config.toml` (Save in the bottom bar writes it).
 
