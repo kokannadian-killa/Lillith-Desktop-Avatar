@@ -205,6 +205,17 @@ impl Engine {
         // downloaded after first run) are left out until it is, along with
         // anything that points at them, so she never picks an invisible clip.
         let mut manifest = manifest;
+        // Phone clip creator: clips saved in <filesDir>/user-clips are added
+        // (add-only; built-in names win) so they show in "Pick a clip".
+        if let Some(user) = opts
+            .manifest
+            .parent()
+            .and_then(|p| p.parent())
+            .map(|files| files.join("user-clips"))
+            .filter(|d| d.is_dir())
+        {
+            lillith_anim::user_clips::merge_user_clips(&mut manifest, &user);
+        }
         drop_uninstalled_clips(&mut manifest, |rel| pages.exists(rel));
         // Mouth patches are optional art: drop any the APK doesn't carry.
         for c in manifest.clips.values_mut() {
