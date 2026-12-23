@@ -209,6 +209,7 @@ Each batch is sized for **one worker**, names its **exact files**, and notes dep
 3. **Android remote view of the desktop swarm (S16):** no remote view is planned.
 4. **Phantom (S36):** a safe what-if simulation bot that works on Scout's findings from this machine. The Tor side stays with the existing Anon Swarm lane (S11) and the privacy bot (S17).
 5. **Additive only:** nothing is removed; every new bot, module or feature is added alongside the existing ones.
+6. **Every possible feature, nothing removed, most capable usable version (owner request, 2026-12-23):** build every possible swarm feature and function, remove nothing, and make the most unmoderated and powerful version that is actually usable. Templates and swarm goals accept any goal text the owner writes, with no topic or wording filter; only the format and safety checks may refuse one, and each refusal says why. The limits that stay: local only (R1), mouse-click Soul Contract approval (R4), the sandbox and own machine only (R8), and adults only (R7).
 
 ### Still open
 
