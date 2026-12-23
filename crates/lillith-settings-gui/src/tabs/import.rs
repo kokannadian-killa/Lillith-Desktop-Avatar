@@ -1800,7 +1800,7 @@ say(event="done", candidates=2, peak_rss_mb=321)
         assert!(t.job.is_none());
 
         let ctx = egui::Context::default();
-        lillith_theme::egui::apply(&ctx);
+        lillith_theme::egui_theme::install(&ctx);
         let mut s = shared();
         frame(&ctx, &mut t, &mut s, vec![]);
         frame(
