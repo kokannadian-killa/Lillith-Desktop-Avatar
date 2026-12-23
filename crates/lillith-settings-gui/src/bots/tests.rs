@@ -21,7 +21,15 @@ fn six_stock_demons_with_roles() {
     let names: Vec<_> = r.iter().map(|b| b.name.as_str()).collect();
     assert_eq!(
         names,
-        ["Mammon", "Belphegor", "Paimon", "Baal", "Andras", "Naamah"]
+        [
+            "Mammon",
+            "Belphegor",
+            "Paimon",
+            "Baal",
+            "Andras",
+            "Naamah",
+            "Balam"
+        ]
     );
     assert_eq!(r[0].kind, BotKind::FileOrganizer);
     assert_eq!(r[5].kind.role(), "Lillith Pose Builder");

@@ -41,7 +41,10 @@ pub enum MetadataError {
     ApprovalRequired,
     WouldOverwriteOriginal,
     Unsupported(String),
-    InvalidFile { format: &'static str, detail: String },
+    InvalidFile {
+        format: &'static str,
+        detail: String,
+    },
     Io(std::io::Error),
 }
 
@@ -72,6 +75,8 @@ pub fn inspect_metadata(
         return Err(MetadataError::WouldOverwriteOriginal);
     }
 
+    refuse_symlink(source)?;
+    refuse_symlink(&dst)?;
     let bytes = std::fs::read(source)?;
     if bytes.len() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 {
         let (found_tags, bytes_to_strip, _) = strip_jpeg_bytes(&bytes)?;
@@ -159,6 +164,8 @@ pub fn apply_metadata_clean(
         return Err(MetadataError::WouldOverwriteOriginal);
     }
 
+    refuse_symlink(&plan.report.source)?;
+    refuse_symlink(&plan.report.destination)?;
     let bytes = std::fs::read(&plan.report.source)?;
     let cleaned = match plan.report.format {
         MetadataFormat::Jpeg => strip_jpeg_bytes(&bytes)?.2,
@@ -306,8 +313,14 @@ fn strip_png_bytes(data: &[u8]) -> Result<(Vec<String>, usize, Vec<u8>), Metadat
 impl std::fmt::Display for MetadataError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::ApprovalRequired => write!(f, "approval required: mouse click on the Soul Contract card is required"),
-            Self::WouldOverwriteOriginal => write!(f, "refused: destination must not overwrite the original file"),
+            Self::ApprovalRequired => write!(
+                f,
+                "approval required: mouse click on the Soul Contract card is required"
+            ),
+            Self::WouldOverwriteOriginal => write!(
+                f,
+                "refused: destination must not overwrite the original file"
+            ),
             Self::Unsupported(s) => write!(f, "unsupported file format or missing tool: {s}"),
             Self::InvalidFile { format, detail } => write!(f, "invalid {format} data: {detail}"),
             Self::Io(e) => write!(f, "I/O error: {e}"),
@@ -321,4 +334,17 @@ impl From<std::io::Error> for MetadataError {
     fn from(e: std::io::Error) -> Self {
         Self::Io(e)
     }
+}
+
+/// Refuses a path that is itself a symlink (never follows links).
+fn refuse_symlink(path: &Path) -> Result<(), MetadataError> {
+    if let Ok(meta) = std::fs::symlink_metadata(path) {
+        if meta.file_type().is_symlink() {
+            return Err(MetadataError::Unsupported(format!(
+                "{} is a symlink; symlinks are never followed",
+                path.display()
+            )));
+        }
+    }
+    Ok(())
 }

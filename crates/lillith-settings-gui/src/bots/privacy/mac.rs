@@ -218,15 +218,15 @@ pub fn detect_backend(runner: &dyn CommandRunner) -> NetworkBackend {
 }
 
 /// Read-only inspection of NetworkManager connections and scan randomization state.
-pub fn inspect_network(
-    runner: &dyn CommandRunner,
-    scan_conf_path: Option<&Path>,
-) -> NetworkAudit {
+pub fn inspect_network(runner: &dyn CommandRunner, scan_conf_path: Option<&Path>) -> NetworkAudit {
     let conf_path = scan_conf_path
         .map(Path::to_path_buf)
         .unwrap_or_else(|| PathBuf::from(NM_SCAN_RAND_CONF));
     let backend = detect_backend(runner);
-    let mut notes = vec![backend.summary().to_string(), HONESTY_DISCLAIMER.to_string()];
+    let mut notes = vec![
+        backend.summary().to_string(),
+        HONESTY_DISCLAIMER.to_string(),
+    ];
 
     if !backend.is_supported() {
         return NetworkAudit {
@@ -289,9 +289,8 @@ pub fn inspect_network(
         };
         let active = !device.is_empty() && device != "--";
         let mac_prop = kind.mac_property();
-        let fields = format!(
-            "{mac_prop},ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy"
-        );
+        let fields =
+            format!("{mac_prop},ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy");
         let props = runner
             .run("nmcli", &["-g", &fields, "connection", "show", &uuid])
             .ok()
@@ -316,9 +315,21 @@ pub fn inspect_network(
             device,
             active,
             cloned_mac_mode,
-            dhcp_send_hostname_v4: if dhcp_v4.is_empty() { "yes".into() } else { dhcp_v4 },
-            dhcp_send_hostname_v6: if dhcp_v6.is_empty() { "yes".into() } else { dhcp_v6 },
-            ipv6_privacy: if ip6_priv.is_empty() { "-1".into() } else { ip6_priv },
+            dhcp_send_hostname_v4: if dhcp_v4.is_empty() {
+                "yes".into()
+            } else {
+                dhcp_v4
+            },
+            dhcp_send_hostname_v6: if dhcp_v6.is_empty() {
+                "yes".into()
+            } else {
+                dhcp_v6
+            },
+            ipv6_privacy: if ip6_priv.is_empty() {
+                "-1".into()
+            } else {
+                ip6_priv
+            },
         });
     }
 
@@ -661,7 +672,10 @@ impl std::fmt::Display for MacError {
             Self::Unsupported(s) => write!(f, "{s}"),
             Self::ConnectionNotFound(s) => write!(f, "connection not found: {s}"),
             Self::Refused(s) => write!(f, "refused: {s}"),
-            Self::ApprovalRequired => write!(f, "approval required: mouse click on the Soul Contract card is required"),
+            Self::ApprovalRequired => write!(
+                f,
+                "approval required: mouse click on the Soul Contract card is required"
+            ),
             Self::Runner(e) => write!(f, "runner error: {e}"),
             Self::Undo(e) => write!(f, "backup/undo error: {e}"),
             Self::ApplyFailed(s) => write!(f, "apply failed: {s}"),

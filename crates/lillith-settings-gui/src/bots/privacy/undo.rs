@@ -39,10 +39,7 @@ pub enum BackupEntry {
         requires_admin: bool,
     },
     /// Bring a NetworkManager connection back up after restoring its properties.
-    NmReload {
-        uuid: String,
-        requires_admin: bool,
-    },
+    NmReload { uuid: String, requires_admin: bool },
 }
 
 /// One atomic backup bundle for a privacy job.
@@ -288,6 +285,12 @@ fn restore_file(
         return Ok(());
     }
 
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(UndoError::StepFailed(format!(
+            "{} is a symlink; symlinks are never followed",
+            path.display()
+        )));
+    }
     match original {
         None => {
             if path.exists() {
@@ -417,7 +420,11 @@ impl BackupEntry {
                     }
                     Some(out)
                 }
-                _ => return Err(UndoError::StepFailed("journal `original` is invalid".into())),
+                _ => {
+                    return Err(UndoError::StepFailed(
+                        "journal `original` is invalid".into(),
+                    ))
+                }
             };
             return Ok(Self::File {
                 path: PathBuf::from(str_field(f, "path")?),

@@ -438,7 +438,11 @@ pub fn execute_footprint_cleanup(
         }
     }
 
-    let click = click.ok_or_else(|| FootprintError::Signature("approval required: mouse click on the Soul Contract card is required".into()))?;
+    let click = click.ok_or_else(|| {
+        FootprintError::Signature(
+            "approval required: mouse click on the Soul Contract card is required".into(),
+        )
+    })?;
 
     let sig = DeletionSignature::sign(&plan.manifest, typed_phrase.unwrap_or(""), mode)
         .map_err(|e| FootprintError::Signature(e.to_string()))?;

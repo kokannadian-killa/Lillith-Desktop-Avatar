@@ -357,8 +357,26 @@ fn dream_items_show_and_forget_is_mouse_only() {
     }
     assert!(gone.lock().unwrap().is_empty(), "a key forgot a note");
     // A mouse click on the newest item's Forget does (newest is listed first).
-    let (id, r) = t.dream_hits[0].clone();
+    let (id, _) = t.dream_hits[0].clone();
     assert_eq!(id, "b2");
+    // With Balam (the 7th stock bot) listed, the saved items can sit below
+    // the fold: scroll the roster down, then click the Forget button.
+    for _ in 0..3 {
+        frame(
+            &ctx,
+            &mut t,
+            &mut s,
+            vec![
+                egui::Event::PointerMoved(egui::pos2(120.0, 400.0)),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, -600.0),
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+        );
+    }
+    let r = t.dream_hits[0].1;
     frame(&ctx, &mut t, &mut s, click(r.center()));
     frame(&ctx, &mut t, &mut s, vec![]);
     assert_eq!(*gone.lock().unwrap(), ["b2"]);

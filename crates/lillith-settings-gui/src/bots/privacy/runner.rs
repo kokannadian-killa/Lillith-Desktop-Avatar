@@ -164,9 +164,14 @@ impl CommandRunner for RealRunner {
         if !self.which(program) {
             return Err(RunnerError::MissingTool(program.into()));
         }
-        let output = lillith_core::proc::command(program)
-            .args(args)
-            .output()
+        // Started through the stop-tracked helper: Stop all ends it.
+        let mut cmd = lillith_core::proc::command(program);
+        cmd.args(args)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped());
+        let output = lillith_core::access::owned::spawn_tied(cmd, true)
+            .and_then(|child| child.wait_with_output())
             .map_err(|e| RunnerError::SpawnFailed {
                 program: program.into(),
                 detail: e.to_string(),
@@ -278,8 +283,13 @@ impl std::fmt::Display for RunnerError {
         match self {
             Self::ShellForbidden(p) => write!(f, "refused: shell invocation is not allowed ({p})"),
             Self::MissingTool(p) => write!(f, "missing tool: {p}"),
-            Self::AdminUnsupported(p) => write!(f, "admin elevation is not supported on this platform for {p}"),
-            Self::SpawnFailed { program, detail } => write!(f, "command failed to start ({program}): {detail}"),
+            Self::AdminUnsupported(p) => write!(
+                f,
+                "admin elevation is not supported on this platform for {p}"
+            ),
+            Self::SpawnFailed { program, detail } => {
+                write!(f, "command failed to start ({program}): {detail}")
+            }
         }
     }
 }

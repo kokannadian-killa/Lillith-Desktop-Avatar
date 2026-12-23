@@ -56,54 +56,99 @@ enum PendingCard {
     Undo(PathBuf, BackupJournal),
 }
 
+/// The exact argument-list commands a MAC plan runs (and what undo restores).
+fn mac_command_lines(p: &MacChangePlan) -> Vec<String> {
+    let prefix = if p.use_admin_for_nmcli {
+        "pkexec nmcli"
+    } else {
+        "nmcli"
+    };
+    let mut out = Vec::new();
+    for (key, old, new) in &p.nm_modifications {
+        out.push(format!(
+            "{prefix} connection modify {} {key} {new}    (original {key}: {})",
+            p.connection_uuid,
+            if old.is_empty() {
+                "default"
+            } else {
+                old.as_str()
+            }
+        ));
+    }
+    if let Some((path, _)) = &p.write_scan_conf {
+        out.push(format!("write {}", path.display()));
+    }
+    if p.was_active {
+        out.push(format!("{prefix} connection down {}", p.connection_uuid));
+        out.push(format!("{prefix} connection up {}", p.connection_uuid));
+    }
+    out.push("Undo: Undo / Backups restores every original value above.".into());
+    out
+}
+
 impl PendingCard {
     /// Exactly what the Soul Contract card shows: (title, summary, detail).
     fn card_text(&self) -> (&'static str, String, String) {
         match self {
-                PendingCard::Mac(p) => {
-                    let mut d = String::new();
-                    for c in &p.changes {
-                        d.push_str(&c.format_line());
-                        d.push('\n');
-                    }
+            PendingCard::Mac(p) => {
+                let mut d = String::new();
+                for c in &p.changes {
+                    d.push_str(&c.format_line());
                     d.push('\n');
-                    for w in &p.warnings {
-                        d.push_str(&format!("Warning: {w}\n"));
-                    }
-                    d.push_str(&format!("\n{}\n", p.disclaimer));
-                    (
-                        "Balam — Hardware Address Privacy",
-                        format!("Apply {} change(s) to {}", p.changes.len(), p.connection_name),
-                        d,
-                    )
                 }
-                PendingCard::Metadata(p) => (
-                    "Balam — Clean File Metadata",
-                    format!("Write cleaned copy to {}", p.report.destination.display()),
-                    format!("{}\n\nOriginal file is left untouched.", p.change.format_line()),
-                ),
-                PendingCard::Fingerprint(p) => {
-                    let mut d = String::new();
-                    for c in &p.changes {
-                        d.push_str(&c.format_line());
-                        d.push('\n');
-                    }
-                    for w in &p.breakage_warnings {
-                        d.push_str(&format!("\nNote: {w}"));
-                    }
-                    d.push_str(&format!("\n\n{}\n\n{}", p.blend_in_note, p.disclaimer));
-                    (
-                        "Balam — Anti-Fingerprinting & Telemetry",
-                        format!("Apply {} privacy setting(s) with backup & undo", p.changes.len()),
-                        d,
-                    )
+                d.push_str("\nExact commands:\n");
+                for line in mac_command_lines(p) {
+                    d.push_str(&line);
+                    d.push('\n');
                 }
-                PendingCard::Undo(_, j) => (
-                    "Balam — One-Click Undo",
-                    format!("Restore backup {} ({})", j.id, j.job_label),
-                    format!("Will restore {} backed-up item(s).", j.entries.len()),
-                ),
+                d.push('\n');
+                for w in &p.warnings {
+                    d.push_str(&format!("Warning: {w}\n"));
+                }
+                d.push_str(&format!("\n{}\n", p.disclaimer));
+                (
+                    "Balam — Hardware Address Privacy",
+                    format!(
+                        "Apply {} change(s) to {}",
+                        p.changes.len(),
+                        p.connection_name
+                    ),
+                    d,
+                )
             }
+            PendingCard::Metadata(p) => (
+                "Balam — Clean File Metadata",
+                format!("Write cleaned copy to {}", p.report.destination.display()),
+                format!(
+                    "{}\n\nOriginal file is left untouched.",
+                    p.change.format_line()
+                ),
+            ),
+            PendingCard::Fingerprint(p) => {
+                let mut d = String::new();
+                for c in &p.changes {
+                    d.push_str(&c.format_line());
+                    d.push('\n');
+                }
+                for w in &p.breakage_warnings {
+                    d.push_str(&format!("\nNote: {w}"));
+                }
+                d.push_str(&format!("\n\n{}\n\n{}", p.blend_in_note, p.disclaimer));
+                (
+                    "Balam — Anti-Fingerprinting & Telemetry",
+                    format!(
+                        "Apply {} privacy setting(s) with backup & undo",
+                        p.changes.len()
+                    ),
+                    d,
+                )
+            }
+            PendingCard::Undo(_, j) => (
+                "Balam — One-Click Undo",
+                format!("Restore backup {} ({})", j.id, j.job_label),
+                format!("Will restore {} backed-up item(s).", j.entries.len()),
+            ),
+        }
     }
 
     /// The audit action bound to exactly the card text shown.
@@ -232,13 +277,21 @@ impl PrivacyPanel {
         ui.add_space(4.0);
 
         ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut self.tab, SubTab::HardwareAddress, "1. Hardware Address");
+            ui.selectable_value(
+                &mut self.tab,
+                SubTab::HardwareAddress,
+                "1. Hardware Address",
+            );
             ui.selectable_value(
                 &mut self.tab,
                 SubTab::FootprintAndMetadata,
                 "2. Footprint & Metadata",
             );
-            ui.selectable_value(&mut self.tab, SubTab::Fingerprinting, "3. Anti-Fingerprinting");
+            ui.selectable_value(
+                &mut self.tab,
+                SubTab::Fingerprinting,
+                "3. Anti-Fingerprinting",
+            );
             if ui
                 .selectable_value(&mut self.tab, SubTab::Undo, "Undo / Backups")
                 .clicked()
@@ -257,7 +310,11 @@ impl PrivacyPanel {
 
         if !self.status.is_empty() {
             ui.add_space(4.0);
-            ui.label(RichText::new("Privacy log (MACs redacted):").small().color(c32(pal::TEXT_DIM)));
+            ui.label(
+                RichText::new("Privacy log (MACs redacted):")
+                    .small()
+                    .color(c32(pal::TEXT_DIM)),
+            );
             egui::ScrollArea::vertical()
                 .id_salt("balam-privacy-log")
                 .max_height(80.0)
@@ -290,14 +347,20 @@ impl PrivacyPanel {
 
         let Some(audit) = self.net_audit.clone() else {
             ui.label(
-                RichText::new("Click 'Check network state' to inspect your local NetworkManager profiles.")
-                    .small()
-                    .color(c32(pal::TEXT_DIM)),
+                RichText::new(
+                    "Click 'Check network state' to inspect your local NetworkManager profiles.",
+                )
+                .small()
+                .color(c32(pal::TEXT_DIM)),
             );
             return;
         };
 
-        ui.label(RichText::new(audit.backend.summary()).small().color(c32(pal::TEXT)));
+        ui.label(
+            RichText::new(audit.backend.summary())
+                .small()
+                .color(c32(pal::TEXT)),
+        );
         if !audit.backend.is_supported() {
             return;
         }
@@ -330,12 +393,27 @@ impl PrivacyPanel {
                 MacMode::NewEveryConnection.label(),
             );
         });
-        ui.checkbox(&mut self.scan_rand, "Randomize Wi-Fi scan MAC (requires admin prompt)");
-        ui.checkbox(&mut self.suppress_dhcp_host, "Stop sending hostname over DHCP (IPv4 & IPv6)");
-        ui.checkbox(&mut self.ipv6_privacy, "Enable IPv6 temporary privacy addresses (ip6-privacy=2)");
-        ui.checkbox(&mut self.use_admin_nmcli, "Run nmcli via pkexec admin prompt");
+        ui.checkbox(
+            &mut self.scan_rand,
+            "Randomize Wi-Fi scan MAC (requires admin prompt)",
+        );
+        ui.checkbox(
+            &mut self.suppress_dhcp_host,
+            "Stop sending hostname over DHCP (IPv4 & IPv6)",
+        );
+        ui.checkbox(
+            &mut self.ipv6_privacy,
+            "Enable IPv6 temporary privacy addresses (ip6-privacy=2)",
+        );
+        ui.checkbox(
+            &mut self.use_admin_nmcli,
+            "Run nmcli via pkexec admin prompt",
+        );
 
-        if ui.button("Preview & Approve hardware address changes").clicked() {
+        if ui
+            .button("Preview & Approve hardware address changes")
+            .clicked()
+        {
             let mut opts = MacPlanOptions::recommended(self.selected_uuid.clone());
             opts.mode = self.mac_mode;
             opts.enable_scan_randomization = self.scan_rand;
@@ -359,7 +437,10 @@ impl PrivacyPanel {
             let env = self.current_env();
             self.fp_items = scan_footprint(&env);
             self.fp_selected.clear();
-            self.log(format!("scanned footprint: {} item(s) found", self.fp_items.len()));
+            self.log(format!(
+                "scanned footprint: {} item(s) found",
+                self.fp_items.len()
+            ));
         }
 
         for item in &self.fp_items {
@@ -387,7 +468,10 @@ impl PrivacyPanel {
         }
 
         if ui
-            .add_enabled(!self.fp_selected.is_empty(), egui::Button::new("Preview signed-list delete"))
+            .add_enabled(
+                !self.fp_selected.is_empty(),
+                egui::Button::new("Preview signed-list delete"),
+            )
             .clicked()
         {
             let env = self.current_env();
@@ -410,7 +494,9 @@ impl PrivacyPanel {
         }
 
         ui.separator();
-        ui.label(RichText::new("File Metadata Cleaner (writes cleaned copy, keeps original)").strong());
+        ui.label(
+            RichText::new("File Metadata Cleaner (writes cleaned copy, keeps original)").strong(),
+        );
         ui.horizontal(|ui| {
             ui.label("Source file:");
             ui.text_edit_singleline(&mut self.meta_source);
@@ -419,7 +505,9 @@ impl PrivacyPanel {
             ui.label("Clean copy (optional):");
             ui.text_edit_singleline(&mut self.meta_dest);
         });
-        if ui.button("Inspect metadata (read-only)").clicked() && !self.meta_source.trim().is_empty() {
+        if ui.button("Inspect metadata (read-only)").clicked()
+            && !self.meta_source.trim().is_empty()
+        {
             let runner = RealRunner;
             let src = PathBuf::from(self.meta_source.trim());
             let dst = if self.meta_dest.trim().is_empty() {
@@ -468,8 +556,15 @@ impl PrivacyPanel {
     }
 
     fn fingerprinting_ui(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new(BLEND_IN_NOTE).small().color(c32(pal::TEXT_DIM)));
-        if ui.button("Scan browsers & desktop telemetry (read-only)").clicked() {
+        ui.label(
+            RichText::new(BLEND_IN_NOTE)
+                .small()
+                .color(c32(pal::TEXT_DIM)),
+        );
+        if ui
+            .button("Scan browsers & desktop telemetry (read-only)")
+            .clicked()
+        {
             let env = self.current_env();
             let audit = inspect_fingerprinting(env.platform, &env.home);
             if self.fg_profile_dir.is_none() {
@@ -520,7 +615,10 @@ impl PrivacyPanel {
                 self.fg_https_only = true;
                 self.fg_rfp = false;
             }
-            if ui.button("Preset: Strict (All + resistFingerprinting)").clicked() {
+            if ui
+                .button("Preset: Strict (All + resistFingerprinting)")
+                .clicked()
+            {
                 self.fg_tracking = true;
                 self.fg_webrtc = true;
                 self.fg_https_only = true;
@@ -528,7 +626,10 @@ impl PrivacyPanel {
             }
         });
 
-        ui.checkbox(&mut self.fg_tracking, "Tracking & social-tracking protection");
+        ui.checkbox(
+            &mut self.fg_tracking,
+            "Tracking & social-tracking protection",
+        );
         ui.checkbox(&mut self.fg_webrtc, "Limit WebRTC local IP leaks");
         ui.checkbox(&mut self.fg_https_only, "HTTPS-Only mode");
         ui.checkbox(
@@ -545,7 +646,10 @@ impl PrivacyPanel {
             );
         });
 
-        if ui.button("Preview & Approve anti-fingerprinting changes").clicked() {
+        if ui
+            .button("Preview & Approve anti-fingerprinting changes")
+            .clicked()
+        {
             let opts = FingerprintOptions {
                 target_profile_dir: self.fg_profile_dir.clone(),
                 tracking_protection: self.fg_tracking,
@@ -566,7 +670,11 @@ impl PrivacyPanel {
             self.refresh_journals();
         }
         if self.journals.is_empty() {
-            ui.label(RichText::new("No pending backups to undo.").small().color(c32(pal::TEXT_DIM)));
+            ui.label(
+                RichText::new("No pending backups to undo.")
+                    .small()
+                    .color(c32(pal::TEXT_DIM)),
+            );
             return;
         }
         let list = self.journals.clone();
@@ -610,7 +718,7 @@ impl PrivacyPanel {
                             "settings privacy card",
                             card.approval_action().click_fingerprint(),
                         );
-                        self.run_approved_card(card, &click, audit_log.clone());
+                        self.run_approved_card(card, click, audit_log.clone());
                     }
                 }
                 Some(ContractChoice::No) => {
@@ -693,13 +801,16 @@ impl PrivacyPanel {
     fn run_approved_card(
         &mut self,
         card: PendingCard,
-        click: &ClickConfirm,
+        click: ClickConfirm,
         audit_log: Option<PathBuf>,
     ) {
         let mut contract = SoulContract::new(audit_log);
-        if let Err(e) =
-            super::approve_privacy_click(&mut contract, card.approval_action(), Some(click), "privacy card")
-        {
+        if let Err(e) = super::approve_privacy_click(
+            &mut contract,
+            card.approval_action(),
+            Some(&click),
+            "privacy card",
+        ) {
             self.log(format!("refused: {e}"));
             return;
         }
@@ -707,7 +818,7 @@ impl PrivacyPanel {
         match card {
             PendingCard::Mac(plan) => {
                 let id = Self::fresh_journal_id("mac");
-                match apply_mac_plan(&plan, Some(click), &self.journal_dir, &id, &runner) {
+                match apply_mac_plan(&plan, Some(&click), &self.journal_dir, &id, &runner) {
                     Ok(MacApplyOutcome::Applied { journal_id, logs }) => {
                         for l in logs {
                             self.log(l);
@@ -729,13 +840,13 @@ impl PrivacyPanel {
                     Err(e) => self.log(format!("MAC apply error: {e}")),
                 }
             }
-            PendingCard::Metadata(plan) => match apply_metadata_clean(&plan, Some(click)) {
+            PendingCard::Metadata(plan) => match apply_metadata_clean(&plan, Some(&click)) {
                 Ok(out) => self.log(format!("wrote cleaned copy: {}", out.display())),
                 Err(e) => self.log(format!("metadata clean error: {e}")),
             },
             PendingCard::Fingerprint(plan) => {
                 let id = Self::fresh_journal_id("fingerprint");
-                match apply_fingerprint_plan(&plan, Some(click), &self.journal_dir, &id) {
+                match apply_fingerprint_plan(&plan, Some(&click), &self.journal_dir, &id) {
                     Ok(jid) => {
                         self.log(format!("anti-fingerprinting applied (undo id: {jid})"));
                         let env = self.current_env();

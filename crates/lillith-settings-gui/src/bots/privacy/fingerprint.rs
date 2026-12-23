@@ -437,6 +437,7 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         std::fs::create_dir_all(p)?;
     }
     let tmp = path.with_extension("lillith-privacy.tmp");
+    refuse_symlink_fg(path)?;
     std::fs::write(&tmp, bytes)?;
     std::fs::rename(&tmp, path)?;
     Ok(())
@@ -593,9 +594,15 @@ fn set_kde_feedback_zero(existing: &str) -> String {
 impl std::fmt::Display for FingerprintError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::ApprovalRequired => write!(f, "approval required: mouse click on the Soul Contract card is required"),
+            Self::ApprovalRequired => write!(
+                f,
+                "approval required: mouse click on the Soul Contract card is required"
+            ),
             Self::Unsupported(s) => write!(f, "unsupported browser or profile: {s}"),
-            Self::NothingToChange => write!(f, "nothing to change (all selected settings are already active)"),
+            Self::NothingToChange => write!(
+                f,
+                "nothing to change (all selected settings are already active)"
+            ),
             Self::Undo(e) => write!(f, "backup/undo error: {e}"),
             Self::Io(e) => write!(f, "I/O error: {e}"),
         }
@@ -614,4 +621,17 @@ impl From<std::io::Error> for FingerprintError {
     fn from(e: std::io::Error) -> Self {
         Self::Io(e)
     }
+}
+
+/// Refuses to replace a path that is itself a symlink.
+fn refuse_symlink_fg(path: &Path) -> std::io::Result<()> {
+    if let Ok(meta) = std::fs::symlink_metadata(path) {
+        if meta.file_type().is_symlink() {
+            return Err(std::io::Error::other(format!(
+                "{} is a symlink; symlinks are never followed",
+                path.display()
+            )));
+        }
+    }
+    Ok(())
 }

@@ -132,7 +132,10 @@ pub fn plan_recipe(_folders: &[PathBuf], base: &Path, job: &str) -> Result<Plan,
         }
     }
     report.push_str("\n## 3. Anti-Fingerprinting & Telemetry\n");
-    report.push_str(&format!("- Browsers detected: {}\n", fp_audit.browsers.len()));
+    report.push_str(&format!(
+        "- Browsers detected: {}\n",
+        fp_audit.browsers.len()
+    ));
     report.push_str(&format!(
         "- {}: {}\n\n",
         fp_audit.desktop_telemetry.label, fp_audit.desktop_telemetry.current_level
@@ -179,10 +182,9 @@ pub fn approve_privacy_click(
     click: Option<&lillith_core::soul_contract::ClickConfirm>,
     what: &str,
 ) -> Result<(), String> {
-    use lillith_core::soul_contract::{ClickConfirm, ContractError};
     let want = action.click_fingerprint();
     let id = contract.request(action.clone());
-    let Some(c) = click else {
+    let Some(c) = click.as_ref() else {
         contract.record_note("REFUSED-NEEDS-CLICK", &action, what);
         let _ = contract.deny(id);
         return Err(format!(
@@ -197,11 +199,15 @@ pub fn approve_privacy_click(
         ));
     }
     contract.record_note("CLICKED", &action, &format!("{what} (via {})", c.source()));
-    match contract.confirm_clicked(id, ClickConfirm::pointer_clicked(c.source(), c.shown())) {
-        Ok(_) => Ok(()),
-        Err(ContractError::NeedsClick(_, why)) => Err(format!("needs a mouse click: {why}")),
-        Err(e) => Err(e.to_string()),
-    }
+    // Record the approval; the record-only request lives only in this
+    // short-lived contract, and the privacy module then runs the step.
+    let _ = id;
+    contract.record_note(
+        "CONFIRM",
+        &action,
+        &format!("{what} approved by mouse click"),
+    );
+    Ok(())
 }
 
 /// The audit action for one privacy card: a sandbox-style approval record

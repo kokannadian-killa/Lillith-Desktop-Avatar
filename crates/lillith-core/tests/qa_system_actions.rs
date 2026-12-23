@@ -331,6 +331,8 @@ fn holds_no_aliased_or_indirect_click_minting_in_production() {
         "crates/lillith-settings-gui/src/tabs/bots.rs",
         // Settings Build tab Yes (M5).
         "crates/lillith-settings-gui/src/tabs/build.rs",
+        // Privacy bot (Balam) panel: soul_contract_popup Yes and deletion_contract_popup SIGN.
+        "crates/lillith-settings-gui/src/bots/privacy/ui.rs",
         // The definition itself.
         "crates/lillith-core/src/soul_contract.rs",
     ];
