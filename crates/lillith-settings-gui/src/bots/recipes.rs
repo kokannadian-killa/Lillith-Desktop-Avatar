@@ -22,6 +22,7 @@ pub fn plan(bot: &BotDef, job: &str) -> Result<Plan, String> {
         BotKind::OsBuilder => Ok(os_respin(&base, job)),
         BotKind::RedTeam => red_team(&folders, &base, job),
         BotKind::PoseBuilder => poses(&folders, &base, job),
+        BotKind::Privacy => super::privacy::plan_recipe(&folders, &base, job),
     }
 }
 

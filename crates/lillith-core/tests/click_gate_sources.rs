@@ -27,6 +27,8 @@ const ALLOWED: &[(&str, usize)] = &[
     ("crates/lillith-settings-gui/src/tabs/bots.rs", 1),
     // Settings Build tab: `confirm` runs only for the card's clicked Yes.
     ("crates/lillith-settings-gui/src/tabs/build.rs", 1),
+    // Privacy bot (Balam) panel: soul_contract_popup Yes and deletion_contract_popup SIGN.
+    ("crates/lillith-settings-gui/src/bots/privacy/ui.rs", 2),
 ];
 
 fn workspace_root() -> PathBuf {

@@ -77,7 +77,7 @@ fn tab_lists_six_bots_idle() {
     let d = tmp("list");
     let t = tab_in(&d);
     assert_eq!(t.id(), "bots");
-    assert_eq!(t.roster().len(), 6);
+    assert_eq!(t.roster().len(), 7);
     assert!((0..6).all(|i| t.status(i) == BotStatus::Idle));
     assert_eq!(t.pending(), 0);
     let _ = std::fs::remove_dir_all(&d);

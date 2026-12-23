@@ -40,8 +40,8 @@ fn roster_round_trips_and_renames_stick() {
     save_roster(&p, &r).unwrap();
     let back = load_roster(&p).unwrap();
     assert_eq!(back, r);
-    assert_eq!(back[6].name, "Asmodeus");
-    assert_eq!(back[6].id, "bot-7");
+    assert_eq!(back[7].name, "Asmodeus");
+    assert_eq!(back[7].id, "bot-8");
     let _ = std::fs::remove_dir_all(&d);
 }
 

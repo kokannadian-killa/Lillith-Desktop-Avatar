@@ -1,0 +1,641 @@
+#[cfg(test)]
+mod suite {
+    use crate::bots::privacy::fingerprint::{
+        apply_fingerprint_plan, inspect_fingerprinting, plan_fingerprint_changes, BrowserFamily,
+        FingerprintError, FingerprintOptions, BLEND_IN_NOTE,
+    };
+    use crate::bots::privacy::footprint::{
+        execute_footprint_cleanup, plan_footprint_cleanup, protected_privacy_reason,
+        scan_footprint, FootprintCategory, FootprintEnv, FootprintError, FootprintItem,
+    };
+    use crate::bots::privacy::mac::{
+        apply_mac_plan, detect_backend, inspect_network, plan_mac_changes, MacApplyOutcome,
+        MacError, MacMode, MacPlanOptions, NetworkBackend,
+    };
+    use crate::bots::privacy::metadata::{
+        apply_metadata_clean, inspect_metadata, plan_metadata_clean, MetadataError, MetadataFormat,
+    };
+    use crate::bots::privacy::redact::{
+        claims_online_anonymity, contains_mac, redact_macs, reject_specific_mac_spoof,
+        HONESTY_DISCLAIMER,
+    };
+    use crate::bots::privacy::runner::{
+        forbid_shell, CommandOutput, CommandRunner, FakeRunner, Platform, RunnerError,
+    };
+    use crate::bots::privacy::undo::{BackupEntry, BackupJournal, JournalState};
+    use crate::bots::privacy::PrivacyCapability;
+    use crate::bots::{BotDef, BotKind};
+    use lillith_core::access::deletion::DeleteMode;
+    use lillith_core::soul_contract::{ClickConfirm, RequestId, SoulContract};
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Duration;
+
+    static TMP_SEQ: AtomicU64 = AtomicU64::new(1);
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let n = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "lillith-privacy-test-{}-{}-{}",
+            std::process::id(),
+            n,
+            name
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn fake_click() -> ClickConfirm {
+        ClickConfirm::pointer_clicked(RequestId(1))
+    }
+
+    fn nm_runner_with_wifi() -> FakeRunner {
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli", "pkexec"]);
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "RUNNING", "general"],
+            Ok(CommandOutput::ok("running\n")),
+        );
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "NAME,UUID,TYPE,DEVICE", "connection", "show"],
+            Ok(CommandOutput::ok(
+                "HomeWiFi:1111-2222:802-11-wireless:wlan0\nWorkEth:3333-4444:802-3-ethernet:--\n",
+            )),
+        );
+        runner.push_response(
+            "nmcli",
+            &[
+                "-g",
+                "802-11-wireless.cloned-mac-address,ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy",
+                "connection",
+                "show",
+                "1111-2222",
+            ],
+            Ok(CommandOutput::ok("permanent\nyes\nyes\n0\n")),
+        );
+        runner.push_response(
+            "nmcli",
+            &[
+                "-g",
+                "802-3-ethernet.cloned-mac-address,ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy",
+                "connection",
+                "show",
+                "3333-4444",
+            ],
+            Ok(CommandOutput::ok("\nyes\nyes\n-1\n")),
+        );
+        runner
+    }
+
+    #[test]
+    fn mac_preview_matches_action_and_shows_old_new_values() {
+        let root = temp_dir("mac-preview");
+        let scan_conf = root.join("90-lillith-privacy.conf");
+        let journals = root.join("journals");
+        let runner = nm_runner_with_wifi();
+
+        let audit = inspect_network(&runner, Some(&scan_conf));
+        assert_eq!(audit.backend, NetworkBackend::NetworkManager);
+        assert_eq!(audit.connections.len(), 2);
+
+        let mut opts = MacPlanOptions::recommended("1111-2222");
+        opts.scan_conf_override = Some(scan_conf.clone());
+        opts.reconnect_timeout = Duration::from_millis(0);
+        opts.poll_interval = Duration::from_millis(0);
+
+        let plan = plan_mac_changes(&audit, &opts).unwrap();
+        // Every change carries explicit old and new values.
+        assert!(plan.changes.iter().any(|c| c.field == "802-11-wireless.cloned-mac-address"
+            && c.old_value == "permanent"
+            && c.new_value == "stable"));
+        assert!(plan.changes.iter().any(|c| c.field == "ipv4.dhcp-send-hostname"
+            && c.old_value == "yes"
+            && c.new_value == "no"));
+        assert!(plan.changes.iter().any(|c| c.field == "ipv6.ip6-privacy"
+            && c.old_value == "0"
+            && c.new_value == "2"));
+        assert!(plan.changes.iter().any(|c| c.field == "wifi.scan-rand-mac-address"
+            && c.old_value == "unset"
+            && c.new_value == "yes"));
+        assert!(plan.warnings.iter().any(|w| w.contains("captive portals")));
+
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "GENERAL.STATE", "connection", "show", "1111-2222"],
+            Ok(CommandOutput::ok("activated\n")),
+        );
+
+        let click = fake_click();
+        let outcome = apply_mac_plan(&plan, Some(&click), &journals, "mac-1", &runner).unwrap();
+        assert!(matches!(outcome, MacApplyOutcome::Applied { .. }));
+
+        // Verify exact argument-list calls match preview.
+        let calls = runner.calls();
+        assert!(calls.iter().any(|c| c.program == "nmcli"
+            && c.args == ["connection", "modify", "1111-2222", "802-11-wireless.cloned-mac-address", "stable"]));
+        assert!(calls.iter().any(|c| c.program == "nmcli"
+            && c.args == ["connection", "modify", "1111-2222", "ipv4.dhcp-send-hostname", "no"]));
+        assert!(calls.iter().any(|c| c.program == "nmcli"
+            && c.args == ["connection", "modify", "1111-2222", "ipv6.ip6-privacy", "2"]));
+        assert!(std::fs::read_to_string(&scan_conf)
+            .unwrap()
+            .contains("wifi.scan-rand-mac-address=yes"));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_no_click_means_no_change() {
+        let root = temp_dir("mac-noclick");
+        let scan_conf = root.join("90-lillith-privacy.conf");
+        let journals = root.join("journals");
+        let runner = nm_runner_with_wifi();
+        let audit = inspect_network(&runner, Some(&scan_conf));
+        let before_calls = runner.calls().len();
+
+        let mut opts = MacPlanOptions::recommended("1111-2222");
+        opts.scan_conf_override = Some(scan_conf.clone());
+        let plan = plan_mac_changes(&audit, &opts).unwrap();
+
+        let err = apply_mac_plan(&plan, None, &journals, "mac-nc", &runner).unwrap_err();
+        assert!(matches!(err, MacError::ApprovalRequired));
+        assert_eq!(runner.calls().len(), before_calls);
+        assert!(!scan_conf.exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_failed_reconnect_rolls_back_automatically() {
+        let root = temp_dir("mac-rollback");
+        let scan_conf = root.join("90-lillith-privacy.conf");
+        let journals = root.join("journals");
+        let runner = nm_runner_with_wifi();
+        let audit = inspect_network(&runner, Some(&scan_conf));
+
+        let mut opts = MacPlanOptions::recommended("1111-2222");
+        opts.mode = MacMode::NewEveryConnection;
+        opts.scan_conf_override = Some(scan_conf.clone());
+        opts.reconnect_timeout = Duration::from_millis(0);
+        opts.poll_interval = Duration::from_millis(0);
+        let plan = plan_mac_changes(&audit, &opts).unwrap();
+
+        // Simulate connection failing to become activated after reload.
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "GENERAL.STATE", "connection", "show", "1111-2222"],
+            Ok(CommandOutput::ok("activating\n")),
+        );
+
+        let click = fake_click();
+        let outcome = apply_mac_plan(&plan, Some(&click), &journals, "mac-rb", &runner).unwrap();
+        match outcome {
+            MacApplyOutcome::RolledBack { reason, .. } => {
+                assert!(reason.contains("did not reconnect"));
+            }
+            other => panic!("expected RolledBack, got {other:?}"),
+        }
+
+        // Old MAC setting was restored and newly created scan conf was removed.
+        let calls = runner.calls();
+        assert!(calls.iter().any(|c| c.program == "nmcli"
+            && c.args == ["connection", "modify", "1111-2222", "802-11-wireless.cloned-mac-address", "permanent"]));
+        assert!(!scan_conf.exists(), "scan conf should be removed on rollback");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_undo_restores_exact_settings_and_recovers_after_crash() {
+        let root = temp_dir("mac-crash-undo");
+        let scan_conf = root.join("90-lillith-privacy.conf");
+        let journals = root.join("journals");
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli", "pkexec"]);
+
+        // Simulate a crash partway through: journal saved as InProgress, file created on disk.
+        std::fs::write(&scan_conf, "[device]\nwifi.scan-rand-mac-address=yes\n").unwrap();
+        let j = BackupJournal::new(
+            "mac-crash-1",
+            "MAC privacy for HomeWiFi",
+            vec![
+                BackupEntry::NmProperty {
+                    uuid: "1111-2222".into(),
+                    key: "802-11-wireless.cloned-mac-address".into(),
+                    old_value: "permanent".into(),
+                    requires_admin: false,
+                },
+                BackupEntry::File {
+                    path: scan_conf.clone(),
+                    original: None,
+                    requires_admin: false,
+                },
+                BackupEntry::NmReload {
+                    uuid: "1111-2222".into(),
+                    requires_admin: false,
+                },
+            ],
+        );
+        let jpath = j.save(&journals).unwrap();
+
+        let undoable = BackupJournal::list_undoable(&journals).unwrap();
+        assert_eq!(undoable.len(), 1);
+        assert_eq!(undoable[0].1.state, JournalState::InProgress);
+
+        let mut loaded = BackupJournal::load(&jpath).unwrap();
+        let rep = loaded.restore(&journals, &runner).unwrap();
+        assert!(rep.was_incomplete_crash);
+        assert!(!scan_conf.exists());
+        assert_eq!(loaded.state, JournalState::Restored);
+        assert!(runner.calls().iter().any(|c| c.args
+            == ["connection", "modify", "1111-2222", "802-11-wireless.cloned-mac-address", "permanent"]));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_unsupported_backends_missing_tools_and_no_shell() {
+        let iwd = FakeRunner::new(Platform::Linux, &["iwctl"]);
+        assert_eq!(detect_backend(&iwd), NetworkBackend::UnsupportedIwd);
+
+        let networkd = FakeRunner::new(Platform::Linux, &["networkctl"]);
+        assert_eq!(detect_backend(&networkd), NetworkBackend::UnsupportedSystemdNetworkd);
+
+        let empty = FakeRunner::new(Platform::Linux, &[]);
+        assert_eq!(detect_backend(&empty), NetworkBackend::NoneDetected);
+
+        let win = FakeRunner::new(Platform::Windows, &["netsh"]);
+        assert_eq!(detect_backend(&win), NetworkBackend::UnsupportedWindows);
+
+        // Shell commands are always refused.
+        assert!(matches!(forbid_shell("sh"), Err(RunnerError::ShellForbidden(_))));
+        assert!(matches!(forbid_shell("/bin/bash"), Err(RunnerError::ShellForbidden(_))));
+        assert!(matches!(forbid_shell("cmd.exe"), Err(RunnerError::ShellForbidden(_))));
+        assert!(matches!(forbid_shell("powershell.exe"), Err(RunnerError::ShellForbidden(_))));
+    }
+
+    #[test]
+    fn mac_logs_redact_addresses_and_refuse_specific_spoofing() {
+        let raw = "Old AA:BB:CC:DD:EE:FF -> new 12-34-56-78-9a-bc and cisco aabb.ccdd.eeff";
+        let clean = redact_macs(raw);
+        assert!(!contains_mac(&clean), "redacted log still had MAC: {clean}");
+        assert_eq!(clean.matches("[MAC:REDACTED]").count(), 3);
+
+        assert!(reject_specific_mac_spoof("AA:BB:CC:DD:EE:FF").is_err());
+        assert!(reject_specific_mac_spoof("12-34-56-78-9a-bc").is_err());
+        assert!(reject_specific_mac_spoof("stable").is_ok());
+        assert!(reject_specific_mac_spoof("random").is_ok());
+    }
+
+    #[test]
+    fn footprint_protected_paths_refused_including_audit_and_stop_files() {
+        let root = temp_dir("fp-protected");
+        let home = root.join("home");
+        let runtime = root.join("run");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::create_dir_all(&runtime).unwrap();
+        let env = FootprintEnv::for_home(Platform::Linux, home.clone(), Some(runtime.clone()));
+
+        let forbidden = vec![
+            home.join(".local/share/lillith/audit.log"),
+            home.join(".local/share/lillith/deletions.log"),
+            home.join(".local/share/lillith/memory.sqlite"),
+            home.join(".config/lillith/config.toml"),
+            home.join(".config/lillith/soul_contract.toml"),
+            runtime.join("lillith/stop/barrier.log"),
+            runtime.join("lillith/stop/disarmed"),
+            runtime.join("lillith/stop/proc-4242"),
+            home.join("AI/models/dolphin3.0-llama3.2-3b-q4_k_m.gguf"),
+            home.join(".mozilla/firefox/abc.default/logins.json"),
+            home.join(".mozilla/firefox/abc.default/key4.db"),
+            home.join("Documents/tax.pdf"),
+            PathBuf::from("/var/log/audit/audit.log"),
+            PathBuf::from("/run/log/journal/abc/system.journal"),
+        ];
+
+        for p in forbidden {
+            assert!(
+                protected_privacy_reason(&p, &env).is_some(),
+                "expected protected refusal for {}",
+                p.display()
+            );
+        }
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn footprint_history_cleanup_requires_typed_phrase_plus_mouse_click() {
+        let root = temp_dir("fp-history");
+        let home = root.join("home");
+        let fish_dir = home.join(".local/share/fish");
+        std::fs::create_dir_all(&fish_dir).unwrap();
+        let fish_hist = fish_dir.join("fish_history");
+        std::fs::write(&fish_hist, "- cmd: echo secret\n").unwrap();
+
+        let env = FootprintEnv::for_home(Platform::Linux, home.clone(), None);
+        let items = scan_footprint(&env);
+        let fish_item = items.iter().find(|i| i.id == "fish-history").unwrap().clone();
+        assert!(fish_item.permanent_history);
+
+        let plan = plan_footprint_cleanup(&env, &[fish_item]).unwrap();
+        assert!(plan.requires_permanent_phrase);
+        assert_eq!(plan.required_phrase, "DELETE 1 ITEM");
+
+        let mut sc = SoulContract::new();
+
+        // 1. Trash mode refused for history.
+        let err = execute_footprint_cleanup(
+            &env,
+            &plan,
+            DeleteMode::Trash,
+            None,
+            Some(fake_click()),
+            &mut sc,
+        )
+        .unwrap_err();
+        assert!(matches!(err, FootprintError::PermanentPhraseRequired { .. }));
+        assert!(fish_hist.exists());
+
+        // 2. Wrong phrase refused.
+        let err = execute_footprint_cleanup(
+            &env,
+            &plan,
+            DeleteMode::Permanent,
+            Some("DELETE 99 ITEMS"),
+            Some(fake_click()),
+            &mut sc,
+        )
+        .unwrap_err();
+        assert!(matches!(err, FootprintError::PermanentPhraseRequired { .. }));
+        assert!(fish_hist.exists());
+
+        // 3. Exact phrase without mouse click refused.
+        let err = execute_footprint_cleanup(
+            &env,
+            &plan,
+            DeleteMode::Permanent,
+            Some("DELETE 1 ITEM"),
+            None,
+            &mut sc,
+        )
+        .unwrap_err();
+        assert!(matches!(err, FootprintError::Contract(_)));
+        assert!(fish_hist.exists());
+
+        // 4. Exact phrase + mouse click executes through SoulContract::sign_deletion.
+        let mut fresh_sc = SoulContract::new();
+        execute_footprint_cleanup(
+            &env,
+            &plan,
+            DeleteMode::Permanent,
+            Some("DELETE 1 ITEM"),
+            Some(fake_click()),
+            &mut fresh_sc,
+        )
+        .unwrap();
+        assert!(!fish_hist.exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn footprint_refuses_injected_audit_log_item_at_plan_time() {
+        let root = temp_dir("fp-inject");
+        let home = root.join("home");
+        let lillith_data = home.join(".local/share/lillith");
+        std::fs::create_dir_all(&lillith_data).unwrap();
+        let audit = lillith_data.join("audit.log");
+        std::fs::write(&audit, "CONFIRM ...\n").unwrap();
+
+        let env = FootprintEnv::for_home(Platform::Linux, home, None);
+        let bogus = FootprintItem {
+            id: "bogus".into(),
+            category: FootprintCategory::TempFiles,
+            label: "Audit".into(),
+            path: audit.clone(),
+            size_bytes: 12,
+            file_count: 1,
+            permanent_history: false,
+            available_on_platform: true,
+            note: None,
+        };
+        let err = plan_footprint_cleanup(&env, &[bogus]).unwrap_err();
+        assert!(matches!(err, FootprintError::ProtectedPath(_)));
+        assert!(audit.exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn make_synthetic_jpeg_with_exif() -> Vec<u8> {
+        let mut v = vec![0xFF, 0xD8]; // SOI
+        // APP1 EXIF/GPS segment
+        let exif = b"Exif\0\0GPS:53.5,-113.5,PhoneModel";
+        let len = (exif.len() + 2) as u16;
+        v.extend_from_slice(&[0xFF, 0xE1]);
+        v.extend_from_slice(&len.to_be_bytes());
+        v.extend_from_slice(exif);
+        // COM comment segment
+        let com = b"Author:Ko";
+        let clen = (com.len() + 2) as u16;
+        v.extend_from_slice(&[0xFF, 0xFE]);
+        v.extend_from_slice(&clen.to_be_bytes());
+        v.extend_from_slice(com);
+        // SOS + fake scan + EOI
+        v.extend_from_slice(&[0xFF, 0xDA, 0x00, 0x02, 0x11, 0x22, 0xFF, 0xD9]);
+        v
+    }
+
+    fn make_synthetic_png_with_text() -> Vec<u8> {
+        let mut v = b"\x89PNG\r\n\x1a\n".to_vec();
+        let push_chunk = |buf: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]| {
+            buf.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            buf.extend_from_slice(kind);
+            buf.extend_from_slice(data);
+            buf.extend_from_slice(&[0, 0, 0, 0]); // synthetic CRC
+        };
+        push_chunk(&mut v, b"IHDR", &[0u8; 13]);
+        push_chunk(&mut v, b"tEXt", b"Author\0Ko-Spectre");
+        push_chunk(&mut v, b"eXIf", b"GPS-EXIF");
+        push_chunk(&mut v, b"IDAT", &[1, 2, 3, 4]);
+        push_chunk(&mut v, b"IEND", &[]);
+        v
+    }
+
+    #[test]
+    fn metadata_cleaner_strips_jpeg_and_png_and_keeps_originals() {
+        let root = temp_dir("meta-clean");
+        let runner = FakeRunner::new(Platform::Linux, &[]);
+
+        // JPEG
+        let jpg_src = root.join("photo.jpg");
+        let orig_jpg = make_synthetic_jpeg_with_exif();
+        std::fs::write(&jpg_src, &orig_jpg).unwrap();
+        let rep = inspect_metadata(&jpg_src, None, &runner).unwrap();
+        assert_eq!(rep.format, MetadataFormat::Jpeg);
+        assert_eq!(rep.found_tags.len(), 2);
+        let plan = plan_metadata_clean(rep).unwrap();
+        assert!(plan.change.old_value.contains("APP1"));
+
+        // No click -> no output written.
+        assert!(matches!(
+            apply_metadata_clean(&plan, None),
+            Err(MetadataError::ApprovalRequired)
+        ));
+        assert!(!plan.report.destination.exists());
+
+        // With click -> cleaned copy written, original untouched.
+        let click = fake_click();
+        let clean_path = apply_metadata_clean(&plan, Some(&click)).unwrap();
+        let cleaned_bytes = std::fs::read(&clean_path).unwrap();
+        assert!(!cleaned_bytes.windows(4).any(|w| w == b"Exif"));
+        assert!(!cleaned_bytes.windows(6).any(|w| w == b"Author"));
+        assert_eq!(std::fs::read(&jpg_src).unwrap(), orig_jpg);
+
+        // PNG
+        let png_src = root.join("shot.png");
+        let orig_png = make_synthetic_png_with_text();
+        std::fs::write(&png_src, &orig_png).unwrap();
+        let prep = inspect_metadata(&png_src, None, &runner).unwrap();
+        assert_eq!(prep.format, MetadataFormat::Png);
+        assert_eq!(prep.found_tags.len(), 2);
+        let pplan = plan_metadata_clean(prep).unwrap();
+        let pclean = apply_metadata_clean(&pplan, Some(&click)).unwrap();
+        let pbytes = std::fs::read(&pclean).unwrap();
+        assert!(!pbytes.windows(4).any(|w| w == b"tEXt"));
+        assert!(!pbytes.windows(4).any(|w| w == b"eXIf"));
+        assert_eq!(std::fs::read(&png_src).unwrap(), orig_png);
+
+        // Unsupported file with missing exiftool handled gracefully.
+        let pdf_src = root.join("doc.pdf");
+        std::fs::write(&pdf_src, b"%PDF-1.7\n").unwrap();
+        let urep = inspect_metadata(&pdf_src, None, &runner).unwrap();
+        assert_eq!(urep.format, MetadataFormat::Unsupported);
+        assert!(urep.missing_tool_note.as_deref().unwrap().contains("exiftool"));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn fingerprinting_preview_apply_and_crash_safe_undo() {
+        let root = temp_dir("fp-browser");
+        let home = root.join("home");
+        let journals = root.join("journals");
+        let ff_root = home.join(".mozilla/firefox");
+        let prof_dir = ff_root.join("xyz.default");
+        std::fs::create_dir_all(&prof_dir).unwrap();
+        std::fs::write(
+            ff_root.join("profiles.ini"),
+            "[Profile0]\nName=default\nIsRelative=1\nPath=xyz.default\n",
+        )
+        .unwrap();
+        let orig_user_js = "// my custom pref\nuser_pref(\"browser.startup.homepage\", \"about:blank\");\n";
+        std::fs::write(prof_dir.join("user.js"), orig_user_js).unwrap();
+
+        // Synthetic KDE PlasmaUserFeedback
+        let kde_cfg = home.join(".config/PlasmaUserFeedback");
+        std::fs::create_dir_all(kde_cfg.parent().unwrap()).unwrap();
+        let orig_kde = "[Global]\nFeedbackLevel=64\n";
+        std::fs::write(&kde_cfg, orig_kde).unwrap();
+
+        // Synthetic Chromium (detected only)
+        std::fs::create_dir_all(home.join(".config/chromium/Default")).unwrap();
+
+        let audit = inspect_fingerprinting(Platform::Linux, &home);
+        assert!(audit.browsers.iter().any(|b| b.family == BrowserFamily::Firefox && b.supported_for_write));
+        assert!(audit.browsers.iter().any(|b| b.family == BrowserFamily::Chromium && !b.supported_for_write));
+        assert_eq!(audit.desktop_telemetry.current_level, "64");
+
+        let opts = FingerprintOptions::strict_all(Some(prof_dir.clone()), true);
+        let plan = plan_fingerprint_changes(&audit, &opts).unwrap();
+        assert!(plan.changes.iter().any(|c| c.field == "privacy.resistFingerprinting"
+            && c.old_value == "unset"
+            && c.new_value == "true"));
+        assert!(plan.changes.iter().any(|c| c.field.contains("FeedbackLevel")
+            && c.old_value == "64"
+            && c.new_value == "0"));
+        assert!(plan.breakage_warnings.iter().any(|w| w.contains("time zone")));
+
+        // No click -> no change.
+        assert!(matches!(
+            apply_fingerprint_plan(&plan, None, &journals, "fg-nc"),
+            Err(FingerprintError::ApprovalRequired)
+        ));
+        assert_eq!(std::fs::read_to_string(prof_dir.join("user.js")).unwrap(), orig_user_js);
+
+        // Apply with click.
+        let click = fake_click();
+        let jid = apply_fingerprint_plan(&plan, Some(&click), &journals, "fg-1").unwrap();
+        let new_user_js = std::fs::read_to_string(prof_dir.join("user.js")).unwrap();
+        assert!(new_user_js.contains("privacy.resistFingerprinting"));
+        assert!(new_user_js.contains("browser.startup.homepage"));
+        assert!(std::fs::read_to_string(&kde_cfg).unwrap().contains("FeedbackLevel=0"));
+
+        // One-click undo restores exact original files.
+        let runner = FakeRunner::new(Platform::Linux, &[]);
+        let mut loaded = BackupJournal::load(&journals.join(format!("{jid}.json"))).unwrap();
+        loaded.restore(&journals, &runner).unwrap();
+        assert_eq!(std::fs::read_to_string(prof_dir.join("user.js")).unwrap(), orig_user_js);
+        assert_eq!(std::fs::read_to_string(&kde_cfg).unwrap(), orig_kde);
+
+        // Crash partway through: user.js modified, journal still InProgress -> undo recovers cleanly.
+        let mut crash_j = BackupJournal::new(
+            "fg-crash",
+            "Browser crash test",
+            vec![
+                BackupJournal::snapshot_file(&prof_dir.join("user.js"), false).unwrap(),
+                BackupJournal::snapshot_file(&kde_cfg, false).unwrap(),
+            ],
+        );
+        let crash_path = crash_j.save(&journals).unwrap();
+        std::fs::write(prof_dir.join("user.js"), "// partial write before crash\n").unwrap();
+        let mut recovered = BackupJournal::load(&crash_path).unwrap();
+        let rep = recovered.restore(&journals, &runner).unwrap();
+        assert!(rep.was_incomplete_crash);
+        assert_eq!(std::fs::read_to_string(prof_dir.join("user.js")).unwrap(), orig_user_js);
+        assert_eq!(std::fs::read_to_string(&kde_cfg).unwrap(), orig_kde);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn privacy_capability_isolated_from_other_bots() {
+        for kind in BotKind::ALL {
+            let res = PrivacyCapability::for_bot(kind);
+            if kind == BotKind::Privacy {
+                assert!(res.is_ok(), "Balam must receive PrivacyCapability");
+            } else {
+                assert!(
+                    res.is_err(),
+                    "non-privacy bot {:?} must never receive PrivacyCapability",
+                    kind
+                );
+            }
+        }
+        let mut disabled_balam = BotDef::stock(BotKind::Privacy);
+        disabled_balam.enabled = false;
+        assert!(PrivacyCapability::for_bot_def(&disabled_balam).is_err());
+    }
+
+    #[test]
+    fn wording_never_claims_online_anonymity() {
+        let texts = [
+            HONESTY_DISCLAIMER,
+            BLEND_IN_NOTE,
+            BotKind::Privacy.blurb(),
+            BotKind::Privacy.role(),
+        ];
+        for t in texts {
+            assert!(
+                !claims_online_anonymity(t),
+                "wording falsely claimed online anonymity: {t}"
+            );
+        }
+        assert!(HONESTY_DISCLAIMER.contains("local network"));
+        assert!(HONESTY_DISCLAIMER.contains("Tor or a VPN"));
+        // Sanity check that our detector catches bad copy.
+        assert!(claims_online_anonymity("This tool makes you anonymous online!"));
+        assert!(claims_online_anonymity("Guaranteed 100% anonymous browsing."));
+    }
+}

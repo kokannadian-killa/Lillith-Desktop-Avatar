@@ -135,6 +135,7 @@ pub struct BotsTab {
     /// session, disarm dispatch until re-armed).
     stop_all_fn: fn(Duration) -> StopOutcome,
     ctx: Option<egui::Context>,
+    privacy: crate::bots::privacy::ui::PrivacyPanel,
 }
 
 /// The real "Stop all": barrier saved, then every process's confirmation.
@@ -183,6 +184,7 @@ impl BotsTab {
             stop_line: None,
             stop_all_fn: real_stop_all,
             ctx: None,
+            privacy: crate::bots::privacy::ui::PrivacyPanel::default(),
         }
     }
 
@@ -767,6 +769,9 @@ impl BotsTab {
                 ui,
                 "Candidates land in Pose Builder's staging area: approve them in the Pose Builder tab.",
             );
+        }
+        if let Ok(cap) = crate::bots::privacy::PrivacyCapability::for_bot_def(&bot) {
+            self.privacy.ui(ui, cap, self.audit.clone());
         }
     }
 
