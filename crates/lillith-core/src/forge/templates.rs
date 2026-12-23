@@ -118,9 +118,7 @@ pub fn fix_prompt(
 
 /// Prompt asking for a helper tool.
 pub fn tool_prompt(request: &str) -> String {
-    format!(
-        "Write a small helper tool as source files under tools/. Request:\n{request}\n"
-    )
+    format!("Write a small helper tool as source files under tools/. Request:\n{request}\n")
 }
 
 /// Parses the model's file blocks. Every path is checked with
@@ -132,7 +130,9 @@ pub fn parse_model_files(text: &str) -> Result<Vec<ModelFile>, Refused> {
         let t = line.trim_end();
         if let Some(rest) = t.trim_start().strip_prefix("=== FILE:") {
             if cur.is_some() {
-                return Err(Refused("a file block was not ended with === END ===".into()));
+                return Err(Refused(
+                    "a file block was not ended with === END ===".into(),
+                ));
             }
             let path = rest.trim().trim_end_matches("===").trim().to_string();
             let path = safe_rel_path(&path)?;

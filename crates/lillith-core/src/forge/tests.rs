@@ -6,6 +6,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 static N: AtomicUsize = AtomicUsize::new(0);
 
+// Test-only file (declared as a cfg(test) module): this marker tells the
+// click-gate source scan that nothing below is production code.
+#[cfg(test)]
+mod test_only_marker {}
+
 fn tmp(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!(
         "lillith-forge-{name}-{}-{}",
@@ -122,13 +127,21 @@ fn fail(t: &str) -> RunOutput {
 fn sha256_matches_known_vectors() {
     let mut h = Sha256::new();
     h.update(b"abc");
-    let hex: String = h.finish().iter().map(|b| format!("{b:02x}")).collect();
+    let hex: String = h.finish().iter().fold(String::new(), |mut o, b| {
+        use std::fmt::Write as _;
+        let _ = write!(o, "{b:02x}");
+        o
+    });
     assert_eq!(
         hex,
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     );
     let h = Sha256::new();
-    let hex: String = h.finish().iter().map(|b| format!("{b:02x}")).collect();
+    let hex: String = h.finish().iter().fold(String::new(), |mut o, b| {
+        use std::fmt::Write as _;
+        let _ = write!(o, "{b:02x}");
+        o
+    });
     assert_eq!(
         hex,
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -206,7 +219,9 @@ fn file_drop_copies_and_never_moves_or_overwrites_without_ok() {
 #[test]
 fn model_answers_with_bad_paths_are_refused_whole() {
     for bad in ["../evil.rs", "/tmp/evil.rs", "src/\u{202E}x.rs"] {
-        let ans = format!("=== FILE: src/lib.rs ===\nok\n=== END ===\n=== FILE: {bad} ===\nx\n=== END ===\n");
+        let ans = format!(
+            "=== FILE: src/lib.rs ===\nok\n=== END ===\n=== FILE: {bad} ===\nx\n=== END ===\n"
+        );
         assert!(templates::parse_model_files(&ans).is_err(), "{bad:?}");
     }
     let f = templates::parse_model_files(
@@ -243,10 +258,11 @@ fn approval_is_single_use_and_bound_to_argv_and_source() {
     assert!(approve_click(&click_for(&other), &card).is_err());
     let mut a = approve_click(&click_for(&card), &card).unwrap();
     let c = Cancel::new();
-    assert!(p
-        .run_approved(&mut r, Step::Build, &mut a, &c, &mut |_| {})
-        .unwrap()
-        .ok);
+    assert!(
+        p.run_approved(&mut r, Step::Build, &mut a, &c, &mut |_| {})
+            .unwrap()
+            .ok
+    );
     // Single use.
     assert!(p
         .run_approved(&mut r, Step::Build, &mut a, &c, &mut |_| {})
@@ -366,5 +382,8 @@ fn package_needs_a_binary_and_lists_files() {
     let out = p.package().unwrap();
     assert!(out.starts_with(&p.root));
     let list = std::fs::read_to_string(out.join("FILES.txt")).unwrap();
-    assert!(list.contains("my_demo") && list.contains("FILES.txt"), "{list}");
+    assert!(
+        list.contains("my_demo") && list.contains("FILES.txt"),
+        "{list}"
+    );
 }

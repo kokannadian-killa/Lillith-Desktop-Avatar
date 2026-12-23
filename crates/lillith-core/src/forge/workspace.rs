@@ -120,7 +120,10 @@ pub fn resolve_inside(root: &Path, rel: &str) -> Result<PathBuf, Refused> {
     for part in rel.split('/') {
         p.push(part);
         if is_link(&p) {
-            return Err(Refused(format!("refused: {} is a symlink", show_safe(&rel))));
+            return Err(Refused(format!(
+                "refused: {} is a symlink",
+                show_safe(&rel)
+            )));
         }
     }
     Ok(p)
@@ -413,7 +416,11 @@ pub fn package(root: &Path, name: &str) -> Result<PathBuf, Refused> {
 }
 
 fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
+    b.iter().fold(String::new(), |mut o, x| {
+        use std::fmt::Write as _;
+        let _ = write!(o, "{x:02x}");
+        o
+    })
 }
 
 /// SHA-256 of an argv (length-prefixed parts), for binding approvals.
@@ -437,8 +444,8 @@ impl Sha256 {
     pub fn new() -> Self {
         Self {
             state: [
-                0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c,
-                0x1f83d9ab, 0x5be0cd19,
+                0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+                0x5be0cd19,
             ],
             buf: Vec::new(),
             len: 0,

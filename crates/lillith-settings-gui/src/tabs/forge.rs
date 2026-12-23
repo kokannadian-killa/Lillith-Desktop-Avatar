@@ -39,20 +39,26 @@ fn forge_budgets() -> sbx::BuildBudgets {
 }
 
 /// The sandbox runner: reuses the public sandbox argv builder.
+#[derive(Default)]
 pub struct BwrapRunner {
     cancel_file: PathBuf,
 }
 
 impl BwrapRunner {
+    /// Uses the tab's one cancel file, so Stop reaches the run and the
+    /// approved command matches the one on the card.
+    pub fn with_cancel_file(cancel_file: PathBuf) -> Self {
+        Self { cancel_file }
+    }
+
     pub fn new() -> Self {
         let n = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        Self {
-            cancel_file: std::env::temp_dir()
-                .join(format!("lillith-forge-cancel-{}-{n}", std::process::id())),
-        }
+        Self::with_cancel_file(
+            std::env::temp_dir().join(format!("lillith-forge-cancel-{}-{n}", std::process::id())),
+        )
     }
 
     #[cfg(target_os = "linux")]
@@ -174,6 +180,27 @@ impl SandboxRunner for BwrapRunner {
     ) -> Result<RunOutput, String> {
         let argv = self.wrap(self.sandbox(project, inner)?);
         let _ = std::fs::remove_file(&self.cancel_file);
+        // Watcher: Stop all or the safeword (in this or another Lillith
+        // process) ends the run even while the window is not repainting.
+        let watch_done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let watcher = {
+            let done = watch_done.clone();
+            let file = self.cancel_file.clone();
+            let cancel = cancel.clone();
+            let hush = lillith_core::access::kill_switch::hush_epoch();
+            std::thread::spawn(move || {
+                while !done.load(std::sync::atomic::Ordering::SeqCst) {
+                    if cancel.is_cancelled()
+                        || lillith_core::access::stop_session::disarmed()
+                        || lillith_core::access::kill_switch::hush_epoch() != hush
+                    {
+                        let _ = std::fs::write(&file, b"stop");
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+            })
+        };
         let mut cmd = std::process::Command::new(&argv[0]);
         cmd.args(&argv[1..]);
         let ids = sbx::ScrubIds::detect(project);
@@ -187,8 +214,15 @@ impl SandboxRunner for BwrapRunner {
                     sink(&s);
                 }
             };
-            commands::run_child_streaming(cmd, RUN_TIMEOUT + Duration::from_secs(10), 256 * 1024, &mut line_sink)
+            commands::run_child_streaming(
+                cmd,
+                RUN_TIMEOUT + Duration::from_secs(10),
+                256 * 1024,
+                &mut line_sink,
+            )
         };
+        watch_done.store(true, std::sync::atomic::Ordering::SeqCst);
+        let _ = watcher.join();
         let stopped_by_button = self.cancel_file.exists() || cancel.is_cancelled();
         let _ = std::fs::remove_file(&self.cancel_file);
         let out = out.map_err(|e| format!("could not start the sandbox: {e}"))?;
@@ -220,7 +254,10 @@ impl SandboxRunner for BwrapRunner {
 #[cfg(not(target_os = "linux"))]
 impl SandboxRunner for BwrapRunner {
     fn available(&self) -> Result<(), String> {
-        Err("Forge builds need the Linux sandbox (bwrap); on this system Forge refuses to build.".into())
+        Err(
+            "Forge builds need the Linux sandbox (bwrap); on this system Forge refuses to build."
+                .into(),
+        )
     }
     fn planned_argv(&self, _p: &Path, _i: &[String]) -> Result<Vec<String>, String> {
         self.available().map(|_| Vec::new())
@@ -304,6 +341,8 @@ pub struct ForgeTab {
     job: Option<Task<Done>>,
     cancel: Cancel,
     runner_cancel_file: PathBuf,
+    /// Safeword (hush) epoch when the running job started.
+    hush_at_start: u64,
     card: Option<(CardKind, Card)>,
     pending_overwrite: Vec<(PathBuf, String)>,
     overwrite_ok: Vec<String>,
@@ -342,6 +381,7 @@ impl ForgeTab {
             job: None,
             cancel: Cancel::new(),
             runner_cancel_file: runner.cancel_file.clone(),
+            hush_at_start: lillith_core::access::kill_switch::hush_epoch(),
             card: None,
             pending_overwrite: Vec::new(),
             overwrite_ok: Vec::new(),
@@ -368,7 +408,12 @@ impl ForgeTab {
     }
 
     /// Why an action can't run now, if it can't.
-    fn blocked(&self, needs_project: bool, needs_sandbox: bool, needs_model: bool) -> Option<String> {
+    fn blocked(
+        &self,
+        needs_project: bool,
+        needs_sandbox: bool,
+        needs_model: bool,
+    ) -> Option<String> {
         if self.busy() {
             return Some("Wait for the current job to finish, or press Stop.".into());
         }
@@ -415,8 +460,10 @@ impl ForgeTab {
             self.say("Create or open a project first.");
             return;
         };
+        let root = p.root.clone();
+        let hash = p.source_hash().unwrap_or_default();
         let ok = self.overwrite_ok.clone();
-        let rep = workspace::import_files(&p.root, "", &files, &move |r| ok.iter().any(|x| x == r));
+        let rep = workspace::import_files(&root, "", &files, &move |r| ok.iter().any(|x| x == r));
         self.overwrite_ok.clear();
         let mut msg = format!("Copied {} file(s); originals kept.", rep.copied.len());
         for r in &rep.refused {
@@ -426,7 +473,6 @@ impl ForgeTab {
             let names: Vec<String> = rep.needs_overwrite.iter().map(|(_, r)| r.clone()).collect();
             self.pending_overwrite = rep.needs_overwrite.clone();
             let argv = vec!["copy-overwrite".to_string(), names.join(", ")];
-            let hash = p.source_hash().unwrap_or_default();
             self.card = Some((
                 CardKind::Overwrite,
                 Card {
@@ -435,15 +481,31 @@ impl ForgeTab {
                     source_hash: hash,
                 },
             ));
-            msg.push_str(&format!(" Already exist: {}. Approve to overwrite.", names.join(", ")));
+            msg.push_str(&format!(
+                " Already exist: {}. Approve to overwrite.",
+                names.join(", ")
+            ));
         }
         self.say(msg);
     }
 
+    fn runner(&self) -> BwrapRunner {
+        BwrapRunner::with_cancel_file(self.runner_cancel_file.clone())
+    }
+
+    /// Ends a running build: Stop, Stop all, the safeword, or closing.
+    fn stop_running(&mut self, why: &str) {
+        self.cancel.cancel();
+        let _ = std::fs::write(&self.runner_cancel_file, b"stop");
+        self.card = None;
+        self.say(why);
+    }
+
     fn propose(&mut self, step: Step) {
-        let runner = BwrapRunner::new();
-        self.runner_cancel_file = runner.cancel_file.clone();
-        let Some(p) = self.project.as_ref() else { return };
+        let runner = self.runner();
+        let Some(p) = self.project.as_ref() else {
+            return;
+        };
         match p.card(&runner, step) {
             Ok(c) => self.card = Some((CardKind::Run(step), c)),
             Err(e) => self.say(e),
@@ -453,9 +515,9 @@ impl ForgeTab {
     /// Runs an approved step in the background.
     fn run_step(&mut self, ctx: &egui::Context, step: Step, mut approval: ForgeApproval) {
         let mut p = self.take_project();
-        let mut runner = BwrapRunner::new();
-        self.runner_cancel_file = runner.cancel_file.clone();
+        let mut runner = self.runner();
         self.cancel = Cancel::new();
+        self.hush_at_start = lillith_core::access::kill_switch::hush_epoch();
         let cancel = self.cancel.clone();
         let (tx, rx) = channel();
         self.stream = Some(rx);
@@ -481,8 +543,13 @@ impl ForgeTab {
         let size = galley.size() + egui::vec2(24.0, 10.0);
         let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
         let r = ui.interact(rect, ui.id().with("forge-approve"), egui::Sense::CLICK);
-        ui.painter().rect_filled(rect, 4.0, egui::Color32::from_rgb(120, 20, 30));
-        ui.painter().galley(rect.min + egui::vec2(12.0, 5.0), galley, egui::Color32::WHITE);
+        ui.painter()
+            .rect_filled(rect, 4.0, egui::Color32::from_rgb(120, 20, 30));
+        ui.painter().galley(
+            rect.min + egui::vec2(12.0, 5.0),
+            galley,
+            egui::Color32::WHITE,
+        );
         r
     }
 
@@ -498,8 +565,17 @@ impl ForgeTab {
                 CardKind::Overwrite => "Overwrite existing files?".into(),
             };
             ui.label(egui::RichText::new(title).strong());
-            ui.label("Exact command:");
-            chrome::code_block(ui, &card.command_line());
+            match &kind {
+                CardKind::Overwrite => {
+                    ui.label("These files already exist in the project and will be replaced by copies (your originals stay as they are):");
+                    let names: Vec<String> = self.pending_overwrite.iter().map(|(_, r)| r.clone()).collect();
+                    chrome::code_block(ui, &workspace::show_safe(&names.join("\n")));
+                }
+                CardKind::Run(_) => {
+                    ui.label("Exact command:");
+                    chrome::code_block(ui, &card.command_line());
+                }
+            }
             ui.label(format!("Project source hash: {}", card.source_hash));
             ui.label("Runs only in the sandbox: no network, only the project folder is writable. One use; any change needs a new click.");
             ui.horizontal(|ui| {
@@ -528,8 +604,16 @@ impl ForgeTab {
             });
         });
         if approve {
-            let files: Vec<PathBuf> = self.pending_overwrite.iter().map(|(s, _)| s.clone()).collect();
-            self.overwrite_ok = self.pending_overwrite.iter().map(|(_, r)| r.clone()).collect();
+            let files: Vec<PathBuf> = self
+                .pending_overwrite
+                .iter()
+                .map(|(s, _)| s.clone())
+                .collect();
+            self.overwrite_ok = self
+                .pending_overwrite
+                .iter()
+                .map(|(_, r)| r.clone())
+                .collect();
             self.pending_overwrite.clear();
             self.card = None;
             self.add_files(files);
@@ -542,6 +626,13 @@ impl ForgeTab {
     }
 
     fn poll(&mut self) {
+        if self.busy()
+            && (Self::stopped_globally()
+                || lillith_core::access::kill_switch::hush_epoch() != self.hush_at_start)
+            && !self.cancel.is_cancelled()
+        {
+            self.stop_running("Stopped by Stop all or the safeword.");
+        }
         if let Some(rx) = &self.stream {
             let lines: Vec<String> = rx.try_iter().collect();
             for l in lines {
@@ -588,7 +679,15 @@ impl ForgeTab {
                         self.fix_attempts = 0;
                     }
                     Ok(o) => {
-                        let tail: String = o.text.chars().rev().take(600).collect::<Vec<_>>().into_iter().rev().collect();
+                        let tail: String = o
+                            .text
+                            .chars()
+                            .rev()
+                            .take(600)
+                            .collect::<Vec<_>>()
+                            .into_iter()
+                            .rev()
+                            .collect();
                         self.say(format!("{} failed: {tail}", step.word()));
                     }
                     Err(e) => self.say(e),
@@ -601,9 +700,7 @@ impl ForgeTab {
         let r = ui
             .add_enabled(why.is_none(), egui::Button::new(label))
             .on_disabled_hover_text(why.cloned().unwrap_or_default());
-        if let Some(w) = why {
-            ui.label(egui::RichText::new(format!("({label}: {w})")).small());
-        }
+        let _ = why;
         r.clicked()
     }
 }
@@ -611,7 +708,9 @@ impl ForgeTab {
 #[cfg(feature = "file-dialog")]
 fn pick_files(ctx: &egui::Context) -> Option<Task<Option<Vec<PathBuf>>>> {
     Some(Task::spawn(ctx, "forge-add-files", || {
-        rfd::FileDialog::new().set_title("Add files to the Forge project").pick_files()
+        rfd::FileDialog::new()
+            .set_title("Add files to the Forge project")
+            .pick_files()
     }))
 }
 
@@ -640,9 +739,14 @@ impl SettingsTab for ForgeTab {
     fn ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
         self.poll();
         let ctx = ui.ctx().clone();
-        chrome::section(ui, "Forge", |ui| {
-            ui.label("Build apps locally. Builds and tests run only in the sandbox after you click Approve on the card.");
-        });
+        chrome::section(
+            ui,
+            "Forge",
+            Some("local, sandbox, click to approve"),
+            |ui| {
+                ui.label("Build apps locally. Builds and tests run only in the sandbox after you click Approve on the card.");
+            },
+        );
         if let Err(e) = &self.sandbox_state {
             ui.colored_label(egui::Color32::LIGHT_RED, e.clone());
         }
@@ -665,7 +769,9 @@ impl SettingsTab for ForgeTab {
             if Self::button(ui, "Open project", why.as_ref()) {
                 let root = self.projects_root.join(self.name.trim());
                 let name = self.name.trim().to_string();
-                self.project = ForgeProject::open(root, &name).ok().filter(|p| p.root.is_dir());
+                self.project = ForgeProject::open(root, &name)
+                    .ok()
+                    .filter(|p| p.root.is_dir());
                 if self.project.is_none() {
                     self.status = "No such project.".into();
                 }
@@ -675,15 +781,20 @@ impl SettingsTab for ForgeTab {
 
         // Files: drop or Add files
         let dropped: Vec<PathBuf> = ctx.input(|i| {
-            i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect()
+            i.raw
+                .dropped_files
+                .iter()
+                .filter_map(|f| f.path.clone())
+                .collect()
         });
         if !dropped.is_empty() && self.project.is_some() {
             self.add_files(dropped);
         }
         ui.horizontal(|ui| {
-            let why = self
-                .blocked(true, false, false)
-                .or_else(|| cfg!(not(feature = "file-dialog")).then(|| "This build has no file dialog; drop files instead.".to_string()));
+            let why = self.blocked(true, false, false).or_else(|| {
+                cfg!(not(feature = "file-dialog"))
+                    .then(|| "This build has no file dialog; drop files instead.".to_string())
+            });
             if Self::button(ui, "Add files", why.as_ref()) {
                 match pick_files(&ctx) {
                     Some(t) => self.dialog = Some(t),
@@ -731,9 +842,7 @@ impl SettingsTab for ForgeTab {
             }
             let stop_why = (!self.busy()).then(|| "Nothing is running.".to_string());
             if Self::button(ui, "Stop", stop_why.as_ref()) {
-                self.cancel.cancel();
-                let _ = std::fs::write(&self.runner_cancel_file, b"stop");
-                self.say("Stopping…");
+                self.stop_running("Stopping…");
             }
         });
         ui.horizontal(|ui| {
@@ -754,12 +863,16 @@ impl SettingsTab for ForgeTab {
         }
 
         // Files and changes beside the code
+        let mut pending_note: Option<(String, String)> = None;
         if let Some(p) = self.project.as_ref() {
             let files = workspace::source_files(&p.root).unwrap_or_default();
             ui.columns(2, |c| {
                 c[0].label("Files");
                 for f in &files {
-                    if c[0].selectable_label(self.selected.as_deref() == Some(f), f).clicked() {
+                    if c[0]
+                        .selectable_label(self.selected.as_deref() == Some(f), f)
+                        .clicked()
+                    {
                         self.selected = Some(f.clone());
                         self.note_edit = p
                             .changes
@@ -772,31 +885,41 @@ impl SettingsTab for ForgeTab {
                 }
                 if let Some(sel) = self.selected.clone() {
                     let code = std::fs::read_to_string(p.root.join(&sel)).unwrap_or_default();
-                    c[1].label(format!("{sel}"));
-                    egui::ScrollArea::vertical().id_salt("forge-code").max_height(260.0).show(&mut c[1], |ui| {
-                        chrome::code_block(ui, &code);
-                    });
+                    c[1].label(sel.to_string());
+                    egui::ScrollArea::vertical()
+                        .id_salt("forge-code")
+                        .max_height(260.0)
+                        .show(&mut c[1], |ui| {
+                            chrome::code_block(ui, &code);
+                        });
                 }
             });
             if let Some(sel) = self.selected.clone() {
                 ui.label("Changes to this file:");
-                let changes: Vec<_> = p.changes.iter().filter(|c| c.file == sel).cloned().collect();
+                let changes: Vec<_> = p
+                    .changes
+                    .iter()
+                    .filter(|c| c.file == sel)
+                    .cloned()
+                    .collect();
                 for ch in changes.iter().rev().take(5) {
                     ui.label(format!("Comment: {}", workspace::show_safe(&ch.comment)));
-                    egui::ScrollArea::vertical().id_salt(format!("forge-diff-{}", ch.comment.len())).max_height(160.0).show(ui, |ui| {
-                        chrome::code_block(ui, &line_diff(&ch.before, &ch.after));
-                    });
+                    egui::ScrollArea::vertical()
+                        .id_salt(format!("forge-diff-{}", ch.comment.len()))
+                        .max_height(160.0)
+                        .show(ui, |ui| {
+                            chrome::code_block(ui, &line_diff(&ch.before, &ch.after));
+                        });
                 }
+                let mut save_note = false;
                 ui.horizontal(|ui| {
                     ui.label("Your note for the next fix:");
                     ui.text_edit_singleline(&mut self.note_edit);
-                    if ui.button("Save note").clicked() {
-                        let n = self.note_edit.clone();
-                        if let Some(p) = self.project.as_mut() {
-                            p.set_note(&sel, &n);
-                        }
-                    }
+                    save_note = ui.button("Save note").clicked();
                 });
+                if save_note {
+                    pending_note = Some((sel.clone(), self.note_edit.clone()));
+                }
             }
             let tools = lillith_core::forge::tool_forge::list_tools(&p.root);
             if !tools.is_empty() {
@@ -804,15 +927,33 @@ impl SettingsTab for ForgeTab {
             }
         }
 
+        if let Some((f, n)) = pending_note {
+            if let Some(p) = self.project.as_mut() {
+                p.set_note(&f, &n);
+            }
+        }
+
         ui.separator();
         ui.label("Log");
-        egui::ScrollArea::vertical().id_salt("forge-log").max_height(200.0).stick_to_bottom(true).show(ui, |ui| {
-            for l in self.live.iter().rev().take(400).rev() {
-                ui.monospace(workspace::show_safe(l));
-            }
-        });
+        egui::ScrollArea::vertical()
+            .id_salt("forge-log")
+            .max_height(200.0)
+            .stick_to_bottom(true)
+            .show(ui, |ui| {
+                for l in self.live.iter().rev().take(400).rev() {
+                    ui.monospace(workspace::show_safe(l));
+                }
+            });
         let _ = shared;
         let _ = &self.log;
+    }
+}
+
+impl Drop for ForgeTab {
+    /// Closing the settings window or quitting ends a running build.
+    fn drop(&mut self) {
+        self.cancel.cancel();
+        let _ = std::fs::write(&self.runner_cancel_file, b"stop");
     }
 }
 
@@ -876,22 +1017,33 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let mut p = ForgeProject::create(&root, "e2e", Template::RustCli).unwrap();
-        let broken = "=== FILE: src/lib.rs ===\n=== COMMENT: adds add (broken on purpose) ===\npub fn add(a: i32, b: i32) -> i32 {\n    a - b\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn adds() {\n        assert_eq!(super::add(2, 3), 5);\n    }\n}\n=== END ===\n";
-        let fixed = "=== FILE: src/lib.rs ===\n=== COMMENT: add should add, not subtract ===\npub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn adds() {\n        assert_eq!(super::add(2, 3), 5);\n    }\n}\n=== END ===\n";
+        let broken = "=== FILE: src/lib.rs ===\n=== COMMENT: adds add (broken on purpose) ===\n//! Library of the app; main.rs calls into it.\n\npub fn greet(name: &str) -> String {\n    format!(\"Hello, {name}!\")\n}\n\npub fn add(a: i32, b: i32) -> i32 {\n    a - b\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn adds() {\n        assert_eq!(super::add(2, 3), 5);\n    }\n}\n=== END ===\n";
+        let fixed = "=== FILE: src/lib.rs ===\n=== COMMENT: add should add, not subtract ===\n//! Library of the app; main.rs calls into it.\n\npub fn greet(name: &str) -> String {\n    format!(\"Hello, {name}!\")\n}\n\npub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn adds() {\n        assert_eq!(super::add(2, 3), 5);\n    }\n}\n=== END ===\n";
         let mut model = Scripted(vec![broken.into(), fixed.into()], Vec::new());
         p.ask_changes(&mut model, "add an add function").unwrap();
-        assert!(p.changes.last().unwrap().comment.contains("broken on purpose"));
+        assert!(p
+            .changes
+            .last()
+            .unwrap()
+            .comment
+            .contains("broken on purpose"));
         let cancel = Cancel::new();
 
         let (_, mut a) = approve(&p, &runner, Step::Build);
         let mut log = String::new();
         let b = p
-            .run_approved(&mut runner, Step::Build, &mut a, &cancel, &mut |s| log.push_str(s))
+            .run_approved(&mut runner, Step::Build, &mut a, &cancel, &mut |s| {
+                log.push_str(s)
+            })
             .unwrap();
         assert!(b.ok, "build: {}", b.text);
 
         let (card, mut a) = approve(&p, &runner, Step::Test);
-        assert!(card.command_line().contains("test --offline"), "{}", card.command_line());
+        assert!(
+            card.command_line().contains("test --offline"),
+            "{}",
+            card.command_line()
+        );
         let t = p
             .run_approved(&mut runner, Step::Test, &mut a, &cancel, &mut |_| {})
             .unwrap();
@@ -921,7 +1073,10 @@ mod tests {
                 assert!(!all.contains(&h), "home leaked: {all}");
             }
         }
-        assert!(!all.contains(&*root.to_string_lossy()), "project path leaked: {all}");
+        assert!(
+            !all.contains(&*root.to_string_lossy()),
+            "project path leaked: {all}"
+        );
         let _ = source_hash(&p.root).unwrap();
         eprintln!("RAN-BWRAP real_sandbox_end_to_end_broken_then_fixed_then_packaged");
         let _ = std::fs::remove_dir_all(&root);
@@ -946,7 +1101,12 @@ mod tests {
                 let _ = std::fs::write(&file, b"stop");
             });
             let out = runner
-                .run(&root, &["/bin/sleep".into(), "120".into()], &cancel, &mut |_| {})
+                .run(
+                    &root,
+                    &["/bin/sleep".into(), "120".into()],
+                    &cancel,
+                    &mut |_| {},
+                )
                 .unwrap();
             assert!(out.stopped && !out.ok, "{out:?}");
         });

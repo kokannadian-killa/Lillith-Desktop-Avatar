@@ -179,14 +179,22 @@ impl ForgeProject {
         workspace::check_project_name(name).map_err(|e| e.0)?;
         let root = projects_root.join(name);
         if std::fs::symlink_metadata(&root).is_ok() {
-            return Err(format!("{} already exists; pick another name", root.display()));
+            return Err(format!(
+                "{} already exists; pick another name",
+                root.display()
+            ));
         }
         std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
         let crate_name = name.replace('-', "_");
         let mut p = Self::open(root, name)?;
         for (rel, content) in templates::scaffold_files(template, &crate_name) {
-            let c = workspace::write_project_file(&p.root, &rel, &content, "scaffolded from the Rust CLI template")
-                .map_err(|e| e.0)?;
+            let c = workspace::write_project_file(
+                &p.root,
+                &rel,
+                &content,
+                "scaffolded from the Rust CLI template",
+            )
+            .map_err(|e| e.0)?;
             p.changes.push(c);
         }
         Ok(p)
@@ -285,7 +293,11 @@ impl ForgeProject {
     }
 
     /// Asks the model to change the project.
-    pub fn ask_changes(&mut self, model: &mut dyn LocalModel, request: &str) -> Result<usize, String> {
+    pub fn ask_changes(
+        &mut self,
+        model: &mut dyn LocalModel,
+        request: &str,
+    ) -> Result<usize, String> {
         let prompt = templates::write_prompt(request, &read_sources(&self.root));
         let answer = model.complete(&templates::system_prompt(), &prompt)?;
         self.apply_answer(&answer, "")
@@ -345,8 +357,15 @@ impl ForgeProject {
     }
 
     /// Makes a helper tool inside the project. Never runs it.
-    pub fn make_tool(&mut self, model: &mut dyn LocalModel, request: &str) -> Result<usize, String> {
-        let answer = model.complete(&templates::system_prompt(), &templates::tool_prompt(request))?;
+    pub fn make_tool(
+        &mut self,
+        model: &mut dyn LocalModel,
+        request: &str,
+    ) -> Result<usize, String> {
+        let answer = model.complete(
+            &templates::system_prompt(),
+            &templates::tool_prompt(request),
+        )?;
         let changes = tool_forge::write_tools(&self.root, &answer).map_err(|e| e.0)?;
         let n = changes.len();
         self.changes.extend(changes);
