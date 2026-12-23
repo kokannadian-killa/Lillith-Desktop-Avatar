@@ -231,19 +231,28 @@ final class MemoryLogic {
 
     // ---- share target ----
 
-    /** Most characters a shared note may hold. */
+    /** Most characters (Unicode code points) a shared note may hold. Same limit and
+     *  same counting as MAX_NOTE_CHARS in the Rust core, so multi-byte text is cut
+     *  at the same place on both sides. */
     static final int SHARE_MAX_CHARS = 4000;
 
-    /** Shared text as a note: trimmed, capped, links kept as plain text (never fetched). */
-    static String shareNote(String shared, String subject) {
+    /** True when {@link #shareNote} would cut this shared text (used to tell Ko). */
+    static boolean shareNoteCut(String shared, String subject) {
+        return shareJoined(shared, subject).codePointCount(0, shareJoined(shared, subject).length()) > SHARE_MAX_CHARS;
+    }
+
+    private static String shareJoined(String shared, String subject) {
         StringBuilder sb = new StringBuilder();
         if (subject != null && !subject.trim().isEmpty()) sb.append(subject.trim()).append("\n");
         if (shared != null) sb.append(shared.trim());
-        String s = sb.toString().trim();
-        if (s.length() > SHARE_MAX_CHARS) {
-            int cut = SHARE_MAX_CHARS;
-            if (Character.isHighSurrogate(s.charAt(cut - 1))) cut--;
-            s = s.substring(0, cut);
+        return sb.toString().trim();
+    }
+
+    /** Shared text as a note: trimmed, capped, links kept as plain text (never fetched). */
+    static String shareNote(String shared, String subject) {
+        String s = shareJoined(shared, subject);
+        if (s.codePointCount(0, s.length()) > SHARE_MAX_CHARS) {
+            s = s.substring(0, s.offsetByCodePoints(0, SHARE_MAX_CHARS));
         }
         return s;
     }

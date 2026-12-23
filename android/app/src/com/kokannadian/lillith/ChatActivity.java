@@ -264,7 +264,35 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         }
         if (text.isEmpty() || thinking) return;
         if (path == null) {
-            append("lily", "No model yet. Tap Model to download one or pick a .gguf file.");
+            // No model: memory commands (forget, etc.) still work and are answered without
+            // the model. Anything else gets the usual "No model yet" notice. The safeword
+            // was already handled above and never reaches memory.
+            final String noModelText = text;
+            final Context noModelApp = getApplicationContext();
+            thinking = true;
+            memoryBusy = true;
+            new Thread(() -> {
+                MemoryLogic.Plan plan;
+                try {
+                    plan = MemoryLogic.route(noModelText, false, MemoryStore.enabled(noModelApp), MemoryStore.backend(noModelApp));
+                } catch (Throwable e) {
+                    plan = new MemoryLogic.Plan(MemoryLogic.Route.CHAT, null);
+                }
+                memoryBusy = false;
+                if (plan.route == MemoryLogic.Route.MEMORY_REPLY) {
+                    final MemoryLogic.Command c = plan.command;
+                    MAIN.post(() -> {
+                        input.setText("");
+                        append("user", noModelText);
+                    });
+                    memoryReply(noModelApp, c);
+                    return;
+                }
+                MAIN.post(() -> {
+                    thinking = false;
+                    append("lily", "No model yet. Tap Model to download one or pick a .gguf file.");
+                });
+            }, "lillith-memory-nomodel").start();
             return;
         }
         final Context app0 = getApplicationContext();

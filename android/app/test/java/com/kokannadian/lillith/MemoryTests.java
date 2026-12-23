@@ -105,6 +105,14 @@ public final class MemoryTests {
         check(MemoryLogic.shareNote(huge.toString(), null).length() == MemoryLogic.SHARE_MAX_CHARS, "share capped");
         check(MemoryLogic.shareNote("  see https://example.com/x  ", "Title").equals("Title\nsee https://example.com/x"), "link kept as text");
         check(MemoryLogic.shareNote(null, null).isEmpty(), "null share empty");
+        StringBuilder emo = new StringBuilder();
+        for (int i = 0; i < 4000; i++) emo.appendCodePoint(0x1F608);
+        String emoNote = MemoryLogic.shareNote(emo.toString(), null);
+        check(emoNote.codePointCount(0, emoNote.length()) == 4000 && !MemoryLogic.shareNoteCut(emo.toString(), null), "4000 emoji not cut");
+        emo.appendCodePoint(0x1F608);
+        String emoCut = MemoryLogic.shareNote(emo.toString(), null);
+        check(emoCut.codePointCount(0, emoCut.length()) == 4000 && MemoryLogic.shareNoteCut(emo.toString(), null), "4001 emoji cut to 4000 and reported");
+        check(!MemoryLogic.shareNoteCut(huge.toString().substring(0, 4000), null) && MemoryLogic.shareNoteCut(huge.toString(), null), "cut flag");
 
         // idle compaction
         long day = MemoryLogic.DAY_MS;

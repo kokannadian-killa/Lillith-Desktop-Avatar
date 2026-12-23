@@ -15,6 +15,7 @@ import android.widget.TextView;
  */
 public final class ShareNoteActivity extends Activity {
     private String note = "";
+    private boolean noteCut;
     private TextView status;
     private Button save;
 
@@ -27,6 +28,7 @@ public final class ShareNoteActivity extends Activity {
             String subject = in.getStringExtra(Intent.EXTRA_SUBJECT);
             String raw = t == null ? "" : t.toString();
             if (raw.length() > 4 * MemoryLogic.SHARE_MAX_CHARS) raw = raw.substring(0, 4 * MemoryLogic.SHARE_MAX_CHARS);
+            noteCut = MemoryLogic.shareNoteCut(raw, subject);
             note = MemoryLogic.shareNote(raw, subject);
         }
         int pad = Ui.dp(this, 14);
@@ -34,8 +36,11 @@ public final class ShareNoteActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(pad, pad, pad, pad);
         col.addView(Ui.header(this, "Save to Lily's memory", "Shared text · only on this phone", null));
-        col.addView(Ui.body(this, note.isEmpty() ? "Nothing to save."
-                : "Lily will keep this as a note if you tap Save. Links are kept as text and never opened."));
+        String intro = note.isEmpty() ? "Nothing to save."
+                : "Lily will keep this as a note if you tap Save. Links are kept as text and never opened.";
+        if (noteCut) intro += " This text is longer than " + MemoryLogic.SHARE_MAX_CHARS
+                + " characters, so only the first " + MemoryLogic.SHARE_MAX_CHARS + " will be saved.";
+        col.addView(Ui.body(this, intro));
         TextView body = Ui.body(this, note);
         body.setTextIsSelectable(true);
         ScrollView sv = new ScrollView(this);

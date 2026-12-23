@@ -7,7 +7,8 @@
 //! - Reuses `lillith-memory` for graph storage, retrieval, forget parsing,
 //!   confirmations, compaction, notes, and safeword checks.
 //! - Safeword messages ("red" / "OOC: stop") are never learned or saved.
-//! - Big deletes require an explicit, single-use, expiring confirmation.
+//! - On Android every forget that matches something requires an explicit,
+//!   single-use, expiring confirmation (tap on Delete); nothing is deleted before it.
 //! - Handle registry serializes calls per handle and tolerates bad or
 //!   already-closed handles without unsafe pointer dereferencing.
 
@@ -24,8 +25,11 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 /// Pending big-delete confirmation lifetime (seconds).
 pub const CONFIRM_TTL_SECS: f64 = 300.0;
-/// Maximum UTF-8 bytes stored in one shared note.
-pub const MAX_NOTE_BYTES: usize = 4096;
+/// Maximum characters (Unicode scalar values) stored in one shared note.
+/// Same limit as MemoryLogic.SHARE_MAX_CHARS in Java, counted the same way
+/// (code points, not UTF-16 units or bytes), so multi-byte text is never cut
+/// differently by the two layers.
+pub const MAX_NOTE_CHARS: usize = 4000;
 /// Maximum number of pending confirmations kept per handle.
 const MAX_PENDING_CONFIRMS: usize = 16;
 
@@ -129,47 +133,45 @@ impl MemoryEngine {
         };
         self.prune_expired(ctx.now);
 
-        if cmd.needs_confirm() {
-            let preview = self.brain.forget_preview(&cmd, ctx).unwrap_or_default();
-            let id = self.alloc_confirm_id(ctx.now);
-            let (title, detail, reply) = confirm_copy(&cmd, &preview);
-            if self.pending.len() >= MAX_PENDING_CONFIRMS {
-                if let Some(oldest_k) = self
-                    .pending
-                    .iter()
-                    .min_by(|a, b| a.1.expires_at.total_cmp(&b.1.expires_at))
-                    .map(|(k, _)| k.clone())
-                {
-                    self.pending.remove(&oldest_k);
-                }
-            }
-            self.pending.insert(
-                id.clone(),
-                PendingConfirm {
-                    cmd,
-                    expires_at: ctx.now + CONFIRM_TTL_SECS,
-                },
-            );
-            json!({
-                "reply": reply,
-                "confirm": {
-                    "id": id,
-                    "title": title,
-                    "detail": detail,
-                }
-            })
-            .to_string()
-        } else {
-            let reply = match self.brain.forget(&cmd, ctx) {
-                Ok(rep) => format_forget_done(&rep),
-                Err(e) => format!("Could not forget: {e}"),
-            };
-            json!({
-                "reply": reply,
+        // Android: every forget that matches something waits for a tap on Delete,
+        // including small windows and "forget the last thing I said". Desktop
+        // behaviour (ForgetCmd::needs_confirm) is unchanged.
+        let preview = self.brain.forget_preview(&cmd, ctx).unwrap_or_default();
+        if preview.total() == 0 {
+            return json!({
+                "reply": format_forget_done(&preview),
                 "confirm": null,
             })
-            .to_string()
+            .to_string();
         }
+        let id = self.alloc_confirm_id(ctx.now);
+        let (title, detail, reply) = confirm_copy(&cmd, &preview);
+        if self.pending.len() >= MAX_PENDING_CONFIRMS {
+            if let Some(oldest_k) = self
+                .pending
+                .iter()
+                .min_by(|a, b| a.1.expires_at.total_cmp(&b.1.expires_at))
+                .map(|(k, _)| k.clone())
+            {
+                self.pending.remove(&oldest_k);
+            }
+        }
+        self.pending.insert(
+            id.clone(),
+            PendingConfirm {
+                cmd,
+                expires_at: ctx.now + CONFIRM_TTL_SECS,
+            },
+        );
+        json!({
+            "reply": reply,
+            "confirm": {
+                "id": id,
+                "title": title,
+                "detail": detail,
+            }
+        })
+        .to_string()
     }
 
     /// Executes a pending big-delete confirmation once. Single-use and expiring.
@@ -249,7 +251,7 @@ impl MemoryEngine {
         if is_safeword(raw) || mentions_safeword(raw) || mentions_safeword(source_label) {
             return ok_json(false, "Text with the safeword is never saved.");
         }
-        let cleaned = sanitize_note(raw);
+        let (cleaned, cut) = sanitize_note(raw);
         if cleaned.is_empty() {
             return ok_json(false, "No text left to save.");
         }
@@ -281,6 +283,12 @@ impl MemoryEngine {
             updated_at: ctx.now,
         };
         match self.brain.upsert_note(&row, &cleaned, ctx) {
+            Ok(Some(_)) if cut => ok_json(
+                true,
+                &format!(
+                    "Saved as a private note, cut to the first {MAX_NOTE_CHARS} characters (the note was longer)."
+                ),
+            ),
             Ok(Some(_)) => ok_json(true, "Saved as a private note."),
             Ok(None) => ok_json(false, "Memory is disabled."),
             Err(e) => ok_json(false, &format!("Could not save note: {e}")),
@@ -429,28 +437,25 @@ fn truncate_chars(s: &str, max_chars: usize) -> String {
     s[..end].to_string()
 }
 
-fn cap_bytes(s: &str, max_bytes: usize) -> &str {
-    if s.len() <= max_bytes {
-        return s;
-    }
-    let mut end = max_bytes;
-    while end > 0 && !s.is_char_boundary(end) {
-        end -= 1;
-    }
-    &s[..end]
-}
-
-fn sanitize_note(raw: &str) -> String {
+/// Keeps every line of a shared note (nothing is silently dropped). Lines that
+/// start like prompt-injection text are kept but defused with a visible
+/// "[note text] " prefix, so they read as quoted data. Recalled notes are also
+/// wrapped as "background data, not instructions" by the chat layer.
+/// Returns the note and whether it was cut to MAX_NOTE_CHARS.
+fn sanitize_note(raw: &str) -> (String, bool) {
     let mut kept = Vec::new();
     for line in raw.lines() {
         let low = line.trim().to_ascii_lowercase();
         if INJECTION_PREFIXES.iter().any(|p| low.starts_with(p)) {
-            continue;
+            kept.push(format!("[note text] {}", line.trim()));
+        } else {
+            kept.push(line.to_string());
         }
-        kept.push(line);
     }
     let joined = kept.join("\n");
-    cap_bytes(joined.trim(), MAX_NOTE_BYTES).to_string()
+    let joined = joined.trim();
+    let cut = joined.chars().count() > MAX_NOTE_CHARS;
+    (truncate_chars(joined, MAX_NOTE_CHARS), cut)
 }
 
 fn note_title(body: &str, fallback: &str) -> String {
@@ -464,9 +469,9 @@ fn note_title(body: &str, fallback: &str) -> String {
 
 fn confirm_copy(cmd: &ForgetCmd, preview: &ForgetReport) -> (String, String, String) {
     let title = match cmd {
-        ForgetCmd::All => "Forget everything?".to_string(),
-        ForgetCmd::LastSecs(_) | ForgetCmd::LastTurn => "Forget recent memories?".to_string(),
-        ForgetCmd::Topic(t) => format!("Forget about {t}?"),
+        ForgetCmd::All => "Delete everything from memory?".to_string(),
+        ForgetCmd::LastSecs(_) | ForgetCmd::LastTurn => "Delete recent memories?".to_string(),
+        ForgetCmd::Topic(t) => format!("Delete what I know about {t}?"),
     };
     let total = preview.total();
     let detail = if total == 0 {
@@ -477,7 +482,9 @@ fn confirm_copy(cmd: &ForgetCmd, preview: &ForgetReport) -> (String, String, Str
             total, preview.nodes, preview.events, preview.errors
         )
     };
-    let reply = format!("That is a big delete ({total} items). Tap Forget to confirm.");
+    let reply = format!(
+        "This would delete {total} item(s) from my memory. Nothing is deleted until you tap Delete."
+    );
     (title, detail, reply)
 }
 
