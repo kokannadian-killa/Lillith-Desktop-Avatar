@@ -60,15 +60,11 @@ impl CommandOutput {
 }
 
 /// Errors from running an external tool.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RunnerError {
-    #[error("refused: shell invocation is not allowed ({0})")]
     ShellForbidden(String),
-    #[error("missing tool: {0}")]
     MissingTool(String),
-    #[error("admin elevation is not supported on this platform for {0}")]
     AdminUnsupported(String),
-    #[error("command failed to start ({program}): {detail}")]
     SpawnFailed { program: String, detail: String },
 }
 
@@ -276,3 +272,16 @@ impl CommandRunner for FakeRunner {
         }
     }
 }
+
+impl std::fmt::Display for RunnerError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ShellForbidden(p) => write!(f, "refused: shell invocation is not allowed ({p})"),
+            Self::MissingTool(p) => write!(f, "missing tool: {p}"),
+            Self::AdminUnsupported(p) => write!(f, "admin elevation is not supported on this platform for {p}"),
+            Self::SpawnFailed { program, detail } => write!(f, "command failed to start ({program}): {detail}"),
+        }
+    }
+}
+
+impl std::error::Error for RunnerError {}

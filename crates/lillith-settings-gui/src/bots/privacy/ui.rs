@@ -56,6 +56,63 @@ enum PendingCard {
     Undo(PathBuf, BackupJournal),
 }
 
+impl PendingCard {
+    /// Exactly what the Soul Contract card shows: (title, summary, detail).
+    fn card_text(&self) -> (&'static str, String, String) {
+        match self {
+                PendingCard::Mac(p) => {
+                    let mut d = String::new();
+                    for c in &p.changes {
+                        d.push_str(&c.format_line());
+                        d.push('\n');
+                    }
+                    d.push('\n');
+                    for w in &p.warnings {
+                        d.push_str(&format!("Warning: {w}\n"));
+                    }
+                    d.push_str(&format!("\n{}\n", p.disclaimer));
+                    (
+                        "Balam — Hardware Address Privacy",
+                        format!("Apply {} change(s) to {}", p.changes.len(), p.connection_name),
+                        d,
+                    )
+                }
+                PendingCard::Metadata(p) => (
+                    "Balam — Clean File Metadata",
+                    format!("Write cleaned copy to {}", p.report.destination.display()),
+                    format!("{}\n\nOriginal file is left untouched.", p.change.format_line()),
+                ),
+                PendingCard::Fingerprint(p) => {
+                    let mut d = String::new();
+                    for c in &p.changes {
+                        d.push_str(&c.format_line());
+                        d.push('\n');
+                    }
+                    for w in &p.breakage_warnings {
+                        d.push_str(&format!("\nNote: {w}"));
+                    }
+                    d.push_str(&format!("\n\n{}\n\n{}", p.blend_in_note, p.disclaimer));
+                    (
+                        "Balam — Anti-Fingerprinting & Telemetry",
+                        format!("Apply {} privacy setting(s) with backup & undo", p.changes.len()),
+                        d,
+                    )
+                }
+                PendingCard::Undo(_, j) => (
+                    "Balam — One-Click Undo",
+                    format!("Restore backup {} ({})", j.id, j.job_label),
+                    format!("Will restore {} backed-up item(s).", j.entries.len()),
+                ),
+            }
+    }
+
+    /// The audit action bound to exactly the card text shown.
+    fn approval_action(&self) -> lillith_core::soul_contract::PendingAction {
+        let (title, summary, detail) = self.card_text();
+        super::privacy_card_action(title, &summary, &detail)
+    }
+}
+
 /// Interactive state for Balam's Privacy Controls panel.
 pub struct PrivacyPanel {
     tab: SubTab,
@@ -531,52 +588,7 @@ impl PrivacyPanel {
     fn show_pending_cards(&mut self, ui: &mut egui::Ui, audit_log: Option<PathBuf>) {
         // 1. Standard Soul Contract card for MAC, Metadata, Fingerprinting, Undo
         if let Some(card) = &self.pending_card {
-            let (title, summary, detail) = match card {
-                PendingCard::Mac(p) => {
-                    let mut d = String::new();
-                    for c in &p.changes {
-                        d.push_str(&c.format_line());
-                        d.push('\n');
-                    }
-                    d.push('\n');
-                    for w in &p.warnings {
-                        d.push_str(&format!("Warning: {w}\n"));
-                    }
-                    d.push_str(&format!("\n{}\n", p.disclaimer));
-                    (
-                        "Balam — Hardware Address Privacy",
-                        format!("Apply {} change(s) to {}", p.changes.len(), p.connection_name),
-                        d,
-                    )
-                }
-                PendingCard::Metadata(p) => (
-                    "Balam — Clean File Metadata",
-                    format!("Write cleaned copy to {}", p.report.destination.display()),
-                    format!("{}\n\nOriginal file is left untouched.", p.change.format_line()),
-                ),
-                PendingCard::Fingerprint(p) => {
-                    let mut d = String::new();
-                    for c in &p.changes {
-                        d.push_str(&c.format_line());
-                        d.push('\n');
-                    }
-                    for w in &p.breakage_warnings {
-                        d.push_str(&format!("\nNote: {w}"));
-                    }
-                    d.push_str(&format!("\n\n{}\n\n{}", p.blend_in_note, p.disclaimer));
-                    (
-                        "Balam — Anti-Fingerprinting & Telemetry",
-                        format!("Apply {} privacy setting(s) with backup & undo", p.changes.len()),
-                        d,
-                    )
-                }
-                PendingCard::Undo(_, j) => (
-                    "Balam — One-Click Undo",
-                    format!("Restore backup {} ({})", j.id, j.job_label),
-                    format!("Will restore {} backed-up item(s).", j.entries.len()),
-                ),
-            };
-
+            let (title, summary, detail) = card.card_text();
             let safe_detail = card_safe(&redact_macs(&detail));
             let view = ContractView {
                 title,
@@ -591,11 +603,14 @@ impl PrivacyPanel {
             match soul_contract_popup(ui.ctx(), Id::new(PRIVACY_CARD_ID), &view) {
                 Some(ContractChoice::Yes) => {
                     // Only minted here on primary pointer click of soul_contract_popup Yes.
-                    let click = ClickConfirm::pointer_clicked(
-                        lillith_core::soul_contract::RequestId(1),
-                    );
                     if let Some(card) = self.pending_card.take() {
-                        self.run_approved_card(card, &click);
+                        // Only minted here on primary pointer click of soul_contract_popup Yes,
+                        // bound to the exact card text shown.
+                        let click = ClickConfirm::pointer_clicked(
+                            "settings privacy card",
+                            card.approval_action().click_fingerprint(),
+                        );
+                        self.run_approved_card(card, &click, audit_log.clone());
                     }
                 }
                 Some(ContractChoice::No) => {
@@ -638,13 +653,11 @@ impl PrivacyPanel {
                         DeleteMode::Trash
                     };
                     let env = self.current_env();
-                    let mut contract = match &audit_log {
-                        Some(p) => SoulContract::with_audit_log(p.clone()),
-                        None => SoulContract::new(),
-                    };
+                    let mut contract = SoulContract::new(audit_log.clone());
                     // Only minted here on primary pointer click of deletion_contract_popup SIGN.
                     let click = ClickConfirm::pointer_clicked(
-                        lillith_core::soul_contract::RequestId(1),
+                        "settings privacy delete card",
+                        plan.manifest.fingerprint(),
                     );
                     let typed_opt = if mode == DeleteMode::Permanent {
                         Some(typed.as_str())
@@ -677,7 +690,19 @@ impl PrivacyPanel {
         }
     }
 
-    fn run_approved_card(&mut self, card: PendingCard, click: &ClickConfirm) {
+    fn run_approved_card(
+        &mut self,
+        card: PendingCard,
+        click: &ClickConfirm,
+        audit_log: Option<PathBuf>,
+    ) {
+        let mut contract = SoulContract::new(audit_log);
+        if let Err(e) =
+            super::approve_privacy_click(&mut contract, card.approval_action(), Some(click), "privacy card")
+        {
+            self.log(format!("refused: {e}"));
+            return;
+        }
         let runner = RealRunner;
         match card {
             PendingCard::Mac(plan) => {

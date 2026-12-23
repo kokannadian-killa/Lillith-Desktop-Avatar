@@ -52,8 +52,7 @@ pub struct PrivacyCapability {
 }
 
 /// Error returned when a non-privacy bot tries to access the privacy engine.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("unauthorized: only the Privacy bot (Balam) may access privacy system actions, not {0}")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnauthorizedBot(pub String);
 
 impl PrivacyCapability {
@@ -154,4 +153,67 @@ pub fn plan_recipe(_folders: &[PathBuf], base: &Path, job: &str) -> Result<Plan,
             body: redact::redact_macs(&report),
         }],
     })
+}
+
+impl std::fmt::Display for UnauthorizedBot {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "unauthorized: only the Privacy bot (Balam) may access privacy system actions, not {}",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for UnauthorizedBot {}
+
+/// Audits one privacy approval through the real Soul Contract: files the
+/// exact action shown on the card, and records the approval (CONFIRM) only
+/// when `click` is a primary mouse click bound to exactly that action.
+/// Otherwise the request is dropped (DENY / refused) and `Err` is returned,
+/// so nothing runs. The contract itself executes nothing here: the privacy
+/// module runs the approved step afterwards.
+pub fn approve_privacy_click(
+    contract: &mut lillith_core::soul_contract::SoulContract,
+    action: lillith_core::soul_contract::PendingAction,
+    click: Option<&lillith_core::soul_contract::ClickConfirm>,
+    what: &str,
+) -> Result<(), String> {
+    use lillith_core::soul_contract::{ClickConfirm, ContractError};
+    let want = action.click_fingerprint();
+    let id = contract.request(action.clone());
+    let Some(c) = click else {
+        contract.record_note("REFUSED-NEEDS-CLICK", &action, what);
+        let _ = contract.deny(id);
+        return Err(format!(
+            "approval required: mouse click on the Soul Contract card is required ({what})"
+        ));
+    };
+    if c.shown() != want {
+        contract.record_note("REFUSED-CLICK-MISMATCH", &action, c.source());
+        let _ = contract.deny(id);
+        return Err(format!(
+            "that click was for a different card; nothing ran ({what})"
+        ));
+    }
+    contract.record_note("CLICKED", &action, &format!("{what} (via {})", c.source()));
+    match contract.confirm_clicked(id, ClickConfirm::pointer_clicked(c.source(), c.shown())) {
+        Ok(_) => Ok(()),
+        Err(ContractError::NeedsClick(_, why)) => Err(format!("needs a mouse click: {why}")),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// The audit action for one privacy card: a sandbox-style approval record
+/// (confirming it runs nothing) whose argv is exactly the card text shown.
+pub fn privacy_card_action(
+    title: &str,
+    summary: &str,
+    detail: &str,
+) -> lillith_core::soul_contract::PendingAction {
+    lillith_core::soul_contract::PendingAction::SandboxRun {
+        argv: vec![title.to_string(), summary.to_string(), detail.to_string()],
+        job: format!("privacy bot (Balam): {summary}"),
+        card: "balam-privacy-contract".to_string(),
+    }
 }

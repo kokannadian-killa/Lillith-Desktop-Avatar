@@ -142,18 +142,13 @@ pub struct FingerprintPlan {
 }
 
 /// Errors from anti-fingerprinting planning or execution.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum FingerprintError {
-    #[error("approval required: mouse click on the Soul Contract card is required")]
     ApprovalRequired,
-    #[error("unsupported browser or profile: {0}")]
     Unsupported(String),
-    #[error("nothing to change (all selected settings are already active)")]
     NothingToChange,
-    #[error("backup/undo error: {0}")]
-    Undo(#[from] UndoError),
-    #[error("I/O error: {0}")]
-    Io(#[from] std::io::Error),
+    Undo(UndoError),
+    Io(std::io::Error),
 }
 
 /// Read-only detection of installed browsers and KDE Plasma telemetry under home.
@@ -593,4 +588,30 @@ fn set_kde_feedback_zero(existing: &str) -> String {
         out.push_str("FeedbackLevel=0\n");
     }
     out
+}
+
+impl std::fmt::Display for FingerprintError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ApprovalRequired => write!(f, "approval required: mouse click on the Soul Contract card is required"),
+            Self::Unsupported(s) => write!(f, "unsupported browser or profile: {s}"),
+            Self::NothingToChange => write!(f, "nothing to change (all selected settings are already active)"),
+            Self::Undo(e) => write!(f, "backup/undo error: {e}"),
+            Self::Io(e) => write!(f, "I/O error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for FingerprintError {}
+
+impl From<UndoError> for FingerprintError {
+    fn from(e: UndoError) -> Self {
+        Self::Undo(e)
+    }
+}
+
+impl From<std::io::Error> for FingerprintError {
+    fn from(e: std::io::Error) -> Self {
+        Self::Io(e)
+    }
 }

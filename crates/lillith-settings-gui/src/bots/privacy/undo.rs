@@ -8,11 +8,10 @@
 
 use super::redact::redact_macs;
 use super::runner::{CommandRunner, RunnerError};
-use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// Lifecycle state of a persisted privacy backup journal.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JournalState {
     /// Written before mutations start; indicates a crash or interruption if left on disk.
     InProgress,
@@ -23,7 +22,7 @@ pub enum JournalState {
 }
 
 /// One reversible item stored inside a BackupJournal.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BackupEntry {
     /// A file on disk: original is None if the file did not exist before
     /// (undo removes it) or Some(bytes) to restore its exact prior bytes.
@@ -47,7 +46,7 @@ pub enum BackupEntry {
 }
 
 /// One atomic backup bundle for a privacy job.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BackupJournal {
     pub id: String,
     pub job_label: String,
@@ -56,15 +55,11 @@ pub struct BackupJournal {
 }
 
 /// Errors during journal persistence or undo.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum UndoError {
-    #[error("journal I/O error: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("journal parse error: {0}")]
-    Json(#[from] serde_json::Error),
-    #[error("undo command failed: {0}")]
-    Runner(#[from] RunnerError),
-    #[error("undo step failed: {0}")]
+    Io(std::io::Error),
+    Json(serde_json::Error),
+    Runner(RunnerError),
     StepFailed(String),
 }
 
@@ -114,7 +109,7 @@ impl BackupJournal {
         }
         let target = journal_dir.join(format!("{}.json", self.id));
         let tmp = journal_dir.join(format!(".{}.json.tmp", self.id));
-        let data = serde_json::to_vec_pretty(self)?;
+        let data = serde_json::to_vec_pretty(&self.to_json())?;
         std::fs::write(&tmp, &data)?;
         #[cfg(unix)]
         {
@@ -128,7 +123,8 @@ impl BackupJournal {
     /// Loads a persisted journal from disk.
     pub fn load(path: &Path) -> Result<Self, UndoError> {
         let data = std::fs::read(path)?;
-        Ok(serde_json::from_slice(&data)?)
+        let v: serde_json::Value = serde_json::from_slice(&data)?;
+        Self::from_json(&v)
     }
 
     /// Lists all journals in journal_dir that have not yet been restored
@@ -308,4 +304,175 @@ fn restore_file(
         }
     }
     Ok(())
+}
+
+impl std::fmt::Display for UndoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Io(e) => write!(f, "journal I/O error: {e}"),
+            Self::Json(e) => write!(f, "journal parse error: {e}"),
+            Self::Runner(e) => write!(f, "undo command failed: {e}"),
+            Self::StepFailed(s) => write!(f, "undo step failed: {s}"),
+        }
+    }
+}
+
+impl std::error::Error for UndoError {}
+
+impl From<std::io::Error> for UndoError {
+    fn from(e: std::io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+
+impl From<serde_json::Error> for UndoError {
+    fn from(e: serde_json::Error) -> Self {
+        Self::Json(e)
+    }
+}
+
+impl From<RunnerError> for UndoError {
+    fn from(e: RunnerError) -> Self {
+        Self::Runner(e)
+    }
+}
+
+fn bad_json(msg: &str) -> UndoError {
+    match serde_json::from_str::<serde_json::Value>(msg) {
+        Err(e) => UndoError::Json(e),
+        Ok(_) => unreachable!("invalid json literal"),
+    }
+}
+
+fn field<'a>(v: &'a serde_json::Value, k: &str) -> Result<&'a serde_json::Value, UndoError> {
+    v.get(k)
+        .ok_or_else(|| UndoError::StepFailed(format!("journal is missing `{k}`")))
+}
+
+fn str_field(v: &serde_json::Value, k: &str) -> Result<String, UndoError> {
+    field(v, k)?
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| UndoError::StepFailed(format!("journal `{k}` is not text")))
+}
+
+fn bool_field(v: &serde_json::Value, k: &str) -> Result<bool, UndoError> {
+    field(v, k)?
+        .as_bool()
+        .ok_or_else(|| UndoError::StepFailed(format!("journal `{k}` is not true/false")))
+}
+
+impl JournalState {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::InProgress => "InProgress",
+            Self::Applied => "Applied",
+            Self::Restored => "Restored",
+        }
+    }
+}
+
+impl BackupEntry {
+    fn to_json(&self) -> serde_json::Value {
+        use serde_json::json;
+        match self {
+            Self::File {
+                path,
+                original,
+                requires_admin,
+            } => json!({"File": {
+                "path": path.to_string_lossy(),
+                "original": original,
+                "requires_admin": requires_admin,
+            }}),
+            Self::NmProperty {
+                uuid,
+                key,
+                old_value,
+                requires_admin,
+            } => json!({"NmProperty": {
+                "uuid": uuid,
+                "key": key,
+                "old_value": old_value,
+                "requires_admin": requires_admin,
+            }}),
+            Self::NmReload {
+                uuid,
+                requires_admin,
+            } => json!({"NmReload": {"uuid": uuid, "requires_admin": requires_admin}}),
+        }
+    }
+
+    fn from_json(v: &serde_json::Value) -> Result<Self, UndoError> {
+        if let Some(f) = v.get("File") {
+            let original = match field(f, "original")? {
+                serde_json::Value::Null => None,
+                serde_json::Value::Array(a) => {
+                    let mut out = Vec::with_capacity(a.len());
+                    for b in a {
+                        let n = b.as_u64().filter(|n| *n <= 255).ok_or_else(|| {
+                            UndoError::StepFailed("journal file bytes are invalid".into())
+                        })?;
+                        out.push(n as u8);
+                    }
+                    Some(out)
+                }
+                _ => return Err(UndoError::StepFailed("journal `original` is invalid".into())),
+            };
+            return Ok(Self::File {
+                path: PathBuf::from(str_field(f, "path")?),
+                original,
+                requires_admin: bool_field(f, "requires_admin")?,
+            });
+        }
+        if let Some(n) = v.get("NmProperty") {
+            return Ok(Self::NmProperty {
+                uuid: str_field(n, "uuid")?,
+                key: str_field(n, "key")?,
+                old_value: str_field(n, "old_value")?,
+                requires_admin: bool_field(n, "requires_admin")?,
+            });
+        }
+        if let Some(n) = v.get("NmReload") {
+            return Ok(Self::NmReload {
+                uuid: str_field(n, "uuid")?,
+                requires_admin: bool_field(n, "requires_admin")?,
+            });
+        }
+        let _ = bad_json;
+        Err(UndoError::StepFailed("journal entry is invalid".into()))
+    }
+}
+
+impl BackupJournal {
+    fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "id": self.id,
+            "job_label": self.job_label,
+            "state": self.state.as_str(),
+            "entries": self.entries.iter().map(BackupEntry::to_json).collect::<Vec<_>>(),
+        })
+    }
+
+    fn from_json(v: &serde_json::Value) -> Result<Self, UndoError> {
+        let state = match str_field(v, "state")?.as_str() {
+            "InProgress" => JournalState::InProgress,
+            "Applied" => JournalState::Applied,
+            "Restored" => JournalState::Restored,
+            _ => return Err(UndoError::StepFailed("journal state is invalid".into())),
+        };
+        let mut entries = Vec::new();
+        for e in field(v, "entries")?
+            .as_array()
+            .ok_or_else(|| UndoError::StepFailed("journal `entries` is not a list".into()))?
+        {
+            entries.push(BackupEntry::from_json(e)?);
+        }
+        Ok(Self {
+            id: str_field(v, "id")?,
+            job_label: str_field(v, "job_label")?,
+            state,
+            entries,
+        })
+    }
 }

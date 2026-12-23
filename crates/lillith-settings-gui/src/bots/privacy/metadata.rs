@@ -36,18 +36,13 @@ pub struct MetadataPlan {
 }
 
 /// Errors from metadata inspection or cleaning.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum MetadataError {
-    #[error("approval required: mouse click on the Soul Contract card is required")]
     ApprovalRequired,
-    #[error("refused: destination must not overwrite the original file")]
     WouldOverwriteOriginal,
-    #[error("unsupported file format or missing tool: {0}")]
     Unsupported(String),
-    #[error("invalid {format} data: {detail}")]
     InvalidFile { format: &'static str, detail: String },
-    #[error("I/O error: {0}")]
-    Io(#[from] std::io::Error),
+    Io(std::io::Error),
 }
 
 /// Computes a default non-destructive output path (e.g. photo.jpg -> photo.clean.jpg).
@@ -306,4 +301,24 @@ fn strip_png_bytes(data: &[u8]) -> Result<(Vec<String>, usize, Vec<u8>), Metadat
     }
 
     Ok((found, stripped_bytes, out))
+}
+
+impl std::fmt::Display for MetadataError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ApprovalRequired => write!(f, "approval required: mouse click on the Soul Contract card is required"),
+            Self::WouldOverwriteOriginal => write!(f, "refused: destination must not overwrite the original file"),
+            Self::Unsupported(s) => write!(f, "unsupported file format or missing tool: {s}"),
+            Self::InvalidFile { format, detail } => write!(f, "invalid {format} data: {detail}"),
+            Self::Io(e) => write!(f, "I/O error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for MetadataError {}
+
+impl From<std::io::Error> for MetadataError {
+    fn from(e: std::io::Error) -> Self {
+        Self::Io(e)
+    }
 }

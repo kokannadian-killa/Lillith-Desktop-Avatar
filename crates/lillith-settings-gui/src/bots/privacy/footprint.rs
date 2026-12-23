@@ -104,20 +104,14 @@ pub struct FootprintPlan {
 }
 
 /// Errors from footprint planning or execution.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum FootprintError {
-    #[error("protected path refused: {0}")]
     ProtectedPath(String),
-    #[error("nothing selected to clean")]
     NothingSelected,
-    #[error("manifest error: {0}")]
-    Manifest(#[from] ManifestError),
-    #[error("clearing history is permanent and requires the typed phrase '{expected}' plus a mouse click")]
+    Manifest(ManifestError),
     PermanentPhraseRequired { expected: String },
-    #[error("signature error: {0}")]
     Signature(String),
-    #[error("soul contract error: {0}")]
-    Contract(#[from] ContractError),
+    Contract(ContractError),
 }
 
 /// Checks whether path is protected and must NEVER be cleaned or deleted by Balam.
@@ -444,9 +438,9 @@ pub fn execute_footprint_cleanup(
         }
     }
 
-    let click = click.ok_or(FootprintError::Contract(ContractError::NotConfirmed))?;
+    let click = click.ok_or_else(|| FootprintError::Signature("approval required: mouse click on the Soul Contract card is required".into()))?;
 
-    let sig = DeletionSignature::sign(&plan.manifest, mode, typed_phrase)
+    let sig = DeletionSignature::sign(&plan.manifest, typed_phrase.unwrap_or(""), mode)
         .map_err(|e| FootprintError::Signature(e.to_string()))?;
 
     let action = PendingAction::DeletePaths {
@@ -454,7 +448,7 @@ pub fn execute_footprint_cleanup(
     };
     let req_id = contract.request(action);
     let confirmed = contract.sign_deletion(req_id, sig, click)?;
-    Ok(confirmed.output)
+    Ok(confirmed.output.unwrap_or_default())
 }
 
 fn measure_path(path: &Path) -> (u64, usize) {
@@ -503,4 +497,31 @@ fn normalize_path(path: &Path) -> PathBuf {
         }
     }
     out
+}
+
+impl std::fmt::Display for FootprintError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ProtectedPath(s) => write!(f, "protected path refused: {s}"),
+            Self::NothingSelected => write!(f, "nothing selected to clean"),
+            Self::Manifest(e) => write!(f, "manifest error: {e}"),
+            Self::PermanentPhraseRequired { expected } => write!(f, "clearing history is permanent and requires the typed phrase '{expected}' plus a mouse click"),
+            Self::Signature(s) => write!(f, "signature error: {s}"),
+            Self::Contract(e) => write!(f, "soul contract error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for FootprintError {}
+
+impl From<ManifestError> for FootprintError {
+    fn from(e: ManifestError) -> Self {
+        Self::Manifest(e)
+    }
+}
+
+impl From<ContractError> for FootprintError {
+    fn from(e: ContractError) -> Self {
+        Self::Contract(e)
+    }
 }

@@ -47,7 +47,7 @@ mod suite {
     }
 
     fn fake_click() -> ClickConfirm {
-        ClickConfirm::pointer_clicked(RequestId(1))
+        ClickConfirm::pointer_clicked("test", 0)
     }
 
     fn nm_runner_with_wifi() -> FakeRunner {
@@ -343,7 +343,7 @@ mod suite {
         assert!(plan.requires_permanent_phrase);
         assert_eq!(plan.required_phrase, "DELETE 1 ITEM");
 
-        let mut sc = SoulContract::new();
+        let mut sc = SoulContract::new(None);
 
         // 1. Trash mode refused for history.
         let err = execute_footprint_cleanup(
@@ -385,7 +385,7 @@ mod suite {
         assert!(fish_hist.exists());
 
         // 4. Exact phrase + mouse click executes through SoulContract::sign_deletion.
-        let mut fresh_sc = SoulContract::new();
+        let mut fresh_sc = SoulContract::new(None);
         execute_footprint_cleanup(
             &env,
             &plan,

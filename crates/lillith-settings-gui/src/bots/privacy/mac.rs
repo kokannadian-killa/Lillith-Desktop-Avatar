@@ -182,21 +182,14 @@ pub enum MacApplyOutcome {
 }
 
 /// Errors from planning or applying MAC randomization.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum MacError {
-    #[error("{0}")]
     Unsupported(String),
-    #[error("connection not found: {0}")]
     ConnectionNotFound(String),
-    #[error("refused: {0}")]
     Refused(String),
-    #[error("approval required: mouse click on the Soul Contract card is required")]
     ApprovalRequired,
-    #[error("runner error: {0}")]
-    Runner(#[from] RunnerError),
-    #[error("backup/undo error: {0}")]
-    Undo(#[from] UndoError),
-    #[error("apply failed: {0}")]
+    Runner(RunnerError),
+    Undo(UndoError),
     ApplyFailed(String),
 }
 
@@ -660,4 +653,32 @@ pub fn apply_mac_plan(
         journal_id: journal.id,
         logs,
     })
+}
+
+impl std::fmt::Display for MacError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unsupported(s) => write!(f, "{s}"),
+            Self::ConnectionNotFound(s) => write!(f, "connection not found: {s}"),
+            Self::Refused(s) => write!(f, "refused: {s}"),
+            Self::ApprovalRequired => write!(f, "approval required: mouse click on the Soul Contract card is required"),
+            Self::Runner(e) => write!(f, "runner error: {e}"),
+            Self::Undo(e) => write!(f, "backup/undo error: {e}"),
+            Self::ApplyFailed(s) => write!(f, "apply failed: {s}"),
+        }
+    }
+}
+
+impl std::error::Error for MacError {}
+
+impl From<RunnerError> for MacError {
+    fn from(e: RunnerError) -> Self {
+        Self::Runner(e)
+    }
+}
+
+impl From<UndoError> for MacError {
+    fn from(e: UndoError) -> Self {
+        Self::Undo(e)
+    }
 }
