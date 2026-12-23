@@ -14,11 +14,11 @@ import java.io.File;
 
 /** Long-press menu (the desktop right-click menu, trimmed for a phone), in Lillith's desktop look. */
 public final class MenuActivity extends Activity {
-    private static final String[] ITEMS = {"Chat with Lily", "Blow a kiss", "Wave", "Dance", "Settings", "Hide Lillith", "Security (QuantumSec)"};
-    private static final String[] CLIPS = {null, "blow_kiss", "wave", "sway_dance", null, null, null};
+    private static final String[] ITEMS = {"Chat with Lily", "Blow a kiss", "Wave", "Dance", "Settings", "Hide Lillith", "Security (QuantumSec)", "Outfit"};
+    private static final String[] CLIPS = {null, "blow_kiss", "wave", "sway_dance", null, null, null, null};
     /** Menu sections, as indexes into {@link #ITEMS}. */
     private static final String[] GROUPS = {"Talk", "Poses", "Lillith"};
-    private static final int[][] GROUP_ITEMS = {{0}, {1, 2, 3}, {4, 6, 5}};
+    private static final int[][] GROUP_ITEMS = {{0}, {1, 2, 3}, {7, 4, 6, 5}};
 
     @Override
     protected void onCreate(Bundle b) {
@@ -70,6 +70,9 @@ public final class MenuActivity extends Activity {
             startActivity(new Intent(this, ChatActivity.class));
         } else if (pos == 4) {
             startActivity(new Intent(this, SetupActivity.class));
+        } else if (pos == 7) {
+            OutfitPicker.show(this, this::finish);
+            return;
         } else if (pos == 6) {
             startActivity(new Intent(this, com.kokannadian.lillith.qsec.SecurityActivity.class));
         } else if (pos == 5) {

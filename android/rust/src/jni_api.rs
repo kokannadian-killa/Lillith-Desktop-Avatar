@@ -248,6 +248,41 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nSetPinn
     })
 }
 
+/// Applies the seasonal_outfit setting ("auto" / "off" / an outfit id) and
+/// returns the outfit now worn ("" = base outfit).
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nSetOutfit(
+    env: *mut JNIEnv,
+    _: jclass,
+    h: jlong,
+    setting: jstring,
+) -> jbyteArray {
+    crate::crash::guard(std::ptr::null_mut(), || {
+        let setting = rust_string(env, setting).unwrap_or_default();
+        match engine(h) {
+            Some(mut e) => {
+                let worn = e.set_outfit_setting(&setting).unwrap_or_default();
+                byte_array(env, worn.as_bytes())
+            }
+            None => std::ptr::null_mut(),
+        }
+    })
+}
+
+/// The outfits she can wear: id, name and 1/0 (clips installed), tab
+/// separated, one outfit per line (UTF-8).
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nOutfits(
+    env: *mut JNIEnv,
+    _: jclass,
+    h: jlong,
+) -> jbyteArray {
+    crate::crash::guard(std::ptr::null_mut(), || match engine(h) {
+        Some(e) => byte_array(env, e.outfit_list().as_bytes()),
+        None => std::ptr::null_mut(),
+    })
+}
+
 /// The clips she can play now, one name per line (UTF-8).
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nClipNames(

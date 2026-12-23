@@ -47,6 +47,8 @@ public final class OverlayService extends Service implements Choreographer.Frame
     static final String ACTION_REACT = "com.kokannadian.lillith.REACT";
     /** Re-read the pinned clip from {@link Prefs} (settings "Pick a clip"). */
     static final String ACTION_PIN = "com.kokannadian.lillith.PIN";
+    /** Re-read the outfit setting from {@link Prefs} (settings / menu "Outfit"). */
+    static final String ACTION_OUTFIT = "com.kokannadian.lillith.OUTFIT";
     static final String EXTRA_TEXT = "text";
     static final String EXTRA_CLIP = "clip";
     private static final String CHANNEL = "overlay";
@@ -102,6 +104,8 @@ public final class OverlayService extends Service implements Choreographer.Frame
             if (clip != null) NativeEngine.nReact(engine, clip);
         } else if (ACTION_PIN.equals(action)) {
             NativeEngine.nSetPinned(engine, Prefs.pinnedClip(this));
+        } else if (ACTION_OUTFIT.equals(action)) {
+            applyOutfit();
         }
         return START_STICKY;
     }
@@ -148,6 +152,7 @@ public final class OverlayService extends Service implements Choreographer.Frame
         }
         publishClipNames();
         NativeEngine.nSetPinned(engine, Prefs.pinnedClip(this));
+        applyOutfit();
         wm = getSystemService(WindowManager.class);
         pushScreen();
         NativeEngine.nTick(engine, 0f);
@@ -172,6 +177,19 @@ public final class OverlayService extends Service implements Choreographer.Frame
         sysStatus.start();
         Choreographer.getInstance().postFrameCallback(this);
         return true;
+    }
+
+    /** Wears the saved outfit setting and writes the outfit list for the settings / menu picker. */
+    private void applyOutfit() {
+        NativeEngine.nSetOutfit(engine, Prefs.outfit(this));
+        byte[] list = NativeEngine.nOutfits(engine);
+        if (list == null) return;
+        try (java.io.FileOutputStream out =
+                     new java.io.FileOutputStream(new java.io.File(getFilesDir(), OutfitChoice.OUTFITS_FILE))) {
+            out.write(list);
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "couldn't write the outfit list", e);
+        }
     }
 
     /** Writes the clips she can play now for the settings "Pick a clip" list. */

@@ -201,6 +201,12 @@ public final class SetupActivity extends Activity {
         col.addView(button("Choose her clip...", v -> showClipPicker()));
         updatePickStatus();
 
+        col.addView(title("Outfit", 18));
+        outfitStatus = text("");
+        col.addView(outfitStatus);
+        col.addView(button("Choose her outfit...", v -> OutfitPicker.show(this, this::updateOutfitStatus)));
+        updateOutfitStatus();
+
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
             col.addView(title("6. The rest of her clips (downloads by itself)", 18));
@@ -788,6 +794,11 @@ public final class SetupActivity extends Activity {
     }
 
     private TextView pickStatus;
+    private TextView outfitStatus;
+
+    private void updateOutfitStatus() {
+        outfitStatus.setText(OutfitChoice.status(Prefs.outfit(this), OutfitPicker.list(this)));
+    }
 
     private void updatePickStatus() {
         String pinned = Prefs.pinnedClip(this);

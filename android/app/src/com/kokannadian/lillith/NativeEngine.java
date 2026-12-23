@@ -26,6 +26,10 @@ final class NativeEngine {
     static native boolean nReact(long h, String clip);
     /** Pins one clip as her looping pose; null/"" = automatic. False for an unknown name. */
     static native boolean nSetPinned(long h, String clip);
+    /** Applies the outfit setting (auto / off / outfit id); returns the outfit worn ("" = base). */
+    static native byte[] nSetOutfit(long h, String setting);
+    /** The outfits she can wear: "id TAB name TAB 1|0" per line (UTF-8). */
+    static native byte[] nOutfits(long h);
     /** The clips she can play now, one name per line (UTF-8). */
     static native byte[] nClipNames(long h);
     static native byte[] nSystemPrompt();
