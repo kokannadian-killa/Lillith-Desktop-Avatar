@@ -227,3 +227,5 @@ Each row gives the event, the pose (clean name from pose_map / file in `assets/p
 | `TierCapabilities` (`max_local_workers`, `program_control`, `swarm_deploy`, `app_builder`), every action user-gated, system-integrated and avatar-aware | Ko t662u / t663u | Phase 1 desktop (hooks; swarm wiring later) | `lillith-core::entitlements` |
 | `AvatarStateCue` pose mapping for offline / entitlement / action / choice states | Ko t663u | Phase 1 desktop (mapping; overlay playback wiring later) | `lillith-core::entitlements` |
 | Android mirror of the above (+ Android outfit selector) | plan §2 | Phase 2 | — |
+
+The full list of features, options and their status is in [FULL_SCOPE.md](FULL_SCOPE.md).

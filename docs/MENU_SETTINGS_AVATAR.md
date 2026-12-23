@@ -224,3 +224,5 @@ always carry `requires_user_gate = true`, `system_integrated = true` and
 user's approval. `AvatarStateCue` maps each offline / entitlement / action
 / choice state to an existing pose clip (for example
 `event_approval_needed` while an action waits for approval).
+
+The full list of features, options and their status is in [FULL_SCOPE.md](FULL_SCOPE.md).
