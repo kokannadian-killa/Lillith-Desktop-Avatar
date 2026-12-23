@@ -3703,20 +3703,24 @@ mod tests {
         else {
             return;
         };
-        if t.python3.is_none() {
-            eprintln!("SKIP real_sandbox_hides_hostname_and_practice_output_is_scrubbed: no python3");
+        if t.rust.is_none() {
+            eprintln!("SKIP real_sandbox_hides_hostname_and_practice_output_is_scrubbed: no rustc");
             return;
         }
         let dir = tmp("scrub");
         let p = practice_in(&dir, t);
         let id = "w-scrub";
-        let src = "import socket\n\
-                   print('HOST', socket.gethostname())\n\
-                   print(open('/proc/self/mountinfo').read())\n\
-                   print('token tokio Kotlin')\n";
-        let mut j = BuildJob::new(id, "show host", Lang::Python, src);
+        // Rust, because the static check refuses `socket` and `open` in Python.
+        let src = r####"fn main() {
+    let host = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
+    println!("HOST {}", host.trim());
+    println!("{}", std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default());
+    println!("token tokio Kotlin");
+}
+"####;
+        let mut j = BuildJob::new(id, "show host", Lang::Rust, src);
         let rep = p.practice(&mut j, &yes(), &session());
-        let run = rep.run.clone().expect("run step");
+        let run = rep.run.clone().unwrap_or_else(|| panic!("run step: {rep:?}"));
         let out = format!("{}{}", run.stdout, run.stderr);
         assert!(out.contains("HOST worker"), "{out}");
         let real_host = std::fs::read_to_string("/etc/hostname").unwrap_or_default();
