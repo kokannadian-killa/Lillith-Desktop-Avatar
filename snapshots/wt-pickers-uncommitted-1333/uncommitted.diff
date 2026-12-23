@@ -1,0 +1,726 @@
+diff --git a/crates/lillith-anim/src/animator.rs b/crates/lillith-anim/src/animator.rs
+index 39c24ff0..0168bd23 100644
+--- a/crates/lillith-anim/src/animator.rs
++++ b/crates/lillith-anim/src/animator.rs
+@@ -604,6 +604,14 @@ pub fn mouth_draw<'a>(
+ pub struct Animator {
+     manifest: Manifest,
+     cfg: AnimatorConfig,
++    /// Longer holds on sexy clips: peak ranges per clip (authored seconds),
++    /// from [`crate::holds::load_peaks`]; empty = no holds.
++    peaks: std::collections::BTreeMap<String, Vec<(f32, f32)>>,
++    /// Target peak hold in wall-clock seconds; `None` = off.
++    sexy_hold_s: Option<f32>,
++    /// Settings ▸ Avatar ▸ "Keep this pose": the clip kept as her idle
++    /// pose (`None` = automatic).
++    kept_pose: Option<String>,
+     base: String,
+     base_flip: bool,
+     base_player: ClipPlayer,
+@@ -773,6 +781,9 @@ impl Animator {
+             base: idle_base.clone(),
+             idle_base,
+             base_flip: false,
++            peaks: Default::default(),
++            sexy_hold_s: None,
++            kept_pose: None,
+             base_player,
+             overlay: None,
+             queue: VecDeque::new(),
+@@ -1273,10 +1284,92 @@ impl Animator {
+     fn base_player_for_drawn(&self) -> ClipPlayer {
+         let name = self.drawn(self.drawn_base(&self.base));
+         let clip = &self.manifest.clips[name];
+-        if self.play_once() && self.base_variant().is_some() {
++        let mut p = if self.play_once() && self.base_variant().is_some() {
+             once_player(clip)
+         } else {
+             ClipPlayer::for_clip(clip)
++        };
++        self.apply_holds(&name, &mut p);
++        p
++    }
++
++    /// Longer holds on sexy clips: the peak ranges of every clip, read
++    /// from the clip JSONs in `manifest_dir` ([`crate::holds::load_peaks`]).
++    pub fn load_peaks(&mut self, manifest_dir: &std::path::Path) {
++        self.peaks = crate::holds::load_peaks(manifest_dir, &self.manifest);
++        self.refresh_holds();
++    }
++
++    /// Turns longer holds on (`Some(seconds)`, wall clock, 10..=20) or off.
++    pub fn set_sexy_hold(&mut self, seconds: Option<f32>) {
++        let s = seconds.map(lillith_core::config::clamp_sexy_hold_s);
++        if s != self.sexy_hold_s {
++            self.sexy_hold_s = s;
++            self.refresh_holds();
++        }
++    }
++
++    /// The peak hold in effect, wall-clock seconds (`None` = off).
++    pub fn sexy_hold(&self) -> Option<f32> {
++        self.sexy_hold_s
++    }
++
++    /// "Keep this pose" (`None` / empty = automatic). A kept clip that is
++    /// the idle base itself changes nothing.
++    pub fn set_kept_pose(&mut self, clip: Option<&str>) {
++        let k = clip
++            .map(str::trim)
++            .filter(|k| !k.is_empty() && *k != self.idle_base && self.manifest.clips.contains_key(*k))
++            .map(str::to_string);
++        if k == self.kept_pose {
++            return;
++        }
++        let was = self.kept_pose.take();
++        if let Some(w) = was {
++            if self.base == w {
++                let idle = self.idle_base.clone();
++                let _ = self.set_base(&idle, false);
++            }
++        }
++        self.kept_pose = k;
++    }
++
++    /// The kept pose, if any.
++    pub fn kept_pose(&self) -> Option<&str> {
++        self.kept_pose.as_deref()
++    }
++
++    /// Number of clips with a known peak.
++    pub fn peak_clips(&self) -> usize {
++        self.peaks.len()
++    }
++
++    fn apply_holds(&self, drawn: &str, p: &mut ClipPlayer) {
++        let Some(target) = self.sexy_hold_s else {
++            return;
++        };
++        let Some(ranges) = self.peaks.get(drawn) else {
++            return;
++        };
++        // Player time is clip time: wall seconds × playback speed.
++        p.set_holds(ranges, target * self.playback_speed());
++    }
++
++    /// Re-applies the holds to the clips playing now, keeping their place.
++    fn refresh_holds(&mut self) {
++        let name = self.drawn(self.drawn_base(&self.base)).to_string();
++        let mut p = self.base_player.clone();
++        p.set_holds(&[], 0.0);
++        self.apply_holds(&name, &mut p);
++        self.base_player = p;
++        if let Some(o) = self.overlay.as_ref() {
++            let drawn = o.drawn.clone();
++            let mut p = o.player.clone();
++            p.set_holds(&[], 0.0);
++            self.apply_holds(&drawn, &mut p);
++            if let Some(o) = &mut self.overlay {
++                o.player = p;
++            }
+         }
+     }
+ 
+@@ -1899,7 +1992,8 @@ impl Animator {
+ 
+     fn start_overlay(&mut self, clip: String, flip: bool, kind: OverlayKind) {
+         let drawn = self.drawn(&clip).to_string();
+-        let player = once_player(&self.manifest.clips[&drawn]);
++        let mut player = once_player(&self.manifest.clips[&drawn]);
++        self.apply_holds(&drawn, &mut player);
+         let sign = if flip { -1.0 } else { 1.0 };
+         // Mask first, so a baked-jiggle clip's own start kick is dropped on
+         // the channels it disables.
+@@ -2032,6 +2126,13 @@ impl Animator {
+ 
+     /// Advances clips, idle life and physics by `dt` seconds.
+     pub fn tick(&mut self, dt: f32) {
++        // "Keep this pose": whenever she is back on her idle base, show
++        // the kept clip instead (walks, sits and reactions still play).
++        if let Some(k) = self.kept_pose.clone() {
++            if self.base == self.idle_base && self.manifest.clips.contains_key(&k) {
++                let _ = self.set_base(&k, false);
++            }
++        }
+         // Idle life: busy while a reaction plays or she is not on the idle base.
+         let busy = matches!(
+             self.overlay,
+diff --git a/crates/lillith-anim/src/catalog.rs b/crates/lillith-anim/src/catalog.rs
+index ed2a28b3..8250b312 100644
+--- a/crates/lillith-anim/src/catalog.rs
++++ b/crates/lillith-anim/src/catalog.rs
+@@ -753,3 +753,140 @@ frames = [ { x = 0, y = 0, w = 1, h = 1 } ]
+         }
+     }
+ }
++
++/// Tag of the close-ups on her face (a push-in like [`crate::animator::CLEAVAGE_ZOOM_TAG`]).
++pub const FACE_ZOOM_TAG: &str = "face_zoom";
++
++/// Internal clips that are never offered as a pose: the plumbing
++/// [`is_pose`] leaves out, plus blend / transition clips by name, tag or
++/// blend record (`sit_down`, `stand_up`).
++pub fn is_internal(name: &str, m: &Manifest) -> bool {
++    !is_pose(name, m)
++        || name.contains("blend")
++        || m.clips
++            .get(name)
++            .is_some_and(|c| c.is_blend() || c.tags.iter().any(|t| t == "blend"))
++}
++
++/// A zoom-in clip: tagged `cleavage_zoom` or [`FACE_ZOOM_TAG`].
++pub fn is_zoom(name: &str, m: &Manifest) -> bool {
++    m.clips.get(name).is_some_and(|c| {
++        c.tags
++            .iter()
++            .any(|t| t == crate::animator::CLEAVAGE_ZOOM_TAG || t == FACE_ZOOM_TAG)
++    })
++}
++
++/// What the user's settings allow the pose picker and the zoom list to
++/// offer (Settings ▸ Avatar ▸ "Choose any pose", Poses ▸ Zoom-in clips).
++#[derive(Debug, Clone, Copy, Default)]
++pub struct PoseFilter<'a> {
++    /// The outfit worn now (`None` = base outfit: no seasonal clips).
++    pub active: Option<&'a Outfit>,
++    /// `[behavior.loneliness] max_severity`: clips rated above it are left out.
++    pub max_severity: u8,
++    /// A hand-picked (locked) outfit: only clips it is drawn in
++    /// ([`outfit_covered`]), as its idle cycle does.
++    pub locked: bool,
++}
++
++/// Every shipped pose the settings allow, sorted by name: no internal
++/// blend / transition clips, only the worn outfit's seasonal clips, only
++/// clips within the severity cap, and for a locked outfit only its own.
++pub fn pickable(m: &Manifest, f: &PoseFilter) -> Vec<String> {
++    let covered = match (f.locked, f.active) {
++        (true, Some(o)) => Some(outfit_covered(m, o)),
++        _ => None,
++    };
++    let mut v: Vec<String> = m
++        .clips
++        .iter()
++        .filter(|(n, c)| {
++            !is_internal(n, m)
++                && seasonal_visible(n, m, f.active)
++                && c.severity <= f.max_severity
++                && covered.as_ref().is_none_or(|o| o.contains(*n))
++        })
++        .map(|(n, _)| n.clone())
++        .collect();
++    v.sort();
++    v
++}
++
++/// The zoom-in clips among [`pickable`].
++pub fn zoom_clips(m: &Manifest, f: &PoseFilter) -> Vec<String> {
++    pickable(m, f)
++        .into_iter()
++        .filter(|n| is_zoom(n, m))
++        .collect()
++}
++
++/// [`pickable`] clips whose friendly [`label`] or name contains `query`
++/// (case-insensitive, trimmed; empty = all).
++pub fn search(names: &[String], query: &str) -> Vec<String> {
++    let q = query.trim().to_lowercase();
++    names
++        .iter()
++        .filter(|n| {
++            q.is_empty()
++                || label(n).to_lowercase().contains(&q)
++                || n.replace('_', " ").to_lowercase().contains(&q)
++        })
++        .cloned()
++        .collect()
++}
++
++/// Label of the "Zoom-in clips" group in Poses.
++pub const ZOOM_GROUP: &str = "Zoom-in clips";
++
++#[cfg(test)]
++mod picker_tests {
++    use super::*;
++
++    fn shipped() -> Manifest {
++        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
++            .join("../../assets/generated/manifest.toml");
++        Manifest::load(&p).expect("shipped manifest")
++    }
++
++    #[test]
++    fn picker_lists_poses_but_no_internal_clips() {
++        let m = shipped();
++        let all = pickable(&m, &PoseFilter { max_severity: 5, ..Default::default() });
++        assert!(all.len() > 50, "{} clips", all.len());
++        for n in &all {
++            assert!(!n.starts_with("blend_"), "{n}");
++            assert!(!m.clips[n].is_blend(), "{n}");
++            assert!(!n.ends_with("_jiggle"), "{n}");
++            assert!(!is_seasonal(n, &m), "{n} seasonal on the base outfit");
++        }
++        assert!(!all.iter().any(|n| n == "sit_down" || n == "stand_up" || n == "drag_held"));
++        assert!(all.iter().any(|n| n == "body_roll_slow"));
++        // Severity cap.
++        let mild = pickable(&m, &PoseFilter { max_severity: 1, ..Default::default() });
++        assert!(mild.iter().all(|n| m.clips[n].severity <= 1));
++        assert!(mild.len() < all.len());
++    }
++
++    #[test]
++    fn picker_search_matches_friendly_names() {
++        let names = vec!["idle_flirt_hip_lean".to_string(), "body_roll_slow".to_string()];
++        assert_eq!(search(&names, "hip LEAN"), ["idle_flirt_hip_lean"]);
++        assert_eq!(search(&names, "body roll"), ["body_roll_slow"]);
++        assert_eq!(search(&names, "  ").len(), 2);
++        assert!(search(&names, "zzz").is_empty());
++        assert_eq!(label("idle_flirt_hip_lean"), "Hip lean");
++    }
++
++    #[test]
++    fn zoom_list_is_tagged_push_ins_only() {
++        let m = shipped();
++        let f = PoseFilter { max_severity: 5, ..Default::default() };
++        let z = zoom_clips(&m, &f);
++        assert!(!z.is_empty());
++        assert!(z.iter().all(|n| is_zoom(n, &m)));
++        assert!(z.iter().any(|n| n.starts_with("squeeze_") || n.starts_with("idle_tease_")), "{z:?}");
++        let all = pickable(&m, &f);
++        assert!(z.iter().all(|n| all.contains(n)));
++    }
++}
+diff --git a/crates/lillith-anim/src/lib.rs b/crates/lillith-anim/src/lib.rs
+index f418f81c..c2b48a2a 100644
+--- a/crates/lillith-anim/src/lib.rs
++++ b/crates/lillith-anim/src/lib.rs
+@@ -24,6 +24,7 @@ pub mod avatar;
+ pub mod avatar_edit;
+ pub mod catalog;
+ pub mod gestures;
++pub mod holds;
+ pub mod layered_art;
+ pub mod lipsync;
+ pub mod particles;
+diff --git a/crates/lillith-anim/src/player.rs b/crates/lillith-anim/src/player.rs
+index 0e567df1..43a34d14 100644
+--- a/crates/lillith-anim/src/player.rs
++++ b/crates/lillith-anim/src/player.rs
+@@ -13,6 +13,11 @@ pub struct ClipPlayer {
+     /// are in use; `None` means fixed `fps`.
+     frame_ends: Option<Vec<f32>>,
+     elapsed: f32,
++    /// Longer holds on sexy clips: peak ranges `[start, end)` in authored
++    /// seconds, sorted and disjoint, each slowed so it lasts `hold_s`
++    /// (when that is longer). Empty = play as authored.
++    holds: Vec<(f32, f32)>,
++    hold_s: f32,
+ }
+ 
+ impl ClipPlayer {
+@@ -24,9 +29,81 @@ impl ClipPlayer {
+             mode,
+             frame_ends: None,
+             elapsed: 0.0,
++            holds: Vec::new(),
++            hold_s: 0.0,
+         }
+     }
+ 
++    /// "Longer holds on sexy clips": each peak range `holds` (authored
++    /// seconds from the clip start, sorted, disjoint, inside the clip) is
++    /// slowed down so it lasts `hold_s` seconds of clip time, when that is
++    /// longer than it was. Every frame of the range still plays, in order,
++    /// so she keeps moving; nothing is frozen or repeated.
++    pub fn set_holds(&mut self, holds: &[(f32, f32)], hold_s: f32) {
++        let d = self.duration_s();
++        let mut v: Vec<(f32, f32)> = holds
++            .iter()
++            .map(|&(a, b)| (a.clamp(0.0, d), b.clamp(0.0, d)))
++            .filter(|&(a, b)| b - a > 1e-3)
++            .collect();
++        v.sort_by(|x, y| x.0.total_cmp(&y.0));
++        let mut clean: Vec<(f32, f32)> = Vec::new();
++        for (a, b) in v {
++            if clean.last().is_none_or(|&(_, pb)| a >= pb) {
++                clean.push((a, b));
++            }
++        }
++        self.holds = if hold_s.is_finite() && hold_s > 0.0 {
++            clean
++        } else {
++            Vec::new()
++        };
++        self.hold_s = hold_s;
++    }
++
++    /// Length of peak range `(a, b)` as played (slowed to `hold_s` at most).
++    fn held_len(&self, (a, b): (f32, f32)) -> f32 {
++        (b - a).max(self.hold_s)
++    }
++
++    /// Played time → authored time (the inverse of the hold slow-down).
++    /// A looping clip wraps over its played length first.
++    fn authored(&self, mut t: f32) -> f32 {
++        if self.holds.is_empty() {
++            return t;
++        }
++        let played_total = self.played_duration_s();
++        if self.mode == LoopMode::Loop && played_total > 0.0 {
++            t = t.rem_euclid(played_total);
++        }
++        let mut played = 0.0; // played time at the authored point `src`
++        let mut src = 0.0;
++        for &h in &self.holds {
++            let gap = h.0 - src;
++            if t < played + gap {
++                return src + (t - played);
++            }
++            played += gap;
++            let len = self.held_len(h);
++            if t < played + len {
++                return h.0 + (t - played) * (h.1 - h.0) / len;
++            }
++            played += len;
++            src = h.1;
++        }
++        src + (t - played)
++    }
++
++    /// Length of one pass as played, holds included.
++    fn played_duration_s(&self) -> f32 {
++        self.duration_s()
++            + self
++                .holds
++                .iter()
++                .map(|&h| self.held_len(h) - (h.1 - h.0))
++                .sum::<f32>()
++    }
++
+     /// Player with explicit per-frame durations in milliseconds. Falls back to
+     /// fixed `fps` if `durations_ms` is empty or contains a zero.
+     pub fn with_durations_ms(durations_ms: &[u32], fps: f32, mode: LoopMode) -> Self {
+@@ -93,9 +170,10 @@ impl ClipPlayer {
+ 
+     /// Current frame index.
+     pub fn frame(&self) -> usize {
++        let elapsed = self.authored(self.elapsed);
+         match &self.frame_ends {
+             None => {
+-                let raw = (self.elapsed * self.fps) as usize;
++                let raw = (elapsed * self.fps) as usize;
+                 match self.mode {
+                     LoopMode::Loop => raw % self.frame_count,
+                     LoopMode::Once => raw.min(self.frame_count - 1),
+@@ -104,8 +182,8 @@ impl ClipPlayer {
+             Some(ends) => {
+                 let total = self.duration_s();
+                 let t = match self.mode {
+-                    LoopMode::Loop if total > 0.0 => self.elapsed.rem_euclid(total),
+-                    _ => self.elapsed,
++                    LoopMode::Loop if total > 0.0 && self.holds.is_empty() => elapsed.rem_euclid(total),
++                    _ => elapsed,
+                 };
+                 ends.iter()
+                     .position(|&end| t < end)
+@@ -124,8 +202,10 @@ impl ClipPlayer {
+         };
+         let total = self.duration_s();
+         let t = match self.mode {
+-            LoopMode::Loop if total > 0.0 => self.elapsed.rem_euclid(total),
+-            _ => self.elapsed,
++            LoopMode::Loop if total > 0.0 && self.holds.is_empty() => {
++                self.elapsed.rem_euclid(total)
++            }
++            _ => self.authored(self.elapsed),
+         };
+         let frac = if end > start {
+             ((t - start) / (end - start)).clamp(0.0, 1.0)
+@@ -147,6 +227,9 @@ impl ClipPlayer {
+         if self.mode != LoopMode::Once {
+             return false;
+         }
++        if !self.holds.is_empty() {
++            return self.elapsed >= self.played_duration_s();
++        }
+         match &self.frame_ends {
+             None => (self.elapsed * self.fps) as usize >= self.frame_count,
+             Some(_) => self.elapsed >= self.duration_s(),
+diff --git a/crates/lillith-core/src/config.rs b/crates/lillith-core/src/config.rs
+index d50d5a80..a2908115 100644
+--- a/crates/lillith-core/src/config.rs
++++ b/crates/lillith-core/src/config.rs
+@@ -376,6 +376,17 @@ pub struct AnimConfig {
+     pub smooth_frames: bool,
+     /// Fraction (0..1) of each frame spent cross-fading (smooth mode).
+     pub crossfade: f32,
++    /// Settings ▸ Avatar ▸ "Choose any pose" ▸ "Keep this pose": the clip
++    /// she keeps as her idle pose (`None` / empty = automatic).
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub kept_pose: Option<String>,
++    /// Poses ▸ "Zoom-in clips …" in the right-click menu (default on).
++    pub zoom_menu: bool,
++    /// "Longer holds on sexy clips": sexy clips stay at their peak for
++    /// about [`Self::sexy_hold_s`] seconds (default on).
++    pub longer_holds: bool,
++    /// Target peak hold of a sexy clip in seconds, 10..=20 (default 15).
++    pub sexy_hold_s: f32,
+ }
+ 
+ impl Default for AnimConfig {
+@@ -385,10 +396,26 @@ impl Default for AnimConfig {
+             talk_speed: 0.62,
+             smooth_frames: true,
+             crossfade: 0.5,
++            kept_pose: None,
++            zoom_menu: true,
++            longer_holds: true,
++            sexy_hold_s: DEFAULT_SEXY_HOLD_S,
+         }
+     }
+ }
+ 
++/// Default `[anim] sexy_hold_s`: the middle of the 10–20 s asked for.
++pub const DEFAULT_SEXY_HOLD_S: f32 = 15.0;
++
++/// `[anim] sexy_hold_s` sanitised to 10..=20 (non-finite = default).
++pub fn clamp_sexy_hold_s(s: f32) -> f32 {
++    if s.is_finite() {
++        s.clamp(10.0, 20.0)
++    } else {
++        DEFAULT_SEXY_HOLD_S
++    }
++}
++
+ /// Default budget (in rough tokens) for knowledge/skill material injected
+ /// into a chat turn (see [`MindConfig::max_context_tokens`]).
+ pub const DEFAULT_MIND_CONTEXT_TOKENS: usize = 800;
+diff --git a/crates/lillith-overlay/src/run.rs b/crates/lillith-overlay/src/run.rs
+index 544e7f62..4d6d1abc 100644
+--- a/crates/lillith-overlay/src/run.rs
++++ b/crates/lillith-overlay/src/run.rs
+@@ -980,6 +980,13 @@ impl Controller {
+     pub fn apply_config(&mut self, cfg: &Config) {
+         let anim = self.stage.animator_mut();
+         anim.set_playback_speed(cfg.anim.playback_speed);
++        anim.set_sexy_hold(
++            cfg.anim
++                .longer_holds
++                .then(|| lillith_core::config::clamp_sexy_hold_s(cfg.anim.sexy_hold_s)),
++        );
++        let kept = cfg.anim.kept_pose.clone();
++        anim.set_kept_pose(kept.as_deref());
+         anim.set_smooth_frames(cfg.anim.smooth_frames, cfg.anim.crossfade);
+         let mode = cfg.jiggle();
+         anim.set_prefer_jiggle_variants(mode == JiggleMode::Baked);
+@@ -2375,6 +2382,35 @@ impl Controller {
+                     .collect(),
+             })
+             .collect();
++        let mut poses: Vec<PoseGroup> = poses;
++        // Poses ▸ "Zoom-in clips …": its own entry for the clips with a
++        // push-in; holding or clicking her is unchanged.
++        let zoom_menu = self
++            .config_path
++            .as_deref()
++            .and_then(|p| Config::load(p).ok())
++            .is_none_or(|c| c.anim.zoom_menu);
++        if zoom_menu {
++            let anim = self.stage.animator();
++            let filter = lillith_anim::catalog::PoseFilter {
++                active,
++                max_severity: anim.max_severity(),
++                locked: anim.outfit_locked(),
++            };
++            let zoom = lillith_anim::catalog::zoom_clips(m, &filter);
++            if !zoom.is_empty() {
++                poses.push(PoseGroup {
++                    label: lillith_anim::catalog::ZOOM_GROUP.into(),
++                    clips: zoom
++                        .into_iter()
++                        .map(|c| {
++                            let l = lillith_anim::catalog::label(&c);
++                            (c, l)
++                        })
++                        .collect(),
++                });
++            }
++        }
+         let avatars = self
+             .avatars
+             .as_ref()
+diff --git a/crates/lillith-overlay/src/stage.rs b/crates/lillith-overlay/src/stage.rs
+index 663c7f27..5b2ad5b0 100644
+--- a/crates/lillith-overlay/src/stage.rs
++++ b/crates/lillith-overlay/src/stage.rs
+@@ -156,7 +156,10 @@ impl Stage {
+             .parent()
+             .unwrap_or(Path::new("."))
+             .to_path_buf();
+-        Self::new(manifest, PageCache::new(dir), scale, cfg)
++        let mut stage = Self::new(manifest, PageCache::new(dir.clone()), scale, cfg)?;
++        // Longer holds on sexy clips: where each sexy clip peaks.
++        stage.animator_mut().load_peaks(&dir);
++        Ok(stage)
+     }
+ 
+     pub fn new(
+diff --git a/crates/lillith-settings-gui/src/tabs/avatar.rs b/crates/lillith-settings-gui/src/tabs/avatar.rs
+index 80d0aa96..4d2931e6 100644
+--- a/crates/lillith-settings-gui/src/tabs/avatar.rs
++++ b/crates/lillith-settings-gui/src/tabs/avatar.rs
+@@ -75,6 +75,8 @@ pub struct AvatarTab {
+     import_on_open: bool,
+     status: Option<(String, Rgba)>,
+     thumbs: HashMap<String, egui::TextureHandle>,
++    /// "Choose any pose", zoom-in clips and longer holds.
++    poses: super::poses::PosePicker,
+ }
+ 
+ impl AvatarTab {
+@@ -93,6 +95,7 @@ impl AvatarTab {
+             import_on_open: false,
+             status: None,
+             thumbs: HashMap::new(),
++            poses: Default::default(),
+         };
+         t.refresh();
+         t
+@@ -689,6 +692,8 @@ impl SettingsTab for AvatarTab {
+         }
+         ui.add_space(4.0);
+         self.knobs.ui(ui, shared);
++        ui.add_space(4.0);
++        self.poses.ui(ui, shared);
+     }
+     fn pending(&self) -> usize {
+         // An open editor is an unsaved import / anchor edit.
+diff --git a/crates/lillith-settings-gui/src/tabs/mod.rs b/crates/lillith-settings-gui/src/tabs/mod.rs
+index fe268008..4a04e242 100644
+--- a/crates/lillith-settings-gui/src/tabs/mod.rs
++++ b/crates/lillith-settings-gui/src/tabs/mod.rs
+@@ -15,6 +15,7 @@ pub mod jiggle;
+ pub mod knobs;
+ pub mod knowledge;
+ pub mod offline;
++pub mod poses;
+ pub mod quantumsec;
+ pub mod sealed;
+ pub mod sysstatus;
+diff --git a/crates/lillith-voice/src/config.rs b/crates/lillith-voice/src/config.rs
+index 0afaca16..854abb3c 100644
+--- a/crates/lillith-voice/src/config.rs
++++ b/crates/lillith-voice/src/config.rs
+@@ -117,6 +117,10 @@ pub struct VoiceConfig {
+     pub daemon_socket: Option<PathBuf>,
+     /// Daemon voice preset ([`DEFAULT_PRESET`], else [`FALLBACK_PRESET`]).
+     pub preset: Option<String>,
++    /// Settings ▸ Voice ▸ "Her voice" pitch shift in semitones
++    /// (-6..=6, `lillith-say --pitch`); `None` / 0 = the voice's own pitch.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub pitch: Option<f32>,
+     pub stt: SttConfig,
+ }
+ 
+@@ -137,6 +141,7 @@ impl Default for VoiceConfig {
+             player: PlayerChoice::Auto,
+             daemon_socket: None,
+             preset: None,
++            pitch: None,
+             stt: SttConfig::default(),
+         }
+     }
+diff --git a/crates/lillith-voice/src/daemon.rs b/crates/lillith-voice/src/daemon.rs
+index 32924476..16ef3dfa 100644
+--- a/crates/lillith-voice/src/daemon.rs
++++ b/crates/lillith-voice/src/daemon.rs
+@@ -94,6 +94,8 @@ pub enum Request {
+         wait: bool,
+         preset: Option<String>,
+         speed: Option<f32>,
++        /// `[voice] pitch` in semitones (`None` = the preset's own pitch).
++        pitch: Option<f32>,
+     },
+     /// Stop playback and drop the queue (`reason` is echoed, e.g. `barge_in`).
+     Stop {
+@@ -147,6 +149,7 @@ impl Request {
+                 wait,
+                 preset,
+                 speed,
++                pitch,
+             } => {
+                 let mut v = json!({ "text": text, "wait": wait, "actions": "drop" });
+                 if let Some(p) = preset {
+@@ -155,6 +158,9 @@ impl Request {
+                 if let Some(s) = speed.filter(|s| s.is_finite() && (*s - 1.0).abs() > 1e-3) {
+                     v["speed"] = json!(s);
+                 }
++                if let Some(p) = pitch.filter(|p| p.is_finite() && p.abs() > 1e-3) {
++                    v["pitch"] = json!(p.clamp(-6.0, 6.0));
++                }
+                 v
+             }
+             Request::Stop { reason } => match reason {
+@@ -1213,6 +1219,7 @@ mod tests {
+                 wait: true,
+                 preset: Some("lillith".into()),
+                 speed: Some(1.0),
++                pitch: None,
+             }
+             .encode(),
+         )
+@@ -1495,6 +1502,7 @@ mod tests {
+             wait: false,
+             preset: None,
+             speed: None,
++            pitch: None,
+         };
+         let e = c.send(&big, None).err().expect("refused");
+         assert!(e.to_string().contains("1 MiB"), "{e}");
+diff --git a/crates/lillith-voice/src/engine.rs b/crates/lillith-voice/src/engine.rs
+index bd0e01d1..2895bb03 100644
+--- a/crates/lillith-voice/src/engine.rs
++++ b/crates/lillith-voice/src/engine.rs
+@@ -272,6 +272,9 @@ pub struct DaemonEngine {
+     /// Per-line `say` deadline; `None` = [`crate::daemon::say_timeout`]
+     /// of the text. A line past it is stopped and dropped (hung daemon).
+     pub say_timeout: Option<std::time::Duration>,
++    /// `[voice] pitch` (semitones) sent with every line; `None` = the
++    /// preset's own pitch.
++    pub pitch: Option<f32>,
+ }
+ 
+ impl DaemonEngine {
+@@ -287,8 +290,15 @@ impl DaemonEngine {
+             preset: info.pick_preset(want),
+             fallback,
+             say_timeout: None,
++            pitch: None,
+         }
+     }
++
++    /// [`Self::new`] with `[voice] pitch`.
++    pub fn with_pitch(mut self, pitch: Option<f32>) -> Self {
++        self.pitch = pitch.filter(|p| p.is_finite() && p.abs() > 1e-3);
++        self
++    }
+ }
+ 
+ struct DaemonPlayback {
+@@ -376,6 +386,7 @@ impl Engine for DaemonEngine {
+             wait: true,
+             preset: self.preset.clone(),
+             speed: Some(o.rate),
++            pitch: self.pitch,
+         };
+         // The reply comes when playback ends. `poll` enforces the line's
+         // deadline (and stops the daemon); the Unix read timeout is a
+@@ -710,7 +721,7 @@ pub fn detect_full(
+     if matches!(cfg.engine, EngineChoice::Auto | EngineChoice::Daemon) {
+         match probe(cfg) {
+             Some((client, info)) => {
+-                let engine = DaemonEngine::new(client, &info, cfg.preset());
++                let engine = DaemonEngine::new(client, &info, cfg.preset()).with_pitch(cfg.pitch);
+                 return Detected {
+                     reason: format!(
+                         "voice daemon ({}, preset {})",

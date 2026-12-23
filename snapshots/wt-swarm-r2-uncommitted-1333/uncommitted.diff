@@ -1,0 +1,1055 @@
+diff --git a/crates/lillith-core/src/access/commands.rs b/crates/lillith-core/src/access/commands.rs
+index ec923bfa..530df074 100644
+--- a/crates/lillith-core/src/access/commands.rs
++++ b/crates/lillith-core/src/access/commands.rs
+@@ -337,6 +337,10 @@ pub fn classify(cmd: &str, deny: &[PathBuf]) -> CommandClass {
+     }
+ }
+ 
++/// Best-effort denylist for file-removing commands. This is NOT a standalone
++/// security boundary (arbitrary code in a script or build step can still unlink
++/// files); sandboxed execution ([`run_captured_sandboxed`]) is the real
++/// filesystem and network boundary for swarm batches.
+ fn removal_in(w: &[String]) -> Option<String> {
+     let mut i = 0;
+     while i < w.len() {
+@@ -349,8 +353,19 @@ fn removal_in(w: &[String]) -> Option<String> {
+                 "`{p}` deletes files — ask me to delete instead so you can sign the list"
+             ));
+         }
+-        if p == "find" && w[i + 1..].iter().any(|a| a == "-delete") {
+-            return Some("`find -delete` deletes files — ask me to delete instead".into());
++        if p == "find" {
++            if w[i + 1..].iter().any(|a| a == "-delete") {
++                return Some("`find -delete` deletes files — ask me to delete instead".into());
++            }
++            for (k, arg) in w[i + 1..].iter().enumerate() {
++                if matches!(arg.as_str(), "-exec" | "-execdir" | "-ok" | "-okdir") {
++                    if let Some(sub) = w.get(i + 1 + k + 1..) {
++                        if let Some(r) = removal_in(sub) {
++                            return Some(r);
++                        }
++                    }
++                }
++            }
+         }
+         if (p == "git" && w.get(i + 1).is_some_and(|s| s == "clean"))
+             || (p == "rsync"
+@@ -372,7 +387,17 @@ fn removal_in(w: &[String]) -> Option<String> {
+             continue;
+         }
+         if ["sh", "bash", "zsh", "fish", "dash"].contains(&p.as_str()) {
+-            if let Some(pos) = w.iter().position(|a| a == "-c") {
++            if let Some(pos) = w[i + 1..]
++                .iter()
++                .position(|a| {
++                    a == "-c"
++                        || (a.starts_with('-')
++                            && !a.starts_with("--")
++                            && a[1..].chars().all(|c| c.is_ascii_alphabetic())
++                            && a[1..].contains('c'))
++                })
++                .map(|p| i + 1 + p)
++            {
+                 if let Some(inner) = w.get(pos + 1) {
+                     if let CommandClass::Removal(r) = classify(inner, &[]) {
+                         return Some(r);
+@@ -475,6 +500,21 @@ fn touches_deny(arg: &str, deny: &[PathBuf]) -> bool {
+ /// Runs `cmd` through `sh -c` in `cwd` (home if `None`), with no stdin, a
+ /// `timeout` and output capped at `cap` bytes. Returns the combined output and
+ /// an `[exit N]` line (`[timed out after Ns]` if it was stopped).
++/// Optional caller-owned cancellation probe (e.g. a swarm `Cancel` token).
++pub type CancelProbe<'a> = &'a dyn Fn() -> bool;
++
++/// Environment variables preserved for sandboxed swarm commands. Everything
++/// else (`SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS`, API keys, tokens, etc.)
++/// is scrubbed via `env_clear()`.
++pub const SANDBOX_ENV_ALLOWLIST: &[&str] = &[
++    "PATH",
++    "LANG",
++    "LC_ALL",
++    "LC_CTYPE",
++    "TERM",
++    "TZ",
++];
++
+ pub fn run_captured(
+     cmd: &str,
+     cwd: Option<&Path>,
+@@ -491,6 +531,188 @@ pub fn run_captured(
+     run_child(c, timeout, cap)
+ }
+ 
++/// Runs `cmd` confined inside `sandbox_dir` using Linux bubblewrap (`bwrap`):
++/// - root filesystem read-only (`--ro-bind / /`), sensitive user secret dirs
++///   hidden (`~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/lillith`)
++/// - only `sandbox_dir` writable (`--bind`) plus a private `/tmp` (`--tmpfs`)
++/// - network namespace unshared (`--unshare-net`, no external or host loopback)
++/// - environment cleared and repopulated strictly from [`SANDBOX_ENV_ALLOWLIST`]
++///   with `HOME=sandbox_dir` and `TMPDIR=/tmp`
++/// - honours both the process-wide kill switch and `cancel` (re-checked before
++///   and immediately after spawn).
++///
++/// Fails closed if `bwrap` is not available; never falls back to unsandboxed `sh`.
++#[cfg(target_os = "linux")]
++pub fn run_captured_sandboxed(
++    cmd: &str,
++    sandbox_dir: &Path,
++    timeout: Duration,
++    cap: usize,
++    cancel: Option<CancelProbe<'_>>,
++) -> std::io::Result<String> {
++    let bwrap = if Path::new("/usr/bin/bwrap").is_file() {
++        "/usr/bin/bwrap"
++    } else {
++        "bwrap"
++    };
++    run_captured_sandboxed_with_bwrap(bwrap, cmd, sandbox_dir, timeout, cap, cancel)
++}
++
++/// Like [`run_captured_sandboxed`] with an explicit `bwrap` binary path (also
++/// used by tests to prove missing or failing `bwrap` refuses to run unsandboxed).
++#[cfg(target_os = "linux")]
++pub fn run_captured_sandboxed_with_bwrap(
++    bwrap: &str,
++    cmd: &str,
++    sandbox_dir: &Path,
++    timeout: Duration,
++    cap: usize,
++    cancel: Option<CancelProbe<'_>>,
++) -> std::io::Result<String> {
++    if !sandbox_dir.is_dir() {
++        return Err(std::io::Error::new(
++            std::io::ErrorKind::NotFound,
++            "sandbox directory does not exist; refusing to run unsandboxed",
++        ));
++    }
++    let sb = sandbox_dir.canonicalize()?;
++    // Probe that bwrap actually starts before running the user command; if it
++    // is missing or exits non-zero, refuse clearly (never fall back to plain sh).
++    let probe = crate::proc::command(bwrap)
++        .arg("--version")
++        .stdin(std::process::Stdio::null())
++        .stdout(std::process::Stdio::null())
++        .stderr(std::process::Stdio::null())
++        .status();
++    match probe {
++        Ok(st) if st.success() => {}
++        Ok(st) => {
++            return Err(std::io::Error::new(
++                std::io::ErrorKind::PermissionDenied,
++                format!("bubblewrap ({bwrap}) failed to start (status {st}); refusing to run unsandboxed"),
++            ));
++        }
++        Err(e) => {
++            return Err(std::io::Error::new(
++                e.kind(),
++                format!("bubblewrap ({bwrap}) is unavailable ({e}); refusing to run unsandboxed"),
++            ));
++        }
++    }
++
++    let mut c = crate::proc::command(bwrap);
++    // Root filesystem read-only; fresh /tmp, /var/tmp, /run, /workspace (if present)
++    // and real $HOME hide X11, Wayland, D-Bus, PipeWire, voice sockets, SSH/GPG keys,
++    // browser profiles, keyrings, Lillith config, bots.json, audit.log and other bots'
++    // projects. The project itself is mounted at neutral `/sandbox`.
++    c.args([
++        "--ro-bind",
++        "/",
++        "/",
++        "--dev",
++        "/dev",
++        "--proc",
++        "/proc",
++        "--tmpfs",
++        "/tmp",
++        "--tmpfs",
++        "/run",
++    ]);
++    for hide in ["/var/tmp", "/workspace"] {
++        let p = Path::new(hide);
++        if p.is_dir() {
++            c.arg("--tmpfs").arg(p);
++        }
++    }
++    if let Some(home) = super::home() {
++        if home.is_dir() {
++            c.arg("--tmpfs").arg(&home);
++        }
++    }
++    if let Some(xdg_rt) = std::env::var_os("XDG_RUNTIME_DIR") {
++        let rt = PathBuf::from(xdg_rt);
++        if rt.is_dir() && !rt.starts_with("/run") && !rt.starts_with("/tmp") {
++            c.arg("--tmpfs").arg(&rt);
++        }
++    }
++    // Mount project at neutral /sandbox (no real username in cwd/HOME).
++    // Cap per-file write size inside the sandbox shell (32 MiB) to bound disk filling.
++    let wrapped = format!("ulimit -f 65536 2>/dev/null; {cmd}");
++    c.args(["--dir", "/tmp/sandbox", "--bind"])
++        .arg(&sb)
++        .arg("/tmp/sandbox")
++        .arg("--unshare-user")
++        .arg("--unshare-uts")
++        .args(["--hostname", "worker"])
++        .arg("--unshare-net")
++        .arg("--die-with-parent")
++        .args(["--chdir", "/sandbox", "--", "/bin/sh", "-c", &wrapped]);
++
++    c.env_clear();
++    for &key in SANDBOX_ENV_ALLOWLIST {
++        if let Some(val) = std::env::var_os(key) {
++            if key == "PATH" {
++                let real_home = super::home()
++                    .map(|p| p.to_string_lossy().into_owned())
++                    .unwrap_or_default();
++                let clean: Vec<&str> = val
++                    .to_str()
++                    .unwrap_or("/usr/local/bin:/usr/bin:/bin")
++                    .split(':')
++                    .filter(|seg| !seg.is_empty() && (real_home.is_empty() || !seg.starts_with(&real_home)))
++                    .collect();
++                c.env(
++                    "PATH",
++                    if clean.is_empty() {
++                        "/usr/local/bin:/usr/bin:/bin".to_string()
++                    } else {
++                        clean.join(":")
++                    },
++                );
++            } else {
++                c.env(key, val);
++            }
++        }
++    }
++    if std::env::var_os("PATH").is_none() {
++        c.env("PATH", "/usr/local/bin:/usr/bin:/bin");
++    }
++    c.env("USER", "worker");
++    c.env("LOGNAME", "worker");
++    c.env("HOSTNAME", "worker");
++    c.env("HOME", "/tmp/sandbox");
++    c.env("TMPDIR", "/tmp");
++
++    run_child_cancellable(c, timeout, cap, cancel)
++}
++
++#[cfg(not(target_os = "linux"))]
++pub fn run_captured_sandboxed(
++    _cmd: &str,
++    _sandbox_dir: &Path,
++    _timeout: Duration,
++    _cap: usize,
++    _cancel: Option<CancelProbe<'_>>,
++) -> std::io::Result<String> {
++    Err(std::io::Error::new(
++        std::io::ErrorKind::Unsupported,
++        "sandboxed command batches require Linux bubblewrap",
++    ))
++}
++
++/// Like [`run_child`], plus an optional caller cancellation probe checked before
++/// spawn, immediately after spawn, and on every poll tick.
++pub fn run_child_cancellable(
++    c: std::process::Command,
++    timeout: Duration,
++    cap: usize,
++    cancel: Option<CancelProbe<'_>>,
++) -> std::io::Result<String> {
++    #[cfg(test)]
++    let _gate = test_gate();
++    run_child_impl(c, timeout, cap, None, cancel)
++}
++
+ /// The last line of a command's output when a stop ([`super::kill_switch::stop_all`]:
+ /// Ctrl-C / SIGTERM / app shutdown) killed it. `soul_contract.rs` audits on
+ /// it; the safeword itself never kills commands.
+@@ -562,7 +784,7 @@ pub fn run_child_streaming(
+ ) -> std::io::Result<String> {
+     #[cfg(test)]
+     let _gate = test_gate();
+-    run_child_impl(c, timeout, cap, Some(sink))
++    run_child_impl(c, timeout, cap, Some(sink), None)
+ }
+ 
+ fn run_child_ungated(
+@@ -570,7 +792,7 @@ fn run_child_ungated(
+     timeout: Duration,
+     cap: usize,
+ ) -> std::io::Result<String> {
+-    run_child_impl(c, timeout, cap, None)
++    run_child_impl(c, timeout, cap, None, None)
+ }
+ 
+ /// Reads `r` line by line, sending each line on `lines` and keeping a
+@@ -616,6 +838,7 @@ fn run_child_impl(
+     timeout: Duration,
+     cap: usize,
+     mut sink: Option<LineSink<'_>>,
++    cancel: Option<CancelProbe<'_>>,
+ ) -> std::io::Result<String> {
+     let epoch = super::kill_switch::epoch();
+     // A global stop disarms dispatch (every process, until re-armed).
+@@ -625,6 +848,10 @@ fn run_child_impl(
+             super::stop_session::DISARMED_MSG,
+         ));
+     }
++    let cancelled = || super::kill_switch::stopped_since(epoch) || cancel.is_some_and(|f| f());
++    if cancelled() {
++        return Ok(STOPPED_LINE.into());
++    }
+     c.stdin(std::process::Stdio::null())
+         .stdout(std::process::Stdio::piped())
+         .stderr(std::process::Stdio::piped());
+@@ -665,6 +892,26 @@ fn run_child_impl(
+     let mut tracked = super::stop_session::track_group(child.id(), epoch);
+     // Descendants seen so far (a stop kills them even if they left the group).
+     let mut seen: Vec<(u32, u64)> = Vec::new();
++    // Close the spawn race (QA L4): if a stop or swarm cancel arrived while
++    // spawning, kill the child tree immediately before entering the wait loop.
++    if cancelled() {
++        #[cfg(windows)]
++        if let Some(ref j) = job {
++            j.terminate();
++        }
++        freeze_group(child.id());
++        super::stop_session::kill_descendants(child.id(), &mut seen);
++        tracked.note_pids(&seen);
++        let unconfirmed = !kill_tree(&mut child);
++        drop(job);
++        if unconfirmed {
++            std::thread::spawn(move || {
++                let _ = child.wait();
++            });
++            return Ok(format!("{INCOMPLETE_LINE}\n{STOPPED_LINE}"));
++        }
++        return Ok(STOPPED_LINE.into());
++    }
+     let so = child.stdout.take();
+     let se = child.stderr.take();
+     // Both pipes are drained continuously (so the child never blocks on a
+@@ -715,7 +962,7 @@ fn run_child_impl(
+                 tracked.note_pids(&seen);
+             }
+         }
+-        let why = if super::kill_switch::stopped_since(epoch) {
++        let why = if cancelled() {
+             Some("safeword")
+         } else if start.elapsed() >= timeout {
+             Some("timeout")
+@@ -750,6 +997,7 @@ fn run_child_impl(
+     };
+     let mut drain = Drain {
+         epoch,
++        cancel,
+         deadline: start + timeout,
+         child: &mut child,
+         seen: &mut seen,
+@@ -804,6 +1052,7 @@ fn run_child_impl(
+ /// close-on-exec, so no unrelated program Lillith starts inherits them.)
+ struct Drain<'a> {
+     epoch: u64,
++    cancel: Option<CancelProbe<'a>>,
+     /// The run's overall timeout: a pipe still held open by a background
+     /// process after the child exited is not waited on past it.
+     deadline: Instant,
+@@ -833,7 +1082,9 @@ impl Drain<'_> {
+                     }
+                 }
+                 Err(RecvTimeoutError::Timeout) => {
+-                    let why = if super::kill_switch::stopped_since(self.epoch) {
++                    let why = if super::kill_switch::stopped_since(self.epoch)
++                        || self.cancel.is_some_and(|f| f())
++                    {
+                         Some("safeword")
+                     } else if Instant::now() >= self.deadline {
+                         Some("timeout")
+diff --git a/crates/lillith-learn/src/audit.rs b/crates/lillith-learn/src/audit.rs
+index 279fb721..ab0623aa 100644
+--- a/crates/lillith-learn/src/audit.rs
++++ b/crates/lillith-learn/src/audit.rs
+@@ -242,7 +242,14 @@ pub fn record_swarm(log: &Path, op: &str, fields: &[String]) -> std::io::Result<
+ fn write_line(log: &Path, l: &str) -> std::io::Result<()> {
+     use std::io::Write;
+     if let Some(d) = log.parent() {
+-        std::fs::create_dir_all(d)?;
++        if !d.as_os_str().is_empty() {
++            std::fs::create_dir_all(d)?;
++            #[cfg(unix)]
++            {
++                use std::os::unix::fs::PermissionsExt;
++                let _ = std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o700));
++            }
++        }
+     }
+     let mut o = std::fs::OpenOptions::new();
+     o.create(true).append(true);
+@@ -252,6 +259,11 @@ fn write_line(log: &Path, l: &str) -> std::io::Result<()> {
+         o.mode(0o600);
+     }
+     let mut f = o.open(log)?;
++    #[cfg(unix)]
++    {
++        use std::os::unix::fs::PermissionsExt;
++        let _ = f.set_permissions(std::fs::Permissions::from_mode(0o600));
++    }
+     f.write_all(l.as_bytes())?;
+     f.sync_data()
+ }
+diff --git a/crates/lillith-learn/src/swarm/bot.rs b/crates/lillith-learn/src/swarm/bot.rs
+index 33baa9ad..bf877e21 100644
+--- a/crates/lillith-learn/src/swarm/bot.rs
++++ b/crates/lillith-learn/src/swarm/bot.rs
+@@ -102,13 +102,25 @@ impl std::fmt::Display for BotError {
+ /// allowed); everything else, other loopback ports and `localhost` included,
+ /// is refused (one model server, one address).
+ pub fn check_endpoint(e: &str) -> Result<&'static str, BotError> {
++    use std::net::ToSocketAddrs;
+     let t = e.trim();
+     let t = t.strip_suffix('/').unwrap_or(t);
+-    if t == ENDPOINT && lillith_mind::llm::local_base(t).is_ok() {
+-        Ok(ENDPOINT)
+-    } else {
+-        Err(BotError::NotLoopback(e.to_string()))
++    if t != ENDPOINT {
++        return Err(BotError::NotLoopback(e.to_string()));
++    }
++    let parsed = lillith_mind::llm::local_base(t)
++        .map_err(|_| BotError::NotLoopback(e.to_string()))?;
++    let host_port = parsed
++        .strip_prefix("http://")
++        .ok_or_else(|| BotError::NotLoopback(e.to_string()))?;
++    let addrs: Vec<_> = host_port
++        .to_socket_addrs()
++        .map_err(|_| BotError::NotLoopback(e.to_string()))?
++        .collect();
++    if addrs.is_empty() || !addrs.iter().all(|a| a.ip().is_loopback()) {
++        return Err(BotError::NotLoopback(e.to_string()));
+     }
++    Ok(ENDPOINT)
+ }
+ 
+ /// A model alias: 1..=128 of `[A-Za-z0-9._:-]` (a GGUF file *name*, never a
+@@ -315,7 +327,8 @@ impl Bot {
+ 
+     /// Adds a memory note (one line, capped; oldest drop first).
+     pub fn remember(&mut self, note: &str) {
+-        let n: String = lillith_core::launch_audit::one_column(note)
++        let clean = super::redact::redact_text(note);
++        let n: String = lillith_core::launch_audit::one_column(&clean)
+             .chars()
+             .take(400)
+             .collect();
+diff --git a/crates/lillith-learn/src/swarm/coordinator.rs b/crates/lillith-learn/src/swarm/coordinator.rs
+index e6eb0b77..aa96408c 100644
+--- a/crates/lillith-learn/src/swarm/coordinator.rs
++++ b/crates/lillith-learn/src/swarm/coordinator.rs
+@@ -303,7 +303,7 @@ impl Coordinator {
+                  [{{\"task\":\"…\",\"bot\":\"<bot id>\"}}].\nBots:\n{}",
+                 roster.join("\n")
+             )),
+-            Message::user(goal.to_string()),
++            Message::user(super::redact::redact_text(goal)),
+         ];
+         if let Ok(text) = self
+             .queue
+@@ -370,7 +370,7 @@ impl Coordinator {
+             let t = Task {
+                 id: format!("{goal_id}-{}", n + 1),
+                 goal_id: goal_id.clone(),
+-                title: p.title.clone(),
++                title: super::redact::redact_text(&p.title),
+                 state: TaskState::Pending,
+                 attempts: 0,
+                 result: String::new(),
+@@ -527,7 +527,7 @@ impl Coordinator {
+                 Ok(done) => {
+                     self.remember(bot_id, &done.notes);
+                     task.state = TaskState::Done;
+-                    task.result = done.summary;
++                    task.result = super::redact::redact_text(&done.summary);
+                     return finish(&task);
+                 }
+                 Err(TaskFail::Cancelled) => {
+@@ -537,11 +537,11 @@ impl Coordinator {
+                 }
+                 Err(TaskFail::Final(e)) => {
+                     task.state = TaskState::Failed;
+-                    task.result = e;
++                    task.result = super::redact::redact_text(&e);
+                     return finish(&task);
+                 }
+                 Err(TaskFail::Retry(e)) => {
+-                    task.result = e;
++                    task.result = super::redact::redact_text(&e);
+                     if task.attempts >= max {
+                         task.state = TaskState::Failed;
+                         return finish(&task);
+diff --git a/crates/lillith-learn/src/swarm/mod.rs b/crates/lillith-learn/src/swarm/mod.rs
+index c114c6ba..69e68fb3 100644
+--- a/crates/lillith-learn/src/swarm/mod.rs
++++ b/crates/lillith-learn/src/swarm/mod.rs
+@@ -34,6 +34,7 @@
+ pub mod bot;
+ pub mod coordinator;
+ pub mod queue;
++pub mod redact;
+ pub mod runner;
+ pub mod sandbox;
+ pub mod store;
+diff --git a/crates/lillith-learn/src/swarm/runner.rs b/crates/lillith-learn/src/swarm/runner.rs
+index 06d03fbf..f87148c9 100644
+--- a/crates/lillith-learn/src/swarm/runner.rs
++++ b/crates/lillith-learn/src/swarm/runner.rs
+@@ -41,21 +41,24 @@ Paths are relative to the project folder. Put related commands in one list (Ko a
+ 
+ /// The system prompt for `bot`.
+ pub fn system_prompt(bot: &Bot) -> String {
+-    let mut s = format!("You are {}, one of Lillith's helper bots.", bot.name);
++    let mut s = format!(
++        "You are {}, a local worker.",
++        super::redact::redact_text(&bot.name)
++    );
+     if !bot.persona.trim().is_empty() {
+         s.push('\n');
+-        s.push_str(bot.persona.trim());
++        s.push_str(&super::redact::redact_text(bot.persona.trim()));
+     }
+     if !bot.instructions.trim().is_empty() {
+         s.push_str("\nInstructions: ");
+-        s.push_str(bot.instructions.trim());
++        s.push_str(&super::redact::redact_text(bot.instructions.trim()));
+     }
+     let mem: Vec<&String> = bot.memory.iter().rev().take(PROMPT_MEMORY).collect();
+     if !mem.is_empty() {
+         s.push_str("\nYou remember:");
+         for m in mem.into_iter().rev() {
+             s.push_str("\n- ");
+-            s.push_str(m);
++            s.push_str(&super::redact::redact_text(m));
+         }
+     }
+     s.push('\n');
+@@ -93,22 +96,12 @@ pub fn run(a: &Attempt<'_>) -> Result<TaskDone, TaskFail> {
+         Message::system(system_prompt(a.bot)),
+         Message::user(format!(
+             "Overall goal: {}\nYour task: {}",
+-            cut(a.goal, 2000),
+-            a.task.title
++            cut(&super::redact::redact_text(a.goal), 2000),
++            super::redact::redact_text(&a.task.title)
+         )),
+     ];
+     let mut notes = Vec::new();
+-    let ctx = ToolCtx {
+-        bot_id: &a.bot.id,
+-        task_id: &a.task.id,
+-        toolset: a.bot.toolset,
+-        scope: &a.bot.scope,
+-        sandbox: a.sandbox,
+-        approvals: a.approvals,
+-        ledger: a.ledger,
+-        audit_log: a.audit_log,
+-        cancel: a.cancel,
+-    };
++    let mut recent_writes: Vec<String> = Vec::new();
+     for _ in 0..a.max_steps.max(1) {
+         if a.cancel.is_cancelled() {
+             return Err(TaskFail::Cancelled);
+@@ -131,19 +124,38 @@ pub fn run(a: &Attempt<'_>) -> Result<TaskDone, TaskFail> {
+         match &call {
+             ToolCall::Done { summary } => {
+                 return Ok(TaskDone {
+-                    summary: cut(summary, 2000),
++                    summary: cut(&super::redact::redact_text(summary), 2000),
+                     notes,
+                 })
+             }
+             ToolCall::Remember { note } => {
+-                notes.push(cut(note, 400));
++                notes.push(cut(&super::redact::redact_text(note), 400));
+                 msgs.push(Message::assistant(cut(&reply, MAX_RESULT_CHARS)));
+                 msgs.push(Message::user("Noted.".to_string()));
+                 continue;
+             }
+             _ => {}
+         }
++        let ctx = ToolCtx {
++            bot_id: &a.bot.id,
++            task_id: &a.task.id,
++            toolset: a.bot.toolset,
++            scope: &a.bot.scope,
++            sandbox: a.sandbox,
++            approvals: a.approvals,
++            ledger: a.ledger,
++            audit_log: a.audit_log,
++            cancel: a.cancel,
++            recent_writes: &recent_writes,
++        };
+         let res = tools::run(&ctx, &call);
++        if res.ok {
++            if let ToolCall::Write { path, .. } = &call {
++                if !recent_writes.contains(path) && recent_writes.len() < 20 {
++                    recent_writes.push(path.clone());
++                }
++            }
++        }
+         (a.events)(SwarmEvent::Tool {
+             task_id: a.task.id.clone(),
+             bot_id: a.bot.id.clone(),
+@@ -158,7 +170,7 @@ pub fn run(a: &Attempt<'_>) -> Result<TaskDone, TaskFail> {
+         msgs.push(Message::user(format!(
+             "Result ({}): {}",
+             if res.ok { "ok" } else { "failed" },
+-            cut(&res.text, MAX_RESULT_CHARS)
++            cut(&super::redact::redact_text(&res.text), MAX_RESULT_CHARS)
+         )));
+     }
+     Err(TaskFail::Retry(format!(
+diff --git a/crates/lillith-learn/src/swarm/sandbox.rs b/crates/lillith-learn/src/swarm/sandbox.rs
+index 8cd7e9b1..e7d58d71 100644
+--- a/crates/lillith-learn/src/swarm/sandbox.rs
++++ b/crates/lillith-learn/src/swarm/sandbox.rs
+@@ -31,7 +31,7 @@ impl std::fmt::Display for SandboxError {
+         match self {
+             SandboxError::Bad(p) => write!(f, "bad path {p:?}"),
+             SandboxError::Escape(p) => write!(f, "{p:?} leaves the project sandbox; refused"),
+-            SandboxError::Outside(p) => write!(f, "{} is outside the project sandbox", p.display()),
++            SandboxError::Outside(_) => write!(f, "path is outside the project sandbox"),
+             SandboxError::Io(e) => write!(f, "{e}"),
+             SandboxError::TooBig(n) => write!(f, "{n} bytes is over the limit"),
+         }
+@@ -114,7 +114,21 @@ impl Sandbox {
+     /// Up to [`MAX_READ`] bytes of a file (lossy UTF-8).
+     pub fn read(&self, p: &str) -> Result<String, SandboxError> {
+         let path = self.resolve(p)?;
+-        let f = std::fs::File::open(&path).map_err(io_err)?;
++        let mut o = std::fs::OpenOptions::new();
++        o.read(true);
++        #[cfg(unix)]
++        {
++            use std::os::unix::fs::OpenOptionsExt;
++            o.custom_flags(libc::O_NOFOLLOW);
++        }
++        let f = o.open(&path).map_err(io_err)?;
++        #[cfg(unix)]
++        {
++            use std::os::unix::fs::MetadataExt;
++            if f.metadata().map_err(io_err)?.nlink() > 1 {
++                return Err(SandboxError::Escape(p.into()));
++            }
++        }
+         let mut buf = Vec::new();
+         f.take(MAX_READ as u64 + 1)
+             .read_to_end(&mut buf)
+@@ -165,11 +179,17 @@ impl Sandbox {
+         if let Some(parent) = path.parent() {
+             crate::store::private_dir(parent).map_err(io_err)?;
+         }
+-        if std::fs::symlink_metadata(&path)
+-            .map(|m| m.file_type().is_symlink())
+-            .unwrap_or(false)
+-        {
+-            return Err(SandboxError::Escape(p.into()));
++        if let Ok(m) = std::fs::symlink_metadata(&path) {
++            if m.file_type().is_symlink() {
++                return Err(SandboxError::Escape(p.into()));
++            }
++            #[cfg(unix)]
++            {
++                use std::os::unix::fs::MetadataExt;
++                if m.nlink() > 1 {
++                    return Err(SandboxError::Escape(p.into()));
++                }
++            }
+         }
+         // Re-resolve after creating parents (a raced symlink is caught).
+         let again = self.resolve(p)?;
+diff --git a/crates/lillith-learn/src/swarm/tests.rs b/crates/lillith-learn/src/swarm/tests.rs
+index 1446f2f3..697325f9 100644
+--- a/crates/lillith-learn/src/swarm/tests.rs
++++ b/crates/lillith-learn/src/swarm/tests.rs
+@@ -382,6 +382,7 @@ fn ctx<'a>(
+         ledger: l,
+         audit_log: None,
+         cancel: c,
++        recent_writes: &[],
+     }
+ }
+ 
+diff --git a/crates/lillith-learn/src/swarm/tools.rs b/crates/lillith-learn/src/swarm/tools.rs
+index 7db59ca9..8650f5df 100644
+--- a/crates/lillith-learn/src/swarm/tools.rs
++++ b/crates/lillith-learn/src/swarm/tools.rs
+@@ -30,7 +30,7 @@ use super::Cancel;
+ use lillith_core::access::commands;
+ use lillith_core::access::plan::{ChangePlan, PlanRequest};
+ use lillith_core::access::risk::{plan_tier, RiskTier};
+-use lillith_core::soul_contract::ClickConfirm;
++use lillith_core::soul_contract::{card_safe, ClickConfirm};
+ use serde_json::Value;
+ use std::collections::HashSet;
+ use std::hash::{BuildHasher, Hash, Hasher};
+@@ -105,6 +105,117 @@ impl ToolCall {
+     }
+ }
+ 
++/// Rejects control characters (including `\n`, `\r`, `\0`, ANSI escapes) and
++/// invisible / bidi / zero-width characters that can visually spoof a batch card (QA L3).
++fn check_command_chars(cmd: &str) -> Result<(), String> {
++    if cmd.chars().any(|c| c.is_control()) || card_safe(cmd) != cmd {
++        return Err("command contains control, newline, or invisible/bidi characters".into());
++    }
++    Ok(())
++}
++
++/// Swarm-specific command hardening (QA L2 + L3). Best-effort denylist on top of
++/// `ChangePlan::build` and the Linux `bwrap` sandbox (QA L1).
++fn check_swarm_command(cmd: &str) -> Result<(), String> {
++    check_command_chars(cmd)?;
++    if cmd.contains('$') || cmd.contains('`') {
++        return Err("variable or subshell expansion (`$` / backticks) is refused in swarm batches".into());
++    }
++    let mut seg_start = 0;
++    let bytes = cmd.as_bytes();
++    let mut segments = Vec::new();
++    let mut in_single = false;
++    let mut in_double = false;
++    let mut i = 0;
++    while i < bytes.len() {
++        let b = bytes[i];
++        if b == b'\\' && !in_single {
++            i += 2;
++            continue;
++        }
++        if b == b'\'' && !in_double {
++            in_single = !in_single;
++            i += 1;
++            continue;
++        }
++        if b == b'"' && !in_single {
++            in_double = !in_double;
++            i += 1;
++            continue;
++        }
++        if !in_single && !in_double {
++            let sep = if b == b';' || b == b'|' || b == b'&' {
++                if i + 1 < bytes.len() && bytes[i + 1] == b { 2 } else { 1 }
++            } else {
++                0
++            };
++            if sep > 0 {
++                segments.push(cmd[seg_start..i].trim());
++                i += sep;
++                seg_start = i;
++                continue;
++            }
++        }
++        i += 1;
++    }
++    segments.push(cmd[seg_start..].trim());
++
++    for seg in segments {
++        if seg.is_empty() {
++            continue;
++        }
++        if seg.starts_with('>') || seg.starts_with(":>") || seg.starts_with(": >") {
++            return Err("file truncation redirection is refused in swarm batches".into());
++        }
++        let words = commands::split_words(seg);
++        if words.is_empty() {
++            continue;
++        }
++        let prog = words[0]
++            .rsplit('/')
++            .next()
++            .unwrap_or(&words[0])
++            .to_ascii_lowercase();
++        let args = &words[1..];
++        if matches!(prog.as_str(), "sh" | "bash" | "zsh" | "fish" | "dash")
++            && args.iter().any(|a| {
++                a == "-c"
++                    || (a.starts_with('-')
++                        && !a.starts_with("--")
++                        && a[1..].chars().all(|c| c.is_ascii_alphabetic())
++                        && a[1..].contains('c'))
++            })
++        {
++            return Err(format!("nested shell `{prog} -c` is refused in swarm batches"));
++        }
++        if prog == "find"
++            && args
++                .iter()
++                .any(|a| matches!(a.as_str(), "-exec" | "-execdir" | "-ok" | "-okdir"))
++        {
++            return Err("`find -exec` is refused in swarm batches".into());
++        }
++        if matches!(
++            prog.as_str(),
++            "python" | "python2" | "python3" | "perl" | "ruby" | "node" | "nodejs" | "php" | "lua" | "pwsh" | "powershell"
++        ) && args
++            .iter()
++            .any(|a| matches!(a.as_str(), "-c" | "-e" | "-E" | "--eval"))
++        {
++            return Err(format!("inline interpreter code (`{prog}`) is refused in swarm batches"));
++        }
++        if prog == "truncate" {
++            return Err("`truncate` is refused in swarm batches".into());
++        }
++        if (prog == "cargo" || prog == "make")
++            && args.first().is_some_and(|a| a == "clean")
++        {
++            return Err(format!("`{prog} clean` is refused in swarm batches"));
++        }
++    }
++    Ok(())
++}
++
+ fn command_list(v: &Value, tool: &str) -> Result<Vec<String>, String> {
+     let list: Vec<String> = match (v.get("commands"), v.get("command")) {
+         (Some(Value::Array(a)), _) => a
+@@ -118,6 +229,9 @@ fn command_list(v: &Value, tool: &str) -> Result<Vec<String>, String> {
+     if list.is_empty() || list.iter().any(|c| c.trim().is_empty()) {
+         return Err(format!("{tool}: empty command"));
+     }
++    for c in &list {
++        check_command_chars(c).map_err(|e| format!("{tool}: {e}"))?;
++    }
+     Ok(list)
+ }
+ 
+@@ -182,7 +296,13 @@ pub fn parse_call(reply: &str) -> Result<ToolCall, String> {
+ /// character inside a command (or the cwd) can shift a field boundary and
+ /// make two different lists hash alike (the QSec A1 lesson). The cwd goes in
+ /// as hex of its raw OS bytes, so non-UTF-8 paths cannot collide either.
+-fn batch_binding(nonce: u64, cwd: &Path, timeout_s: u64, commands: &[String]) -> [u8; 32] {
++fn batch_binding(
++    nonce: u64,
++    cwd: &Path,
++    timeout_s: u64,
++    commands: &[String],
++    recent_writes: &[String],
++) -> [u8; 32] {
+     let cwd_hex = cwd
+         .as_os_str()
+         .as_encoded_bytes()
+@@ -198,19 +318,30 @@ fn batch_binding(nonce: u64, cwd: &Path, timeout_s: u64, commands: &[String]) ->
+         "cwd_hex": cwd_hex,
+         "timeout_s": timeout_s,
+         "commands": commands,
++        "recent_writes": recent_writes,
+     });
+     crate::sha256::sha256(&serde_json::to_vec(&payload).unwrap_or_default())
+ }
+ 
++fn batch_fingerprint_with_writes(
++    nonce: u64,
++    cwd: &Path,
++    timeout_s: u64,
++    commands: &[String],
++    recent_writes: &[String],
++) -> u64 {
++    let d = batch_binding(nonce, cwd, timeout_s, commands, recent_writes);
++    let mut b = [0u8; 8];
++    b.copy_from_slice(&d[..8]);
++    u64::from_be_bytes(b)
++}
++
+ /// The value a Yes click must carry for this exact batch: the first 64 bits
+ /// of [`batch_binding`] (the shared `ClickConfirm` carries a `u64`). The
+ /// nonce is fresh per batch and single-use ([`BatchLedger`]), and
+ /// [`run_batch`] also re-checks the full 256-bit binding.
+ pub fn batch_fingerprint(nonce: u64, cwd: &Path, timeout_s: u64, commands: &[String]) -> u64 {
+-    let d = batch_binding(nonce, cwd, timeout_s, commands);
+-    let mut b = [0u8; 8];
+-    b.copy_from_slice(&d[..8]);
+-    u64::from_be_bytes(b)
++    batch_fingerprint_with_writes(nonce, cwd, timeout_s, commands, &[])
+ }
+ 
+ fn fresh_nonce() -> u64 {
+@@ -236,19 +367,34 @@ pub struct CommandBatch {
+     cwd: PathBuf,
+     timeout_s: u64,
+     commands: Vec<String>,
++    /// Files this bot wrote earlier in the same task, shown on the card (QA L1).
++    recent_writes: Vec<String>,
+     /// Full binding of the fields above, set only in the constructor;
+     /// private and never serialized.
+     bound: [u8; 32],
+ }
+ 
+ impl CommandBatch {
+-    /// Checks every command with the existing plan rules
+-    /// ([`ChangePlan::build`]: removal commands and protected paths are
+-    /// refused) and gives the batch a fresh nonce.
++    /// Checks every command with the existing plan rules plus swarm batch
++    /// hardening ([`ChangePlan::build`] + L2/L3) and gives the batch a fresh nonce.
+     pub fn new(sb: &Sandbox, commands: Vec<String>, timeout_s: u64) -> Result<Self, String> {
++        Self::new_with_writes(sb, commands, timeout_s, Vec::new())
++    }
++
++    /// Like [`Self::new`], recording files recently written by this bot so the
++    /// approval card surfaces them to Ko (QA L1).
++    pub fn new_with_writes(
++        sb: &Sandbox,
++        commands: Vec<String>,
++        timeout_s: u64,
++        recent_writes: Vec<String>,
++    ) -> Result<Self, String> {
+         if commands.is_empty() || commands.len() > MAX_BATCH {
+             return Err(format!("a batch has 1 to {MAX_BATCH} commands"));
+         }
++        for c in &commands {
++            check_swarm_command(c)?;
++        }
+         let reqs = commands
+             .iter()
+             .map(|c| PlanRequest::Command {
+@@ -261,12 +407,13 @@ impl CommandBatch {
+         ChangePlan::build(reqs, None, None)?;
+         let nonce = fresh_nonce();
+         let cwd = sb.root().to_path_buf();
+-        let bound = batch_binding(nonce, &cwd, timeout_s, &commands);
++        let bound = batch_binding(nonce, &cwd, timeout_s, &commands, &recent_writes);
+         Ok(Self {
+             nonce,
+             cwd,
+             timeout_s,
+             commands,
++            recent_writes,
+             bound,
+         })
+     }
+@@ -275,6 +422,10 @@ impl CommandBatch {
+         &self.commands
+     }
+ 
++    pub fn recent_writes(&self) -> &[String] {
++        &self.recent_writes
++    }
++
+     pub fn cwd(&self) -> &Path {
+         &self.cwd
+     }
+@@ -287,16 +438,27 @@ impl CommandBatch {
+         self.timeout_s
+     }
+ 
+-    /// What the batch card shows: every command, numbered, in order.
++    /// What the batch card shows: every command (escaped), numbered, in order,
++    /// plus any files the bot wrote earlier in this task.
+     pub fn card_text(&self) -> String {
++        let cwd_safe = card_safe(&self.cwd.to_string_lossy()).replace('\n', "\\n");
+         let mut s = format!(
+-            "Run {} command(s) in {} (each up to {} s), in this order:",
++            "Run {} command(s) in {} (sandboxed, no network, scrubbed env; each up to {} s), in this order:",
+             self.commands.len(),
+-            self.cwd.display(),
++            cwd_safe,
+             self.timeout_s
+         );
+         for (i, c) in self.commands.iter().enumerate() {
+-            s.push_str(&format!("\n{}. {}", i + 1, c));
++            let safe = card_safe(c).replace('\n', "\\n");
++            s.push_str(&format!("\n{}. {}", i + 1, safe));
++        }
++        if !self.recent_writes.is_empty() {
++            let list: Vec<String> = self
++                .recent_writes
++                .iter()
++                .map(|p| card_safe(p).replace('\n', "\\n"))
++                .collect();
++            s.push_str(&format!("\nRecently written by this bot: {}", list.join(", ")));
+         }
+         s.push_str(&format!("\n[batch {:016x}]", self.nonce));
+         s
+@@ -304,12 +466,25 @@ impl CommandBatch {
+ 
+     /// Whether the batch still matches the binding it was built with.
+     fn intact(&self) -> bool {
+-        self.bound == batch_binding(self.nonce, &self.cwd, self.timeout_s, &self.commands)
++        self.bound
++            == batch_binding(
++                self.nonce,
++                &self.cwd,
++                self.timeout_s,
++                &self.commands,
++                &self.recent_writes,
++            )
+     }
+ 
+     /// The value a Yes click on this card must carry.
+     pub fn click_fingerprint(&self) -> u64 {
+-        batch_fingerprint(self.nonce, &self.cwd, self.timeout_s, &self.commands)
++        batch_fingerprint_with_writes(
++            self.nonce,
++            &self.cwd,
++            self.timeout_s,
++            &self.commands,
++            &self.recent_writes,
++        )
+     }
+ }
+ 
+@@ -413,11 +588,13 @@ pub fn run_batch(
+             out.push_str(&format!("\n[stopped before command {}]", i + 1));
+             break;
+         }
+-        let r = commands::run_captured(
++        let cancel_probe = || ctx.cancel.is_cancelled();
++        let r = commands::run_captured_sandboxed(
+             c,
+-            Some(&batch.cwd),
++            &batch.cwd,
+             Duration::from_secs(batch.timeout_s.max(1)),
+             COMMAND_OUTPUT_MAX,
++            Some(&cancel_probe),
+         )
+         .unwrap_or_else(|e| format!("could not start: {e}"));
+         out.push_str(&format!("$ {}\n{}\n", i + 1, r.trim_end()));
+@@ -428,7 +605,7 @@ pub fn run_batch(
+             break;
+         }
+     }
+-    Ok(out)
++    Ok(super::redact::redact_text(&out))
+ }
+ 
+ // ---- approval surfaces ----
+@@ -511,6 +688,8 @@ pub struct ToolCtx<'a> {
+     pub ledger: &'a BatchLedger,
+     pub audit_log: Option<&'a Path>,
+     pub cancel: &'a Cancel,
++    /// Relative paths this bot wrote earlier in the current task (shown on batch cards).
++    pub recent_writes: &'a [String],
+ }
+ 
+ /// What a tool run gave back to the bot (and how it was gated).
+@@ -562,7 +741,12 @@ fn gated(ctx: &ToolCtx<'_>, req: PlanRequest) -> ToolResult {
+ }
+ 
+ fn batch(ctx: &ToolCtx<'_>, commands: &[String], timeout_s: u64) -> ToolResult {
+-    let b = match CommandBatch::new(ctx.sandbox, commands.to_vec(), timeout_s) {
++    let b = match CommandBatch::new_with_writes(
++        ctx.sandbox,
++        commands.to_vec(),
++        timeout_s,
++        ctx.recent_writes.to_vec(),
++    ) {
+         Ok(b) => b,
+         Err(e) => return no(format!("refused: {e}")),
+     };
+diff --git a/crates/lillith-learn/tests/swarm_stop.rs b/crates/lillith-learn/tests/swarm_stop.rs
+index ac561675..37f7376f 100644
+--- a/crates/lillith-learn/tests/swarm_stop.rs
++++ b/crates/lillith-learn/tests/swarm_stop.rs
+@@ -91,6 +91,7 @@ fn batch_phase(base: &std::path::Path) {
+         ledger: &ledger,
+         audit_log: Some(&audit),
+         cancel: &cancel,
++        recent_writes: &[],
+     };
+     let log = || std::fs::read_to_string(sb.root().join("log.txt")).unwrap_or_default();
+     let a = CommandBatch::new(

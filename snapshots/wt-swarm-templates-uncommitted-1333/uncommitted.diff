@@ -1,0 +1,12 @@
+diff --git a/crates/lillith-learn/src/lib.rs b/crates/lillith-learn/src/lib.rs
+index cee0e66b..8ce2d7b2 100644
+--- a/crates/lillith-learn/src/lib.rs
++++ b/crates/lillith-learn/src/lib.rs
+@@ -38,6 +38,7 @@ pub mod share;
+ pub mod store;
+ pub mod summarize;
+ pub mod swarm;
++pub mod swarm_templates;
+ pub mod workers;
+ 
+ pub use learner::{Learner, StepReport};

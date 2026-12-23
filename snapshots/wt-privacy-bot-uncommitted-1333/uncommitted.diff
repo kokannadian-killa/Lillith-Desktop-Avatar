@@ -1,0 +1,299 @@
+diff --git a/crates/lillith-core/tests/click_gate_sources.rs b/crates/lillith-core/tests/click_gate_sources.rs
+index 7c8cfce3..b3aa474d 100644
+--- a/crates/lillith-core/tests/click_gate_sources.rs
++++ b/crates/lillith-core/tests/click_gate_sources.rs
+@@ -27,6 +27,8 @@ const ALLOWED: &[(&str, usize)] = &[
+     ("crates/lillith-settings-gui/src/tabs/bots.rs", 1),
+     // Settings Build tab: `confirm` runs only for the card's clicked Yes.
+     ("crates/lillith-settings-gui/src/tabs/build.rs", 1),
++    // Privacy bot (Balam) panel: soul_contract_popup Yes and deletion_contract_popup SIGN.
++    ("crates/lillith-settings-gui/src/bots/privacy/ui.rs", 2),
+ ];
+ 
+ fn workspace_root() -> PathBuf {
+diff --git a/crates/lillith-settings-gui/src/bots/mod.rs b/crates/lillith-settings-gui/src/bots/mod.rs
+index 3762417a..cf96f543 100644
+--- a/crates/lillith-settings-gui/src/bots/mod.rs
++++ b/crates/lillith-settings-gui/src/bots/mod.rs
+@@ -34,6 +34,7 @@
+ //! The roster (names, descriptions, folders, model, on/off) lives in
+ //! `bots.toml` next to `config.toml`, so Ko can rename every bot.
+ 
++pub mod privacy;
+ pub mod recipes;
+ pub mod worker;
+ 
+@@ -59,6 +60,7 @@ pub enum BotKind {
+     OsBuilder,
+     RedTeam,
+     PoseBuilder,
++    Privacy,
+ }
+ 
+ /// One operation a step performs (what [`BotKind::allows`] checks).
+@@ -74,13 +76,14 @@ pub enum Op {
+ }
+ 
+ impl BotKind {
+-    pub const ALL: [BotKind; 6] = [
++    pub const ALL: [BotKind; 7] = [
+         BotKind::FileOrganizer,
+         BotKind::ProgramBuilder,
+         BotKind::WebPageBuilder,
+         BotKind::OsBuilder,
+         BotKind::RedTeam,
+         BotKind::PoseBuilder,
++        BotKind::Privacy,
+     ];
+ 
+     /// Stable token in `bots.toml`.
+@@ -92,6 +95,7 @@ impl BotKind {
+             BotKind::OsBuilder => "os-builder",
+             BotKind::RedTeam => "red-team",
+             BotKind::PoseBuilder => "pose-builder",
++            BotKind::Privacy => "privacy",
+         }
+     }
+ 
+@@ -108,6 +112,7 @@ impl BotKind {
+             BotKind::OsBuilder => "OS Builder",
+             BotKind::RedTeam => "Red Team (your machine only)",
+             BotKind::PoseBuilder => "Lillith Pose Builder",
++            BotKind::Privacy => "Privacy (your machine only)",
+         }
+     }
+ 
+@@ -120,6 +125,7 @@ impl BotKind {
+             BotKind::OsBuilder => "Baal",
+             BotKind::RedTeam => "Andras",
+             BotKind::PoseBuilder => "Naamah",
++            BotKind::Privacy => "Balam",
+         }
+     }
+ 
+@@ -132,6 +138,7 @@ impl BotKind {
+             BotKind::OsBuilder => "DemonOS / Phantomcore respin helper: package lists, configs and build scripts. Writes files; never runs a system-changing command without your Yes.",
+             BotKind::RedTeam => "Security auditor for your own machine and projects: local, read-only scans and a findings report. Never touches other people's systems.",
+             BotKind::PoseBuilder => "Drives the Pose Builder video pipeline: turns your videos into pose candidates for you to approve in Pose Builder.",
++            BotKind::Privacy => "Local privacy helper for your own machine: NetworkManager MAC randomization with auto-rollback, signed footprint cleanup, file metadata stripping, and browser/KDE anti-fingerprinting with undo. Local only; does not hide your IP online (use Tor or a VPN for that).",
+         }
+     }
+ 
+@@ -144,6 +151,7 @@ impl BotKind {
+             BotKind::OsBuilder => &["~/Projects/demonos-respin"],
+             BotKind::RedTeam => &["~/Projects"],
+             BotKind::PoseBuilder => &["~/Videos"],
++            BotKind::Privacy => &["~/Downloads"],
+         }
+     }
+ 
+@@ -158,6 +166,8 @@ impl BotKind {
+             // Andras only writes his report.
+             BotKind::RedTeam => matches!(op, WriteFile),
+             BotKind::PoseBuilder => matches!(op, Run),
++            // Balam's chat recipe writes a redacted report; its system actions use the isolated privacy module.
++            BotKind::Privacy => matches!(op, WriteFile),
+         }
+     }
+ 
+@@ -180,6 +190,7 @@ impl BotKind {
+             BotKind::OsBuilder => pal::VIOLET,
+             BotKind::RedTeam => pal::BLOOD_NEON,
+             BotKind::PoseBuilder => pal::EMBER,
++            BotKind::Privacy => pal::VIOLET,
+         }
+     }
+ 
+@@ -192,6 +203,7 @@ impl BotKind {
+             BotKind::OsBuilder => "⛭",
+             BotKind::RedTeam => "⚔",
+             BotKind::PoseBuilder => "★",
++            BotKind::Privacy => "🛡",
+         }
+     }
+ }
+diff --git a/crates/lillith-settings-gui/src/bots/recipes.rs b/crates/lillith-settings-gui/src/bots/recipes.rs
+index 2b90b911..a49eeaf0 100644
+--- a/crates/lillith-settings-gui/src/bots/recipes.rs
++++ b/crates/lillith-settings-gui/src/bots/recipes.rs
+@@ -22,6 +22,7 @@ pub fn plan(bot: &BotDef, job: &str) -> Result<Plan, String> {
+         BotKind::OsBuilder => Ok(os_respin(&base, job)),
+         BotKind::RedTeam => red_team(&folders, &base, job),
+         BotKind::PoseBuilder => poses(&folders, &base, job),
++        BotKind::Privacy => super::privacy::plan_recipe(&folders, &base, job),
+     }
+ }
+ 
+diff --git a/crates/lillith-settings-gui/src/bots/tests.rs b/crates/lillith-settings-gui/src/bots/tests.rs
+index dd2bc307..ef54d0f0 100644
+--- a/crates/lillith-settings-gui/src/bots/tests.rs
++++ b/crates/lillith-settings-gui/src/bots/tests.rs
+@@ -40,8 +40,8 @@ fn roster_round_trips_and_renames_stick() {
+     save_roster(&p, &r).unwrap();
+     let back = load_roster(&p).unwrap();
+     assert_eq!(back, r);
+-    assert_eq!(back[6].name, "Asmodeus");
+-    assert_eq!(back[6].id, "bot-7");
++    assert_eq!(back[7].name, "Asmodeus");
++    assert_eq!(back[7].id, "bot-8");
+     let _ = std::fs::remove_dir_all(&d);
+ }
+ 
+diff --git a/crates/lillith-settings-gui/src/tabs/bots.rs b/crates/lillith-settings-gui/src/tabs/bots.rs
+index 93d0da1e..53218106 100644
+--- a/crates/lillith-settings-gui/src/tabs/bots.rs
++++ b/crates/lillith-settings-gui/src/tabs/bots.rs
+@@ -135,6 +135,7 @@ pub struct BotsTab {
+     /// session, disarm dispatch until re-armed).
+     stop_all_fn: fn(Duration) -> StopOutcome,
+     ctx: Option<egui::Context>,
++    privacy: crate::bots::privacy::ui::PrivacyPanel,
+ }
+ 
+ /// The real "Stop all": barrier saved, then every process's confirmation.
+@@ -183,6 +184,7 @@ impl BotsTab {
+             stop_line: None,
+             stop_all_fn: real_stop_all,
+             ctx: None,
++            privacy: crate::bots::privacy::ui::PrivacyPanel::default(),
+         }
+     }
+ 
+@@ -768,6 +770,9 @@ impl BotsTab {
+                 "Candidates land in Pose Builder's staging area: approve them in the Pose Builder tab.",
+             );
+         }
++        if let Ok(cap) = crate::bots::privacy::PrivacyCapability::for_bot_def(&bot) {
++            self.privacy.ui(ui, cap, self.audit.clone());
++        }
+     }
+ 
+     fn settings_ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+diff --git a/crates/lillith-settings-gui/src/tabs/bots/tests.rs b/crates/lillith-settings-gui/src/tabs/bots/tests.rs
+index 6478af89..39c57fba 100644
+--- a/crates/lillith-settings-gui/src/tabs/bots/tests.rs
++++ b/crates/lillith-settings-gui/src/tabs/bots/tests.rs
+@@ -77,7 +77,7 @@ fn tab_lists_six_bots_idle() {
+     let d = tmp("list");
+     let t = tab_in(&d);
+     assert_eq!(t.id(), "bots");
+-    assert_eq!(t.roster().len(), 6);
++    assert_eq!(t.roster().len(), 7);
+     assert!((0..6).all(|i| t.status(i) == BotStatus::Idle));
+     assert_eq!(t.pending(), 0);
+     let _ = std::fs::remove_dir_all(&d);
+diff --git a/docs/BOTS.md b/docs/BOTS.md
+index f0860fb5..1cef78f2 100644
+--- a/docs/BOTS.md
++++ b/docs/BOTS.md
+@@ -14,6 +14,7 @@ files it made, or open **Settings** to set its name, description, on/off, model
+ | Baal | OS Builder (DemonOS / Phantomcore respin) | write an archiso profile (package list, configs, `build.sh`); running it is a separate gated step |
+ | Andras | Red Team: **your own machine and projects only** | a read-only local audit (permissions, setuid, secret-looking file names, listening ports) written as a report; refuses URLs, public IPs and domains |
+ | Naamah | Lillith Pose Builder | run the video pose import pipeline on your videos; candidates land in Pose Builder for approval |
++| Balam | Privacy (**your own machine only**) | local NetworkManager MAC randomization (with auto-rollback), signed-list footprint cleanup, non-destructive JPEG/PNG metadata cleaner, and browser/KDE anti-fingerprinting with backup & undo (see `docs/PRIVACY_BOT.md`) |
+ 
+ The roster lives in `bots.toml` next to `config.toml` (Save in the bottom bar writes it).
+ 
+@@ -197,100 +198,4 @@ refused. Write bodies are shown in full in a scrolling card; launch argv is shel
+ Nothing reaches the network before a click: pacman's dry run reads the local sync
+ database; winget's lookup is a clicked step. **winget itself** contacts its sources and sends
+ Microsoft telemetry unless it is switched off in winget's `settings.json`
+-(`"telemetry": {"disable": true}`); Lillith does not edit that file, and the card says so.
+-
+-Notes and known gaps (after QA):
+-- Clipboard text is kept out of storage by its exact text, its lines and its secret-looking
+-  words (8+ characters with a digit or symbol, or 16+ of anything). A reply or command that
+-  paraphrases, splits or re-encodes it is not caught, and the logs only know the last 16
+-  texts read in the same process.
+-  The hash QA suggested is left out on purpose: a fast unkeyed hash of a short password is easy
+-  to brute-force, so only the length is stored.
+-- `wl-copy` / `xclip` stay running to serve the clipboard. They are detached like an app, so a
+-  stop does not kill them (QA L11). They only serve the text.
+-- Bots (Settings), the Build tab and learn mint the click from the action they run, inside
+-  the same click handler; the binding there is by construction (QA L5). The chat bubble's
+-  card carries the action's hash in its `ContractPrompt` and binds Yes to
+-  `ContractPrompt::click_fingerprint()` (the shown text plus the full action), which is what
+-  the core checks; a panel test clicks Yes through the real card (QA re-run H-1).
+-- The source scan in `click_gate_sources.rs` is lexical (QA L4); QA's stronger scan runs in
+-  the same suite.
+-- Synthetic clicks: `ClickConfirm` proves a pointer handler minted the token, not that a human
+-  moved the mouse. Something that can inject input events on Ko's desktop can click Yes.
+-
+-## Swarm (slice 1, feat/swarm-bots): engine only, no UI yet
+-
+-Lillith's own local bots, coordinated by her. Code: `crates/lillith-learn/src/swarm/`.
+-Everything runs on the local GGUF through llama-server at `http://127.0.0.1:8080`; any other
+-endpoint is refused. No cloud, no telemetry, no hosted fallback.
+-
+-### What slice 1 has
+-
+-- **Bots:** id, name, persona, instructions, toolset (files / shell / build / web_fetch, all
+-  off unless set), model alias, declared file `scope`, capped memory (one line per note) and a
+-  task list.
+-- **Store:** `<data>/swarm/bots.json`, schema 2 (adds `scope`), private 0600 file in a 0700
+-  dir, atomic writes, reloaded on start. Schema 1 files load with an empty scope (every edit
+-  needs a click). Newer, corrupt or non-loopback files are refused and left untouched.
+-- **Sandbox:** one folder per project under `<data>/swarm/projects/`. `..`, symlink escapes
+-  and reads outside the sandbox are refused.
+-- **File scope:** edits (`write_file`, `mkdir`) inside the bot's scope (paths relative to the
+-  sandbox) run directly. Edits outside the scope, or outside the sandbox, become a one-item
+-  Soul Contract plan that only a clicked Yes runs. An empty scope means every edit needs a
+-  click. Every delete goes through the existing deletion rules: Trash is click-only, and a
+-  permanent delete also needs the typed phrase. Deletes are never batched.
+-- **Command batches:** `shell` / `test` commands go on one card that lists every command in
+-  order. One click approves the batch. The click must carry a value taken from SHA-256 over
+-  one JSON object holding the batch kind, a fresh nonce, the cwd, the timeout and the exact
+-  ordered command list. The binding and nonce are private fields, and the nonce is single-use.
+-  An edited, reordered, added or removed command, or a replayed click, runs nothing. Removal
+-  commands (`rm` and friends) are refused in batches. Approved commands run through the
+-  existing command runner (timeout, output cap, process-tree kill on stop). Swarm code never
+-  mints click tokens; only the UI's pointer handler does.
+-- **web_fetch:** refused in slice 1, even for a bot that has it switched on.
+-- **Model queue:** one request at a time (one llama-server), FIFO and cancellable. Chat goes
+-  first through the shared LLM gate.
+-- **Coordinator:** Lillith splits a goal (a model plan, or a deterministic split when the
+-  model can't plan), assigns tasks (named bot, then builders, then round robin), runs bots in
+-  parallel within a CPU / free-RAM budget (hard cap 16), retries failures with backoff, emits
+-  events, and writes `SWARM` audit lines. If the audit log can't be written, the swarm stops
+-  (fail closed). Command text is never written to the audit log.
+-- **Stopping:** Ctrl-C, Stop all, SIGTERM, the kill switch and a cross-process stop cancel
+-  every bot, every queued model request and the in-flight call, and kill running approved
+-  commands. "red" / "OOC: stop" only hushes her voice and does **not** stop bots.
+-
+-### Feature matrix
+-
+-| Feature | State |
+-|---|---|
+-| Bot model, schema-2 store, reload | Done, unit-tested (synthetic temp dirs) |
+-| Sandbox: `..`, symlink and outside-path refusal | Done, unit-tested |
+-| Per-bot file scope plus click for out-of-scope edits | Done, unit-tested with a recording approval surface |
+-| Batch approval: SHA-256 over JSON, nonce, single-use | Done, tested (edit, reorder, add, remove, replay, injection) |
+-| Batch run with a real click token (unix) | Done, integration-tested (`tests/swarm_stop.rs`) |
+-| Model queue, planner, assignment, retries, worker budget | Done, tested with a fake model |
+-| Real stop cancels all bots; red does not | Done, integration-tested (`tests/swarm_stop.rs`) |
+-| Against a real llama-server / real GGUF | **Untested** |
+-| Command batches on Windows | **Not started** (refused with a message, nothing runs) |
+-| Approval card surface (UI) | **Not started**: the default surface runs nothing gated (slice 2) |
+-| Bots panel, task board, live logs | **Not started** (slice 2) |
+-| Forge templates, building, packaging | **Not started** (slices 3 and 4) |
+-| web_fetch | **Not started**: refused |
+-| Real Arch / Plasma or Windows desktop runs | **Untested** |
+-
+-### Models: the default 3B is weak at code
+-
+-The default brain (Dolphin 3.0 Llama 3.2 3B Q4_K_M) is fine for chat but weak at writing code
+-and at sticking to the one-JSON-object tool protocol. Expect coder bots on it to fail, retry,
+-or give up on anything non-trivial. To give a coder bot a stronger **local** model:
+-
+-1. Put a coder GGUF on disk (for example a Qwen2.5-Coder 7B Q4_K_M) next to your other models,
+-   such as `~/AI/models`. Nothing is downloaded for you.
+-2. Serve it from llama-server on `127.0.0.1:8080`. The swarm never talks to any other host or
+-   port. One llama-server serves one loaded model, so either switch the server to the coder
+-   GGUF while the swarm works, or use a llama-server setup that serves several models under
+-   names.
+-3. Set that bot's model alias to the model's name. It goes in the `model` field of the
+-   request. With no alias, a bot uses the chat model.
+-
+-A 7B model on a CPU-only laptop is slow, and bots wait in one queue because there is one model.
++(`"telemetry": {"disable": true}`); Lillith does not edit that file, and the card says so.
+\ No newline at end of file

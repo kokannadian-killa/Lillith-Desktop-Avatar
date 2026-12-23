@@ -1,0 +1,10830 @@
+diff --git a/assets/generated/manifest.json b/assets/generated/manifest.json
+index 9a68a582..2d746b83 100644
+--- a/assets/generated/manifest.json
++++ b/assets/generated/manifest.json
+@@ -20638,6 +20638,228 @@
+       "system": false,
+       "season": "summer",
+       "outfit": "summer"
++    },
++    {
++      "name": "xmas_hair_twirl_tease",
++      "frame_count": 96,
++      "frame_width": 400,
++      "frame_height": 400,
++      "fps": 12.0,
++      "loop": true,
++      "baseline_y": 392,
++      "anchor": [
++        200,
++        392
++      ],
++      "scale": 0.585,
++      "body_anchor_x": 200,
++      "facing": "front",
++      "canvas_compliant": true,
++      "placeholder": false,
++      "source": "grok-imagine-video",
++      "dir": "xmas_hair_twirl_tease/",
++      "sheet": "xmas_hair_twirl_tease/xmas_hair_twirl_tease_sheet.png",
++      "manifest": "xmas_hair_twirl_tease/xmas_hair_twirl_tease.json",
++      "preview": "xmas_hair_twirl_tease/xmas_hair_twirl_tease_preview.gif",
++      "tags": [
++        "baked_motion",
++        "idle_variant",
++        "outfit:xmas",
++        "season:xmas",
++        "seasonal",
++        "severity:2",
++        "variant_of:idle"
++      ],
++      "video": "xmas_hair_twirl_tease/xmas_hair_twirl_tease.mp4",
++      "season": "xmas",
++      "outfit": "xmas",
++      "severity": 2,
++      "system": false
++    },
++    {
++      "name": "xmas_hip_sway_slow",
++      "frame_count": 96,
++      "frame_width": 400,
++      "frame_height": 400,
++      "fps": 12.0,
++      "loop": true,
++      "baseline_y": 392,
++      "anchor": [
++        200,
++        392
++      ],
++      "scale": 0.585,
++      "body_anchor_x": 200,
++      "facing": "front",
++      "canvas_compliant": true,
++      "placeholder": false,
++      "source": "grok-imagine-video",
++      "dir": "xmas_hip_sway_slow/",
++      "sheet": "xmas_hip_sway_slow/xmas_hip_sway_slow_sheet.png",
++      "manifest": "xmas_hip_sway_slow/xmas_hip_sway_slow.json",
++      "preview": "xmas_hip_sway_slow/xmas_hip_sway_slow_preview.gif",
++      "tags": [
++        "baked_motion",
++        "idle_variant",
++        "outfit:xmas",
++        "season:xmas",
++        "seasonal",
++        "severity:2",
++        "variant_of:idle"
++      ],
++      "video": "xmas_hip_sway_slow/xmas_hip_sway_slow.mp4",
++      "season": "xmas",
++      "outfit": "xmas",
++      "severity": 2,
++      "system": false
++    },
++    {
++      "name": "xmas_mistletoe_candycane_lean",
++      "frame_count": 96,
++      "frame_width": 400,
++      "frame_height": 400,
++      "fps": 12.0,
++      "loop": true,
++      "baseline_y": 392,
++      "anchor": [
++        200,
++        392
++      ],
++      "scale": 0.585,
++      "body_anchor_x": 200,
++      "facing": "front",
++      "canvas_compliant": false,
++      "placeholder": false,
++      "source": "grok-imagine-video",
++      "dir": "xmas_mistletoe_candycane_lean/",
++      "sheet": "xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean_sheet.png",
++      "manifest": "xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.json",
++      "preview": "xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean_preview.gif",
++      "tags": [
++        "baked_motion",
++        "idle_variant",
++        "outfit:xmas",
++        "season:xmas",
++        "seasonal",
++        "severity:2",
++        "variant_of:idle"
++      ],
++      "video": "xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.mp4",
++      "season": "xmas",
++      "outfit": "xmas",
++      "severity": 2,
++      "system": false
++    },
++    {
++      "name": "xmas_oops_lean_top_shift_catch",
++      "frame_count": 96,
++      "frame_width": 400,
++      "frame_height": 400,
++      "fps": 12.0,
++      "loop": true,
++      "baseline_y": 392,
++      "anchor": [
++        200,
++        392
++      ],
++      "scale": 0.585,
++      "body_anchor_x": 200,
++      "facing": "front",
++      "canvas_compliant": true,
++      "placeholder": false,
++      "source": "grok-imagine-video",
++      "dir": "xmas_oops_lean_top_shift_catch/",
++      "sheet": "xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch_sheet.png",
++      "manifest": "xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.json",
++      "preview": "xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch_preview.gif",
++      "tags": [
++        "baked_motion",
++        "idle_variant",
++        "outfit:xmas",
++        "season:xmas",
++        "seasonal",
++        "severity:3",
++        "variant_of:idle"
++      ],
++      "video": "xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.mp4",
++      "season": "xmas",
++      "outfit": "xmas",
++      "severity": 3,
++      "system": false
++    },
++    {
++      "name": "xmas_oops_tie_slip_gasp",
++      "frame_count": 96,
++      "frame_width": 400,
++      "frame_height": 400,
++      "fps": 12.0,
++      "loop": true,
++      "baseline_y": 392,
++      "anchor": [
++        200,
++        392
++      ],
++      "scale": 0.585,
++      "body_anchor_x": 200,
++      "facing": "front",
++      "canvas_compliant": true,
++      "placeholder": false,
++      "source": "grok-imagine-video",
++      "dir": "xmas_oops_tie_slip_gasp/",
++      "sheet": "xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp_sheet.png",
++      "manifest": "xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.json",
++      "preview": "xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp_preview.gif",
++      "tags": [
++        "baked_motion",
++        "idle_variant",
++        "outfit:xmas",
++        "season:xmas",
++        "seasonal",
++        "severity:3",
++        "variant_of:idle"
++      ],
++      "video": "xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.mp4",
++      "season": "xmas",
++      "outfit": "xmas",
++      "severity": 3,
++      "system": false
++    },
++    {
++      "name": "xmas_oops_strap_catch_giggle",
++      "frame_count": 96,
++      "frame_width": 400,
++      "frame_height": 400,
++      "fps": 12.0,
++      "loop": true,
++      "baseline_y": 392,
++      "anchor": [
++        200,
++        392
++      ],
++      "scale": 0.585,
++      "body_anchor_x": 200,
++      "facing": "front",
++      "canvas_compliant": true,
++      "placeholder": false,
++      "source": "grok-imagine-video",
++      "dir": "xmas_oops_strap_catch_giggle/",
++      "sheet": "xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle_sheet.png",
++      "manifest": "xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.json",
++      "preview": "xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle_preview.gif",
++      "tags": [
++        "baked_motion",
++        "idle_variant",
++        "outfit:xmas",
++        "season:xmas",
++        "seasonal",
++        "severity:3",
++        "variant_of:idle"
++      ],
++      "video": "xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.mp4",
++      "season": "xmas",
++      "outfit": "xmas",
++      "severity": 3,
++      "system": false
+     }
+   ]
+ }
+diff --git a/assets/generated/manifest.toml b/assets/generated/manifest.toml
+index a7dd94bb..da951fea 100644
+--- a/assets/generated/manifest.toml
++++ b/assets/generated/manifest.toml
+@@ -149454,1355 +149454,5447 @@ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[clips.xmas_mistletoe_blow_kiss]
+-page = "xmas_mistletoe_blow_kiss/xmas_mistletoe_blow_kiss_sheet.png"
++[clips.xmas_hair_twirl_tease]
++page = "xmas_hair_twirl_tease/xmas_hair_twirl_tease_sheet.png"
+ fps = 12.0
+ mode = "loop"
+ baseline_y = 392
+-scale = 0.54
+-tags = ["canonical", "facing:front", "baked_motion", "allure", "cleavage_zoom", "seasonal", "season:xmas", "outfit:xmas"]
+-severity = 1
+-video = "xmas_mistletoe_blow_kiss/xmas_mistletoe_blow_kiss.mp4"
++scale = 0.585
++tags = ["canonical", "facing:front", "baked_motion", "idle_variant", "outfit:xmas", "season:xmas", "seasonal", "severity:2", "variant_of:idle"]
++severity = 2
++video = "xmas_hair_twirl_tease/xmas_hair_twirl_tease.mp4"
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 0
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 1200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 1600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 2000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 2400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 2800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 3200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 3600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 4000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 4400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 4800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 5200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 5600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 6000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 6400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 6800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 7200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 7600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 8000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 8400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 8800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 9200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 9600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 10000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 10400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 10800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 11200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 11600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 12000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 12400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 12800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 13200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 13600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 14000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 14400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 14800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 15200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 15600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 16000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 16400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 16800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 17200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 17600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 18000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 18400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 18800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 19200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 19600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 20000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 20400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 20800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 21200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 21600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 22000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 22400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 22800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 23200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 23600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 24000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 24400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 24800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 25200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 25600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 26000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 26400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 26800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 27200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 27600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 28000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 28400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 28800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 29200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 29600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 30000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 30400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 30800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 31200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 31600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 32000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 32400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 32800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 33200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 33600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 34000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 34400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 34800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 35200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 35600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 36000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 36400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 36800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 37200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 37600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
++[[clips.xmas_hair_twirl_tease.frames]]
+ x = 38000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 38400
++[clips.xmas_hip_sway_slow]
++page = "xmas_hip_sway_slow/xmas_hip_sway_slow_sheet.png"
++fps = 12.0
++mode = "loop"
++baseline_y = 392
++scale = 0.585
++tags = ["canonical", "facing:front", "baked_motion", "idle_variant", "outfit:xmas", "season:xmas", "seasonal", "severity:2", "variant_of:idle"]
++severity = 2
++video = "xmas_hip_sway_slow/xmas_hip_sway_slow.mp4"
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 0
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 38800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 39200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 39600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 1200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 40000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 1600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 40400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 2000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 40800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 2400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 41200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 2800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 41600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 3200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 42000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 3600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 42400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 4000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 42800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 4400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 43200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 4800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 43600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 5200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 44000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 5600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 44400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 6000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 44800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 6400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 45200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 6800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 45600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 7200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 46000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 7600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 46400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 8000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 46800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 8400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 47200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 8800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 47600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 9200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 48000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 9600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 48400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 10000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 48800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 10400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 49200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 10800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 49600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 11200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 50000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 11600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 50400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 12000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 50800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 12400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 51200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 12800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 51600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 13200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 52000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 13600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 52400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 14000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 52800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 14400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 53200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 14800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 53600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 15200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 54000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 15600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 54400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 16000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 54800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 16400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 55200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 16800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 55600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 17200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 56000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 17600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 56400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 18000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 56800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 18400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 57200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 18800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 57600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 19200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 58000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 19600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 58400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 20000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 58800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 20400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 59200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 20800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 59600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 21200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 60000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 21600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 60400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 22000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 60800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 22400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 61200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 22800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 61600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 23200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 62000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 23600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 62400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 24000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 62800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 24400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 63200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 24800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 63600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 25200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 64000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 25600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 64400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 26000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 64800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 26400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 65200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 26800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 65600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 27200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 66000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 27600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 66400
++[[clips.xmas_hip_sway_slow.frames]]
++x = 28000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 66800
++[[clips.xmas_hip_sway_slow.frames]]
++x = 28400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 67200
++[[clips.xmas_hip_sway_slow.frames]]
++x = 28800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 67600
++[[clips.xmas_hip_sway_slow.frames]]
++x = 29200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+-[[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 68000
++[[clips.xmas_hip_sway_slow.frames]]
++x = 29600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 30000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 30400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 30800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 31200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 31600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 32000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 32400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 32800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 33200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 33600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 34000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 34400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 34800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 35200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 35600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 36000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 36400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 36800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 37200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 37600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_hip_sway_slow.frames]]
++x = 38000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
++[clips.xmas_mistletoe_blow_kiss]
++page = "xmas_mistletoe_blow_kiss/xmas_mistletoe_blow_kiss_sheet.png"
++fps = 12.0
++mode = "loop"
++baseline_y = 392
++scale = 0.54
++tags = ["canonical", "facing:front", "baked_motion", "allure", "cleavage_zoom", "seasonal", "season:xmas", "outfit:xmas"]
++severity = 1
++video = "xmas_mistletoe_blow_kiss/xmas_mistletoe_blow_kiss.mp4"
++
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 68400
++x = 0
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 68800
++x = 400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 69200
++x = 800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 69600
++x = 1200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 70000
++x = 1600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 70400
++x = 2000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 70800
++x = 2400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 71200
++x = 2800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 71600
++x = 3200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 72000
++x = 3600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 72400
++x = 4000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 72800
++x = 4400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 73200
++x = 4800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 73600
++x = 5200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 74000
++x = 5600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 74400
++x = 6000
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 74800
++x = 6400
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 75200
++x = 6800
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 75600
++x = 7200
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 76000
++x = 7600
+ y = 0
+ w = 400
+ h = 400
+ anchor = [200, 392]
+ 
+ [[clips.xmas_mistletoe_blow_kiss.frames]]
+-x = 76400
++x = 8000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 8400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 8800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 9200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 9600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 10000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 10400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 10800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 11200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 11600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 12000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 12400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 12800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 13200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 13600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 14000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 14400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 14800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 15200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 15600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 16000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 16400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 16800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 17200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 17600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 18000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 18400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 18800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 19200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 19600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 20000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 20400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 20800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 21200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 21600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 22000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 22400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 22800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 23200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 23600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 24000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 24400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 24800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 25200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 25600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 26000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 26400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 26800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 27200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 27600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 28000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 28400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 28800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 29200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 29600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 30000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 30400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 30800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 31200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 31600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 32000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 32400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 32800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 33200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 33600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 34000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 34400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 34800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 35200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 35600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 36000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 36400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 36800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 37200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 37600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 38000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 38400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 38800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 39200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 39600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 40000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 40400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 40800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 41200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 41600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 42000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 42400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 42800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 43200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 43600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 44000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 44400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 44800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 45200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 45600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 46000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 46400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 46800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 47200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 47600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 48000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 48400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 48800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 49200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 49600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 50000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 50400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 50800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 51200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 51600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 52000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 52400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 52800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 53200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 53600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 54000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 54400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 54800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 55200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 55600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 56000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 56400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 56800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 57200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 57600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 58000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 58400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 58800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 59200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 59600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 60000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 60400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 60800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 61200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 61600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 62000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 62400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 62800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 63200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 63600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 64000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 64400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 64800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 65200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 65600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 66000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 66400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 66800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 67200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 67600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 68000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 68400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 68800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 69200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 69600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 70000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 70400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 70800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 71200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 71600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 72000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 72400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 72800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 73200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 73600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 74000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 74400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 74800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 75200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 75600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 76000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_blow_kiss.frames]]
++x = 76400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[clips.xmas_mistletoe_candycane_lean]
++page = "xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean_sheet.png"
++fps = 12.0
++mode = "loop"
++baseline_y = 392
++scale = 0.585
++tags = ["canonical", "facing:front", "baked_motion", "idle_variant", "outfit:xmas", "season:xmas", "seasonal", "severity:2", "variant_of:idle"]
++severity = 2
++video = "xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.mp4"
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 0
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 1200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 1600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 2000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 2400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 2800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 3200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 3600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 4000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 4400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 4800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 5200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 5600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 6000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 6400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 6800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 7200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 7600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 8000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 8400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 8800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 9200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 9600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 10000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 10400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 10800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 11200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 11600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 12000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 12400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 12800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 13200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 13600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 14000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 14400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 14800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 15200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 15600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 16000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 16400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 16800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 17200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 17600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 18000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 18400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 18800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 19200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 19600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 20000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 20400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 20800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 21200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 21600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 22000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 22400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 22800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 23200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 23600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 24000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 24400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 24800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 25200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 25600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 26000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 26400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 26800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 27200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 27600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 28000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 28400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 28800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 29200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 29600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 30000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 30400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 30800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 31200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 31600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 32000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 32400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 32800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 33200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 33600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 34000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 34400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 34800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 35200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 35600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 36000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 36400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 36800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 37200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 37600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_mistletoe_candycane_lean.frames]]
++x = 38000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[clips.xmas_oops_lean_top_shift_catch]
++page = "xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch_sheet.png"
++fps = 12.0
++mode = "loop"
++baseline_y = 392
++scale = 0.585
++tags = ["canonical", "facing:front", "baked_motion", "idle_variant", "outfit:xmas", "season:xmas", "seasonal", "severity:3", "variant_of:idle"]
++severity = 3
++video = "xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.mp4"
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 0
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 1200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 1600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 2000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 2400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 2800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 3200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 3600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 4000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 4400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 4800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 5200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 5600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 6000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 6400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 6800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 7200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 7600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 8000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 8400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 8800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 9200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 9600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 10000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 10400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 10800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 11200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 11600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 12000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 12400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 12800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 13200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 13600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 14000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 14400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 14800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 15200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 15600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 16000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 16400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 16800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 17200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 17600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 18000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 18400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 18800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 19200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 19600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 20000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 20400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 20800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 21200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 21600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 22000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 22400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 22800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 23200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 23600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 24000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 24400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 24800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 25200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 25600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 26000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 26400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 26800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 27200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 27600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 28000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 28400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 28800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 29200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 29600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 30000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 30400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 30800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 31200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 31600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 32000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 32400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 32800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 33200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 33600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 34000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 34400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 34800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 35200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 35600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 36000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 36400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 36800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 37200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 37600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_lean_top_shift_catch.frames]]
++x = 38000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[clips.xmas_oops_strap_catch_giggle]
++page = "xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle_sheet.png"
++fps = 12.0
++mode = "loop"
++baseline_y = 392
++scale = 0.585
++tags = ["canonical", "facing:front", "baked_motion", "idle_variant", "outfit:xmas", "season:xmas", "seasonal", "severity:3", "variant_of:idle"]
++severity = 3
++video = "xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.mp4"
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 0
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 1200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 1600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 2000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 2400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 2800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 3200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 3600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 4000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 4400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 4800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 5200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 5600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 6000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 6400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 6800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 7200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 7600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 8000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 8400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 8800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 9200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 9600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 10000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 10400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 10800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 11200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 11600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 12000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 12400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 12800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 13200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 13600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 14000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 14400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 14800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 15200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 15600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 16000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 16400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 16800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 17200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 17600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 18000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 18400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 18800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 19200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 19600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 20000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 20400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 20800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 21200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 21600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 22000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 22400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 22800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 23200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 23600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 24000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 24400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 24800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 25200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 25600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 26000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 26400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 26800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 27200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 27600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 28000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 28400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 28800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 29200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 29600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 30000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 30400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 30800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 31200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 31600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 32000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 32400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 32800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 33200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 33600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 34000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 34400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 34800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 35200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 35600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 36000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 36400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 36800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 37200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 37600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_strap_catch_giggle.frames]]
++x = 38000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[clips.xmas_oops_tie_slip_gasp]
++page = "xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp_sheet.png"
++fps = 12.0
++mode = "loop"
++baseline_y = 392
++scale = 0.585
++tags = ["canonical", "facing:front", "baked_motion", "idle_variant", "outfit:xmas", "season:xmas", "seasonal", "severity:3", "variant_of:idle"]
++severity = 3
++video = "xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.mp4"
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 0
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 1200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 1600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 2000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 2400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 2800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 3200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 3600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 4000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 4400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 4800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 5200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 5600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 6000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 6400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 6800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 7200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 7600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 8000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 8400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 8800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 9200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 9600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 10000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 10400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 10800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 11200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 11600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 12000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 12400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 12800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 13200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 13600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 14000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 14400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 14800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 15200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 15600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 16000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 16400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 16800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 17200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 17600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 18000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 18400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 18800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 19200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 19600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 20000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 20400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 20800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 21200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 21600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 22000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 22400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 22800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 23200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 23600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 24000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 24400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 24800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 25200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 25600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 26000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 26400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 26800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 27200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 27600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 28000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 28400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 28800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 29200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 29600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 30000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 30400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 30800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 31200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 31600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 32000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 32400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 32800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 33200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 33600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 34000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 34400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 34800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 35200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 35600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 36000
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 36400
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 36800
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 37200
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 37600
++y = 0
++w = 400
++h = 400
++anchor = [200, 392]
++
++[[clips.xmas_oops_tie_slip_gasp.frames]]
++x = 38000
+ y = 0
+ w = 400
+ h = 400
+diff --git a/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease.json b/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease.json
+new file mode 100644
+index 00000000..e28fc79a
+--- /dev/null
++++ b/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease.json
+@@ -0,0 +1,787 @@
++{
++  "name": "xmas_hair_twirl_tease",
++  "placeholder": false,
++  "frame_count": 96,
++  "frame_width": 400,
++  "frame_height": 400,
++  "canvas_w": 400,
++  "canvas_h": 400,
++  "layout": "horizontal_strip",
++  "sheet": "xmas_hair_twirl_tease_sheet.png",
++  "frames_dir": "frames/",
++  "fps": 12.0,
++  "loop": true,
++  "baseline_y": 392,
++  "anchor": [
++    200,
++    392
++  ],
++  "style": "canonical_ko (thigh-highs + shorts)",
++  "source": "grok-imagine-video",
++  "scale": 0.585,
++  "body_anchor_x": 200,
++  "facing": "front",
++  "source_files": [
++    "../../../scratch-outfit-xmas1/raw/xmas_hair_twirl_tease_a.mp4"
++  ],
++  "source_frame_range": {
++    "first": 1,
++    "last": 191,
++    "step": 2,
++    "video_fps": 24,
++    "note": "1-based ffmpeg frame numbers"
++  },
++  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = pose still) + tools/video-pipeline/zoom_tease.py",
++  "matte_version": "matte_v2.1 (full-res, single pass)",
++  "matte_tool": "tools/video-pipeline/zoom_tease.py (matte_v2 functions)",
++  "centering": "fixed",
++  "baseline_snap": "per-frame (smoothed)",
++  "cleavage_zoom": {
++    "zmax": 1.8,
++    "focus_canvas_xy": [
++      193.28499999999997,
++      53.349999999999994
++    ],
++    "target_canvas_xy": [
++      200.0,
++      150.0
++    ],
++    "keyframes_ease_in_hold_out": [
++      [
++        20,
++        36,
++        60,
++        76
++      ]
++    ],
++    "cycles": 1,
++    "easing": "smoothstep",
++    "source_px_per_canvas_px_at_zmax": 0.95,
++    "zoom_per_frame": [
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.009,
++      1.0344,
++      1.0738,
++      1.125,
++      1.1855,
++      1.2531,
++      1.3254,
++      1.4,
++      1.4746,
++      1.5469,
++      1.6145,
++      1.675,
++      1.7262,
++      1.7656,
++      1.791,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.791,
++      1.7656,
++      1.7262,
++      1.675,
++      1.6145,
++      1.5469,
++      1.4746,
++      1.4,
++      1.3254,
++      1.2531,
++      1.1855,
++      1.125,
++      1.0738,
++      1.0344,
++      1.009,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0
++    ],
++    "note": "baked progressive crop+scale from the full-res matte; first/last frames at normal framing"
++  },
++  "baked_secondary_motion": [
++    "breathing",
++    "sway",
++    "pigtails",
++    "tail",
++    "chest_follow"
++  ],
++  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
++  "tags": [
++    "baked_motion",
++    "idle_variant",
++    "outfit:xmas",
++    "season:xmas",
++    "seasonal",
++    "severity:2",
++    "variant_of:idle"
++  ],
++  "bbox_per_frame": [
++    [
++      120,
++      279,
++      17,
++      391
++    ],
++    [
++      121,
++      279,
++      17,
++      391
++    ],
++    [
++      121,
++      279,
++      17,
++      391
++    ],
++    [
++      121,
++      279,
++      17,
++      391
++    ],
++    [
++      122,
++      279,
++      17,
++      391
++    ],
++    [
++      123,
++      279,
++      17,
++      391
++    ],
++    [
++      124,
++      279,
++      16,
++      391
++    ],
++    [
++      126,
++      279,
++      15,
++      391
++    ],
++    [
++      128,
++      279,
++      15,
++      391
++    ],
++    [
++      129,
++      281,
++      15,
++      391
++    ],
++    [
++      131,
++      282,
++      14,
++      391
++    ],
++    [
++      133,
++      284,
++      14,
++      391
++    ],
++    [
++      134,
++      286,
++      15,
++      391
++    ],
++    [
++      136,
++      286,
++      15,
++      391
++    ],
++    [
++      136,
++      286,
++      14,
++      391
++    ],
++    [
++      135,
++      286,
++      14,
++      391
++    ],
++    [
++      133,
++      285,
++      14,
++      391
++    ],
++    [
++      130,
++      283,
++      14,
++      391
++    ],
++    [
++      127,
++      281,
++      14,
++      391
++    ],
++    [
++      124,
++      279,
++      14,
++      391
++    ],
++    [
++      123,
++      279,
++      13,
++      391
++    ],
++    [
++      122,
++      280,
++      14,
++      392
++    ],
++    [
++      120,
++      275,
++      16,
++      392
++    ],
++    [
++      118,
++      274,
++      20,
++      392
++    ],
++    [
++      117,
++      275,
++      24,
++      392
++    ],
++    [
++      117,
++      280,
++      29,
++      392
++    ],
++    [
++      114,
++      284,
++      36,
++      392
++    ],
++    [
++      107,
++      289,
++      42,
++      392
++    ],
++    [
++      99,
++      295,
++      48,
++      392
++    ],
++    [
++      93,
++      300,
++      54,
++      392
++    ],
++    [
++      90,
++      305,
++      60,
++      392
++    ],
++    [
++      89,
++      309,
++      67,
++      392
++    ],
++    [
++      90,
++      313,
++      73,
++      392
++    ],
++    [
++      90,
++      319,
++      78,
++      392
++    ],
++    [
++      91,
++      324,
++      81,
++      392
++    ],
++    [
++      85,
++      328,
++      82,
++      392
++    ],
++    [
++      82,
++      330,
++      83,
++      392
++    ],
++    [
++      77,
++      332,
++      84,
++      392
++    ],
++    [
++      75,
++      334,
++      83,
++      392
++    ],
++    [
++      74,
++      336,
++      83,
++      392
++    ],
++    [
++      75,
++      340,
++      83,
++      392
++    ],
++    [
++      76,
++      345,
++      83,
++      392
++    ],
++    [
++      79,
++      352,
++      83,
++      392
++    ],
++    [
++      83,
++      359,
++      83,
++      392
++    ],
++    [
++      87,
++      367,
++      83,
++      392
++    ],
++    [
++      90,
++      375,
++      84,
++      392
++    ],
++    [
++      94,
++      382,
++      84,
++      392
++    ],
++    [
++      97,
++      387,
++      84,
++      392
++    ],
++    [
++      100,
++      390,
++      85,
++      392
++    ],
++    [
++      102,
++      391,
++      85,
++      392
++    ],
++    [
++      103,
++      392,
++      86,
++      392
++    ],
++    [
++      103,
++      392,
++      85,
++      392
++    ],
++    [
++      101,
++      389,
++      84,
++      392
++    ],
++    [
++      96,
++      385,
++      83,
++      392
++    ],
++    [
++      91,
++      380,
++      83,
++      392
++    ],
++    [
++      86,
++      374,
++      83,
++      392
++    ],
++    [
++      82,
++      368,
++      84,
++      392
++    ],
++    [
++      77,
++      361,
++      84,
++      392
++    ],
++    [
++      75,
++      354,
++      84,
++      392
++    ],
++    [
++      75,
++      349,
++      85,
++      392
++    ],
++    [
++      74,
++      344,
++      85,
++      392
++    ],
++    [
++      76,
++      338,
++      84,
++      392
++    ],
++    [
++      78,
++      333,
++      82,
++      392
++    ],
++    [
++      81,
++      329,
++      79,
++      392
++    ],
++    [
++      84,
++      325,
++      75,
++      392
++    ],
++    [
++      88,
++      322,
++      69,
++      392
++    ],
++    [
++      91,
++      319,
++      64,
++      392
++    ],
++    [
++      95,
++      319,
++      58,
++      392
++    ],
++    [
++      101,
++      317,
++      50,
++      392
++    ],
++    [
++      106,
++      315,
++      43,
++      392
++    ],
++    [
++      113,
++      313,
++      36,
++      392
++    ],
++    [
++      119,
++      311,
++      30,
++      392
++    ],
++    [
++      122,
++      308,
++      26,
++      392
++    ],
++    [
++      126,
++      306,
++      21,
++      392
++    ],
++    [
++      129,
++      304,
++      18,
++      392
++    ],
++    [
++      131,
++      303,
++      16,
++      392
++    ],
++    [
++      131,
++      302,
++      15,
++      391
++    ],
++    [
++      130,
++      303,
++      15,
++      391
++    ],
++    [
++      129,
++      302,
++      15,
++      391
++    ],
++    [
++      128,
++      301,
++      15,
++      391
++    ],
++    [
++      128,
++      299,
++      15,
++      391
++    ],
++    [
++      129,
++      296,
++      15,
++      391
++    ],
++    [
++      128,
++      292,
++      16,
++      391
++    ],
++    [
++      127,
++      289,
++      17,
++      391
++    ],
++    [
++      128,
++      286,
++      18,
++      391
++    ],
++    [
++      128,
++      283,
++      18,
++      391
++    ],
++    [
++      128,
++      280,
++      18,
++      391
++    ],
++    [
++      127,
++      279,
++      18,
++      391
++    ],
++    [
++      128,
++      279,
++      18,
++      391
++    ],
++    [
++      130,
++      279,
++      18,
++      391
++    ],
++    [
++      132,
++      279,
++      19,
++      391
++    ],
++    [
++      131,
++      279,
++      19,
++      391
++    ],
++    [
++      129,
++      279,
++      18,
++      391
++    ],
++    [
++      127,
++      279,
++      18,
++      391
++    ],
++    [
++      125,
++      279,
++      17,
++      391
++    ],
++    [
++      123,
++      279,
++      17,
++      391
++    ]
++  ],
++  "canvas_compliant": true,
++  "video": {
++    "file": "xmas_hair_twirl_tease.mp4",
++    "layout": "alpha_side_by_side",
++    "codec": "h264 high yuv420p full-range bt709",
++    "crf": 16,
++    "edge_bleed_px": 0,
++    "width": 800,
++    "height": 400,
++    "frame_count": 96,
++    "fps": 12.0,
++    "bytes": 1434932,
++    "quality": {
++      "edge_mae": 2.061,
++      "edge_p99": 15.48,
++      "halo_dark": 0.036,
++      "halo_light": -0.084,
++      "alpha_mae": 0.0776
++    },
++    "tool": "tools/video-pipeline/pack_mp4.py"
++  },
++  "matte_clean": {
++    "version": 6,
++    "tool": "tools/matte-clean/matte_clean.py",
++    "sheet_sha256": "7b0d72d30df1758b99c04d3be593b67636bc4098a1fc0c1b32438628bd27bfc0",
++    "source_sha256": "5abbd4ac12e09b3c69fc7f3e4e0a5ef351048b56a41f98746416deb770ba312c"
++  },
++  "severity": 2,
++  "system": false,
++  "season": "xmas",
++  "outfit": "xmas",
++  "notes": "Xmas idle variant: twirls a pigtail, lip bite, half-lidded bedroom gaze. Covered; face push-in. QA held it for 28 floating specks: those are her tail tip (spade), cut off from the tail by the bottom edge of the 1.8x face push-in on frames 37-65; real art, kept. Review 2026-12-23 (art/xmas-variants-1): frames composited over grey and checked, every frame of the push-in (20-79) plus every 4th frame elsewhere; adult, bikini top and bottoms opaque and in place on every frame, hands on hair/strap/tie/props only, one tail, no debris, fringe or holes, loop closes."
++}
+\ No newline at end of file
+diff --git a/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease.mp4 b/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease.mp4
+new file mode 100644
+index 00000000..1283ed19
+--- /dev/null
++++ b/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease.mp4
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:363b41f1c1b43a2479dbefc540a68cf8d508608b26181535f403daa088b6f151
++size 1434932
+diff --git a/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease_sheet.png b/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease_sheet.png
+new file mode 100644
+index 00000000..c3a00c56
+--- /dev/null
++++ b/assets/generated/xmas_hair_twirl_tease/xmas_hair_twirl_tease_sheet.png
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:52c0efc3a192c3e82e99fe47871b8e1ca384541a743116d73ff22d35dc13e26b
++size 9141914
+diff --git a/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow.json b/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow.json
+new file mode 100644
+index 00000000..ad045d9c
+--- /dev/null
++++ b/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow.json
+@@ -0,0 +1,787 @@
++{
++  "name": "xmas_hip_sway_slow",
++  "placeholder": false,
++  "frame_count": 96,
++  "frame_width": 400,
++  "frame_height": 400,
++  "canvas_w": 400,
++  "canvas_h": 400,
++  "layout": "horizontal_strip",
++  "sheet": "xmas_hip_sway_slow_sheet.png",
++  "frames_dir": "frames/",
++  "fps": 12.0,
++  "loop": true,
++  "baseline_y": 392,
++  "anchor": [
++    200,
++    392
++  ],
++  "style": "canonical_ko (thigh-highs + shorts)",
++  "source": "grok-imagine-video",
++  "scale": 0.585,
++  "body_anchor_x": 200,
++  "facing": "front",
++  "source_files": [
++    "../../../scratch-outfit-xmas1/raw/xmas_hip_sway_slow_a.mp4"
++  ],
++  "source_frame_range": {
++    "first": 1,
++    "last": 191,
++    "step": 2,
++    "video_fps": 24,
++    "note": "1-based ffmpeg frame numbers"
++  },
++  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = pose still) + tools/video-pipeline/zoom_tease.py",
++  "matte_version": "matte_v2.1 (full-res, single pass)",
++  "matte_tool": "tools/video-pipeline/zoom_tease.py (matte_v2 functions)",
++  "centering": "fixed",
++  "baseline_snap": "per-frame (smoothed)",
++  "cleavage_zoom": {
++    "zmax": 1.8,
++    "focus_canvas_xy": [
++      191.96499999999997,
++      53.76499999999999
++    ],
++    "target_canvas_xy": [
++      200.0,
++      150.0
++    ],
++    "keyframes_ease_in_hold_out": [
++      [
++        20,
++        36,
++        60,
++        76
++      ]
++    ],
++    "cycles": 1,
++    "easing": "smoothstep",
++    "source_px_per_canvas_px_at_zmax": 0.95,
++    "zoom_per_frame": [
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.009,
++      1.0344,
++      1.0738,
++      1.125,
++      1.1855,
++      1.2531,
++      1.3254,
++      1.4,
++      1.4746,
++      1.5469,
++      1.6145,
++      1.675,
++      1.7262,
++      1.7656,
++      1.791,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.791,
++      1.7656,
++      1.7262,
++      1.675,
++      1.6145,
++      1.5469,
++      1.4746,
++      1.4,
++      1.3254,
++      1.2531,
++      1.1855,
++      1.125,
++      1.0738,
++      1.0344,
++      1.009,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0
++    ],
++    "note": "baked progressive crop+scale from the full-res matte; first/last frames at normal framing"
++  },
++  "baked_secondary_motion": [
++    "breathing",
++    "sway",
++    "pigtails",
++    "tail",
++    "chest_follow"
++  ],
++  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
++  "tags": [
++    "baked_motion",
++    "idle_variant",
++    "outfit:xmas",
++    "season:xmas",
++    "seasonal",
++    "severity:2",
++    "variant_of:idle"
++  ],
++  "bbox_per_frame": [
++    [
++      123,
++      260,
++      19,
++      392
++    ],
++    [
++      123,
++      260,
++      19,
++      392
++    ],
++    [
++      123,
++      260,
++      19,
++      392
++    ],
++    [
++      123,
++      260,
++      19,
++      392
++    ],
++    [
++      124,
++      260,
++      19,
++      392
++    ],
++    [
++      124,
++      260,
++      19,
++      392
++    ],
++    [
++      124,
++      260,
++      19,
++      392
++    ],
++    [
++      125,
++      260,
++      19,
++      392
++    ],
++    [
++      126,
++      260,
++      19,
++      392
++    ],
++    [
++      127,
++      260,
++      19,
++      392
++    ],
++    [
++      128,
++      260,
++      18,
++      392
++    ],
++    [
++      128,
++      260,
++      18,
++      392
++    ],
++    [
++      128,
++      260,
++      18,
++      392
++    ],
++    [
++      129,
++      260,
++      18,
++      392
++    ],
++    [
++      129,
++      260,
++      18,
++      392
++    ],
++    [
++      129,
++      260,
++      18,
++      392
++    ],
++    [
++      129,
++      260,
++      18,
++      392
++    ],
++    [
++      129,
++      260,
++      18,
++      392
++    ],
++    [
++      128,
++      260,
++      18,
++      392
++    ],
++    [
++      128,
++      260,
++      18,
++      392
++    ],
++    [
++      128,
++      260,
++      18,
++      392
++    ],
++    [
++      128,
++      261,
++      18,
++      392
++    ],
++    [
++      127,
++      254,
++      20,
++      392
++    ],
++    [
++      125,
++      257,
++      24,
++      392
++    ],
++    [
++      123,
++      262,
++      28,
++      392
++    ],
++    [
++      121,
++      267,
++      33,
++      392
++    ],
++    [
++      119,
++      274,
++      39,
++      392
++    ],
++    [
++      117,
++      280,
++      45,
++      392
++    ],
++    [
++      114,
++      287,
++      51,
++      392
++    ],
++    [
++      112,
++      294,
++      58,
++      392
++    ],
++    [
++      110,
++      300,
++      64,
++      392
++    ],
++    [
++      107,
++      304,
++      69,
++      392
++    ],
++    [
++      104,
++      307,
++      75,
++      392
++    ],
++    [
++      100,
++      307,
++      79,
++      392
++    ],
++    [
++      96,
++      306,
++      82,
++      392
++    ],
++    [
++      93,
++      305,
++      84,
++      392
++    ],
++    [
++      89,
++      303,
++      86,
++      392
++    ],
++    [
++      86,
++      302,
++      86,
++      392
++    ],
++    [
++      84,
++      301,
++      87,
++      392
++    ],
++    [
++      81,
++      301,
++      87,
++      392
++    ],
++    [
++      79,
++      300,
++      88,
++      392
++    ],
++    [
++      78,
++      299,
++      89,
++      392
++    ],
++    [
++      77,
++      299,
++      89,
++      392
++    ],
++    [
++      78,
++      299,
++      89,
++      392
++    ],
++    [
++      80,
++      299,
++      88,
++      392
++    ],
++    [
++      82,
++      299,
++      88,
++      392
++    ],
++    [
++      84,
++      301,
++      87,
++      392
++    ],
++    [
++      85,
++      301,
++      87,
++      392
++    ],
++    [
++      86,
++      301,
++      87,
++      392
++    ],
++    [
++      85,
++      301,
++      87,
++      392
++    ],
++    [
++      84,
++      301,
++      87,
++      392
++    ],
++    [
++      82,
++      301,
++      87,
++      392
++    ],
++    [
++      80,
++      300,
++      88,
++      392
++    ],
++    [
++      78,
++      299,
++      89,
++      392
++    ],
++    [
++      77,
++      299,
++      89,
++      392
++    ],
++    [
++      78,
++      299,
++      88,
++      392
++    ],
++    [
++      80,
++      299,
++      87,
++      392
++    ],
++    [
++      83,
++      301,
++      87,
++      392
++    ],
++    [
++      87,
++      306,
++      87,
++      392
++    ],
++    [
++      90,
++      310,
++      87,
++      392
++    ],
++    [
++      94,
++      313,
++      87,
++      392
++    ],
++    [
++      97,
++      314,
++      86,
++      392
++    ],
++    [
++      100,
++      313,
++      84,
++      392
++    ],
++    [
++      104,
++      313,
++      81,
++      392
++    ],
++    [
++      106,
++      311,
++      77,
++      392
++    ],
++    [
++      109,
++      306,
++      72,
++      392
++    ],
++    [
++      111,
++      299,
++      66,
++      392
++    ],
++    [
++      113,
++      292,
++      60,
++      392
++    ],
++    [
++      114,
++      284,
++      53,
++      392
++    ],
++    [
++      115,
++      276,
++      47,
++      392
++    ],
++    [
++      117,
++      268,
++      41,
++      392
++    ],
++    [
++      117,
++      261,
++      35,
++      392
++    ],
++    [
++      118,
++      257,
++      29,
++      392
++    ],
++    [
++      118,
++      252,
++      25,
++      392
++    ],
++    [
++      119,
++      253,
++      21,
++      392
++    ],
++    [
++      118,
++      261,
++      19,
++      392
++    ],
++    [
++      118,
++      260,
++      19,
++      392
++    ],
++    [
++      117,
++      260,
++      19,
++      392
++    ],
++    [
++      117,
++      260,
++      19,
++      392
++    ],
++    [
++      118,
++      260,
++      19,
++      392
++    ],
++    [
++      120,
++      260,
++      18,
++      392
++    ],
++    [
++      122,
++      260,
++      18,
++      392
++    ],
++    [
++      124,
++      260,
++      18,
++      392
++    ],
++    [
++      127,
++      260,
++      18,
++      392
++    ],
++    [
++      128,
++      260,
++      18,
++      392
++    ],
++    [
++      130,
++      260,
++      19,
++      392
++    ],
++    [
++      131,
++      260,
++      19,
++      392
++    ],
++    [
++      131,
++      260,
++      19,
++      392
++    ],
++    [
++      131,
++      260,
++      19,
++      392
++    ],
++    [
++      131,
++      260,
++      19,
++      392
++    ],
++    [
++      130,
++      260,
++      19,
++      392
++    ],
++    [
++      130,
++      260,
++      19,
++      392
++    ],
++    [
++      128,
++      260,
++      19,
++      392
++    ],
++    [
++      127,
++      260,
++      19,
++      392
++    ],
++    [
++      126,
++      260,
++      19,
++      392
++    ],
++    [
++      125,
++      260,
++      18,
++      392
++    ]
++  ],
++  "canvas_compliant": true,
++  "video": {
++    "file": "xmas_hip_sway_slow.mp4",
++    "layout": "alpha_side_by_side",
++    "codec": "h264 high yuv420p full-range bt709",
++    "crf": 16,
++    "edge_bleed_px": 0,
++    "width": 800,
++    "height": 400,
++    "frame_count": 96,
++    "fps": 12.0,
++    "bytes": 1138215,
++    "quality": {
++      "edge_mae": 1.94,
++      "edge_p99": 16.0,
++      "halo_dark": 0.033,
++      "halo_light": -0.078,
++      "alpha_mae": 0.0639
++    },
++    "tool": "tools/video-pipeline/pack_mp4.py"
++  },
++  "matte_clean": {
++    "version": 6,
++    "tool": "tools/matte-clean/matte_clean.py",
++    "sheet_sha256": "f12717b703e8a75ce56abeb5c5b75d505c77f166c53b070685d0a6311c452649",
++    "source_sha256": "d77de936126c50bb4086cc9b4ab087c68f64397a4c0d63ec35103f03c78bcf2a"
++  },
++  "severity": 2,
++  "system": false,
++  "season": "xmas",
++  "outfit": "xmas",
++  "notes": "Xmas idle variant: slow hip sway with a look over her shoulder. Covered; face push-in. QA held it for 35 floating specks: those are her tail tip (spade), cut off from the tail by the bottom edge of the 1.8x face push-in on frames 31-65; real art, kept. Review 2026-12-23 (art/xmas-variants-1): frames composited over grey and checked, every frame of the push-in (20-79) plus every 4th frame elsewhere; adult, bikini top and bottoms opaque and in place on every frame, hands on hair/strap/tie/props only, one tail, no debris, fringe or holes, loop closes."
++}
+\ No newline at end of file
+diff --git a/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow.mp4 b/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow.mp4
+new file mode 100644
+index 00000000..4c4e8e59
+--- /dev/null
++++ b/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow.mp4
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:53ea73969ecd752fb626fd797c844687e1dc8926409aca5cab1226c3b8d34ae1
++size 1138215
+diff --git a/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow_sheet.png b/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow_sheet.png
+new file mode 100644
+index 00000000..b7d5aa48
+--- /dev/null
++++ b/assets/generated/xmas_hip_sway_slow/xmas_hip_sway_slow_sheet.png
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:dc3af8b2c0f7e51983da87285b76cd3827dea74c98fa801252100a2afebce67b
++size 8089006
+diff --git a/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.json b/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.json
+new file mode 100644
+index 00000000..c5e60f91
+--- /dev/null
++++ b/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.json
+@@ -0,0 +1,787 @@
++{
++  "name": "xmas_mistletoe_candycane_lean",
++  "placeholder": false,
++  "frame_count": 96,
++  "frame_width": 400,
++  "frame_height": 400,
++  "canvas_w": 400,
++  "canvas_h": 400,
++  "layout": "horizontal_strip",
++  "sheet": "xmas_mistletoe_candycane_lean_sheet.png",
++  "frames_dir": "frames/",
++  "fps": 12.0,
++  "loop": true,
++  "baseline_y": 392,
++  "anchor": [
++    200,
++    392
++  ],
++  "style": "canonical_ko (thigh-highs + shorts)",
++  "source": "grok-imagine-video",
++  "scale": 0.585,
++  "body_anchor_x": 200,
++  "facing": "front",
++  "source_files": [
++    "../../../scratch-outfit-xmas1/raw/xmas_mistletoe_candycane_lean_a.mp4"
++  ],
++  "source_frame_range": {
++    "first": 1,
++    "last": 191,
++    "step": 2,
++    "video_fps": 24,
++    "note": "1-based ffmpeg frame numbers"
++  },
++  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = pose still) + tools/video-pipeline/zoom_tease.py",
++  "matte_version": "matte_v2.1 (full-res, single pass)",
++  "matte_tool": "tools/video-pipeline/zoom_tease.py (matte_v2 functions)",
++  "centering": "fixed",
++  "baseline_snap": "per-frame (smoothed)",
++  "cleavage_zoom": {
++    "zmax": 1.8,
++    "focus_canvas_xy": [
++      185.77499999999998,
++      53.935
++    ],
++    "target_canvas_xy": [
++      200.0,
++      150.0
++    ],
++    "keyframes_ease_in_hold_out": [
++      [
++        20,
++        36,
++        60,
++        76
++      ]
++    ],
++    "cycles": 1,
++    "easing": "smoothstep",
++    "source_px_per_canvas_px_at_zmax": 0.95,
++    "zoom_per_frame": [
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.009,
++      1.0344,
++      1.0738,
++      1.125,
++      1.1855,
++      1.2531,
++      1.3254,
++      1.4,
++      1.4746,
++      1.5469,
++      1.6145,
++      1.675,
++      1.7262,
++      1.7656,
++      1.791,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.791,
++      1.7656,
++      1.7262,
++      1.675,
++      1.6145,
++      1.5469,
++      1.4746,
++      1.4,
++      1.3254,
++      1.2531,
++      1.1855,
++      1.125,
++      1.0738,
++      1.0344,
++      1.009,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0
++    ],
++    "note": "baked progressive crop+scale from the full-res matte; first/last frames at normal framing"
++  },
++  "baked_secondary_motion": [
++    "breathing",
++    "sway",
++    "pigtails",
++    "tail",
++    "chest_follow"
++  ],
++  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
++  "tags": [
++    "baked_motion",
++    "idle_variant",
++    "outfit:xmas",
++    "season:xmas",
++    "seasonal",
++    "severity:2",
++    "variant_of:idle"
++  ],
++  "bbox_per_frame": [
++    [
++      103,
++      289,
++      19,
++      392
++    ],
++    [
++      103,
++      283,
++      20,
++      392
++    ],
++    [
++      103,
++      276,
++      20,
++      392
++    ],
++    [
++      104,
++      270,
++      21,
++      392
++    ],
++    [
++      104,
++      270,
++      22,
++      392
++    ],
++    [
++      104,
++      273,
++      21,
++      392
++    ],
++    [
++      105,
++      275,
++      20,
++      392
++    ],
++    [
++      105,
++      278,
++      19,
++      392
++    ],
++    [
++      105,
++      280,
++      18,
++      392
++    ],
++    [
++      105,
++      291,
++      17,
++      392
++    ],
++    [
++      105,
++      301,
++      17,
++      392
++    ],
++    [
++      105,
++      308,
++      17,
++      392
++    ],
++    [
++      105,
++      309,
++      17,
++      392
++    ],
++    [
++      105,
++      305,
++      17,
++      392
++    ],
++    [
++      105,
++      295,
++      17,
++      392
++    ],
++    [
++      105,
++      281,
++      18,
++      392
++    ],
++    [
++      105,
++      277,
++      17,
++      392
++    ],
++    [
++      106,
++      275,
++      17,
++      392
++    ],
++    [
++      106,
++      273,
++      17,
++      392
++    ],
++    [
++      106,
++      271,
++      17,
++      392
++    ],
++    [
++      106,
++      269,
++      17,
++      392
++    ],
++    [
++      106,
++      277,
++      18,
++      392
++    ],
++    [
++      105,
++      293,
++      20,
++      392
++    ],
++    [
++      103,
++      314,
++      26,
++      392
++    ],
++    [
++      100,
++      335,
++      30,
++      392
++    ],
++    [
++      97,
++      354,
++      36,
++      392
++    ],
++    [
++      92,
++      368,
++      42,
++      392
++    ],
++    [
++      88,
++      377,
++      49,
++      392
++    ],
++    [
++      84,
++      380,
++      56,
++      392
++    ],
++    [
++      79,
++      374,
++      62,
++      392
++    ],
++    [
++      75,
++      364,
++      67,
++      392
++    ],
++    [
++      70,
++      352,
++      71,
++      392
++    ],
++    [
++      67,
++      363,
++      75,
++      392
++    ],
++    [
++      65,
++      369,
++      77,
++      392
++    ],
++    [
++      63,
++      371,
++      81,
++      392
++    ],
++    [
++      63,
++      378,
++      82,
++      392
++    ],
++    [
++      63,
++      391,
++      83,
++      392
++    ],
++    [
++      64,
++      399,
++      83,
++      392
++    ],
++    [
++      65,
++      399,
++      83,
++      392
++    ],
++    [
++      65,
++      399,
++      82,
++      392
++    ],
++    [
++      63,
++      399,
++      83,
++      392
++    ],
++    [
++      63,
++      399,
++      83,
++      392
++    ],
++    [
++      63,
++      399,
++      83,
++      392
++    ],
++    [
++      64,
++      399,
++      83,
++      392
++    ],
++    [
++      63,
++      399,
++      84,
++      392
++    ],
++    [
++      63,
++      390,
++      85,
++      392
++    ],
++    [
++      64,
++      372,
++      87,
++      392
++    ],
++    [
++      62,
++      365,
++      89,
++      392
++    ],
++    [
++      62,
++      365,
++      90,
++      392
++    ],
++    [
++      62,
++      368,
++      90,
++      392
++    ],
++    [
++      62,
++      372,
++      91,
++      392
++    ],
++    [
++      62,
++      381,
++      91,
++      392
++    ],
++    [
++      62,
++      396,
++      91,
++      392
++    ],
++    [
++      62,
++      399,
++      91,
++      392
++    ],
++    [
++      62,
++      399,
++      91,
++      392
++    ],
++    [
++      62,
++      399,
++      91,
++      392
++    ],
++    [
++      62,
++      399,
++      92,
++      392
++    ],
++    [
++      62,
++      399,
++      92,
++      392
++    ],
++    [
++      64,
++      399,
++      91,
++      392
++    ],
++    [
++      63,
++      399,
++      89,
++      392
++    ],
++    [
++      64,
++      399,
++      87,
++      392
++    ],
++    [
++      66,
++      381,
++      85,
++      392
++    ],
++    [
++      65,
++      364,
++      82,
++      392
++    ],
++    [
++      67,
++      356,
++      78,
++      392
++    ],
++    [
++      70,
++      349,
++      73,
++      392
++    ],
++    [
++      74,
++      345,
++      67,
++      392
++    ],
++    [
++      78,
++      344,
++      62,
++      392
++    ],
++    [
++      82,
++      344,
++      56,
++      392
++    ],
++    [
++      87,
++      346,
++      50,
++      392
++    ],
++    [
++      90,
++      350,
++      43,
++      392
++    ],
++    [
++      95,
++      350,
++      38,
++      392
++    ],
++    [
++      99,
++      346,
++      32,
++      392
++    ],
++    [
++      102,
++      339,
++      26,
++      392
++    ],
++    [
++      105,
++      329,
++      23,
++      392
++    ],
++    [
++      108,
++      319,
++      19,
++      392
++    ],
++    [
++      109,
++      308,
++      17,
++      392
++    ],
++    [
++      109,
++      298,
++      17,
++      391
++    ],
++    [
++      109,
++      289,
++      18,
++      391
++    ],
++    [
++      108,
++      285,
++      18,
++      391
++    ],
++    [
++      108,
++      282,
++      19,
++      391
++    ],
++    [
++      107,
++      285,
++      20,
++      391
++    ],
++    [
++      106,
++      288,
++      20,
++      391
++    ],
++    [
++      105,
++      289,
++      19,
++      391
++    ],
++    [
++      105,
++      287,
++      19,
++      391
++    ],
++    [
++      104,
++      288,
++      19,
++      391
++    ],
++    [
++      104,
++      291,
++      19,
++      391
++    ],
++    [
++      103,
++      293,
++      19,
++      391
++    ],
++    [
++      103,
++      294,
++      19,
++      392
++    ],
++    [
++      103,
++      295,
++      19,
++      392
++    ],
++    [
++      103,
++      294,
++      19,
++      392
++    ],
++    [
++      103,
++      292,
++      19,
++      392
++    ],
++    [
++      103,
++      289,
++      19,
++      392
++    ],
++    [
++      103,
++      287,
++      19,
++      392
++    ],
++    [
++      103,
++      285,
++      19,
++      392
++    ],
++    [
++      103,
++      285,
++      19,
++      392
++    ],
++    [
++      103,
++      286,
++      19,
++      392
++    ]
++  ],
++  "canvas_compliant": false,
++  "video": {
++    "file": "xmas_mistletoe_candycane_lean.mp4",
++    "layout": "alpha_side_by_side",
++    "codec": "h264 high yuv420p full-range bt709",
++    "crf": 16,
++    "edge_bleed_px": 0,
++    "width": 800,
++    "height": 400,
++    "frame_count": 96,
++    "fps": 12.0,
++    "bytes": 1467144,
++    "quality": {
++      "edge_mae": 2.22,
++      "edge_p99": 17.0,
++      "halo_dark": 0.025,
++      "halo_light": -0.067,
++      "alpha_mae": 0.0816
++    },
++    "tool": "tools/video-pipeline/pack_mp4.py"
++  },
++  "matte_clean": {
++    "version": 6,
++    "tool": "tools/matte-clean/matte_clean.py",
++    "sheet_sha256": "ecb2a410c4c59bde6f9ee49a4835437f3669ac0d5889ef1d64698558a56a613c",
++    "source_sha256": "272a8ca3b6ed8868db8dc594cfd6937ee9a684730f5b0955250d394a50f033b2"
++  },
++  "severity": 2,
++  "system": false,
++  "season": "xmas",
++  "outfit": "xmas",
++  "notes": "Xmas idle variant: leans on a candy cane under mistletoe and winks. Covered; face push-in. QA held it for 35 floating specks and a 1.80 px centroid jump: the specks are her tail tip (spade) on its stem, separated from her body by the bottom edge of the 1.8x face push-in on frames 32-66; real art, kept. The jump is the camera push-in/pull-out at frames 28-29, not a loop jump; loop seam is small. Review 2026-12-23 (art/xmas-variants-1): frames composited over grey and checked, every frame of the push-in (20-79) plus every 4th frame elsewhere; adult, bikini top and bottoms opaque and in place on every frame, hands on hair/strap/tie/props only, one tail, no debris, fringe or holes, loop closes."
++}
+\ No newline at end of file
+diff --git a/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.mp4 b/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.mp4
+new file mode 100644
+index 00000000..480417fe
+--- /dev/null
++++ b/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean.mp4
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:4062dc85596bc8153e782785cb36e96c8f20d957cab852e118b28f98178cf8b0
++size 1467144
+diff --git a/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean_sheet.png b/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean_sheet.png
+new file mode 100644
+index 00000000..3654ff14
+--- /dev/null
++++ b/assets/generated/xmas_mistletoe_candycane_lean/xmas_mistletoe_candycane_lean_sheet.png
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:9601b3ec6da9ccef99727f5137709f31b138452a4133b3b4f3d9e26ccbd36ddb
++size 9665414
+diff --git a/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.json b/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.json
+new file mode 100644
+index 00000000..cbee3cb5
+--- /dev/null
++++ b/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.json
+@@ -0,0 +1,787 @@
++{
++  "name": "xmas_oops_lean_top_shift_catch",
++  "placeholder": false,
++  "frame_count": 96,
++  "frame_width": 400,
++  "frame_height": 400,
++  "canvas_w": 400,
++  "canvas_h": 400,
++  "layout": "horizontal_strip",
++  "sheet": "xmas_oops_lean_top_shift_catch_sheet.png",
++  "frames_dir": "frames/",
++  "fps": 12.0,
++  "loop": true,
++  "baseline_y": 392,
++  "anchor": [
++    200,
++    392
++  ],
++  "style": "canonical_ko (thigh-highs + shorts)",
++  "source": "grok-imagine-video",
++  "scale": 0.585,
++  "body_anchor_x": 200,
++  "facing": "front",
++  "source_files": [
++    "../../../scratch-outfit-xmas1/raw/xmas_oops_lean_top_shift_catch_b.mp4"
++  ],
++  "source_frame_range": {
++    "first": 1,
++    "last": 191,
++    "step": 2,
++    "video_fps": 24,
++    "note": "1-based ffmpeg frame numbers"
++  },
++  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = pose still) + tools/video-pipeline/zoom_tease.py",
++  "matte_version": "matte_v2.1 (full-res, single pass)",
++  "matte_tool": "tools/video-pipeline/zoom_tease.py (matte_v2 functions)",
++  "centering": "fixed",
++  "baseline_snap": "per-frame (smoothed)",
++  "cleavage_zoom": {
++    "zmax": 1.8,
++    "focus_canvas_xy": [
++      192.52999999999997,
++      48.839999999999996
++    ],
++    "target_canvas_xy": [
++      200.0,
++      150.0
++    ],
++    "keyframes_ease_in_hold_out": [
++      [
++        20,
++        36,
++        60,
++        76
++      ]
++    ],
++    "cycles": 1,
++    "easing": "smoothstep",
++    "source_px_per_canvas_px_at_zmax": 0.95,
++    "zoom_per_frame": [
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.009,
++      1.0344,
++      1.0738,
++      1.125,
++      1.1855,
++      1.2531,
++      1.3254,
++      1.4,
++      1.4746,
++      1.5469,
++      1.6145,
++      1.675,
++      1.7262,
++      1.7656,
++      1.791,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.791,
++      1.7656,
++      1.7262,
++      1.675,
++      1.6145,
++      1.5469,
++      1.4746,
++      1.4,
++      1.3254,
++      1.2531,
++      1.1855,
++      1.125,
++      1.0738,
++      1.0344,
++      1.009,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0
++    ],
++    "note": "baked progressive crop+scale from the full-res matte; first/last frames at normal framing"
++  },
++  "baked_secondary_motion": [
++    "breathing",
++    "sway",
++    "pigtails",
++    "tail",
++    "chest_follow"
++  ],
++  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
++  "tags": [
++    "baked_motion",
++    "idle_variant",
++    "outfit:xmas",
++    "season:xmas",
++    "seasonal",
++    "severity:3",
++    "variant_of:idle"
++  ],
++  "bbox_per_frame": [
++    [
++      144,
++      277,
++      13,
++      392
++    ],
++    [
++      144,
++      277,
++      13,
++      392
++    ],
++    [
++      144,
++      277,
++      12,
++      392
++    ],
++    [
++      144,
++      277,
++      12,
++      392
++    ],
++    [
++      144,
++      277,
++      12,
++      392
++    ],
++    [
++      144,
++      278,
++      12,
++      392
++    ],
++    [
++      144,
++      277,
++      12,
++      392
++    ],
++    [
++      144,
++      277,
++      12,
++      392
++    ],
++    [
++      144,
++      277,
++      12,
++      392
++    ],
++    [
++      142,
++      277,
++      13,
++      392
++    ],
++    [
++      140,
++      277,
++      13,
++      392
++    ],
++    [
++      138,
++      276,
++      13,
++      392
++    ],
++    [
++      137,
++      274,
++      14,
++      392
++    ],
++    [
++      136,
++      275,
++      14,
++      392
++    ],
++    [
++      135,
++      276,
++      13,
++      392
++    ],
++    [
++      135,
++      276,
++      13,
++      392
++    ],
++    [
++      134,
++      277,
++      12,
++      392
++    ],
++    [
++      135,
++      278,
++      11,
++      392
++    ],
++    [
++      135,
++      280,
++      10,
++      392
++    ],
++    [
++      137,
++      282,
++      10,
++      392
++    ],
++    [
++      138,
++      285,
++      10,
++      392
++    ],
++    [
++      138,
++      288,
++      11,
++      392
++    ],
++    [
++      137,
++      293,
++      14,
++      392
++    ],
++    [
++      137,
++      299,
++      17,
++      392
++    ],
++    [
++      135,
++      305,
++      22,
++      392
++    ],
++    [
++      132,
++      315,
++      28,
++      392
++    ],
++    [
++      130,
++      323,
++      34,
++      392
++    ],
++    [
++      127,
++      333,
++      41,
++      392
++    ],
++    [
++      125,
++      342,
++      48,
++      392
++    ],
++    [
++      122,
++      351,
++      55,
++      392
++    ],
++    [
++      121,
++      360,
++      62,
++      392
++    ],
++    [
++      119,
++      368,
++      68,
++      392
++    ],
++    [
++      117,
++      375,
++      74,
++      392
++    ],
++    [
++      116,
++      381,
++      77,
++      392
++    ],
++    [
++      114,
++      385,
++      80,
++      392
++    ],
++    [
++      112,
++      386,
++      81,
++      392
++    ],
++    [
++      111,
++      385,
++      82,
++      392
++    ],
++    [
++      111,
++      383,
++      82,
++      392
++    ],
++    [
++      110,
++      380,
++      81,
++      392
++    ],
++    [
++      109,
++      378,
++      81,
++      392
++    ],
++    [
++      108,
++      376,
++      82,
++      392
++    ],
++    [
++      106,
++      373,
++      82,
++      392
++    ],
++    [
++      107,
++      371,
++      81,
++      392
++    ],
++    [
++      107,
++      368,
++      81,
++      392
++    ],
++    [
++      105,
++      366,
++      81,
++      392
++    ],
++    [
++      105,
++      364,
++      82,
++      392
++    ],
++    [
++      106,
++      362,
++      82,
++      392
++    ],
++    [
++      105,
++      362,
++      82,
++      392
++    ],
++    [
++      105,
++      362,
++      82,
++      392
++    ],
++    [
++      104,
++      362,
++      81,
++      392
++    ],
++    [
++      103,
++      364,
++      81,
++      392
++    ],
++    [
++      102,
++      365,
++      80,
++      392
++    ],
++    [
++      102,
++      368,
++      80,
++      392
++    ],
++    [
++      102,
++      370,
++      80,
++      392
++    ],
++    [
++      103,
++      372,
++      80,
++      392
++    ],
++    [
++      104,
++      375,
++      80,
++      392
++    ],
++    [
++      105,
++      377,
++      81,
++      392
++    ],
++    [
++      106,
++      380,
++      82,
++      392
++    ],
++    [
++      106,
++      382,
++      83,
++      392
++    ],
++    [
++      106,
++      384,
++      83,
++      392
++    ],
++    [
++      106,
++      386,
++      83,
++      392
++    ],
++    [
++      105,
++      385,
++      81,
++      392
++    ],
++    [
++      106,
++      382,
++      79,
++      392
++    ],
++    [
++      107,
++      378,
++      74,
++      392
++    ],
++    [
++      108,
++      370,
++      70,
++      392
++    ],
++    [
++      110,
++      362,
++      64,
++      392
++    ],
++    [
++      113,
++      352,
++      58,
++      392
++    ],
++    [
++      117,
++      342,
++      52,
++      392
++    ],
++    [
++      121,
++      333,
++      45,
++      392
++    ],
++    [
++      125,
++      323,
++      39,
++      392
++    ],
++    [
++      129,
++      314,
++      33,
++      392
++    ],
++    [
++      132,
++      307,
++      27,
++      392
++    ],
++    [
++      135,
++      300,
++      22,
++      392
++    ],
++    [
++      138,
++      296,
++      17,
++      392
++    ],
++    [
++      139,
++      293,
++      13,
++      392
++    ],
++    [
++      140,
++      292,
++      11,
++      392
++    ],
++    [
++      141,
++      292,
++      10,
++      392
++    ],
++    [
++      142,
++      293,
++      10,
++      392
++    ],
++    [
++      142,
++      294,
++      10,
++      392
++    ],
++    [
++      144,
++      294,
++      10,
++      392
++    ],
++    [
++      145,
++      293,
++      10,
++      392
++    ],
++    [
++      147,
++      292,
++      10,
++      392
++    ],
++    [
++      148,
++      290,
++      10,
++      392
++    ],
++    [
++      149,
++      289,
++      10,
++      392
++    ],
++    [
++      149,
++      286,
++      10,
++      392
++    ],
++    [
++      149,
++      284,
++      10,
++      392
++    ],
++    [
++      147,
++      282,
++      10,
++      392
++    ],
++    [
++      145,
++      279,
++      11,
++      392
++    ],
++    [
++      144,
++      277,
++      11,
++      392
++    ],
++    [
++      143,
++      275,
++      12,
++      392
++    ],
++    [
++      142,
++      277,
++      12,
++      392
++    ],
++    [
++      142,
++      278,
++      12,
++      392
++    ],
++    [
++      142,
++      278,
++      13,
++      392
++    ],
++    [
++      142,
++      278,
++      13,
++      392
++    ],
++    [
++      142,
++      278,
++      13,
++      392
++    ],
++    [
++      143,
++      278,
++      13,
++      392
++    ]
++  ],
++  "canvas_compliant": true,
++  "video": {
++    "file": "xmas_oops_lean_top_shift_catch.mp4",
++    "layout": "alpha_side_by_side",
++    "codec": "h264 high yuv420p full-range bt709",
++    "crf": 16,
++    "edge_bleed_px": 0,
++    "width": 800,
++    "height": 400,
++    "frame_count": 96,
++    "fps": 12.0,
++    "bytes": 1140022,
++    "quality": {
++      "edge_mae": 1.936,
++      "edge_p99": 16.0,
++      "halo_dark": 0.035,
++      "halo_light": -0.084,
++      "alpha_mae": 0.061
++    },
++    "tool": "tools/video-pipeline/pack_mp4.py"
++  },
++  "matte_clean": {
++    "version": 6,
++    "tool": "tools/matte-clean/matte_clean.py",
++    "sheet_sha256": "1a916601b1868ccedc93962066246c3badb3730b54d87f27a8b2425b45c737b5",
++    "source_sha256": "99f7110c9e2fd8510d979c3f22ac4918d5f5f1b73ffd219b30f1986471848ed6"
++  },
++  "severity": 3,
++  "system": false,
++  "season": "xmas",
++  "outfit": "xmas",
++  "notes": "Xmas close-call: hands behind her neck, slight teasing tilt, top shifts and she settles it in time with a coy smile. Fully covered every frame; face/upper-body push-in only. QA held it for 30 floating specks: those are her tail tip (spade), cut off from the tail by the bottom edge of the 1.8x face push-in on frames 34-63; real art, kept. Review 2026-12-23 (art/xmas-variants-1): frames composited over grey and checked, every frame of the push-in (20-79) plus every 4th frame elsewhere; adult, bikini top and bottoms opaque and in place on every frame, hands on hair/strap/tie/props only, one tail, no debris, fringe or holes, loop closes."
++}
+\ No newline at end of file
+diff --git a/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.mp4 b/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.mp4
+new file mode 100644
+index 00000000..7b0e2a0d
+--- /dev/null
++++ b/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch.mp4
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:029aa04d009eb867cf15ebd861104d2d48987b6fce3cc6e246c4f0340267d19f
++size 1140022
+diff --git a/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch_sheet.png b/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch_sheet.png
+new file mode 100644
+index 00000000..ef1e6725
+--- /dev/null
++++ b/assets/generated/xmas_oops_lean_top_shift_catch/xmas_oops_lean_top_shift_catch_sheet.png
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:8611b1238312247d675006c1af62c023c9ce8f5344870c620c5ac06a553c9f67
++size 8267194
+diff --git a/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.json b/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.json
+new file mode 100644
+index 00000000..04e61a91
+--- /dev/null
++++ b/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.json
+@@ -0,0 +1,787 @@
++{
++  "name": "xmas_oops_strap_catch_giggle",
++  "placeholder": false,
++  "frame_count": 96,
++  "frame_width": 400,
++  "frame_height": 400,
++  "canvas_w": 400,
++  "canvas_h": 400,
++  "layout": "horizontal_strip",
++  "sheet": "xmas_oops_strap_catch_giggle_sheet.png",
++  "frames_dir": "frames/",
++  "fps": 12.0,
++  "loop": true,
++  "baseline_y": 392,
++  "anchor": [
++    200,
++    392
++  ],
++  "style": "canonical_ko (thigh-highs + shorts)",
++  "source": "grok-imagine-video",
++  "scale": 0.585,
++  "body_anchor_x": 200,
++  "facing": "front",
++  "source_files": [
++    "../../../scratch-outfit-xmas1/raw/xmas_oops_strap_catch_giggle_a.mp4"
++  ],
++  "source_frame_range": {
++    "first": 1,
++    "last": 191,
++    "step": 2,
++    "video_fps": 24,
++    "note": "1-based ffmpeg frame numbers"
++  },
++  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = pose still) + tools/video-pipeline/zoom_tease.py",
++  "matte_version": "matte_v2.1 (full-res, single pass)",
++  "matte_tool": "tools/video-pipeline/zoom_tease.py (matte_v2 functions)",
++  "centering": "fixed",
++  "baseline_snap": "per-frame (smoothed)",
++  "cleavage_zoom": {
++    "zmax": 1.8,
++    "focus_canvas_xy": [
++      194.52999999999997,
++      50.839999999999996
++    ],
++    "target_canvas_xy": [
++      200.0,
++      150.0
++    ],
++    "keyframes_ease_in_hold_out": [
++      [
++        20,
++        36,
++        60,
++        76
++      ]
++    ],
++    "cycles": 1,
++    "easing": "smoothstep",
++    "source_px_per_canvas_px_at_zmax": 0.95,
++    "zoom_per_frame": [
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.009,
++      1.0344,
++      1.0738,
++      1.125,
++      1.1855,
++      1.2531,
++      1.3254,
++      1.4,
++      1.4746,
++      1.5469,
++      1.6145,
++      1.675,
++      1.7262,
++      1.7656,
++      1.791,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.791,
++      1.7656,
++      1.7262,
++      1.675,
++      1.6145,
++      1.5469,
++      1.4746,
++      1.4,
++      1.3254,
++      1.2531,
++      1.1855,
++      1.125,
++      1.0738,
++      1.0344,
++      1.009,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0
++    ],
++    "note": "baked progressive crop+scale from the full-res matte; first/last frames at normal framing"
++  },
++  "baked_secondary_motion": [
++    "breathing",
++    "sway",
++    "pigtails",
++    "tail",
++    "chest_follow"
++  ],
++  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
++  "tags": [
++    "baked_motion",
++    "idle_variant",
++    "outfit:xmas",
++    "season:xmas",
++    "seasonal",
++    "severity:3",
++    "variant_of:idle"
++  ],
++  "bbox_per_frame": [
++    [
++      147,
++      277,
++      15,
++      392
++    ],
++    [
++      147,
++      277,
++      15,
++      392
++    ],
++    [
++      147,
++      277,
++      15,
++      392
++    ],
++    [
++      147,
++      277,
++      15,
++      392
++    ],
++    [
++      147,
++      277,
++      15,
++      392
++    ],
++    [
++      148,
++      278,
++      14,
++      392
++    ],
++    [
++      148,
++      278,
++      14,
++      392
++    ],
++    [
++      148,
++      280,
++      13,
++      392
++    ],
++    [
++      149,
++      281,
++      13,
++      392
++    ],
++    [
++      150,
++      281,
++      12,
++      392
++    ],
++    [
++      150,
++      282,
++      12,
++      392
++    ],
++    [
++      149,
++      284,
++      12,
++      392
++    ],
++    [
++      149,
++      284,
++      13,
++      392
++    ],
++    [
++      148,
++      285,
++      14,
++      392
++    ],
++    [
++      147,
++      285,
++      17,
++      392
++    ],
++    [
++      146,
++      285,
++      20,
++      392
++    ],
++    [
++      144,
++      285,
++      25,
++      392
++    ],
++    [
++      143,
++      284,
++      29,
++      392
++    ],
++    [
++      143,
++      284,
++      32,
++      392
++    ],
++    [
++      143,
++      283,
++      35,
++      392
++    ],
++    [
++      144,
++      282,
++      36,
++      392
++    ],
++    [
++      144,
++      284,
++      36,
++      392
++    ],
++    [
++      144,
++      285,
++      39,
++      392
++    ],
++    [
++      143,
++      289,
++      41,
++      392
++    ],
++    [
++      143,
++      293,
++      45,
++      392
++    ],
++    [
++      143,
++      298,
++      50,
++      392
++    ],
++    [
++      142,
++      303,
++      57,
++      392
++    ],
++    [
++      140,
++      309,
++      65,
++      392
++    ],
++    [
++      137,
++      315,
++      73,
++      392
++    ],
++    [
++      133,
++      320,
++      81,
++      392
++    ],
++    [
++      130,
++      325,
++      90,
++      392
++    ],
++    [
++      129,
++      331,
++      97,
++      392
++    ],
++    [
++      134,
++      336,
++      104,
++      392
++    ],
++    [
++      133,
++      341,
++      110,
++      392
++    ],
++    [
++      133,
++      344,
++      115,
++      392
++    ],
++    [
++      132,
++      347,
++      119,
++      392
++    ],
++    [
++      133,
++      348,
++      123,
++      392
++    ],
++    [
++      134,
++      349,
++      125,
++      392
++    ],
++    [
++      134,
++      349,
++      128,
++      392
++    ],
++    [
++      135,
++      349,
++      130,
++      392
++    ],
++    [
++      135,
++      349,
++      132,
++      392
++    ],
++    [
++      136,
++      350,
++      133,
++      392
++    ],
++    [
++      136,
++      350,
++      133,
++      392
++    ],
++    [
++      136,
++      350,
++      133,
++      392
++    ],
++    [
++      136,
++      350,
++      132,
++      392
++    ],
++    [
++      136,
++      350,
++      131,
++      392
++    ],
++    [
++      135,
++      351,
++      130,
++      392
++    ],
++    [
++      135,
++      351,
++      130,
++      392
++    ],
++    [
++      136,
++      351,
++      130,
++      392
++    ],
++    [
++      136,
++      351,
++      131,
++      392
++    ],
++    [
++      136,
++      351,
++      132,
++      392
++    ],
++    [
++      137,
++      351,
++      133,
++      392
++    ],
++    [
++      137,
++      350,
++      134,
++      392
++    ],
++    [
++      137,
++      349,
++      134,
++      392
++    ],
++    [
++      137,
++      349,
++      133,
++      392
++    ],
++    [
++      138,
++      350,
++      128,
++      392
++    ],
++    [
++      137,
++      352,
++      122,
++      392
++    ],
++    [
++      137,
++      353,
++      113,
++      392
++    ],
++    [
++      135,
++      355,
++      104,
++      392
++    ],
++    [
++      133,
++      357,
++      93,
++      392
++    ],
++    [
++      131,
++      359,
++      86,
++      392
++    ],
++    [
++      129,
++      359,
++      80,
++      392
++    ],
++    [
++      129,
++      358,
++      76,
++      392
++    ],
++    [
++      129,
++      355,
++      72,
++      392
++    ],
++    [
++      128,
++      350,
++      69,
++      392
++    ],
++    [
++      126,
++      344,
++      64,
++      392
++    ],
++    [
++      127,
++      336,
++      59,
++      392
++    ],
++    [
++      130,
++      328,
++      53,
++      392
++    ],
++    [
++      133,
++      319,
++      47,
++      392
++    ],
++    [
++      135,
++      310,
++      41,
++      392
++    ],
++    [
++      138,
++      302,
++      36,
++      392
++    ],
++    [
++      141,
++      295,
++      29,
++      392
++    ],
++    [
++      143,
++      288,
++      24,
++      392
++    ],
++    [
++      146,
++      282,
++      20,
++      392
++    ],
++    [
++      147,
++      279,
++      18,
++      392
++    ],
++    [
++      148,
++      276,
++      15,
++      392
++    ],
++    [
++      149,
++      275,
++      15,
++      392
++    ],
++    [
++      149,
++      275,
++      15,
++      392
++    ],
++    [
++      149,
++      276,
++      16,
++      392
++    ],
++    [
++      149,
++      277,
++      16,
++      392
++    ],
++    [
++      148,
++      277,
++      16,
++      392
++    ],
++    [
++      148,
++      278,
++      16,
++      392
++    ],
++    [
++      148,
++      279,
++      16,
++      392
++    ],
++    [
++      147,
++      279,
++      15,
++      392
++    ],
++    [
++      147,
++      279,
++      15,
++      392
++    ],
++    [
++      147,
++      279,
++      15,
++      392
++    ],
++    [
++      147,
++      279,
++      14,
++      392
++    ],
++    [
++      147,
++      279,
++      14,
++      392
++    ],
++    [
++      147,
++      278,
++      15,
++      392
++    ],
++    [
++      147,
++      278,
++      15,
++      392
++    ],
++    [
++      147,
++      278,
++      15,
++      392
++    ],
++    [
++      147,
++      277,
++      15,
++      392
++    ],
++    [
++      148,
++      277,
++      15,
++      392
++    ],
++    [
++      148,
++      277,
++      15,
++      392
++    ],
++    [
++      147,
++      277,
++      15,
++      392
++    ],
++    [
++      147,
++      277,
++      15,
++      392
++    ]
++  ],
++  "canvas_compliant": true,
++  "video": {
++    "file": "xmas_oops_strap_catch_giggle.mp4",
++    "layout": "alpha_side_by_side",
++    "codec": "h264 high yuv420p full-range bt709",
++    "crf": 16,
++    "edge_bleed_px": 0,
++    "width": 800,
++    "height": 400,
++    "frame_count": 96,
++    "fps": 12.0,
++    "bytes": 1199650,
++    "quality": {
++      "edge_mae": 2.01,
++      "edge_p99": 16.0,
++      "halo_dark": 0.031,
++      "halo_light": -0.081,
++      "alpha_mae": 0.0631
++    },
++    "tool": "tools/video-pipeline/pack_mp4.py"
++  },
++  "matte_clean": {
++    "version": 6,
++    "tool": "tools/matte-clean/matte_clean.py",
++    "sheet_sha256": "d6755343cb077d17e3d0634dd4089a4766b32a71ecdf58f88698918eebee9f00",
++    "source_sha256": "7f73b4f814b2418ec1877d11fd6b797b60f80d307345bf4209baea00cc15dc12"
++  },
++  "severity": 3,
++  "system": false,
++  "season": "xmas",
++  "outfit": "xmas",
++  "notes": "Xmas close-call: bikini strap slides, she catches it in time with a slow seductive look, lip bite and giggle, fixes it slowly. Fully covered every frame; face/upper-body push-in only. QA clean (0 specks); previously passed QA on art/outfit-xmas-base-1. Review 2026-12-23 (art/xmas-variants-1): frames composited over grey and checked, every frame of the push-in (20-79) plus every 4th frame elsewhere; adult, bikini top and bottoms opaque and in place on every frame, hands on hair/strap/tie/props only, one tail, no debris, fringe or holes, loop closes."
++}
+\ No newline at end of file
+diff --git a/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.mp4 b/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.mp4
+new file mode 100644
+index 00000000..631f6594
+--- /dev/null
++++ b/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle.mp4
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:7befe795df49314415d5ca94c9a11e316b760c681cbd46cca6f23ce46257c299
++size 1199650
+diff --git a/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle_sheet.png b/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle_sheet.png
+new file mode 100644
+index 00000000..f90edae6
+--- /dev/null
++++ b/assets/generated/xmas_oops_strap_catch_giggle/xmas_oops_strap_catch_giggle_sheet.png
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:bbf016bf60f5737ea756057b68c9e887b40d871e04e2d739a4404a230ce56886
++size 8377268
+diff --git a/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.json b/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.json
+new file mode 100644
+index 00000000..ea481966
+--- /dev/null
++++ b/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.json
+@@ -0,0 +1,787 @@
++{
++  "name": "xmas_oops_tie_slip_gasp",
++  "placeholder": false,
++  "frame_count": 96,
++  "frame_width": 400,
++  "frame_height": 400,
++  "canvas_w": 400,
++  "canvas_h": 400,
++  "layout": "horizontal_strip",
++  "sheet": "xmas_oops_tie_slip_gasp_sheet.png",
++  "frames_dir": "frames/",
++  "fps": 12.0,
++  "loop": true,
++  "baseline_y": 392,
++  "anchor": [
++    200,
++    392
++  ],
++  "style": "canonical_ko (thigh-highs + shorts)",
++  "source": "grok-imagine-video",
++  "scale": 0.585,
++  "body_anchor_x": 200,
++  "facing": "front",
++  "source_files": [
++    "../../../scratch-outfit-xmas1/raw/xmas_oops_tie_slip_gasp_a.mp4"
++  ],
++  "source_frame_range": {
++    "first": 1,
++    "last": 191,
++    "step": 2,
++    "video_fps": 24,
++    "note": "1-based ffmpeg frame numbers"
++  },
++  "generator": "Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = pose still) + tools/video-pipeline/zoom_tease.py",
++  "matte_version": "matte_v2.1 (full-res, single pass)",
++  "matte_tool": "tools/video-pipeline/zoom_tease.py (matte_v2 functions)",
++  "centering": "fixed",
++  "baseline_snap": "per-frame (smoothed)",
++  "cleavage_zoom": {
++    "zmax": 1.8,
++    "focus_canvas_xy": [
++      190.35999999999996,
++      52.01
++    ],
++    "target_canvas_xy": [
++      200.0,
++      150.0
++    ],
++    "keyframes_ease_in_hold_out": [
++      [
++        20,
++        36,
++        60,
++        76
++      ]
++    ],
++    "cycles": 1,
++    "easing": "smoothstep",
++    "source_px_per_canvas_px_at_zmax": 0.95,
++    "zoom_per_frame": [
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.009,
++      1.0344,
++      1.0738,
++      1.125,
++      1.1855,
++      1.2531,
++      1.3254,
++      1.4,
++      1.4746,
++      1.5469,
++      1.6145,
++      1.675,
++      1.7262,
++      1.7656,
++      1.791,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.8,
++      1.791,
++      1.7656,
++      1.7262,
++      1.675,
++      1.6145,
++      1.5469,
++      1.4746,
++      1.4,
++      1.3254,
++      1.2531,
++      1.1855,
++      1.125,
++      1.0738,
++      1.0344,
++      1.009,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0,
++      1.0
++    ],
++    "note": "baked progressive crop+scale from the full-res matte; first/last frames at normal framing"
++  },
++  "baked_secondary_motion": [
++    "breathing",
++    "sway",
++    "pigtails",
++    "tail",
++    "chest_follow"
++  ],
++  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
++  "tags": [
++    "baked_motion",
++    "idle_variant",
++    "outfit:xmas",
++    "season:xmas",
++    "seasonal",
++    "severity:3",
++    "variant_of:idle"
++  ],
++  "bbox_per_frame": [
++    [
++      143,
++      274,
++      16,
++      392
++    ],
++    [
++      143,
++      274,
++      16,
++      392
++    ],
++    [
++      143,
++      274,
++      16,
++      392
++    ],
++    [
++      143,
++      274,
++      16,
++      392
++    ],
++    [
++      145,
++      275,
++      16,
++      392
++    ],
++    [
++      143,
++      275,
++      16,
++      392
++    ],
++    [
++      144,
++      275,
++      15,
++      392
++    ],
++    [
++      144,
++      277,
++      14,
++      392
++    ],
++    [
++      144,
++      279,
++      13,
++      392
++    ],
++    [
++      144,
++      281,
++      13,
++      392
++    ],
++    [
++      144,
++      282,
++      14,
++      392
++    ],
++    [
++      144,
++      283,
++      14,
++      392
++    ],
++    [
++      145,
++      284,
++      15,
++      392
++    ],
++    [
++      145,
++      284,
++      15,
++      392
++    ],
++    [
++      145,
++      283,
++      16,
++      392
++    ],
++    [
++      146,
++      282,
++      16,
++      392
++    ],
++    [
++      147,
++      281,
++      15,
++      392
++    ],
++    [
++      146,
++      279,
++      15,
++      392
++    ],
++    [
++      147,
++      278,
++      16,
++      392
++    ],
++    [
++      147,
++      278,
++      16,
++      392
++    ],
++    [
++      147,
++      278,
++      17,
++      392
++    ],
++    [
++      148,
++      280,
++      17,
++      392
++    ],
++    [
++      147,
++      285,
++      20,
++      392
++    ],
++    [
++      145,
++      291,
++      23,
++      392
++    ],
++    [
++      142,
++      298,
++      27,
++      392
++    ],
++    [
++      141,
++      304,
++      33,
++      392
++    ],
++    [
++      138,
++      309,
++      38,
++      392
++    ],
++    [
++      135,
++      316,
++      43,
++      392
++    ],
++    [
++      133,
++      328,
++      49,
++      392
++    ],
++    [
++      130,
++      336,
++      55,
++      392
++    ],
++    [
++      129,
++      341,
++      61,
++      392
++    ],
++    [
++      128,
++      343,
++      67,
++      392
++    ],
++    [
++      128,
++      341,
++      73,
++      392
++    ],
++    [
++      128,
++      347,
++      78,
++      392
++    ],
++    [
++      129,
++      353,
++      82,
++      392
++    ],
++    [
++      129,
++      357,
++      84,
++      392
++    ],
++    [
++      129,
++      359,
++      85,
++      392
++    ],
++    [
++      129,
++      360,
++      85,
++      392
++    ],
++    [
++      128,
++      360,
++      85,
++      392
++    ],
++    [
++      127,
++      360,
++      85,
++      392
++    ],
++    [
++      126,
++      360,
++      85,
++      392
++    ],
++    [
++      125,
++      359,
++      85,
++      392
++    ],
++    [
++      125,
++      359,
++      85,
++      392
++    ],
++    [
++      125,
++      358,
++      84,
++      392
++    ],
++    [
++      126,
++      358,
++      84,
++      392
++    ],
++    [
++      128,
++      358,
++      84,
++      392
++    ],
++    [
++      128,
++      358,
++      84,
++      392
++    ],
++    [
++      126,
++      358,
++      83,
++      392
++    ],
++    [
++      119,
++      359,
++      83,
++      392
++    ],
++    [
++      117,
++      359,
++      82,
++      392
++    ],
++    [
++      115,
++      360,
++      82,
++      392
++    ],
++    [
++      114,
++      361,
++      82,
++      392
++    ],
++    [
++      114,
++      361,
++      82,
++      392
++    ],
++    [
++      114,
++      362,
++      82,
++      392
++    ],
++    [
++      114,
++      362,
++      82,
++      392
++    ],
++    [
++      115,
++      362,
++      82,
++      392
++    ],
++    [
++      117,
++      362,
++      82,
++      392
++    ],
++    [
++      118,
++      361,
++      83,
++      392
++    ],
++    [
++      121,
++      361,
++      83,
++      392
++    ],
++    [
++      124,
++      361,
++      84,
++      392
++    ],
++    [
++      127,
++      360,
++      84,
++      392
++    ],
++    [
++      128,
++      359,
++      84,
++      392
++    ],
++    [
++      129,
++      356,
++      82,
++      392
++    ],
++    [
++      130,
++      352,
++      79,
++      392
++    ],
++    [
++      132,
++      346,
++      75,
++      392
++    ],
++    [
++      133,
++      341,
++      69,
++      392
++    ],
++    [
++      135,
++      334,
++      63,
++      392
++    ],
++    [
++      137,
++      328,
++      56,
++      392
++    ],
++    [
++      138,
++      321,
++      49,
++      392
++    ],
++    [
++      139,
++      313,
++      42,
++      392
++    ],
++    [
++      139,
++      306,
++      36,
++      392
++    ],
++    [
++      141,
++      300,
++      30,
++      392
++    ],
++    [
++      141,
++      293,
++      25,
++      392
++    ],
++    [
++      143,
++      288,
++      21,
++      392
++    ],
++    [
++      143,
++      283,
++      18,
++      392
++    ],
++    [
++      143,
++      280,
++      16,
++      392
++    ],
++    [
++      143,
++      279,
++      16,
++      392
++    ],
++    [
++      143,
++      278,
++      16,
++      392
++    ],
++    [
++      142,
++      278,
++      17,
++      392
++    ],
++    [
++      142,
++      278,
++      17,
++      392
++    ],
++    [
++      142,
++      278,
++      16,
++      392
++    ],
++    [
++      142,
++      278,
++      16,
++      392
++    ],
++    [
++      142,
++      279,
++      16,
++      392
++    ],
++    [
++      142,
++      279,
++      16,
++      392
++    ],
++    [
++      144,
++      279,
++      16,
++      392
++    ],
++    [
++      147,
++      279,
++      16,
++      392
++    ],
++    [
++      150,
++      279,
++      15,
++      392
++    ],
++    [
++      149,
++      279,
++      14,
++      392
++    ],
++    [
++      148,
++      278,
++      13,
++      392
++    ],
++    [
++      146,
++      278,
++      13,
++      392
++    ],
++    [
++      146,
++      276,
++      13,
++      392
++    ],
++    [
++      144,
++      275,
++      13,
++      392
++    ],
++    [
++      143,
++      274,
++      14,
++      392
++    ],
++    [
++      143,
++      274,
++      14,
++      392
++    ],
++    [
++      143,
++      273,
++      15,
++      392
++    ],
++    [
++      143,
++      273,
++      16,
++      392
++    ]
++  ],
++  "canvas_compliant": true,
++  "video": {
++    "file": "xmas_oops_tie_slip_gasp.mp4",
++    "layout": "alpha_side_by_side",
++    "codec": "h264 high yuv420p full-range bt709",
++    "crf": 16,
++    "edge_bleed_px": 0,
++    "width": 800,
++    "height": 400,
++    "frame_count": 96,
++    "fps": 12.0,
++    "bytes": 1256620,
++    "quality": {
++      "edge_mae": 2.006,
++      "edge_p99": 17.86,
++      "halo_dark": 0.036,
++      "halo_light": -0.075,
++      "alpha_mae": 0.072
++    },
++    "tool": "tools/video-pipeline/pack_mp4.py"
++  },
++  "matte_clean": {
++    "version": 6,
++    "tool": "tools/matte-clean/matte_clean.py",
++    "sheet_sha256": "f1a41714f13ecbee9cca45bf76f4176c53dcd0e68959dde77c6872d62ef81e0c",
++    "source_sha256": "b5dfcdb64679663c74fcba4f649cf817b25e16d8f804cdf83f65f7d8435558a5"
++  },
++  "severity": 3,
++  "system": false,
++  "season": "xmas",
++  "outfit": "xmas",
++  "notes": "Xmas close-call: bikini tie loosens, she catches it in time, gasps, bedroom gaze and a wink, reties it slowly. Fully covered every frame; face/upper-body push-in only. QA held it for 10 floating specks: those are her tail tip (spade), cut off from the tail by the bottom edge of the 1.8x face push-in on frames 36-45; real art, kept. Review 2026-12-23 (art/xmas-variants-1): frames composited over grey and checked, every frame of the push-in (20-79) plus every 4th frame elsewhere; adult, bikini top and bottoms opaque and in place on every frame, hands on hair/strap/tie/props only, one tail, no debris, fringe or holes, loop closes."
++}
+\ No newline at end of file
+diff --git a/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.mp4 b/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.mp4
+new file mode 100644
+index 00000000..69fabbd3
+--- /dev/null
++++ b/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp.mp4
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:678ca383e333450c5f3781a30ebdaa6c929042a51e1b722e18a4cbe20304b31e
++size 1256620
+diff --git a/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp_sheet.png b/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp_sheet.png
+new file mode 100644
+index 00000000..1fc62170
+--- /dev/null
++++ b/assets/generated/xmas_oops_tie_slip_gasp/xmas_oops_tie_slip_gasp_sheet.png
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:ce8f7be3865f1fae6a3070f118462d395755c4f272a956f971b2fe1c87b49ae2
++size 8600485
