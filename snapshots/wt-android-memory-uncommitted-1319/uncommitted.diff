@@ -1,0 +1,78 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 0f30e371..f5a09574 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2418,7 +2418,9 @@ dependencies = [
+  "jni-sys 0.3.1",
+  "lillith-anim",
+  "lillith-core",
++ "lillith-memory",
+  "lillith-setup",
++ "serde_json",
+  "tiny-skia",
+ ]
+ 
+diff --git a/android/build-apk.sh b/android/build-apk.sh
+index 2a3a89a5..46ed55b5 100755
+--- a/android/build-apk.sh
++++ b/android/build-apk.sh
+@@ -253,6 +253,8 @@ fi
+ 
+ echo "==> 1/7 Rust engine (liblillith_android.so)"
+ export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$LLVM/aarch64-linux-android$API-clang"
++export CC_aarch64_linux_android="$LLVM/aarch64-linux-android$API-clang"
++export AR_aarch64_linux_android="$LLVM/llvm-ar"
+ "$CARGO" build --locked --release -p lillith-android --target aarch64-linux-android \
+   --manifest-path "$REPO/Cargo.toml"
+ cp "$CARGO_TARGET_DIR/aarch64-linux-android/release/liblillith_android.so" "$STAGE/lib/arm64-v8a/"
+diff --git a/android/rust/Cargo.toml b/android/rust/Cargo.toml
+index 529b343b..4a84c34d 100644
+--- a/android/rust/Cargo.toml
++++ b/android/rust/Cargo.toml
+@@ -18,6 +18,8 @@ crate-type = ["cdylib", "rlib"]
+ lillith-core.workspace = true
+ lillith-anim.workspace = true
+ lillith-setup.workspace = true
++lillith-memory.workspace = true
++serde_json.workspace = true
+ tiny-skia.workspace = true
+ 
+ [dev-dependencies]
+diff --git a/android/rust/src/lib.rs b/android/rust/src/lib.rs
+index a97894f2..ef178d9d 100644
+--- a/android/rust/src/lib.rs
++++ b/android/rust/src/lib.rs
+@@ -22,10 +22,13 @@
+ pub mod crash;
+ pub mod engine;
+ pub mod fall;
++pub mod memory;
+ pub mod pages;
+ 
+ #[cfg(target_os = "android")]
+ mod jni_api;
++#[cfg(target_os = "android")]
++mod memory_jni;
+ 
+ /// The system prompt the on-device chat uses (same persona as desktop).
+ pub fn system_prompt() -> &'static str {
+diff --git a/crates/lillith-memory/src/lib.rs b/crates/lillith-memory/src/lib.rs
+index c469f98c..67c609ce 100644
+--- a/crates/lillith-memory/src/lib.rs
++++ b/crates/lillith-memory/src/lib.rs
+@@ -16,6 +16,7 @@
+ //! See `docs/MEMORY.md` for the design.
+ 
+ pub mod bridge;
++pub mod browse;
+ pub mod compact;
+ pub mod decay;
+ pub mod errors;
+@@ -31,6 +32,7 @@ mod brain;
+ 
+ pub use brain::{Brain, Ctx, ForgetReport, Memory, Observed, Stats, FORGET_EXAMPLES};
+ pub use bridge::{EventFilter, MemoryBridge, Proactive};
++pub use browse::NodeSummary;
+ pub use errors::{ErrorRecord, FixOutcome, KnownFix};
+ pub use extract::{Extractor, Fact, Polarity, RuleExtractor};
+ pub use forget::{
