@@ -103,7 +103,9 @@ mod imp {
     use windows_sys::Win32::Security::{
         GetTokenInformation, TokenUser, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER,
     };
-    use windows_sys::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX,
+    };
     use windows_sys::Win32::System::Pipes::{
         ConnectNamedPipe, CreateNamedPipeW, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS,
         PIPE_TYPE_BYTE, PIPE_WAIT,
@@ -352,9 +354,12 @@ mod imp {
                 lpSecurityDescriptor: psd,
                 bInheritHandle: 0,
             };
+            // A12: FILE_FLAG_FIRST_PIPE_INSTANCE makes creation fail if a
+            // pipe with this name already exists, so a pre-created (squatted)
+            // pipe can never be the one the elevated helper connects to.
             let h = CreateNamedPipeW(
                 wide(name).as_ptr(),
-                PIPE_ACCESS_DUPLEX,
+                PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
                 PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
                 1,
                 super::super::admin_proto::MAX_FRAME as u32,

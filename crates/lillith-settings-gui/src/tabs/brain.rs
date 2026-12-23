@@ -487,6 +487,9 @@ pub struct BrainTab {
     create_result: Option<Result<String, String>>,
     server: Option<std::process::Child>,
     server_note: Option<String>,
+    /// A9: the exact llama-server launch waiting for the blood-seal card
+    /// after "▶ Start llama-server" was clicked (nothing runs before YES).
+    pending_start: Option<launch::LaunchCommand>,
     // one-click model download (the only internet access; on click only)
     dl: Option<DownloadJob>,
     dl_note: Option<Result<String, String>>,
@@ -579,6 +582,7 @@ impl BrainTab {
             create_result: None,
             server: None,
             server_note: None,
+            pending_start: None,
             dl: None,
             dl_note: None,
             dl_autostart: true,
@@ -806,6 +810,36 @@ impl BrainTab {
         match launch::llama_server_command(&self.cfg, None) {
             Ok(c) => self.start_llama_server_with(&c),
             Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
+        }
+    }
+
+    /// A9: the blood-seal card for a pending "▶ Start llama-server" click.
+    /// Shows the exact command (the same line as the LAUNCH_COMMAND block);
+    /// YES (a real click, never the keyboard) starts it, NO / Esc drops it.
+    /// The launch keeps its `SETTINGS_UNGATED` audit line.
+    fn start_card(&mut self, ctx: &egui::Context) {
+        let Some(c) = self.pending_start.clone() else {
+            return;
+        };
+        let exact = format!("$ {}", c.to_shell_string());
+        match lillith_theme::egui_blood_seal::blood_seal_popup(
+            ctx,
+            egui::Id::new("brain-start-llama-server-seal"),
+            lillith_theme::egui_blood_seal::LOCKDOWN_TITLE,
+            "Start llama-server for Lily's local brain (127.0.0.1 only). Nothing runs until you sign.",
+            Some("EXACT COMMAND — runs only after SIGN IN BLOOD"),
+            &exact,
+            false,
+        ) {
+            Some(lillith_theme::egui_contract::ContractChoice::Yes) => {
+                self.pending_start = None;
+                self.start_llama_server_with(&c);
+            }
+            Some(lillith_theme::egui_contract::ContractChoice::No) => {
+                self.pending_start = None;
+                self.server_note = Some("not started (card declined)".into());
+            }
+            _ => {}
         }
     }
 
@@ -1867,7 +1901,9 @@ impl BrainTab {
                                     self.server_note = Some("stopped".into());
                                 }
                             } else if chrome::stone_button(ui, "▶ Start llama-server").clicked() {
-                                self.start_llama_server_with(c);
+                                // A9: ask on a blood-seal card that shows the
+                                // exact command first; launch only on YES.
+                                self.pending_start = Some(c.clone());
                             }
                             if let Some(n) = &self.server_note {
                                 chrome::hint(ui, n);
@@ -2264,6 +2300,7 @@ impl SettingsTab for BrainTab {
         }
     }
     fn ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+        self.start_card(ui.ctx());
         if let Some(e) = &self.load_error {
             ui.label(
                 RichText::new(format!(
