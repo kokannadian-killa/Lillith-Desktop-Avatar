@@ -42,6 +42,10 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     private static final List<String[]> history = new ArrayList<>();
     /** A reply is being generated (process-wide: survives the window going away). */
     static volatile boolean thinking; // package-visible: the swarm waits while chat uses the model
+    /** Chat window started (visible), for idle memory compaction. */
+    static volatile boolean chatVisible;
+    /** A memory reply is being prepared (command check / recall). */
+    private static volatile boolean memoryBusy;
     /** The window on screen, if any (UI thread only). */
     private static ChatActivity live;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -132,6 +136,13 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     }
 
     @Override
+    protected void onStop() {
+        chatVisible = false;
+        MemoryIdle.schedule(this);
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
         if (live == this) live = null;
         super.onDestroy();
@@ -140,6 +151,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     @Override
     protected void onResume() {
         super.onResume();
+        chatVisible = true;
         live = this;
         String path = model();
         if (path == null) {
@@ -195,6 +207,11 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         return thinking;
     }
 
+    /** A reply (or memory step) is in progress; for idle memory compaction. */
+    static boolean generating() {
+        return thinking || memoryBusy;
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         if (!ChatHistoryUi.onResult(this, req, res, data)) super.onActivityResult(req, res, data);
@@ -247,7 +264,35 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         }
         if (text.isEmpty() || thinking) return;
         if (path == null) {
-            append("lily", "No model yet. Tap Model to download one or pick a .gguf file.");
+            // No model: memory commands (forget, etc.) still work and are answered without
+            // the model. Anything else gets the usual "No model yet" notice. The safeword
+            // was already handled above and never reaches memory.
+            final String noModelText = text;
+            final Context noModelApp = getApplicationContext();
+            thinking = true;
+            memoryBusy = true;
+            new Thread(() -> {
+                MemoryLogic.Plan plan;
+                try {
+                    plan = MemoryLogic.route(noModelText, false, MemoryStore.enabled(noModelApp), MemoryStore.backend(noModelApp));
+                } catch (Throwable e) {
+                    plan = new MemoryLogic.Plan(MemoryLogic.Route.CHAT, null);
+                }
+                memoryBusy = false;
+                if (plan.route == MemoryLogic.Route.MEMORY_REPLY) {
+                    final MemoryLogic.Command c = plan.command;
+                    MAIN.post(() -> {
+                        input.setText("");
+                        append("user", noModelText);
+                    });
+                    memoryReply(noModelApp, c);
+                    return;
+                }
+                MAIN.post(() -> {
+                    thinking = false;
+                    append("lily", "No model yet. Tap Model to download one or pick a .gguf file.");
+                });
+            }, "lillith-memory-nomodel").start();
             return;
         }
         final Context app0 = getApplicationContext();
@@ -272,6 +317,75 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         }
         showSend(true);
         final Context app = getApplicationContext();
+        memoryBusy = true;
+        new Thread(() -> {
+            MemoryLogic.Plan plan;
+            try {
+                plan = MemoryLogic.route(text, false, MemoryStore.enabled(app), MemoryStore.backend(app));
+            } catch (Throwable e) {
+                plan = new MemoryLogic.Plan(MemoryLogic.Route.CHAT, null);
+            }
+            memoryBusy = false;
+            if (plan.route == MemoryLogic.Route.MEMORY_REPLY) {
+                memoryReply(app, plan.command);
+                return;
+            }
+            MAIN.post(() -> generate(app, path, text, turns));
+        }, "lillith-memory-turn").start();
+    }
+
+    /** A memory command answered without the model. A confirmation is a tap-only card. */
+    private static void memoryReply(Context app, MemoryLogic.Command c) {
+        MAIN.post(() -> {
+            thinking = false;
+            ChatActivity a = live;
+            if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                a.showSend(false);
+                a.append("lily", c.reply.isEmpty() ? "…" : c.reply);
+                if (c.needsConfirm()) a.showConfirmCard(c);
+            }
+            saveTurn(app, "assistant", c.reply.isEmpty() ? "…" : c.reply);
+            synchronized (history) {
+                history.add(new String[]{"assistant", c.reply.isEmpty() ? "…" : c.reply});
+            }
+        });
+    }
+
+    /** Tap-only confirmation card for a memory deletion. Typed or spoken yes never confirms. */
+    private void showConfirmCard(MemoryLogic.Command c) {
+        final MemoryLogic.PendingDelete pd = MemoryLogic.PendingDelete.command(c.confirmId);
+        final LinearLayout card = Ui.card(this);
+        card.addView(Ui.sectionTitle(this, c.confirmTitle == null ? "Delete from memory?" : c.confirmTitle, 15));
+        if (c.confirmDetail != null) card.addView(Ui.body(this, c.confirmDetail));
+        card.addView(Ui.body(this, "Nothing is deleted until you tap Delete. Typing or saying yes doesn't confirm."));
+        Button del = new Button(this);
+        del.setText("Delete");
+        Ui.primary(del, true);
+        Button keep = new Button(this);
+        keep.setText("Keep");
+        Ui.ghost(keep);
+        del.setOnClickListener(v -> {
+            if (!pd.tapConfirm()) return;
+            del.setEnabled(false);
+            keep.setEnabled(false);
+            MemoryStore.confirm(getApplicationContext(), c.confirmId, msg -> {
+                msgs.removeView(card);
+                append("lily", msg);
+            });
+        });
+        keep.setOnClickListener(v -> {
+            pd.cancel();
+            msgs.removeView(card);
+            append("lily", "Okay, I kept it.");
+        });
+        card.addView(Ui.actionBar(this, del, keep));
+        msgs.addView(card);
+        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    /** Model reply (unchanged flow), with recalled memory added to the system prompt. */
+    private void generate(Context app0, String path, String text, List<String[]> turns) {
+        final Context app = app0;
         final long voiceTicket = LillithVoice.get(app).ticket();
         final long[] lastUi = {0};
         new Thread(() -> {
@@ -284,6 +398,12 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
                 if (SystemStatusPrefs.enabled(app)) {
                     String status = SystemStatusReader.read(app).chatContext();
                     if (status != null) prompt = prompt + "\n\n" + status;
+                }
+                try {
+                    int budget = MemoryLogic.recallBudget(llm.nCtx, cfg.maxTokens, prompt, turns);
+                    if (budget > 0) prompt = MemoryLogic.withMemory(prompt, MemoryStore.recall(app, text, budget), budget);
+                } catch (Throwable e) {
+                    CrashLog.caught(app, "memory recall", e);
                 }
                 turns.add(0, new String[]{"system", prompt});
                 reply = llm.chat(turns, cfg, soFar -> {
@@ -307,6 +427,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             }
             String text2 = reply == null ? "" : reply.text;
             if (reply != null && !(reply.failed && text2.isEmpty())) {
+                if (!reply.stopped && !text2.isEmpty()) MemoryStore.learn(app, text, text2);
                 synchronized (history) {
                     history.add(new String[]{"assistant", text2.isEmpty() ? "…" : text2});
                     saveTurn(app, "assistant", text2.isEmpty() ? "…" : text2);

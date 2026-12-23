@@ -24,6 +24,7 @@
 //!   mapping, moods, mischief, sleep/wake, Wander/Stay, pose cycle, rules.
 
 pub mod access;
+pub mod avatar_cues;
 pub mod bag;
 pub mod banter;
 pub mod bounce;

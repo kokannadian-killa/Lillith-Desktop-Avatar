@@ -288,6 +288,23 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
             android:windowSoftInputMode="adjustResize"
             android:label="Swarm" />
+        <!-- "What she knows": Lily's on-phone memory (local only). -->
+        <activity
+            android:name=".MemoryActivity"
+            android:exported="false"
+            android:label="What she knows" />
+
+        <!-- Share target: shared text is shown and saved as a note only on tap; links are never fetched. -->
+        <activity
+            android:name=".ShareNoteActivity"
+            android:exported="true"
+            android:label="Save to Lily's memory">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
 
         <!-- QuantumSec security scan + fixes (settings links; root fixes only after a tap on Run). -->
         <activity
