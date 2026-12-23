@@ -27,6 +27,8 @@ const ALLOWED: &[(&str, usize)] = &[
     ("crates/lillith-settings-gui/src/tabs/bots.rs", 1),
     // Settings Build tab: `confirm` runs only for the card's clicked Yes.
     ("crates/lillith-settings-gui/src/tabs/build.rs", 1),
+    // Settings QuantumSec tab: lab Yes runs only on a primary pointer click.
+    ("crates/lillith-settings-gui/src/tabs/quantumsec.rs", 1),
 ];
 
 fn workspace_root() -> PathBuf {
