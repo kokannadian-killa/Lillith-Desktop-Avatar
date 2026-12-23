@@ -1794,12 +1794,22 @@ fn scrub_rules(ids: &ScrubIds) -> Vec<(String, &'static str, bool)> {
     if let Some(h) = &ids.home {
         rules.extend(path_variants(h).into_iter().map(|s| (s, "~", true)));
     }
-    if let Some(h) = ids.hostname.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(h) = ids
+        .hostname
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         if h != SANDBOX_HOSTNAME {
             rules.push((h.to_string(), SANDBOX_HOSTNAME, false));
         }
     }
-    if let Some(u) = ids.username.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(u) = ids
+        .username
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         rules.push((u.to_string(), "<user>", false));
     }
     rules.sort_by_key(|(s, _, _)| std::cmp::Reverse(s.len()));
@@ -1811,15 +1821,13 @@ fn scrub_with_end(text: &str, ids: &ScrubIds, truncated: bool, end_boundary: boo
     let mut out = text.to_string();
     for (needle, with, is_path) in &rules {
         if *is_path {
-            out = replace_bounded(&out, needle, with, end_boundary,
-                &|_, after| after.is_none_or(|c| !path_char(c)),
-            );
+            out = replace_bounded(&out, needle, with, end_boundary, &|_, after| {
+                after.is_none_or(|c| !path_char(c))
+            });
         } else {
-            out = replace_bounded(&out, needle, with, end_boundary,
-                &|before, after| {
-                    before.is_none_or(|c| !word_char(c)) && after.is_none_or(|c| !word_char(c))
-                },
-            );
+            out = replace_bounded(&out, needle, with, end_boundary, &|before, after| {
+                before.is_none_or(|c| !word_char(c)) && after.is_none_or(|c| !word_char(c))
+            });
         }
     }
     if truncated {
@@ -3632,7 +3640,10 @@ mod tests {
         );
         // `--hostname` needs a UTS namespace; `--unshare-all` includes one.
         assert!(a.iter().any(|x| x == "--unshare-all"), "{a:?}");
-        let i = a.iter().position(|x| x == "--hostname").expect("--hostname");
+        let i = a
+            .iter()
+            .position(|x| x == "--hostname")
+            .expect("--hostname");
         assert_eq!(a[i + 1], "worker");
         // Still no network: nothing shares the net namespace back.
         assert!(!a.iter().any(|x| x == "--share-net"));
@@ -3720,7 +3731,10 @@ mod tests {
 "####;
         let mut j = BuildJob::new(id, "show host", Lang::Rust, src);
         let rep = p.practice(&mut j, &yes(), &session());
-        let run = rep.run.clone().unwrap_or_else(|| panic!("run step: {rep:?}"));
+        let run = rep
+            .run
+            .clone()
+            .unwrap_or_else(|| panic!("run step: {rep:?}"));
         let out = format!("{}{}", run.stdout, run.stderr);
         assert!(out.contains("HOST worker"), "{out}");
         let real_host = std::fs::read_to_string("/etc/hostname").unwrap_or_default();
