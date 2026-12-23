@@ -329,10 +329,11 @@ public final class ClipCreatorActivity extends Activity {
             File[] existing = root.listFiles(File::isDirectory);
             if (existing != null && existing.length >= ClipCreatorPlan.MAX_SAVED) throw new IOException("limit of " + ClipCreatorPlan.MAX_SAVED + " saved clips reached");
             if (!root.isDirectory() && !root.mkdirs()) throw new IOException("can't create clip folder");
-            File dir = new File(root, name);
-            if (!dir.mkdir()) throw new IOException("a clip named " + name + " already exists");
+            // The big allocation comes before the folder, so running out of memory leaves nothing behind.
             int w = frames.get(0).getWidth(), h = frames.get(0).getHeight();
             Bitmap sheet = Bitmap.createBitmap(w * frames.size(), h, Bitmap.Config.ARGB_8888);
+            File dir = new File(root, name);
+            if (!dir.mkdir()) throw new IOException("a clip named " + name + " already exists");
             Canvas c = new Canvas(sheet);
             for (int i = 0; i < frames.size(); i++) c.drawBitmap(frames.get(i), i * w, 0, null);
             File png = new File(dir, name + "_sheet.png");
@@ -360,6 +361,8 @@ public final class ClipCreatorActivity extends Activity {
             status.setText("Saved \"" + name + "\". Pick it under Settings → Pick a clip.");
             Toast.makeText(this, "Saved " + name, Toast.LENGTH_LONG).show();
             save.setEnabled(false);
+        } catch (OutOfMemoryError e) {
+            status.setText("Couldn't save: this clip is too big for the phone's memory. Try one clip instead of two.");
         } catch (Exception e) {
             status.setText("Couldn't save: " + e.getMessage());
         }
