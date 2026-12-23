@@ -915,7 +915,6 @@ impl Controller {
         tracing::info!("restored from the peek icon");
     }
 
-
     /// Reads new audit lines and plays the newest action cue (P12).
     fn poll_avatar_cues(&mut self) {
         let lines = self.cue_tail.poll();

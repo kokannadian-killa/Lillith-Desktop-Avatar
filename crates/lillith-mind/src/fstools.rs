@@ -62,6 +62,8 @@ pub enum ToolRequest {
     UndoDelete,
     /// Running processes (looking only).
     Processes { filter: String },
+    /// What each running program uses: CPU and memory (looking only).
+    ProgramUsage { filter: String },
     /// Ask a process to quit, by pid or exact name (a clicked plan step;
     /// the card shows pid and name).
     Kill { target: String },
@@ -129,6 +131,7 @@ impl ToolRequest {
             ToolRequest::Restore { .. } => "restore",
             ToolRequest::UndoDelete => "undo_delete",
             ToolRequest::Processes { .. } => "processes",
+            ToolRequest::ProgramUsage { .. } => "program_usage",
             ToolRequest::Kill { .. } => "kill",
             ToolRequest::Packages { remove: false, .. } => "install",
             ToolRequest::Packages { remove: true, .. } => "uninstall",
@@ -555,6 +558,10 @@ impl MindTools {
             ToolRequest::Processes { filter } => {
                 self.need(self.access.programs, "programs")?;
                 Ok(Planned::Info(access::system::processes_report(&filter)))
+            }
+            ToolRequest::ProgramUsage { filter } => {
+                self.need(self.access.programs, "programs")?;
+                Ok(Planned::Info(access::system::program_usage_report(&filter)))
             }
             ToolRequest::Kill { target } => {
                 self.need(self.access.commands, "commands")?;
@@ -1276,6 +1283,16 @@ fn parse_tool_body(inline: &str, body: &str) -> Option<ToolRequest> {
         "trashed" | "trash_list" | "list_trash" => Some(ToolRequest::Trashed { filter: arg }),
         "undo_delete" | "undo_last_delete" | "undo-delete" => Some(ToolRequest::UndoDelete),
         "processes" | "list_processes" | "tasks" => Some(ToolRequest::Processes { filter: arg }),
+        "program_usage" | "programs_usage" | "usage" | "running_programs" | "top" => {
+            Some(ToolRequest::ProgramUsage { filter: arg })
+        }
+        "close_program" | "close_app" | "close" | "quit_program" => {
+            (!arg.is_empty()).then_some(ToolRequest::Kill { target: arg })
+        }
+        "focus_program" | "focus_app" => (!arg.is_empty()).then_some(ToolRequest::Window {
+            action: lillith_core::access::system::WindowAction::Focus,
+            target: arg,
+        }),
         "kill" | "kill_process" | "stop_process" | "quit_app" => {
             (!arg.is_empty()).then_some(ToolRequest::Kill { target: arg })
         }
@@ -1473,6 +1490,20 @@ fn parse_tool_json(s: &str) -> Option<ToolRequest> {
         "undo_delete" | "undo_last_delete" => Some(ToolRequest::UndoDelete),
         "processes" | "list_processes" => Some(ToolRequest::Processes {
             filter: get("filter").unwrap_or_default(),
+        }),
+        "program_usage" | "programs_usage" | "running_programs" => {
+            Some(ToolRequest::ProgramUsage {
+                filter: get("filter").unwrap_or_default(),
+            })
+        }
+        "close_program" | "close_app" | "quit_program" => Some(ToolRequest::Kill {
+            target: get("pid").or_else(|| get("name")).or_else(|| get("app"))?,
+        }),
+        "focus_program" | "focus_app" => Some(ToolRequest::Window {
+            action: lillith_core::access::system::WindowAction::Focus,
+            target: get("name")
+                .or_else(|| get("app"))
+                .or_else(|| get("target"))?,
         }),
         "kill" | "kill_process" | "stop_process" => Some(ToolRequest::Kill {
             target: get("pid")

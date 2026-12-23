@@ -308,7 +308,7 @@ mod tests {
         let mut f = std::fs::OpenOptions::new().append(true).open(&p).unwrap();
         write!(f, "t\tDENY\tlaunch\tx\nt\tCONF").unwrap();
         assert_eq!(t.poll(), vec!["t\tDENY\tlaunch\tx".to_string()]);
-        write!(f, "IRM\tlaunch\tx\n").unwrap();
+        writeln!(f, "IRM\tlaunch\tx").unwrap();
         assert_eq!(t.poll(), vec!["t\tCONFIRM\tlaunch\tx".to_string()]);
         let _ = std::fs::remove_dir_all(&d);
     }
