@@ -210,6 +210,8 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | X9 | Kill switch / Stop | Ctrl-C, Stop all, SIGTERM stop running work across processes | Stop all, Ctrl-C | Linux, Windows | built | `access/kill_switch.rs` |
 | X10 | **User approval on every action** | Every action she takes asks first | Approval cards | All | partly built (gate built for files, commands, programs, builds, bots, swarm, QuantumSec; a full audit that *every* action path, including new tier actions and Android, is gated has not been done; known ungated: settings Start llama-server, per owner decision) | `soul_contract.rs`, `access/plan.rs` |
 
+Approval audit of every changing path: [APPROVAL_AUDIT.md](APPROVAL_AUDIT.md) (branch `feat/gated-actions-poses`).
+
 ## 12. Bots, swarm, building apps
 
 | # | Feature / option | What it does | How the user reaches it | Platforms | Status | Code |
