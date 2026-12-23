@@ -41,7 +41,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     private static final int MAX_TURNS = 12;
     private static final List<String[]> history = new ArrayList<>();
     /** A reply is being generated (process-wide: survives the window going away). */
-    private static volatile boolean thinking;
+    static volatile boolean thinking; // package-visible: the swarm waits while chat uses the model
     /** The window on screen, if any (UI thread only). */
     private static ChatActivity live;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

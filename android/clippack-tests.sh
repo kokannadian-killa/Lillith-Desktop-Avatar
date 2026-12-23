@@ -41,6 +41,7 @@ JAVA
   app/src/com/kokannadian/lillith/ModelDownload.java app/src/com/kokannadian/lillith/ChatTemplate.java \
   app/src/com/kokannadian/lillith/LlmConfig.java app/src/com/kokannadian/lillith/ModelConfig.java \
   app/src/com/kokannadian/lillith/Prefs.java app/src/com/kokannadian/lillith/IconSet.java \
+  app/src/com/kokannadian/lillith/OutfitChoice.java \
   app/src/com/kokannadian/lillith/NativeEngine.java \
   app/test/java/com/kokannadian/lillith/ClipPackTests.java \
   app/test/java/com/kokannadian/lillith/ModelChatTests.java

@@ -130,7 +130,7 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | G7 | Access tab | Switches for her mind, files, organize, programs, commands, raw shell, skills, Windows admin | Settings ▸ Access; `[mind]`, `[mind.access]` | Linux, Windows | built | `tabs/knobs.rs` |
 | G8 | "Offline & Entitlements…" menu item and tab | Opens the Offline & Entitlements tab | Right-click ▸ Offline & Entitlements… | Linux, Windows | built | `crates/lillith-core/src/entitlements.rs`, `tabs/offline.rs` |
 | G9 | Android Lillith GUI | Desktop-style dark GUI, compact header with status pills | Android app | Android | built | `android/.../Ui.java` |
-| G10 | Android long-press menu | Chat with Lily, Blow a kiss, Wave, Dance, Outfit, Settings, Security (QuantumSec), Hide Lillith | Long-press her | Android | built | `android/.../MenuActivity.java` |
+| G10 | Android long-press menu | Chat with Lily, Blow a kiss, Wave, Dance, Outfit, Settings, Security (QuantumSec), Offline & Entitlements, Hide Lillith | Long-press her | Android | built | `android/.../MenuActivity.java` |
 | G11 | Demon forge / skull logo in the chat corner | A hell-forge skull logo in place of the heart | Chat window corner | Linux, Windows | partly built (skull and forge ornaments are in the menu theme; a chat corner logo is unconfirmed) | `crates/lillith-overlay/src/relic.rs` |
 
 ## 7. Chat and brain
@@ -221,7 +221,7 @@ Bots, Knowledge, About, QuantumSec, Access, Pose Builder.
 | B5 | Swarm slices 3–4: Forge templates, building, packaging | — | — | — | planned | `docs/BOTS.md` |
 | B6 | Build tab | Local scaffold / build / run for Rust, Python, fish, each behind a card | Settings ▸ Build; `[build] projects_dir` (~`/Projects/lillith-builds`) | Linux, Windows | built | `tabs/build.rs`, `crates/lillith-core/src/build.rs` |
 | B7 | **Application and app building** (Forge) | Replit/Cursor-style coding workspace with file drop and per-file change comments; Lillith builds apps and programs | Options tab | Linux | partly built (Build tab B6 and builder bots B2 exist; Forge workspace with file drop and change comments not found) | — |
-| B8 | Swarm on Android | Swarm in the Android build | — | Android | planned (asked for; not found in Android code) | — |
+| B8 | Swarm on Android | Swarm screen: goal, Start + confirm, task board, live log, approval cards, Stop all, files produced; templates (save, My templates, run again, 4 starters); Offline bots switch turns it on | Android long-press menu > Swarm; Setup > Swarm... | Android | partly built (first version on `feat/android-swarm`: Java swarm using the loaded local model, at most 4 tasks for Nyx / Raven / Vesper / Lilith-2, app-private folder per run, every file create / overwrite / delete needs a fresh approval card, audit log fails closed; no commands, no app building, no web; JVM tests only, not tried on a phone) | `android/app/src/com/kokannadian/lillith/swarm/` |
 | B9 | Tier capabilities for workers / actions | `max_local_workers`, `program_control`, `swarm_deploy`, `app_builder` per tier | Offline tab | Linux, Windows | partly built (flags are on `main` but not wired to the swarm or builders) | `crates/lillith-core/src/entitlements.rs` |
 
 ## 13. Offline entitlements (Gemini plan)
@@ -236,7 +236,7 @@ Plan: [`docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md`](GEMINI_OFFLINE_INTEGRATION_PLA
 | O4 | Offline & Entitlements settings tab + right-click item | Shows tier, cache, capabilities, avatar cue name | Right-click ▸ Offline & Entitlements…; `--tab offline` | Linux, Windows | built | `tabs/offline.rs` |
 | O5 | Dev Mode drawer (debug builds only) | Tier override real / free / pro / ultra, mock auth, simulate offline, refresh / clear cache | Offline tab and wizard step, debug builds | Linux, Windows | built | `crates/lillith-core/src/entitlements.rs`, `tabs/offline.rs` |
 | O6 | Wizard step Offline & Local Models | See W7 | Wizard | Linux, Windows | built | `crates/lillith-core/src/entitlements.rs`, `tabs/offline.rs` |
-| O7 | Android mirror | Debug drawer, mock auth, loopback model, offline grace on Android | Android | Android | planned | — |
+| O7 | Android mirror | Offline & Entitlements screen: local-only mode, offline grace, loopback-only endpoint setting; dev drawer and mock auth only in builds made with `LILLITH_DEV_DRAWER=1` | Android long-press menu ▸ **Offline & Entitlements**; Setup | Android | partly built (screen and cache rules on `main`, 2026-12-23; the saved endpoint and the Offline bots switch are not connected to anything yet; not tried on a phone) | `android/app/src/com/kokannadian/lillith/OfflineActivity.java`, `OfflineEntitlements.java`, `DevFlags.java` |
 | O8 | Wire entitlements to swarm / bots / builders | Tier limits applied to local workers and actions | — | Linux, Windows | planned | — |
 | O9 | Paid tiers / store billing | — | — | — | dropped or replaced (Lillith is fully local with no paid tiers; local default tier is Ultra so nothing is taken away) — unconfirmed whether tiers are meant to gate anything for users | — |
 
@@ -267,10 +267,10 @@ Plan: [`docs/GEMINI_OFFLINE_INTEGRATION_PLAN.md`](GEMINI_OFFLINE_INTEGRATION_PLA
 
 ## 16. Main gaps, in priority order
 
-1. **Offline entitlements** are on `main` for desktop; the Android mirror and the wiring to program control, the swarm and the builders are not done.
+1. **Offline entitlements** are on `main` for desktop and Android; the Android saved endpoint (not used yet), and the wiring to program control, the swarm and the builders, are not done.
 2. **User approval on every action**: gate exists, but no full audit across all action paths and new tier actions.
 3. **Poses for every system state, action and choice**: only event reactions exist; the branch cue map is display-only.
-4. **Swarm deployment**: engine on `main` without UI; UI only on `feat/swarm-ui` (WIP); not tried with a real model; not on Android.
+4. **Swarm deployment**: engine on `main` without UI; UI only on `feat/swarm-ui` (WIP); not tried with a real model; Android has a first, limited swarm screen on `main` (no commands or app building, not tried on a phone).
 5. **App building / Forge**: Build tab and builder bots exist; the Forge workspace (file drop, per-file change comments) is not built.
 6. **Program control**: open/list programs exists; the wider request is not specified.
 7. **Faster responses**: no speed work found.
