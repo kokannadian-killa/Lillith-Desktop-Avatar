@@ -9,6 +9,7 @@ pub mod bounce;
 pub mod brain;
 pub mod build;
 pub mod companion;
+pub mod forge;
 pub mod icon;
 pub mod import;
 pub mod jiggle;
@@ -125,6 +126,8 @@ impl TabRegistry {
         r.unseal(Box::new(knobs::KnobTab::access()));
         // Pose Builder (import your own videos) takes the second.
         r.unseal(Box::new(import::ImportTab::new()));
+        // Forge (local app building) goes last.
+        r.register(Box::new(forge::ForgeTab::new(shared)));
         r
     }
 
@@ -206,12 +209,13 @@ pub(crate) mod tests {
                 "quantumsec",
                 "offline",
                 "access",
-                "import"
+                "import",
+                "forge"
             ]
         );
         assert_eq!(r.tabs.iter().filter(|t| t.sealed()).count(), 0);
         // No sealed slot left: an add-in is appended.
         r.unseal(Box::new(Dummy));
-        assert_eq!(r.index_of("dummy"), Some(14));
+        assert_eq!(r.index_of("dummy"), Some(15));
     }
 }
