@@ -1145,6 +1145,17 @@ impl OfflineConfig {
         crate::entitlements::is_loopback_endpoint(&self.local_llm_endpoint)
     }
 
+    /// The endpoint to use: `local_llm_endpoint` if it is loopback, else
+    /// the default `http://127.0.0.1:8080` (a hand-edited remote endpoint is
+    /// never used).
+    pub fn effective_local_llm_endpoint(&self) -> &str {
+        if self.endpoint_is_loopback() {
+            &self.local_llm_endpoint
+        } else {
+            crate::entitlements::DEFAULT_LOCAL_LLM_ENDPOINT
+        }
+    }
+
     /// TTL clamped to at least 1 second.
     pub fn cache_ttl_secs(&self) -> u64 {
         self.entitlement_cache_ttl_secs.max(1)
@@ -2415,5 +2426,19 @@ mode = \"auto\"\n";
         assert_eq!(back.offline, c.offline);
         assert!(unknown_keys(&text).is_empty());
         assert_eq!(back.offline.cache_ttl_secs(), 3_600);
+    }
+
+    #[test]
+    fn offline_endpoint_falls_back_to_loopback_default() {
+        let mut c = OfflineConfig {
+            local_llm_endpoint: "http://localhost:8081".into(),
+            ..OfflineConfig::default()
+        };
+        assert_eq!(c.effective_local_llm_endpoint(), "http://localhost:8081");
+        c.local_llm_endpoint = "http://example.com:8080".into();
+        assert_eq!(
+            c.effective_local_llm_endpoint(),
+            crate::entitlements::DEFAULT_LOCAL_LLM_ENDPOINT
+        );
     }
 }

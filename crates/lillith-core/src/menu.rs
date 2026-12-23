@@ -1427,6 +1427,7 @@ mod tests {
                 Some("Icon…"),
                 Some("Reset position"),
                 Some("QuantumSec"),
+                Some("Offline & Entitlements…"),
                 Some("About Lillith"),
                 None,
                 Some("Close"),
@@ -1434,7 +1435,7 @@ mod tests {
         );
         // Chat, avatar (Lillith + Custom), resize (5 + 2), minimize, mode,
         // mood, mute/monitor, settings/icon/reset/quantumsec(2)/about, close.
-        assert_eq!(m.leaves().len(), 1 + 2 + 7 + 1 + 3 + 5 + 2 + 4 + 2 + 1);
+        assert_eq!(m.leaves().len(), 1 + 2 + 7 + 1 + 3 + 5 + 2 + 4 + 2 + 1 + 1); // + Offline & Entitlements
         let moods: Vec<String> = radios(&m, "Mood").into_iter().map(|r| r.0).collect();
         assert_eq!(
             moods,

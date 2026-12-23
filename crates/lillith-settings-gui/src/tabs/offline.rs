@@ -56,6 +56,28 @@ pub fn read_offline(shared: &Shared) -> OfflineConfig {
 /// Saves the staged `[offline]` edits and asks the overlay to re-read
 /// config.toml (live apply). Other staged edits stay staged.
 pub fn apply_offline(shared: &mut Shared) {
+    // Loopback only: a non-loopback endpoint is never written; the saved
+    // value (or the default) stays.
+    let staged_ep = shared.store.get_str(&K_ENDPOINT);
+    if staged_ep
+        .as_deref()
+        .is_some_and(|e| !entitlements::is_loopback_endpoint(e))
+    {
+        // Un-stage by reloading the file's value.
+        let on_disk = lillith_core::config::Config::load(&shared.config_path)
+            .map(|c| c.offline.local_llm_endpoint)
+            .unwrap_or_default();
+        let keep = if entitlements::is_loopback_endpoint(&on_disk) {
+            on_disk
+        } else {
+            entitlements::DEFAULT_LOCAL_LLM_ENDPOINT.to_string()
+        };
+        shared.store.set_str(&K_ENDPOINT, keep);
+        shared.toast(
+            "Local endpoint must be loopback (127.0.0.1 / localhost); not saved",
+            pal::BLOOD_SHEEN,
+        );
+    }
     match shared.store.save_only(&["offline"]) {
         Ok(_) => {
             shared.picks_out.push(MenuPick::ReloadConfig);
@@ -388,6 +410,15 @@ mod tests {
         assert!(cfg.offline.offline_bots_enabled);
         assert_eq!(cfg.offline.entitlement_cache_ttl_secs, 7200);
         assert!(shared.picks_out.contains(&MenuPick::ReloadConfig));
+        // A non-loopback endpoint is never saved.
+        shared.store.set_str(&K_ENDPOINT, "http://example.com:8080");
+        apply_offline(&mut shared);
+        let text = std::fs::read_to_string(&p).unwrap();
+        assert!(!text.contains("example.com"), "{text}");
+        assert_eq!(
+            read_offline(&shared).local_llm_endpoint,
+            "http://127.0.0.1:8080"
+        );
         let reg = crate::tabs::TabRegistry::with_defaults(&shared);
         assert!(reg.ids().iter().any(|i| i == "offline"), "{:?}", reg.ids());
         let _ = std::fs::remove_dir_all(p.parent().unwrap());

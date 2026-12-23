@@ -30,6 +30,10 @@ use std::sync::Mutex;
 
 /// Default entitlement cache TTL: 24 h.
 pub const DEFAULT_CACHE_TTL_SECS: u64 = 86_400;
+/// Tolerance for a cache timestamp slightly ahead of the clock.
+pub const CLOCK_SKEW_SECS: u64 = 300;
+/// Largest cache file read (a bigger file is treated as corrupt).
+pub const MAX_CACHE_FILE_BYTES: u64 = 64 * 1024;
 /// Default local llama-server endpoint (loopback only).
 pub const DEFAULT_LOCAL_LLM_ENDPOINT: &str = "http://127.0.0.1:8080";
 /// Cache file name under `<data dir>/lillith/`.
@@ -277,6 +281,22 @@ pub struct EntitlementSnapshot {
 }
 
 impl EntitlementSnapshot {
+    /// Plausible snapshot: TTL at least 1 s, and not stamped in the future
+    /// (beyond [`CLOCK_SKEW_SECS`]). A tampered file fails this.
+    pub fn is_sane(&self, now_unix: u64) -> bool {
+        self.ttl_secs >= 1 && self.cached_at_unix <= now_unix.saturating_add(CLOCK_SKEW_SECS)
+    }
+
+    /// Past its TTL but still inside the offline grace period, which lasts
+    /// one more TTL after expiry.
+    pub fn in_grace(&self, now_unix: u64) -> bool {
+        !self.is_fresh(now_unix)
+            && now_unix
+                < self
+                    .cached_at_unix
+                    .saturating_add(self.ttl_secs.saturating_mul(2))
+    }
+
     pub fn new(tier: Tier, now_unix: u64, ttl_secs: u64) -> Self {
         Self {
             tier,
@@ -354,9 +374,9 @@ fn decide(
     offline: bool,
     now_unix: u64,
 ) -> EntitlementRead {
-    match cached {
+    match cached.filter(|s| s.is_sane(now_unix)) {
         Some(s) if s.is_fresh(now_unix) => read_of(s, EntitlementSource::Cache),
-        Some(s) if offline => read_of(s, EntitlementSource::OfflineGrace),
+        Some(s) if offline && s.in_grace(now_unix) => read_of(s, EntitlementSource::OfflineGrace),
         _ => read_of(
             EntitlementSnapshot::new(LOCAL_DEFAULT_TIER, now_unix, ttl_secs),
             EntitlementSource::LocalDefault,
@@ -412,13 +432,32 @@ impl CachedEntitlementService {
     }
 
     /// Explicit load from the cache file (startup / settings UI only, never
-    /// the render loop). A missing or broken file leaves the cache as is.
+    /// the render loop). A missing file leaves the cache as is. A corrupt,
+    /// oversized or implausible (tampered) file clears the cache, so reads
+    /// fall back to the local default tier. The snapshot's TTL is capped at
+    /// the configured TTL.
     pub fn load_from(&self, path: &Path) {
-        let snap = std::fs::read_to_string(path)
-            .ok()
-            .and_then(|t| toml::from_str::<EntitlementSnapshot>(&t).ok());
-        if let Some(s) = snap {
-            *self.cached.lock().unwrap_or_else(|e| e.into_inner()) = Some(s);
+        let too_big = std::fs::metadata(path)
+            .map(|m| m.len() > MAX_CACHE_FILE_BYTES)
+            .unwrap_or(false);
+        if too_big {
+            self.clear();
+            return;
+        }
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+            Err(_) => {
+                self.clear();
+                return;
+            }
+        };
+        match toml::from_str::<EntitlementSnapshot>(&text) {
+            Ok(mut s) if s.is_sane(now_unix()) => {
+                s.ttl_secs = s.ttl_secs.min(self.ttl_secs);
+                *self.cached.lock().unwrap_or_else(|e| e.into_inner()) = Some(s);
+            }
+            _ => self.clear(),
         }
     }
 
@@ -793,7 +832,7 @@ mod tests {
         // Expired and offline: grace keeps the cached tier.
         let mut sim = NetworkStateSimulator::new(svc, true);
         assert!(sim.simulated_offline());
-        let g = sim.read(5_000);
+        let g = sim.read(1_150); // expired, inside the grace window
         assert_eq!(
             (g.tier(), g.source),
             (Tier::Pro, EntitlementSource::OfflineGrace)
@@ -802,6 +841,64 @@ mod tests {
         assert_eq!(sim.read(5_000).source, EntitlementSource::LocalDefault);
         sim.inner().clear();
         assert!(sim.inner().cached().is_none());
+    }
+
+    #[test]
+    fn offline_grace_is_bounded_and_tampered_snapshots_fall_back() {
+        let svc = CachedEntitlementService::new(100);
+        svc.store(Tier::Pro, 1_000);
+        let sim = NetworkStateSimulator::new(svc, true);
+        // Expired, inside one extra TTL: grace.
+        assert_eq!(sim.read(1_150).source, EntitlementSource::OfflineGrace);
+        // Past the grace window: local default even offline.
+        assert_eq!(sim.read(1_200).source, EntitlementSource::LocalDefault);
+        // Stamped in the future: ignored.
+        sim.inner().store(Tier::Free, 10_000_000);
+        assert_eq!(sim.read(2_000).source, EntitlementSource::LocalDefault);
+        // Zero TTL: ignored.
+        let z = CachedEntitlementService::new(100);
+        *z.cached.lock().unwrap() = Some(EntitlementSnapshot::new(Tier::Free, 1_000, 0));
+        assert_eq!(z.read(1_000).source, EntitlementSource::LocalDefault);
+    }
+
+    #[test]
+    fn corrupt_or_tampered_cache_file_falls_back_safely() {
+        let p = tmp("bad");
+        let now = now_unix();
+        for bad in [
+            "not toml ===".to_string(),
+            "tier = \"platinum\"\ncached_at_unix = 1\nttl_secs = 5".to_string(),
+            format!("tier = \"free\"\ncached_at_unix = {now}\nttl_secs = 0"),
+            format!(
+                "tier = \"free\"\ncached_at_unix = {}\nttl_secs = 60",
+                now + 86_400 * 365
+            ),
+            "x".repeat(MAX_CACHE_FILE_BYTES as usize + 1),
+        ] {
+            let svc = CachedEntitlementService::new(60);
+            svc.store(Tier::Pro, now);
+            std::fs::write(&p, &bad).unwrap();
+            svc.load_from(&p);
+            assert!(svc.cached().is_none(), "{bad:.40}");
+            assert_eq!(svc.read(now).source, EntitlementSource::LocalDefault);
+        }
+        // A huge TTL in the file is capped at the configured TTL.
+        std::fs::write(
+            &p,
+            format!(
+                "tier = \"pro\"\ncached_at_unix = {now}\nttl_secs = {}",
+                i64::MAX as u64
+            ),
+        )
+        .unwrap();
+        let svc = CachedEntitlementService::new(60);
+        svc.load_from(&p);
+        assert_eq!(svc.cached().map(|s| s.ttl_secs), Some(60));
+        // A missing file leaves the cache as is.
+        std::fs::remove_file(&p).unwrap();
+        svc.load_from(&p);
+        assert!(svc.cached().is_some());
+        let _ = std::fs::remove_dir_all(p.parent().unwrap());
     }
 
     #[test]
@@ -882,7 +979,7 @@ mod tests {
             local_only_mode: true,
             ..OfflineConfig::default()
         };
-        let r = resolve(&cfg, &cache, 1_000);
+        let r = resolve(&cfg, &cache, 15); // expired, inside the grace window
         assert_eq!(
             (r.tier(), r.source),
             (Tier::Pro, EntitlementSource::OfflineGrace)
@@ -890,7 +987,7 @@ mod tests {
         assert_eq!(avatar_cue(&r), AvatarStateCue::OfflineGrace);
         assert_eq!(avatar_cue(&r).pose_clip(), "event_net_lost");
         cfg.dev_tier_override = "free".into();
-        let r = resolve(&cfg, &cache, 1_000);
+        let r = resolve(&cfg, &cache, 15); // still inside the grace window
         if cfg!(debug_assertions) {
             assert_eq!(r.source, EntitlementSource::DevOverride);
             assert_eq!(r.tier(), Tier::Free);
