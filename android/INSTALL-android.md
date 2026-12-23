@@ -111,7 +111,7 @@ dialog instead of closing the app.
 Needs Linux x86_64 and about 4 GB for the toolchain:
 
 ```bash
-# Rust target (rustup toolchain 1.85.1, same as the desktop gate)
+# Rust target (rustup toolchain 1.89, same as the desktop gate)
 rustup target add aarch64-linux-android
 # Android SDK command-line tools + JDK 17, then:
 sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmake;3.22.1"

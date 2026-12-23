@@ -13,7 +13,7 @@ Nothing here ships in the product.
 ## Run
 
     CARGO_TARGET_DIR=/var/tmp/lillith-target flock /tmp/lillith-cargo.lock \
-      cargo +1.85 test -j 2 -p lillith-setup --test gguf_download_harness
+      cargo +1.89 test -j 2 -p lillith-setup --test gguf_download_harness
 
 ## Routes
 

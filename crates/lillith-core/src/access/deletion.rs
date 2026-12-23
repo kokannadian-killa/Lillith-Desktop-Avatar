@@ -935,7 +935,7 @@ mod tests {
         }
         let h = super::super::home().unwrap();
         assert!(matches!(
-            DeletionManifest::build(&[h.clone()], None),
+            DeletionManifest::build(std::slice::from_ref(&h), None),
             Err(ManifestError::Protected(_))
         ));
         assert!(matches!(
