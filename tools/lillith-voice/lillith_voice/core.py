@@ -180,11 +180,16 @@ PRESETS = {
     # DEFAULT = BIMBO: high, bubbly, breathy, lively. The bundled reference clips raised +2.5..+4.5 st with a partial
     # formant shift, then cloned locally (Pocket TTS); embeddings are pre-baked in voices/bimbo_*.npy. No `ref`: the
     # plain reference clip would give the unraised voice. sounds=0.6 mixes in sucking, kisses, moans and giggles.
-    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="bimbo_carolin", speed=1.0, pitch=0.0,
+    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="candi", speed=1.2, pitch=2.5,
+        highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=77,
+        gap_scale=0.4, cadence=False, fallback="maya_fb", clone_fx=True, sounds=0.7,
+        label="Candi", description="Fast, high, giggly porn-star bimbo",
+        note="DEFAULT - bimbo voice, cloned locally"),
+    "bimbo_carolin": Preset("bimbo_carolin", engine="pocket", chain="sultry", voice="bimbo_carolin", speed=1.0, pitch=0.0,
         highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=77,
         gap_scale=0.85, cadence=False, fallback="maya_fb", clone_fx=True, sounds=0.6,
-        label="Bimbo (Carolin)", description="Highest and bubbliest: porn-star bimbo",
-        note="DEFAULT - bimbo voice, cloned locally"),
+        label="Bimbo (Carolin)", description="Bubbly porn-star bimbo",
+        note="bimbo voice from Carolin"),
     "bimbo_maya": Preset("bimbo_maya", engine="pocket", chain="sultry", voice="bimbo_maya", speed=1.0, pitch=0.0,
         highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=77,
         gap_scale=0.85, cadence=False, fallback="maya_fb", clone_fx=True, sounds=0.6,
@@ -316,7 +321,8 @@ def get_preset(name=None) -> Preset:
 
 # --------------------------------------------------------------------------- text
 _EMOJI_CATS = {"So", "Sk", "Cs", "Co", "Cn"}
-_ACTION_RE = re.compile(r"\*[^*\n]{1,80}\*")
+# *actions* and ElevenLabs v4 style tags: "[giggles]", "[laughs softly]". Lower case only, so "[OK]" and links stay.
+_ACTION_RE = re.compile(r"\*[^*\n]{1,80}\*|\[[a-z][a-z ,'-]{2,60}\](?!\()")
 _URL_RE = re.compile(r"https?://\S+|www\.\S+")
 _CODE_RE = re.compile(r"```.*?```", re.S)
 
@@ -650,7 +656,7 @@ def _tail_for(text):
 
 # --------------------------------------------------------------------------- bundled reference voices
 REF_RATE = 24000
-VOICE_CHOICES = ("lillith", "bimbo_maya", "bimbo_valerie", "bimbo_eve", "lillith_deep", "maya", "valerie", "eve",
+VOICE_CHOICES = ("lillith", "bimbo_carolin", "bimbo_maya", "bimbo_valerie", "bimbo_eve", "lillith_deep", "maya", "valerie", "eve",
                  "alea")   # the selectable voices (lillith = the bimbo default)
 
 
@@ -896,7 +902,12 @@ class Voice:
             raw = self.synth_pocket(text, p, sd, p.temperature if temperature is None else temperature)
             t1 = time.time()
             if fx and p.chain == "sultry" and p.clone_fx:
-                pass    # cloned ElevenLabs voice: the reference already carries timbre and (slightly raised) pitch
+                # cloned voice: the reference carries the timbre; pitch (formants kept) and tempo only when asked for
+                if abs(st) > 0.01:
+                    raw = _shift_pitch(raw, st, True)
+                if abs(sp - 1.0) > 0.01:
+                    from .dsp import _wsola
+                    raw = _wsola(raw, 1.0 / sp, SR)
             elif fx and p.chain == "sultry" and p.fp_pitch:
                 # Carolin match: raise pitch, formants and tempo kept (depth stays, contour untouched)
                 raw = _shift_pitch(raw, st, True)

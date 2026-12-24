@@ -108,7 +108,7 @@ check("hush: no new chunk/envelope events after the stop", not late, str([e.get(
 check("hush: queued job is dropped (done, flagged stopped)", j.done.is_set() and j.stats.get("stopped"))
 # ---- 5 selectable voices (Carolin = lillith default, Maya, Valerie, Eve, Alea)
 vc = core.voice_choices()
-check("9 selectable voices listed", [vc_["key"] for vc_ in vc] == ["lillith", "bimbo_maya", "bimbo_valerie", "bimbo_eve", "lillith_deep", "maya", "valerie", "eve", "alea"], str([vc_["key"] for vc_ in vc]))
+check("10 selectable voices listed", [vc_["key"] for vc_ in vc] == ["lillith", "bimbo_carolin", "bimbo_maya", "bimbo_valerie", "bimbo_eve", "lillith_deep", "maya", "valerie", "eve", "alea"], str([vc_["key"] for vc_ in vc]))
 check("lillith is the default choice and alias 'carolin' works", vc[0]["default"] and core.get_preset("carolin").name == "lillith_deep")
 for vc_ in vc:
     ref = vc_["reference"]

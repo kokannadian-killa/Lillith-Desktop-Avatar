@@ -10,7 +10,7 @@ def check(n, ok):
     bad += not ok
     print("ok  " if ok else "FAIL", n)
 K = S.kind_of
-check("actions map", [K(x) for x in ("slurps loudly", "gags and chokes", "giggles and gags", "drools", "slurps, gags and drools", "blows a wet kiss", "moans softly", "gasps", "giggles")] == list(S.KINDS))
+check("actions map", [K(x) for x in ("slurps loudly", "gags and chokes", "giggles and gags", "drools", "slurps, gags and drools", "blows a wet kiss", "long moan", "moans softly", "gasps", "giggles")] == list(S.KINDS))
 check("unrelated actions stay silent", not any(map(K, ("winks", "clicks the button", "flicks hair", "tugs at her panties",
       "stops sucking", "chokes up", "gagged gift", "pants on", "gets engaged", "hides"))))
 check("every kind has 3 or more clips", all(len(S.clips().get(k, [])) >= 3 for k in S.KINDS))
@@ -18,15 +18,17 @@ check("clips never clip", all(np.abs(x).max() < 0.8 for v in S.clips().values() 
 def plan(t, c=0.0, a="drop"): return S.plan(t, core.clean_text, core.split_sentences, c, a)
 check("action lands where written", plan("*slurps* Hi, babe. *moans*") == [("Hi, babe.", ["suck"], ["moan"])])
 check("sound-only line", plan("*slurps*") == [("", ["suck"], [])])
+check("v4 tags play and are never read out", plan("[slurps] Hi, babe. [seductive] [moans]") == [("Hi, babe.", ["suck"], ["moan"])])
+check("links and [OK] stay", core.clean_text("press [OK] or [docs](x)") == "press OK or docs (x)")
 check("bold is not an action", plan("**suck** it") == [("suck it", [], [])])
 check("code is left out", plan("```\n*slurps*\n```") == [])
 check("empty and winks stay empty", plan("") == [] and plan("*winks*") == [])
 check("no chance, no sound", plan("Hi there. How are you today?") == [(c, [], []) for c in core.split_sentences("Hi there. How are you today?")])
 check("sprinkled at 1.0", all(a for _, _, a in plan("Hi there, my sweet babe. How are you today?", 1.0)))
 check("safeword line never sprinkled", not any(a or b for _ in range(50) for _, b, a in plan("Okay, stopping. You alright, Ko?", 1.0)))
-check("default preset is the bimbo voice with sounds", core.get_preset("lillith").voice == "bimbo_carolin" and core.get_preset("lillith").sounds > 0)
+check("default preset is the bimbo voice with sounds", core.get_preset("lillith").voice == "candi" and core.get_preset("lillith").sounds > 0)
 check("bimbo embeddings shipped", all(any(os.path.isfile(os.path.join(d, core.PRESETS[p].voice + ".npy")) for d in core.embedding_dirs())
-      for p in ("lillith", "bimbo_maya", "bimbo_valerie", "bimbo_eve")))
+      for p in ("lillith", "bimbo_carolin", "bimbo_maya", "bimbo_valerie", "bimbo_eve")))
 if core.pocket_available():
     ev = []
     sp = Speaker(voice=core.Voice(preload=False), emit=ev.append)

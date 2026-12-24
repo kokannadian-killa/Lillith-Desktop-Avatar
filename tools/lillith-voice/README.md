@@ -367,7 +367,7 @@ Target = 267 Hz + 1.2 st = ~286 Hz.
 ## 5 selectable voices (Carolin + 4 similar), cloned locally
 
 lillith-say --voices prints the 5 choices as JSON (key, label, description, clone_ready, fallback).
-The default (`-p lillith`) is the high, bubbly bimbo voice; `bimbo_maya`, `bimbo_valerie` and `bimbo_eve` are the
+The default (`-p lillith`) is Candi, the fast, high bimbo voice; `bimbo_carolin`, `bimbo_maya`, `bimbo_valerie` and `bimbo_eve` are the
 same style from the other clips. Mouth and breath sounds (sucking, kisses, moans, gasps, giggles) come from
 `voices/refs/sfx_*.s16le`: `*slurps*`-style actions play one, and a preset's `sounds` (0..1) is the chance of one after
 each sentence. To change either, put `{"lillith": {"voice": "bimbo_maya", "sounds": 0.3}}` in

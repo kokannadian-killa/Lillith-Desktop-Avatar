@@ -2,7 +2,8 @@
 
 Plain recorded clips (voices/refs/sfx_<kind>_<n>.s16le, 24 kHz mono 16-bit), nothing is synthesised or fetched.
 Two ways in:
-  1. written actions: "*slurps loudly* Hi, babe." plays a sucking clip where the action stood
+  1. written actions: "[slurps] Hi, babe." (ElevenLabs v4 tags) or "*slurps loudly* Hi, babe." plays a sucking clip
+     where the action stood; tags with no sound ("[seductive]", "[whispering]") are never read out
   2. sprinkled: a preset with `sounds` > 0 adds clips between sentences with that chance (0..1)
 Lines about the safeword, errors, or anything serious never get sprinkled sounds.
 """
@@ -13,25 +14,26 @@ import re
 
 import numpy as np
 
-KINDS = ("suck", "gag", "gaggle", "drool", "sloppy", "kiss", "moan", "gasp", "giggle")
+KINDS = ("suck", "gag", "gaggle", "drool", "sloppy", "kiss", "longmoan", "moan", "gasp", "giggle")
 _WORDS = (
-    # gaggle = gagging that breaks into giggles; sloppy = slurping, gagging and drooling at once
+    # longmoan = several seconds; gaggle = gagging that breaks into giggles; sloppy = slurping, gagging and drooling at once
     ("gaggle", r"\b(?:gag(?:s|ging)?|chok(?:es|ing))\b.*giggl|giggl.*\b(?:gag(?:s|ging)?|chok(?:es|ing))\b"),
     ("sloppy", r"\bslopp(?:y|ily)\b(?!.*kiss)|\bgluck|(?:slurp|suck|drool).*\b(?:gag|chok)|\b(?:gag|chok).*(?:slurp|suck|drool)"),
     ("gag", r"\b(?:gag(?:s|ging)?|chok(?:es|ing))\b(?! (?:up|back|on (?:tears|air)))"),
     ("drool", r"\bdrool|\bsaliva|\bspit(?:s|ting)?\b"),
     ("suck", r"\b(?:suck|slurp|lick|gulp|swallow|glug)|lollipop"),
-    ("kiss", r"kiss|smooch|mwah|muah|smack\w* (?:her |my )?lips|lip smack"),
+    ("kiss", r"kiss|smooch|mwah|muah|smack\w* (?:her |my )?lips|lip ?smack"),
+    ("longmoan", r"\b(?:long|loud|deep|drawn|needy)\w*\b.*moan|moan\w*.*\b(?:long|loud|deep)|\borgasm|\bcum(?:s|ming)\b"),
     ("moan", r"moan|whimper|purr|groan|\bmm+h?\b"),
     ("gasp", r"gasp|\bpanting\b|\bpants? (?:soft|heav|hard|need)|breathes? (?:heav|hard)|sharp breath|shudder"),
     ("giggle", r"giggl|laugh|chuckl|titter|teehee"),
 )
 _WORD_RE = [(k, re.compile(p, re.I)) for k, p in _WORDS]
-_ACTION_RE = re.compile(r"\*([^*\n]{1,80})\*")
+_ACTION_RE = re.compile(r"\*([^*\n]{1,80})\*|\[([a-z][a-z ,'-]{2,60})\](?!\()")
 _NEG_RE = re.compile(r"\b(?:no|not|never|stops?|stopped|without|don'?t)\b", re.I)
 _CALM_RE = re.compile(r"\b(?:safe ?word|stopping|stopped|you (?:al ?right|ok(?:ay)?)|emergency|suicid\w*|hurt|died|"
                       r"funeral|error|failed|warning|password|approv\w*|permission|delet\w*|battery)\b", re.I)
-_WEIGHT = {"suck": 4, "gag": 3, "gaggle": 3, "drool": 3, "sloppy": 3, "kiss": 2, "moan": 3, "gasp": 1, "giggle": 2}
+_WEIGHT = {"suck": 4, "gag": 3, "gaggle": 3, "drool": 3, "sloppy": 3, "kiss": 2, "longmoan": 5, "moan": 3, "gasp": 1, "giggle": 2}
 _clips = None
 _last = {}
 
@@ -89,7 +91,7 @@ def plan(text, clean, split, chance=0.0, actions="drop"):
     pieces, pos = [], 0
     src = re.sub(r"```.*?```", " ", text, flags=re.S).replace("**", "")
     for m in _ACTION_RE.finditer(src):
-        k = kind_of(m.group(1))
+        k = kind_of(m.group(1) or m.group(2))
         if k:
             pieces += [src[pos:m.start()], (k,)]
             pos = m.end()
