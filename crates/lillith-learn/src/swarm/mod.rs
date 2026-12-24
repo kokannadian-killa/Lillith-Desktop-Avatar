@@ -32,6 +32,7 @@
 //! ("red" / "OOC: stop") only hushes her voice and does **not** stop bots.
 
 pub mod bot;
+pub mod control;
 pub mod coordinator;
 pub mod history;
 pub mod queue;
