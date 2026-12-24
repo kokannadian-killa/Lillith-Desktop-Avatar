@@ -36,6 +36,9 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[path = "swarm_results_ui.rs"]
+pub mod results;
+
 /// Live log lines kept in memory.
 pub const LOG_CAP: usize = 500;
 /// How often a waiting card re-checks the stop token.
@@ -482,6 +485,13 @@ pub struct SwarmUi {
     pub limit_minutes: u64,
     /// The running goal's stop token timed out (logged once).
     timeout_logged: bool,
+    /// Sandbox files (relative path, size, modified) when the goal started,
+    /// to list the files it produced.
+    results_before: results::Snapshot,
+    /// The goal text of the running (or latest) goal.
+    results_goal: String,
+    /// Full results shown in the Bots tab.
+    pub(crate) results_open: bool,
 }
 
 impl SwarmUi {
@@ -520,6 +530,9 @@ impl SwarmUi {
             opened: Instant::now(),
             limit_minutes: 30,
             timeout_logged: false,
+            results_before: Default::default(),
+            results_goal: String::new(),
+            results_open: false,
         };
         s.limit_minutes = load_limit_minutes(&s.store_dir);
         s.cfg.time_limit = Duration::from_secs(s.limit_minutes * 60);
@@ -688,6 +701,8 @@ impl SwarmUi {
             "time limit: {} min per run and per bot (waiting for your click counts)",
             self.cfg.time_limit().as_secs() / 60
         ));
+        self.results_before = results::snapshot(&self.sandbox_dir());
+        self.results_goal = goal.clone();
         self.run = Some(Running {
             cancel,
             events: erx,
@@ -940,6 +955,7 @@ impl SwarmUi {
                     ),
                     Err(e) => format!("goal did not run: {e}"),
                 };
+                self.results_record(&res, timed_out, stopped);
                 let line = self.status.clone();
                 self.log(line);
                 // The coordinator saved tasks and memory: show them.
@@ -988,6 +1004,7 @@ impl SwarmUi {
                     .id_salt("swarm-logs")
                     .default_open(true)
                     .show(ui, |ui| self.logs_ui(ui));
+                self.results_ui(ui);
             });
     }
 
