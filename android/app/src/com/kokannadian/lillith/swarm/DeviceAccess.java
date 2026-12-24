@@ -364,6 +364,14 @@ public final class DeviceAccess {
         return proposals.size();
     }
 
+    /** Proposals from Lillith or the swarm still waiting for an answer, including one shown as a card. */
+    public synchronized int waitingModelRequests() {
+        expire();
+        int n = proposals.size();
+        for (Action a : pending.values()) if (a.proposedBy != null) n++;
+        return n;
+    }
+
     /** Model instructions for proposing, or "" while device access is off or stopped. */
     public synchronized String modelInstructions() {
         if (!master() || stopped()) return "";

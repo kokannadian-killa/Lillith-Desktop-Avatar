@@ -95,11 +95,14 @@ final class ActionProposals {
         p.type = type;
         Set<String> seen = new HashSet<>();
         boolean inContent = false;
+        boolean contentStarted = false;
         StringBuilder content = new StringBuilder();
         for (String raw : body) {
             if (inContent) {
-                if (content.length() > 0) content.append('\n');
+                // Kept exactly as written, including leading blank lines.
+                if (contentStarted) content.append('\n');
                 content.append(raw);
+                contentStarted = true;
                 continue;
             }
             String l = raw.trim();

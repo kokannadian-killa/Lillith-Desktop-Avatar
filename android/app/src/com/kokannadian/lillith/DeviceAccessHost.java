@@ -55,11 +55,21 @@ public final class DeviceAccessHost {
      * A finished chat reply from Lillith's model. Only read for proposals while device access is on.
      * Proposals become approval cards; nothing runs.
      */
-    public static void lillithReply(Context c, String reply) {
+    public static int lillithReply(Context c, String reply) {
         try {
             DeviceAccess a = access(c);
-            if (a.master()) a.offerModelReply(DeviceAccess.Source.LILLITH_REPLY, "Lillith", reply);
+            if (a.master()) return a.offerModelReply(DeviceAccess.Source.LILLITH_REPLY, "Lillith", reply);
         } catch (RuntimeException ignored) {
+        }
+        return 0;
+    }
+
+    /** Proposals from Lillith or the swarm still waiting, including one shown as a card. For the notice only. */
+    public static int waitingRequests(Context c) {
+        try {
+            return access(c).waitingModelRequests();
+        } catch (RuntimeException e) {
+            return 0;
         }
     }
 

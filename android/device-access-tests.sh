@@ -12,6 +12,7 @@ trap 'rm -rf "$W"' EXIT
   app/src/com/kokannadian/lillith/swarm/SwarmApprovals.java \
   app/src/com/kokannadian/lillith/swarm/DeviceAccess.java \
   app/src/com/kokannadian/lillith/swarm/ActionProposals.java \
+  app/src/com/kokannadian/lillith/swarm/ProposalDisplay.java \
   app/src/com/kokannadian/lillith/swarm/TermuxOutput.java \
   app/test/java/com/kokannadian/lillith/swarm/DeviceAccessTests.java
 "$JAVA" -cp "$W/cls" com.kokannadian.lillith.swarm.DeviceAccessTests

@@ -161,6 +161,7 @@ public final class DeviceAccessTests {
         check(!b.files.containsKey("z.txt"), "audit failure wrote nothing");
 
         proposalsAndMore();
+        reviewFixes();
 
         System.out.println("device access tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -324,5 +325,42 @@ public final class DeviceAccessTests {
         a.setSwitch(DeviceAccess.KEY_MASTER, false);
         check(a.modelInstructions().isEmpty(), "no instructions while off");
         check(a.offerModelReply(DeviceAccess.Source.LILLITH_REPLY, null, block("apps", "")) == 0, "no proposals while off");
+    }
+
+    static void reviewFixes() throws Exception {
+        // Content kept exactly, including leading blank lines
+        ActionProposals.Result c1 = ActionProposals.parse("=== PROPOSE create\npath: n.txt\n=== CONTENT\n\n\nhello\n\n=== END PROPOSE");
+        check(c1.proposals.size() == 1 && "\n\nhello\n".equals(c1.proposals.get(0).content), "leading blank lines kept in content: "
+                + (c1.proposals.isEmpty() ? "none" : c1.proposals.get(0).content.replace("\n", "|")));
+        ActionProposals.Result c2 = ActionProposals.parse("=== PROPOSE overwrite\npath: n.txt\n=== CONTENT\n  indented\n=== END PROPOSE");
+        check(c2.proposals.size() == 1 && "  indented".equals(c2.proposals.get(0).content), "indentation kept in content");
+
+        // Display: blocks removed everywhere they would be shown
+        String b = "=== PROPOSE open\npackage: org.example.app\n=== END PROPOSE";
+        check("Sure babe.".equals(ProposalDisplay.visible("Sure babe.\n" + b, true)), "closed block removed");
+        check("Sure babe.".equals(ProposalDisplay.visible("Sure babe.\n=== PROPOSE open\npackage: org.ex", true)), "unclosed block removed");
+        check("Hi.".equals(ProposalDisplay.visible("Hi.\n=== PROPOSE weird stuff\njunk\n=== END PROPOSE", true)), "malformed block removed");
+        check("Hi.".equals(ProposalDisplay.visible("Hi.\n=== END PROPOSE", true)), "stray end marker removed");
+        check(ProposalDisplay.ONLY_PROPOSAL.equals(ProposalDisplay.visible(b, true)), "only-proposal reply gets the in-character line");
+        check("".equals(ProposalDisplay.visible("=== PRO", false)), "half-streamed marker hidden");
+        check("".equals(ProposalDisplay.visible("=== PROPOSE open\npack", false)), "streaming unclosed block hidden");
+        check("Hello there".equals(ProposalDisplay.visible("Hello there", true)), "plain reply unchanged");
+        check("=== WRITE a.txt\nx\n=== END".equals(ProposalDisplay.visible("=== WRITE a.txt\nx\n=== END", true)), "swarm file blocks untouched");
+        check("A\nB".equals(ProposalDisplay.visible("A\n" + b + "\nB", true)), "text around a block kept: " + ProposalDisplay.visible("A\n" + b + "\nB", true).replace("\n", "|"));
+
+        // Waiting requests count for the notice
+        File d = dir("wait"); S s = new S(); B bb = new B();
+        DeviceAccess a = all(d, s, bb);
+        check(a.waitingModelRequests() == 0, "nothing waiting at start");
+        a.offerModelReply(DeviceAccess.Source.LILLITH_REPLY, null, b + "\n" + "=== PROPOSE apps\n=== END PROPOSE");
+        check(a.waitingModelRequests() == 2, "queued proposals counted: " + a.waitingModelRequests());
+        DeviceAccess.Card c = a.pendingCard();
+        check(c != null && a.waitingModelRequests() == 2, "proposal shown as a card still counted");
+        a.deny(c.id, c.binding);
+        check(a.waitingModelRequests() == 1, "denied request no longer counted");
+        a.safeword();
+        check(a.waitingModelRequests() == 0, "safeword clears waiting requests");
+        a.proposeApps();
+        check(a.waitingModelRequests() == 0, "a request the user started is not counted as a proposal");
     }
 }

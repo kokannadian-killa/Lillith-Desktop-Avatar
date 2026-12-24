@@ -471,6 +471,8 @@ public final class SwarmEngine {
     /** Gets each swarm bot's model reply, so device-action proposals in it can be offered for approval. */
     public interface ProposalSink {
         void swarmReply(String bot, String reply);
+        /** True while device access is on (and not stopped), so bots may be told the proposal format. */
+        default boolean proposalsOn() { return false; }
     }
 
     private volatile ProposalSink proposalSink;
@@ -481,7 +483,13 @@ public final class SwarmEngine {
 
     /** Proposal format for bots, only when a sink is set. */
     private String proposalNote() {
-        if (proposalSink == null) return "";
+        ProposalSink s = proposalSink;
+        if (s == null) return "";
+        try {
+            if (!s.proposalsOn()) return "";
+        } catch (RuntimeException e) {
+            return "";
+        }
         return "\n\n" + ActionProposals.instructions();
     }
 
@@ -761,7 +769,8 @@ public final class SwarmEngine {
                 }
                 offerProposals(t.bot, reply);
                 SwarmOps.Parsed parsed = SwarmOps.parse(reply);
-                StringBuilder res = new StringBuilder(parsed.text);
+                // Proposal blocks are not shown on the task board.
+                StringBuilder res = new StringBuilder(ProposalDisplay.visible(parsed.text, false));
                 for (String n : parsed.notes) addLog(t.bot + ": " + n);
                 boolean anyDenied = false;
                 for (SwarmOps.Op op : parsed.ops) {

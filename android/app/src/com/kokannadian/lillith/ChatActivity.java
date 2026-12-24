@@ -1,5 +1,7 @@
 package com.kokannadian.lillith;
 
+import com.kokannadian.lillith.swarm.ProposalDisplay;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -196,7 +198,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         partialRoot = null;
         partialBody = null;
         for (ChatStore.Message m : now.messages) {
-            Ui.Bubble bb = Ui.bubble(this, "user".equals(m.role), m.text, m.time);
+            Ui.Bubble bb = Ui.bubble(this, "user".equals(m.role), "user".equals(m.role) ? m.text : ProposalDisplay.visible(m.text, true), m.time);
             msgs.addView(bb.root);
         }
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
@@ -243,6 +245,21 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         } else {
             partialBody.setText(p);
         }
+        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    /** A reply asked for a device action: says a card is waiting. The button only opens Device access; it never approves. */
+    private void showReviewNotice() {
+        append("lily", "I asked to do something on your phone. Nothing happens until you say yes on its card.");
+        Button review = new Button(this);
+        review.setText("Review request");
+        review.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(this, DeviceAccessActivity.class));
+            } catch (RuntimeException ignored) {
+            }
+        });
+        msgs.addView(review);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
     }
 
@@ -414,7 +431,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
                         lastUi[0] = now;
                         MAIN.post(() -> {
                             partial = soFar;
-                            if (live != null && thinking) live.showPartial(soFar);
+                            if (live != null && thinking) live.showPartial(ProposalDisplay.visible(soFar, false));
                         });
                     }
                     return true; // Stop goes through LocalLlm.stop()
@@ -429,10 +446,11 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             }
             String text2 = reply == null ? "" : reply.text;
             if (reply != null && !(reply.failed && text2.isEmpty())) {
-                if (!reply.stopped && !text2.isEmpty()) MemoryStore.learn(app, text, text2);
+                if (!reply.stopped && !text2.isEmpty()) MemoryStore.learn(app, text, ProposalDisplay.visible(text2, true));
+                String kept2 = text2.isEmpty() ? "…" : ProposalDisplay.visible(text2, true);
                 synchronized (history) {
-                    history.add(new String[]{"assistant", text2.isEmpty() ? "…" : text2});
-                    saveTurn(app, "assistant", text2.isEmpty() ? "…" : text2);
+                    history.add(new String[]{"assistant", kept2});
+                    saveTurn(app, "assistant", kept2);
                 }
             }
             final LocalLlm.Reply rp = reply;
@@ -456,6 +474,8 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
         partial = null;
         ChatActivity a = live;
         String text = rp == null ? "" : rp.text;
+        // Proposal blocks are never shown, spoken or saved; the proposal check below reads the original.
+        final String shown = ProposalDisplay.visible(text, true);
         boolean failed = rp == null || (rp.failed && text.isEmpty());
         if (a != null && !a.isFinishing() && !a.isDestroyed()) {
             a.showSend(false);
@@ -465,23 +485,25 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             if (failed) {
                 a.append("lily", failure != null ? failure : "(" + (rp != null ? rp.why : "no reply") + ")");
             } else {
-                a.append("lily", (text.isEmpty() ? "…" : text) + (rp.stopped ? " [stopped]" : "")
+                a.append("lily", (shown.isEmpty() ? "…" : shown) + (rp.stopped ? " [stopped]" : "")
                         + (rp.failed ? " [" + rp.why + "]" : ""));
             }
         }
         // Proposals in her reply only become approval cards; none if the reply was stopped or a safeword came meanwhile.
         if (!failed && rp != null && !rp.stopped && !text.isEmpty() && LillithVoice.get(app).isCurrent(voiceTicket)) {
-            DeviceAccessHost.lillithReply(app, text);
+            if (DeviceAccessHost.lillithReply(app, text) > 0 && a != null && !a.isFinishing() && !a.isDestroyed()) {
+                a.showReviewNotice();
+            }
         }
         if (failed || rp.stopped || text.isEmpty()) return; // stopped: she doesn't say it out loud either
         // Dropped if "red" / "OOC: stop" came meanwhile: no voice and
         // no speech bubble over her head for a reply from before it.
-        boolean current = LillithVoice.get(app).sayIfCurrent(voiceTicket, text)
+        boolean current = LillithVoice.get(app).sayIfCurrent(voiceTicket, shown)
                 || LillithVoice.get(app).isCurrent(voiceTicket);
         if (current && OverlayService.running) {
             app.startService(new Intent(app, OverlayService.class)
                     .setAction(OverlayService.ACTION_SAY)
-                    .putExtra(OverlayService.EXTRA_TEXT, text));
+                    .putExtra(OverlayService.EXTRA_TEXT, shown));
         }
     }
 }
