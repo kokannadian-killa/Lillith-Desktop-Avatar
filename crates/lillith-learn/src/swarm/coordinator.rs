@@ -148,7 +148,15 @@ pub fn assign(tasks: &[PlannedTask], bots: &[Bot]) -> Result<Vec<String>, SwarmE
     if on.is_empty() {
         return Err(SwarmError::NoBots);
     }
-    let builders: Vec<&Bot> = on.iter().copied().filter(|b| b.toolset.build).collect();
+    // Unnamed tasks go to the ordinary bots when one is on; the built-in
+    // roles (Scout, Scribe) get tasks the plan names them for.
+    let ordinary: Vec<&Bot> = on
+        .iter()
+        .copied()
+        .filter(|b| super::roles::Role::of(&b.id).is_none())
+        .collect();
+    let pool: Vec<&Bot> = if ordinary.is_empty() { on.clone() } else { ordinary };
+    let builders: Vec<&Bot> = pool.iter().copied().filter(|b| b.toolset.build).collect();
     let (mut rr, mut rb) = (0usize, 0usize);
     Ok(tasks
         .iter()
@@ -161,7 +169,7 @@ pub fn assign(tasks: &[PlannedTask], bots: &[Bot]) -> Result<Vec<String>, SwarmE
                 return builders[(rb - 1) % builders.len()].id.clone();
             }
             rr += 1;
-            on[(rr - 1) % on.len()].id.clone()
+            pool[(rr - 1) % pool.len()].id.clone()
         })
         .collect())
 }
@@ -398,19 +406,60 @@ impl Coordinator {
         });
         // Lifespan of the whole run (planning already counted).
         let run_done = self.cancel.arm_lifespan(self.cfg.time_limit());
-        let todo: Mutex<VecDeque<usize>> = Mutex::new((0..tasks.len()).collect());
         let results: Mutex<Vec<Option<TaskReport>>> = Mutex::new(vec![None; tasks.len()]);
-        std::thread::scope(|s| {
-            for _ in 0..workers {
-                s.spawn(|| loop {
-                    let next = todo.lock().unwrap_or_else(|e| e.into_inner()).pop_front();
-                    let Some(i) = next else { break };
-                    let (bot_id, task) = &tasks[i];
-                    let r = self.run_task(goal, bot_id, task.clone(), &bots, &sandbox);
-                    results.lock().unwrap_or_else(|e| e.into_inner())[i] = Some(r);
-                });
+        // Roles run in phases: Scout first (its findings go to the others),
+        // then the other bots, then Scribe (its report covers every result).
+        let phase = |i: usize| -> u8 {
+            let b = tasks[i].0.as_str();
+            if super::roles::scout::is_scout(b) {
+                0
+            } else if super::roles::scribe::is_scribe(b) {
+                2
+            } else {
+                1
             }
-        });
+        };
+        let findings: Mutex<Vec<String>> = Mutex::new(Vec::new());
+        for ph in 0..3u8 {
+            let idx: VecDeque<usize> = (0..tasks.len()).filter(|&i| phase(i) == ph).collect();
+            if idx.is_empty() {
+                continue;
+            }
+            let todo: Mutex<VecDeque<usize>> = Mutex::new(idx);
+            std::thread::scope(|s| {
+                for _ in 0..workers {
+                    s.spawn(|| loop {
+                        let next = todo.lock().unwrap_or_else(|e| e.into_inner()).pop_front();
+                        let Some(i) = next else { break };
+                        let (bot_id, task) = &tasks[i];
+                        let seen = findings.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                        let earlier: Vec<TaskReport> = results
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .iter()
+                            .flatten()
+                            .cloned()
+                            .collect();
+                        let r = self.run_task(
+                            goal,
+                            bot_id,
+                            task.clone(),
+                            &bots,
+                            &sandbox,
+                            &seen,
+                            &earlier,
+                        );
+                        if ph == 0 && r.state == TaskState::Done {
+                            findings
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .extend(super::roles::scout::facts_of(&r.result));
+                        }
+                        results.lock().unwrap_or_else(|e| e.into_inner())[i] = Some(r);
+                    });
+                }
+            });
+        }
         run_done.store(true, Ordering::SeqCst);
         let tasks: Vec<TaskReport> = results
             .into_inner()
@@ -465,6 +514,8 @@ impl Coordinator {
         mut task: Task,
         bots: &[Bot],
         sandbox: &Sandbox,
+        findings: &[String],
+        earlier: &[TaskReport],
     ) -> TaskReport {
         let finish = |task: &Task| {
             self.set_task(bot_id, task);
@@ -524,7 +575,10 @@ impl Coordinator {
                 bot_id: bot_id.into(),
                 attempt: task.attempts,
             });
-            let out = runner::run(&Attempt {
+            let out = if super::roles::scribe::is_scribe(bot_id) {
+                self.scribe_attempt(bot, &task, goal, sandbox, &bot_cancel, earlier)
+            } else {
+                runner::run(&Attempt {
                 bot,
                 task: &task,
                 goal,
@@ -536,13 +590,19 @@ impl Coordinator {
                 cancel: &bot_cancel,
                 max_steps: self.cfg.max_steps,
                 events: &events,
-            });
+                findings,
+            })
+            };
             match out {
                 Ok(done) => {
                     bot_done.store(true, Ordering::SeqCst);
                     self.remember(bot_id, &done.notes);
                     task.state = TaskState::Done;
-                    task.result = super::redact::redact_text(&done.summary);
+                    task.result = if super::roles::scout::is_scout(bot_id) {
+                        super::roles::scout::structured_findings(&done.summary)
+                    } else {
+                        super::redact::redact_text(&done.summary)
+                    };
                     return finish(&task);
                 }
                 Err(TaskFail::Cancelled) => {
@@ -578,6 +638,49 @@ impl Coordinator {
                     }
                 }
             }
+        }
+    }
+
+    /// Scribe's task: build the report from the recorded results of the
+    /// other tasks and write it into the project's output area through the
+    /// tool layer. No model call, so nothing in the results can steer it.
+    fn scribe_attempt(
+        &self,
+        bot: &Bot,
+        task: &Task,
+        goal: &str,
+        sandbox: &Sandbox,
+        cancel: &Cancel,
+        earlier: &[TaskReport],
+    ) -> Result<runner::TaskDone, TaskFail> {
+        if cancel.is_cancelled() {
+            return Err(TaskFail::Cancelled);
+        }
+        let body = super::roles::scribe::render(&task.goal_id, goal, earlier);
+        let path = super::roles::scribe::report_path(&task.goal_id);
+        let none: Vec<String> = Vec::new();
+        let ctx = super::tools::ToolCtx {
+            bot_id: &bot.id,
+            task_id: &task.id,
+            toolset: bot.toolset,
+            scope: &bot.scope,
+            sandbox,
+            approvals: self.approvals.as_ref(),
+            ledger: &self.ledger,
+            audit_log: Some(&self.cfg.audit_log),
+            cancel,
+            recent_writes: &none,
+        };
+        let out = super::roles::scribe::write_report(&ctx, &body, &path);
+        if cancel.is_cancelled() {
+            return Err(TaskFail::Cancelled);
+        }
+        match out {
+            Ok(summary) => Ok(runner::TaskDone {
+                summary,
+                notes: Vec::new(),
+            }),
+            Err(e) => Err(TaskFail::Final(e)),
         }
     }
 }

@@ -81,6 +81,10 @@ pub enum ToolCall {
     Remember {
         note: String,
     },
+    /// Scout only: this computer's own state, read from local files.
+    HostState,
+    /// Scout only: a read-only overview of the project folder.
+    Overview,
     /// The bot is finished; `summary` is its answer.
     Done {
         summary: String,
@@ -100,6 +104,8 @@ impl ToolCall {
             ToolCall::Build { .. } => "build",
             ToolCall::WebFetch { .. } => "web_fetch",
             ToolCall::Remember { .. } => "remember",
+            ToolCall::HostState => "host_state",
+            ToolCall::Overview => "overview",
             ToolCall::Done { .. } => "done",
         }
     }
@@ -292,6 +298,8 @@ pub fn parse_call(reply: &str) -> Result<ToolCall, String> {
             "remember" => ToolCall::Remember {
                 note: need("note")?,
             },
+            "host_state" => ToolCall::HostState,
+            "overview" | "project_overview" => ToolCall::Overview,
             "done" | "finish" => ToolCall::Done {
                 summary: s("summary").unwrap_or_default(),
             },
@@ -814,6 +822,10 @@ pub fn run(ctx: &ToolCtx<'_>, call: &ToolCall) -> ToolResult {
     }
     let t = ctx.toolset;
     let sb = ctx.sandbox;
+    // Built-in roles: limits enforced here whatever the stored toolset says.
+    if let Some(denied) = super::roles::denied_call(ctx.bot_id, call, sb) {
+        return no(denied);
+    }
     let file_err = |e: SandboxError| no(format!("refused: {e}"));
     match call {
         ToolCall::Read { .. }
@@ -871,5 +883,10 @@ pub fn run(ctx: &ToolCtx<'_>, call: &ToolCall) -> ToolResult {
             no("web_fetch is not available yet (no network beyond this computer)".into())
         }
         ToolCall::Remember { .. } | ToolCall::Done { .. } => ok(String::new()),
+        ToolCall::HostState | ToolCall::Overview if !super::roles::scout::is_scout(ctx.bot_id) => {
+            off(call.name())
+        }
+        ToolCall::HostState => ok(super::roles::scout::host_state()),
+        ToolCall::Overview => ok(super::roles::scout::overview(sb, ctx.cancel)),
     }
 }
