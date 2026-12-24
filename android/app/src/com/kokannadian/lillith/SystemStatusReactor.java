@@ -13,12 +13,18 @@ final class SystemStatusReactor {
     private boolean thermalArmed = true;
     private long lastBatteryMs = Long.MIN_VALUE / 2;
     private long lastThermalMs = Long.MIN_VALUE / 2;
+    private long lastChargingMs = Long.MIN_VALUE / 2;
+    /** Debounced power link: {@code true} charging, {@code false} discharging, {@code null} no known reading yet. */
+    private Boolean chargeStable = null;
+    private Boolean chargePending = null;
+    private long chargePendingSinceMs = 0;
 
     int batteryLowPercent = SystemStatus.BATTERY_LOW_PERCENT;
     int batteryRearmPercent = SystemStatus.BATTERY_REARM_PERCENT;
     int thermalFire = SystemStatus.THERMAL_FIRE;
     int thermalRearm = SystemStatus.THERMAL_REARM;
     long cooldownMs = SystemStatus.EVENT_COOLDOWN_MS;
+    long chargeDebounceMs = SystemStatus.CHARGE_DEBOUNCE_MS;
 
     /**
      * Returns a clip to play at {@code nowMs} (monotonic), or {@code null}.
@@ -28,6 +34,7 @@ final class SystemStatusReactor {
     String step(SystemStatus s, long nowMs) {
         boolean heat = thermalEdge(s, nowMs);
         boolean bat = batteryEdge(s, nowMs);
+        boolean plugged = chargingEdge(s, nowMs);
         if (heat) {
             lastThermalMs = nowMs;
             thermalArmed = false;
@@ -37,6 +44,10 @@ final class SystemStatusReactor {
             lastBatteryMs = nowMs;
             batteryArmed = false;
             return SystemStatus.CLIP_BATTERY_LOW;
+        }
+        if (plugged) {
+            lastChargingMs = nowMs;
+            return SystemStatus.CLIP_CHARGING;
         }
         return null;
     }
@@ -52,6 +63,35 @@ final class SystemStatusReactor {
                 && discharging
                 && pct <= batteryLowPercent
                 && nowMs - lastBatteryMs >= cooldownMs;
+    }
+
+    /**
+     * Charger plugged in: discharging → charging, held {@link #chargeDebounceMs}.
+     * The first known reading is a silent baseline; unknown readings are skipped.
+     */
+    private boolean chargingEdge(SystemStatus s, long nowMs) {
+        if (s.charging == null) return false;
+        boolean v = s.charging;
+        if (chargeStable == null) {
+            chargeStable = v;
+            return false;
+        }
+        if (v == chargeStable) {
+            chargePending = null;
+            return false;
+        }
+        if (chargePending == null || chargePending != v) {
+            chargePending = v;
+            chargePendingSinceMs = nowMs;
+        }
+        if (nowMs - chargePendingSinceMs < chargeDebounceMs) return false;
+        boolean pluggedIn = v;
+        if (pluggedIn && nowMs - lastChargingMs < cooldownMs) {
+            return false; // still pending; fires once the cooldown ends if still plugged
+        }
+        chargeStable = v;
+        chargePending = null;
+        return pluggedIn;
     }
 
     private boolean thermalEdge(SystemStatus s, long nowMs) {

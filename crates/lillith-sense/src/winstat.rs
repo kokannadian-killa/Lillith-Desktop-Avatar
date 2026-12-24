@@ -1,5 +1,6 @@
 //! Windows system status for the monitor: CPU, RAM, battery / AC and the
-//! system drive's free space, read with plain Win32 calls (no WMI, no
+//! system drive's free space and network byte counters (`GetIfTable2`), read
+//! with plain Win32 calls (no WMI, no
 //! services, nothing leaves the machine). Linux reads the same readings from
 //! procfs / sysfs instead (see [`crate::sysfs`]).
 //!
@@ -11,7 +12,7 @@
 //! The converters below are pure so they are tested on every platform; only
 //! `overlay` (Windows only) touches the OS.
 
-use crate::procfs::CpuTimes;
+use crate::procfs::{CpuTimes, NetCounters};
 use crate::sysfs::{Battery, DiskUsage, PowerState};
 
 /// [`CpuTimes`] from `GetSystemTimes` (100 ns ticks). Kernel time already
@@ -88,8 +89,33 @@ pub fn disk_usage(total: u64, avail_to_caller: u64) -> Option<DiskUsage> {
     })
 }
 
+/// `IF_TYPE_SOFTWARE_LOOPBACK`.
+const IF_LOOPBACK: u32 = 24;
+/// `IF_TYPE_TUNNEL`.
+const IF_TUNNEL: u32 = 131;
+
+/// Whether a `MIB_IF_ROW2` counts toward the network totals: not loopback
+/// and not a tunnel (`Type` or `TunnelType` set), like Linux counting only
+/// physical interfaces.
+pub fn counts_iface(if_type: u32, tunnel_type: i32) -> bool {
+    if_type != IF_LOOPBACK && if_type != IF_TUNNEL && tunnel_type == 0
+}
+
+/// Sums `(Type, TunnelType, InOctets, OutOctets)` rows from `GetIfTable2`.
+/// Only totals are kept; interface names are never read into the sample.
+pub fn net_counters(rows: impl IntoIterator<Item = (u32, i32, u64, u64)>) -> NetCounters {
+    let mut sum = NetCounters::default();
+    for (if_type, tunnel_type, rx, tx) in rows {
+        if counts_iface(if_type, tunnel_type) {
+            sum.rx_bytes = sum.rx_bytes.saturating_add(rx);
+            sum.tx_bytes = sum.tx_bytes.saturating_add(tx);
+        }
+    }
+    sum
+}
+
 /// Fills the Windows readings into `s` (each one stays as it was if its
-/// call fails). Network rates, load average and temperature stay `None`.
+/// call fails). Load average and temperature stay `None`.
 #[cfg(windows)]
 pub fn overlay(s: &mut crate::monitor::Sample) {
     if let Some(c) = os::cpu() {
@@ -103,6 +129,9 @@ pub fn overlay(s: &mut crate::monitor::Sample) {
     }
     if let Some(d) = os::system_drive() {
         s.disk_usage = Some(d);
+    }
+    if let Some(n) = os::net() {
+        s.net = Some(n);
     }
 }
 
@@ -173,6 +202,30 @@ mod os {
         }
         disk_usage(total, avail)
     }
+
+    /// Byte counters of every interface except loopback and tunnels.
+    pub fn net() -> Option<NetCounters> {
+        use windows_sys::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2};
+        let mut table = std::ptr::null_mut();
+        // SAFETY: `table` is a valid out-pointer; on success it receives a
+        // table allocated by the OS, freed below with FreeMibTable.
+        if unsafe { GetIfTable2(&mut table) } != 0 || table.is_null() {
+            return None;
+        }
+        // SAFETY: `table` points to a MIB_IF_TABLE2 whose `Table` holds
+        // `NumEntries` rows (the struct declares the first one inline).
+        let sum = unsafe {
+            let t = &*table;
+            let rows = std::slice::from_raw_parts(t.Table.as_ptr(), t.NumEntries as usize);
+            let sum = net_counters(
+                rows.iter()
+                    .map(|r| (r.Type, r.TunnelType, r.InOctets, r.OutOctets)),
+            );
+            FreeMibTable(table.cast());
+            sum
+        };
+        Some(sum)
+    }
 }
 
 #[cfg(test)]
@@ -221,6 +274,20 @@ mod tests {
         assert_eq!(no_life.percent(), None);
         assert_eq!(no_life.batteries[0].status, "Unknown");
         assert!(!no_life.discharging());
+    }
+
+    #[test]
+    fn net_counters_skip_loopback_and_tunnels() {
+        let rows = [
+            (24, 0, 500, 500),    // loopback
+            (6, 0, 1000, 200),    // Ethernet
+            (71, 0, 300, 50),     // Wi-Fi
+            (131, 0, 9000, 9000), // tunnel
+            (6, 3, 7000, 7000),   // tunnel type set
+        ];
+        let c = net_counters(rows);
+        assert_eq!((c.rx_bytes, c.tx_bytes), (1300, 250));
+        assert_eq!(net_counters([]), NetCounters::default());
     }
 
     #[test]
