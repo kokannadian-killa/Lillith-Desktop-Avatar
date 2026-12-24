@@ -180,7 +180,7 @@ PRESETS = {
     # DEFAULT = BIMBO: high, bubbly, breathy, lively. The bundled reference clips raised +2.5..+4.5 st with a partial
     # formant shift, then cloned locally (Pocket TTS); embeddings are pre-baked in voices/bimbo_*.npy. No `ref`: the
     # plain reference clip would give the unraised voice. sounds=0.6 mixes in sucking, kisses, moans and giggles.
-    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="candi", speed=1.2, pitch=2.5,
+    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="candi", speed=1.2, pitch=3.5,
         highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=77,
         gap_scale=0.4, cadence=False, fallback="maya_fb", clone_fx=True, sounds=0.7,
         label="Candi", description="Fast, high, giggly porn-star bimbo",
@@ -322,7 +322,8 @@ def get_preset(name=None) -> Preset:
 # --------------------------------------------------------------------------- text
 _EMOJI_CATS = {"So", "Sk", "Cs", "Co", "Cn"}
 # *actions* and ElevenLabs v4 style tags: "[giggles]", "[laughs softly]". Lower case only, so "[OK]" and links stay.
-_ACTION_RE = re.compile(r"\*[^*\n]{1,80}\*|\[[a-z][a-z ,'-]{2,60}\](?!\()")
+# *actions*, [v4 tags] and spelled-out "glck glkk" noises
+_ACTION_RE = re.compile(r"""\*[^*\n]{1,80}\*|\[(?:[a-z][a-z0-9 ,'-]{2,160}|(?=[^\]\n]*(?i:gag|moan|giggl|slurp|suck|drool|gasp|whimper|chok|throat))[^\[\]\n]{3,160})\](?!\()|(?i:\b(?:gl+ck+|gl+kk+|(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+)(?:[\s.…,!~-]+(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+))+)\b(?:[\s.…,!~-]+(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+)\b)*[.…]*)""")
 _URL_RE = re.compile(r"https?://\S+|www\.\S+")
 _CODE_RE = re.compile(r"```.*?```", re.S)
 

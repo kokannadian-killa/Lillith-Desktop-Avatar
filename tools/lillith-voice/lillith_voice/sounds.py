@@ -14,13 +14,15 @@ import re
 
 import numpy as np
 
-KINDS = ("suck", "gag", "gaggle", "drool", "sloppy", "kiss", "longmoan", "moan", "gasp", "giggle")
+KINDS = ("throat", "suck", "gag", "gaggle", "drool", "sloppy", "kiss", "longmoan", "moan", "gasp", "giggle")
 _WORDS = (
+    # throat = several seconds of wet gagging, also played for a written "glck glkk"
+    ("throat", r"^(?!.*\b(?:clear|sore|lump|sing)).*(?:throat|\bblow ?job|\boral\b)"),
     # longmoan = several seconds; gaggle = gagging that breaks into giggles; sloppy = slurping, gagging and drooling at once
     ("gaggle", r"\b(?:gag(?:s|ging)?|chok(?:es|ing))\b.*giggl|giggl.*\b(?:gag(?:s|ging)?|chok(?:es|ing))\b"),
-    ("sloppy", r"\bslopp(?:y|ily)\b(?!.*kiss)|\bgluck|(?:slurp|suck|drool).*\b(?:gag|chok)|\b(?:gag|chok).*(?:slurp|suck|drool)"),
+    ("sloppy", r"\bslo+p+(?:y|ily)\b(?!.*kiss)|\bgluck|(?:slurp|suck|drool).*\b(?:gag|chok)|\b(?:gag|chok).*(?:slurp|suck|drool)"),
     ("gag", r"\b(?:gag(?:s|ging)?|chok(?:es|ing))\b(?! (?:up|back|on (?:tears|air)))"),
-    ("drool", r"\bdrool|\bsaliva|\bspit(?:s|ting)?\b"),
+    ("drool", r"\bdrool|\bslosh|\bsmear|\bsaliva|\bspit(?:s|ting)?\b"),
     ("suck", r"\b(?:suck|slurp|lick|gulp|swallow|glug)|lollipop"),
     ("kiss", r"kiss|smooch|mwah|muah|smack\w* (?:her |my )?lips|lip ?smack"),
     ("longmoan", r"\b(?:long|loud|deep|drawn|needy)\w*\b.*moan|moan\w*.*\b(?:long|loud|deep)|\borgasm|\bcum(?:s|ming)\b"),
@@ -29,11 +31,11 @@ _WORDS = (
     ("giggle", r"giggl|laugh|chuckl|titter|teehee"),
 )
 _WORD_RE = [(k, re.compile(p, re.I)) for k, p in _WORDS]
-_ACTION_RE = re.compile(r"\*([^*\n]{1,80})\*|\[([a-z][a-z ,'-]{2,60})\](?!\()")
+_ACTION_RE = re.compile(r"""\*([^*\n]{1,80})\*|\[((?:[a-z][a-z0-9 ,'-]{2,160}|(?=[^\]\n]*(?i:gag|moan|giggl|slurp|suck|drool|gasp|whimper|chok|throat))[^\[\]\n]{3,160}))\](?!\()|((?i:\b(?:gl+ck+|gl+kk+|(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+)(?:[\s.…,!~-]+(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+))+)\b(?:[\s.…,!~-]+(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+)\b)*[.…]*))""")
 _NEG_RE = re.compile(r"\b(?:no|not|never|stops?|stopped|without|don'?t)\b", re.I)
 _CALM_RE = re.compile(r"\b(?:safe ?word|stopping|stopped|you (?:al ?right|ok(?:ay)?)|emergency|suicid\w*|hurt|died|"
                       r"funeral|error|failed|warning|password|approv\w*|permission|delet\w*|battery)\b", re.I)
-_WEIGHT = {"suck": 4, "gag": 3, "gaggle": 3, "drool": 3, "sloppy": 3, "kiss": 2, "longmoan": 5, "moan": 3, "gasp": 1, "giggle": 2}
+_WEIGHT = {"throat": 4, "suck": 4, "gag": 3, "gaggle": 3, "drool": 3, "sloppy": 3, "kiss": 2, "longmoan": 5, "moan": 3, "gasp": 1, "giggle": 2}
 _clips = None
 _last = {}
 
@@ -91,7 +93,7 @@ def plan(text, clean, split, chance=0.0, actions="drop"):
     pieces, pos = [], 0
     src = re.sub(r"```.*?```", " ", text, flags=re.S).replace("**", "")
     for m in _ACTION_RE.finditer(src):
-        k = kind_of(m.group(1) or m.group(2))
+        k = ("throat" if m.group(3) else kind_of(m.group(1) or m.group(2)))
         if k:
             pieces += [src[pos:m.start()], (k,)]
             pos = m.end()
@@ -99,7 +101,9 @@ def plan(text, clean, split, chance=0.0, actions="drop"):
     out, lead = [], []
     for p in pieces:
         if isinstance(p, tuple):
-            (out[-1][2] if out and not lead else lead).append(p[0])
+            to = out[-1][2] if out and not lead else lead
+            if not (to and to[-1] == p[0] == "throat"):    # "[throat ...] glck glck" is one sound
+                to.append(p[0])
             continue
         for c in split(clean(p, actions)):
             if not re.search(r"\w", c):

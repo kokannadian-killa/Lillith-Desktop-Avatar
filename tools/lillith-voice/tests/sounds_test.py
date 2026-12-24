@@ -10,9 +10,9 @@ def check(n, ok):
     bad += not ok
     print("ok  " if ok else "FAIL", n)
 K = S.kind_of
-check("actions map", [K(x) for x in ("slurps loudly", "gags and chokes", "giggles and gags", "drools", "slurps, gags and drools", "blows a wet kiss", "long moan", "moans softly", "gasps", "giggles")] == list(S.KINDS))
+check("actions map", [K(x) for x in ("wet sloopy struggling while she plunges her throat down", "slurps loudly", "gags and chokes", "giggles and gags", "drools", "slurps, gags and drools", "blows a wet kiss", "long moan", "moans softly", "gasps", "giggles")] == list(S.KINDS))
 check("unrelated actions stay silent", not any(map(K, ("winks", "clicks the button", "flicks hair", "tugs at her panties",
-      "stops sucking", "chokes up", "gagged gift", "pants on", "gets engaged", "hides"))))
+      "stops sucking", "chokes up", "gagged gift", "pants on", "gets engaged", "hides", "clears her throat"))))
 check("every kind has 3 or more clips", all(len(S.clips().get(k, [])) >= 3 for k in S.KINDS))
 check("clips never clip", all(np.abs(x).max() < 0.8 for v in S.clips().values() for x in v))
 def plan(t, c=0.0, a="drop"): return S.plan(t, core.clean_text, core.split_sentences, c, a)
@@ -20,6 +20,8 @@ check("action lands where written", plan("*slurps* Hi, babe. *moans*") == [("Hi,
 check("sound-only line", plan("*slurps*") == [("", ["suck"], [])])
 check("v4 tags play and are never read out", plan("[slurps] Hi, babe. [seductive] [moans]") == [("Hi, babe.", ["suck"], ["moan"])])
 check("links and [OK] stay", core.clean_text("press [OK] or [docs](x)") == "press OK or docs (x)")
+check("Ko's format", plan('[drooling giggling] ohhh hi daddy[sloshing and wet smearing][giggles high pitched] "round 2" [Repeated in sloopy wet oral gagging]   glck....glkk....glckkkk  glck....glkk [high pitch gasping for air] god yes!') == [("ohhh hi daddy", ["drool"], ["drool", "giggle"]), ('"round 2"', [], ["throat", "gasp"]), ("god yes!", [], [])])
+check("names stay words", core.clean_text("Gluck wrote it, the GLK is a car.") == "Gluck wrote it, the GLK is a car.")
 check("bold is not an action", plan("**suck** it") == [("suck it", [], [])])
 check("code is left out", plan("```\n*slurps*\n```") == [])
 check("empty and winks stay empty", plan("") == [] and plan("*winks*") == [])
