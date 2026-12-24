@@ -16,6 +16,7 @@ endpoint is always refused.
 """
 from __future__ import annotations
 
+import ipaddress
 import os
 import tomllib
 from dataclasses import dataclass
@@ -35,12 +36,78 @@ class NonLocalURLError(ValueError):
     """Raised when a URL would leave the machine."""
 
 
+def _split_host_port(h: str):
+    """Split a host or Host header into (host, port or None).
+
+    Handles ``name``, ``name:port``, a bare IPv6 literal, ``[v6]`` and
+    ``[v6]:port``. Returns None when the form is malformed.
+    """
+    if h.startswith("["):
+        end = h.find("]")
+        if end < 0:
+            return None
+        inner, rest = h[1:end], h[end + 1:]
+        if ":" not in inner:
+            return None
+        if rest == "":
+            return inner, None
+        if rest.startswith(":") and rest[1:].isascii() and rest[1:].isdigit():
+            return inner, rest[1:]
+        return None
+    if h.count(":") == 1:
+        name, port = h.split(":")
+        if not (port.isascii() and port.isdigit()):
+            return None
+        return name, port
+    return h, None
+
+
+def is_loopback_host(host) -> bool:
+    """True only for "localhost" or a literal loopback IP address.
+
+    Accepts an optional port (``127.0.0.1:8080``, ``[::1]:8765``) and
+    bracketed IPv6. The host is parsed with :mod:`ipaddress`, so names that
+    merely start with "127." (``127.attacker.example``) are refused, as are
+    empty or malformed hosts, 0.0.0.0 and IPv4-mapped addresses.
+    """
+    if not isinstance(host, str):
+        return False
+    h = host.strip().lower()
+    if not h or any(c.isspace() for c in h):
+        return False
+    parts = _split_host_port(h)
+    if parts is None:
+        return False
+    name, port = parts
+    if port is not None and not 0 <= int(port) <= 65535:
+        return False
+    if name == "localhost":
+        return True
+    if "%" in name:
+        return False
+    try:
+        ip = ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        return False
+    return ip.is_loopback
+
+
 def assert_loopback(url: str) -> str:
     p = urlparse(url)
     if p.scheme not in ("http", "https"):
         raise NonLocalURLError(f"unsupported scheme in {url!r}")
     host = (p.hostname or "").lower()
-    if host not in LOOPBACK_HOSTS and not host.startswith("127."):
+    try:
+        bad_port = False
+        port = p.port
+        if port is not None and not 0 <= port <= 65535:
+            bad_port = True
+    except ValueError:
+        bad_port = True
+    ok = not bad_port and (host == "localhost" or is_loopback_host(host))
+    if not ok:
         raise NonLocalURLError(f"refusing non-loopback host {host!r} (Lillith is local-only)")
     return url
 
