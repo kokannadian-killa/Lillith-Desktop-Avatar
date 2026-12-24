@@ -396,6 +396,60 @@ fn is_push_in(s: &str) -> bool {
 
 /// How a region's gain applies on a clip.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Vertical soft-limit knee/cap for local dual-breast 2D jiggle (px at 1× zoom).
+pub const CHEST_2D_KNEE_Y: f32 = 2.6;
+pub const CHEST_2D_CAP_Y: f32 = 4.0;
+/// Horizontal soft-limit knee/cap for local dual-breast 2D jiggle (px at 1× zoom).
+pub const CHEST_2D_KNEE_X: f32 = 1.0;
+pub const CHEST_2D_CAP_X: f32 = 1.5;
+/// Right-breast phase lag (seconds) so left and right move slightly out of phase.
+pub const CHEST_RIGHT_LAG_S: f32 = 0.018;
+/// Inertia coupling from video-frame torso delta-v to dual-breast springs.
+const CHEST_FRAME_INERTIA_Y: f32 = 0.34;
+const CHEST_FRAME_INERTIA_X: f32 = 0.16;
+
+/// Local 2D per-side chest displacement in sprite-native px (+x right, +y down).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ChestOffsets {
+    pub left: (f32, f32),
+    pub right: (f32, f32),
+}
+
+impl ChestOffsets {
+    /// `true` when both sides are smaller than `eps` px on both axes.
+    pub fn is_negligible(self, eps: f32) -> bool {
+        self.left.0.abs() < eps
+            && self.left.1.abs() < eps
+            && self.right.0.abs() < eps
+            && self.right.1.abs() < eps
+    }
+}
+
+fn chest_2d_springs() -> [Spring; 4] {
+    // [left_x, left_y, right_x, right_y]:
+    // Soft heavier mass (2.68–2.85 Hz vertical, zeta ~0.25–0.26) with ~6 %
+    // left/right frequency detuning for natural out-of-phase follow-through;
+    // secondary horizontal springs stay smaller and slightly more damped.
+    let mk = |freq_hz: f32, damping: f32, cap: f32| {
+        let omega = TAU * freq_hz;
+        Spring::new(
+            SpringParams {
+                stiffness: omega * omega,
+                damping: 2.0 * damping * omega,
+            },
+            0.0,
+        )
+        .with_max_velocity(420.0)
+        .with_max_offset(cap * 2.5)
+    };
+    [
+        mk(2.35, 0.32, CHEST_2D_CAP_X),
+        mk(2.85, 0.25, CHEST_2D_CAP_Y),
+        mk(2.22, 0.33, CHEST_2D_CAP_X),
+        mk(2.68, 0.26, CHEST_2D_CAP_Y),
+    ]
+}
+
 pub enum RegionMode {
     /// Clean art: the full gain.
     Full,
@@ -478,6 +532,8 @@ pub struct LayeredJiggle {
     body_v: (f32, f32),
     body_v_prev: Option<(f32, f32)>,
     breath: f32,
+    chest_2d: [Spring; 4],
+    chest_pending: Vec<(f32, usize, f32)>,
 }
 
 impl Default for LayeredJiggle {
@@ -512,6 +568,8 @@ impl LayeredJiggle {
             body_v: (0.0, 0.0),
             body_v_prev: None,
             breath: -1.0,
+            chest_2d: chest_2d_springs(),
+            chest_pending: Vec::new(),
         }
     }
 
@@ -564,6 +622,17 @@ impl LayeredJiggle {
                 });
             }
         }
+        if r == Region::Chest {
+            let vy = (dv * 0.75).clamp(-180.0, 180.0);
+            self.chest_2d[1].impulse(vy);
+            self.chest_2d[0].impulse(-vy * 0.11);
+            if self.chest_pending.len() < 256 {
+                self.chest_pending
+                    .push((self.time + CHEST_RIGHT_LAG_S, 3, vy * 0.96));
+                self.chest_pending
+                    .push((self.time + CHEST_RIGHT_LAG_S, 2, vy * 0.11));
+            }
+        }
     }
 
     /// Applies a [`Drive`] scaled by `scale` (e.g. a gait stride weight).
@@ -602,7 +671,12 @@ impl LayeredJiggle {
             let (dvx, dvy) = ((vx - px) * INERTIA, (vy - py) * INERTIA);
             let lim = 160.0;
             if dvy.abs() > 1e-3 {
-                self.inertia(Region::Chest, -dvy.clamp(-lim, lim));
+                let imp = -dvy.clamp(-lim, lim);
+                self.inertia(Region::Chest, imp);
+                if self.settings.enabled {
+                    self.chest_2d[1].impulse(imp * 0.8);
+                    self.chest_2d[3].impulse(imp * 0.76);
+                }
             }
             if dvx.abs() > 1e-3 {
                 for r in [Region::Hips, Region::Pigtails, Region::Tail] {
@@ -632,10 +706,22 @@ impl LayeredJiggle {
                     i += 1;
                 }
             }
+            let mut ci = 0;
+            while ci < self.chest_pending.len() {
+                if self.chest_pending[ci].0 <= self.time {
+                    let (_, idx, dv) = self.chest_pending.swap_remove(ci);
+                    self.chest_2d[idx].impulse(dv);
+                } else {
+                    ci += 1;
+                }
+            }
             for r in Region::ALL {
                 for l in 0..n {
                     self.springs[r.idx()][l].step(s);
                 }
+            }
+            for sp in &mut self.chest_2d {
+                sp.step(s);
             }
             remaining -= s;
         }
@@ -689,13 +775,91 @@ impl LayeredJiggle {
         o
     }
 
+    /// Drives the dual-breast 2D springs from video-frame torso delta-v
+    /// (`dv_x, dv_y` in px/s, +y down). `baked_rel` is the ratio of existing
+    /// relative chest-vs-torso motion already baked into the clip (`>= 0.55`
+    /// suppresses the impulse so engine physics never doubles baked bounce).
+    pub fn push_frame_motion(&mut self, dv_x: f32, dv_y: f32, baked_rel: f32) {
+        if !self.settings.enabled || !dv_x.is_finite() || !dv_y.is_finite() {
+            return;
+        }
+        let rel = if baked_rel.is_finite() {
+            baked_rel.max(0.0)
+        } else {
+            0.0
+        };
+        let suppress = 1.0 - (rel / 0.55).clamp(0.0, 1.0);
+        if suppress <= 0.01 {
+            return;
+        }
+        let lim_y = 140.0;
+        let lim_x = 55.0;
+        // Inertia opposes body acceleration
+        let imp_y = (-dv_y * CHEST_FRAME_INERTIA_Y * suppress).clamp(-lim_y, lim_y);
+        let imp_x = (-dv_x * CHEST_FRAME_INERTIA_X * suppress).clamp(-lim_x, lim_x);
+        if imp_y.abs() < 0.25 && imp_x.abs() < 0.25 {
+            return;
+        }
+        // Left reacts immediately; right follows CHEST_RIGHT_LAG_S later with
+        // slight opposing lateral cross-coupling (natural splay on drop, gather on lift).
+        self.chest_2d[1].impulse(imp_y);
+        self.chest_2d[0].impulse(imp_x - 0.12 * imp_y);
+        if self.chest_pending.len() < 256 {
+            self.chest_pending
+                .push((self.time + CHEST_RIGHT_LAG_S, 3, imp_y * 0.96));
+            self.chest_pending
+                .push((self.time + CHEST_RIGHT_LAG_S, 2, imp_x + 0.12 * imp_y));
+        }
+    }
+
+    /// Displayed dual-breast 2D offsets at framing `zoom` (1 = full body).
+    /// Respects `enabled`, `multiplier`, `chest`, and `zoom_follow`,
+    /// soft-limits both axes, and bounds left/right separation so the center
+    /// cleavage never tears.
+    pub fn chest_offsets(&self, zoom: f32) -> ChestOffsets {
+        if !self.settings.enabled {
+            return ChestOffsets::default();
+        }
+        let g = self.settings.gain(Region::Chest);
+        if g <= 0.0 || !g.is_finite() {
+            return ChestOffsets::default();
+        }
+        let z = if self.settings.zoom_follow && zoom.is_finite() {
+            zoom.clamp(1.0, MAX_ZOOM)
+        } else {
+            1.0
+        };
+        let clean = |v: f32, knee: f32, cap: f32| {
+            let s = soft_limit(v * g, knee, cap) * z;
+            if s.is_finite() { s } else { 0.0 }
+        };
+        let lx = clean(self.chest_2d[0].position, CHEST_2D_KNEE_X, CHEST_2D_CAP_X);
+        let ly = clean(self.chest_2d[1].position, CHEST_2D_KNEE_Y, CHEST_2D_CAP_Y);
+        let mut rx = clean(self.chest_2d[2].position, CHEST_2D_KNEE_X, CHEST_2D_CAP_X);
+        let mut ry = clean(self.chest_2d[3].position, CHEST_2D_KNEE_Y, CHEST_2D_CAP_Y);
+        // Keep left/right separation bounded so center cleavage never splits
+        let max_sep_y = 1.6 * z;
+        let max_sep_x = 1.2 * z;
+        ry = ly + (ry - ly).clamp(-max_sep_y, max_sep_y);
+        rx = lx + (rx - lx).clamp(-max_sep_x, max_sep_x);
+        ChestOffsets {
+            left: (lx, ly),
+            right: (rx, ry),
+        }
+    }
+
     /// `true` when every layer is (nearly) at rest.
     pub fn at_rest(&self, eps: f32) -> bool {
         self.pending.is_empty()
+            && self.chest_pending.is_empty()
             && self
                 .springs
                 .iter()
                 .flatten()
+                .all(|s| s.offset().abs() < eps && s.velocity.abs() < eps)
+            && self
+                .chest_2d
+                .iter()
                 .all(|s| s.offset().abs() < eps && s.velocity.abs() < eps)
     }
 }
@@ -1021,5 +1185,59 @@ mod tests {
         assert!(j.offsets(1.0).tail.abs() > 0.1);
         run(&mut j, 10.0, |_| 0.0);
         assert!(j.at_rest(0.05));
+    }
+
+    #[test]
+    fn chest_2d_stable_capped_and_settles() {
+        let mut j = LayeredJiggle::new(
+            JiggleSettings {
+                multiplier: MAX_MULTIPLIER,
+                chest: MAX_REGION,
+                ..Default::default()
+            },
+            120.0,
+        );
+        // Extreme + non-finite inputs must never produce NaN/Inf or exceed cap
+        j.push_frame_motion(f32::NAN, f32::INFINITY, 0.0);
+        j.push_frame_motion(10_000.0, -10_000.0, 0.0);
+        let mut peak_y = 0.0f32;
+        let mut peak_x = 0.0f32;
+        let mut saw_phase_diff = false;
+        for _ in 0..360 {
+            j.tick(DT);
+            let o = j.chest_offsets(2.0);
+            assert!(o.left.0.is_finite() && o.left.1.is_finite());
+            assert!(o.right.0.is_finite() && o.right.1.is_finite());
+            peak_y = peak_y.max(o.left.1.abs()).max(o.right.1.abs());
+            peak_x = peak_x.max(o.left.0.abs()).max(o.right.0.abs());
+            if (o.left.1 - o.right.1).abs() > 0.05 {
+                saw_phase_diff = true;
+            }
+            assert!(o.left.1.abs() <= CHEST_2D_CAP_Y * 2.0 + 1e-3);
+            assert!(o.left.0.abs() <= CHEST_2D_CAP_X * 2.0 + 1e-3);
+        }
+        assert!(peak_y > peak_x, "vertical ({peak_y}) should exceed sideways ({peak_x})");
+        assert!(saw_phase_diff, "left and right should move slightly out of phase");
+        // After 6s with no new drive, settles cleanly to rest
+        assert!(j.at_rest(0.05), "chest 2D springs should settle");
+    }
+
+    #[test]
+    fn chest_2d_respects_off_switch_and_baked_suppression() {
+        let mut off = LayeredJiggle::new(
+            JiggleSettings {
+                enabled: false,
+                ..Default::default()
+            },
+            120.0,
+        );
+        off.push_frame_motion(0.0, -300.0, 0.0);
+        off.tick(0.05);
+        assert_eq!(off.chest_offsets(2.0), ChestOffsets::default());
+
+        let mut baked = LayeredJiggle::default();
+        baked.push_frame_motion(0.0, -300.0, 0.8);
+        baked.tick(0.05);
+        assert_eq!(baked.chest_offsets(2.0), ChestOffsets::default());
     }
 }
