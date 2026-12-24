@@ -20,6 +20,10 @@ public final class SwarmHost {
             model = new SwarmModel(app);
             engine = new SwarmEngine(new File(app.getFilesDir(), "swarm"), model, model, clip -> react(app, clip));
             engine.setModelCancel(model::cancel);
+            engine.setProposalSink((bot, reply) -> {
+                com.kokannadian.lillith.swarm.DeviceAccess a = DeviceAccessHost.access(app);
+                if (a.master()) a.offerModelReply(com.kokannadian.lillith.swarm.DeviceAccess.Source.SWARM_REPLY, bot, reply);
+            });
         }
         return engine;
     }

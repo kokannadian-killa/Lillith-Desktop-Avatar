@@ -260,6 +260,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
             input.setText("");
             append("user", text);
             LillithVoice.get(this).stop("typed safeword"); // hushes her speech only
+            DeviceAccessHost.safeword(this); // drops pending device-access cards and proposals
             return;
         }
         if (text.isEmpty() || thinking) return;
@@ -405,6 +406,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
                 } catch (Throwable e) {
                     CrashLog.caught(app, "memory recall", e);
                 }
+                prompt = prompt + DeviceAccessHost.promptNote(app); // how to ask for a device action (only while device access is on)
                 turns.add(0, new String[]{"system", prompt});
                 reply = llm.chat(turns, cfg, soFar -> {
                     long now = SystemClock.uptimeMillis();
@@ -466,6 +468,10 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
                 a.append("lily", (text.isEmpty() ? "…" : text) + (rp.stopped ? " [stopped]" : "")
                         + (rp.failed ? " [" + rp.why + "]" : ""));
             }
+        }
+        // Proposals in her reply only become approval cards; none if the reply was stopped or a safeword came meanwhile.
+        if (!failed && rp != null && !rp.stopped && !text.isEmpty() && LillithVoice.get(app).isCurrent(voiceTicket)) {
+            DeviceAccessHost.lillithReply(app, text);
         }
         if (failed || rp.stopped || text.isEmpty()) return; // stopped: she doesn't say it out loud either
         // Dropped if "red" / "OOC: stop" came meanwhile: no voice and
