@@ -313,6 +313,13 @@ Stop all is now saved (`device_access_stopped`) and stays on after the app or
 phone restarts until "Allow actions again". This replaces the A19 note that
 Stop all is forgotten on restart.
 
+Display: proposal blocks are hidden from chat, speech, the speech bubble, saved
+history and memory by `ProposalDisplay`; the proposal check still reads the
+original reply. The "Review request" buttons in chat and on the swarm screen
+only open the Device access screen and never approve. The swarm bots are told
+the format only while device access is on and not stopped. Proposed file content
+is kept exactly as written, including leading blank lines.
+
 Remaining risks: a model can repeat a proposal it read in a file, web page or
 command output inside its own reply; that can only create a card, never run
 anything, but the card text is the only thing that tells the user what will
