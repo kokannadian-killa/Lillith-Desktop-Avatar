@@ -25,6 +25,7 @@ Matte (per video frame, 1280x720):
  7. premultiplied area downscale, placement registered to the v2 frame, horn_fix as build_clip.
 """
 import os, sys, json, glob, argparse, subprocess, shutil, time
+os.environ['ORT_DISABLE_TELEMETRY'] = '1'  # before any onnxruntime import: its Linux wheels upload usage telemetry by default
 import numpy as np, cv2
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd

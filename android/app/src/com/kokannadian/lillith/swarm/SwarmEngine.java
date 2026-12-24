@@ -63,6 +63,12 @@ public final class SwarmEngine {
     static final int MAX_GOAL = 600;
     static final long APPROVAL_TIMEOUT_MS = 5 * 60 * 1000L;
     static final int MAX_LOG = 300;
+    /** Default lifespan of one swarm run and of each bot task: 30 minutes. */
+    public static final long DEFAULT_LIFE_MS = 30 * 60 * 1000L;
+    /** Hard upper bound on the lifespan: 4 hours. */
+    public static final long MAX_LIFE_MS = 4 * 60 * 60 * 1000L;
+    /** Shortest lifespan the screen accepts (tests may set less). */
+    public static final long MIN_LIFE_MS = 60 * 1000L;
 
     public enum State { WAITING, WORKING, NEEDS_OK, DONE, FAILED, STOPPED }
 
@@ -110,6 +116,15 @@ public final class SwarmEngine {
     private File projectDir;
     private volatile boolean running;
     private volatile boolean stopAsked;
+    /** The running run / task was stopped because its lifespan ran out. */
+    private volatile boolean timedOut;
+    private volatile long lifeMs = DEFAULT_LIFE_MS;
+    private volatile long runDeadline;
+    private volatile long taskDeadline;
+    private Thread watchdog;
+    /** Clock for lifespans (tests inject one). */
+    interface Clock { long now(); }
+    private Clock clock = System::currentTimeMillis;
     private volatile boolean planning;
     private String planSource = "";
     private String status = "Idle";
@@ -354,6 +369,9 @@ public final class SwarmEngine {
         tasks.clear();
         planSource = "";
         stopAsked = false;
+        timedOut = false;
+        runDeadline = clock.now() + lifeMs;
+        taskDeadline = 0;
         running = true;
         planning = true;
         status = "Planning...";
@@ -362,6 +380,8 @@ public final class SwarmEngine {
         worker = new Thread(this::run, "lillith-swarm");
         worker.setDaemon(true);
         worker.start();
+        startWatchdog();
+        addLog("Time limit: " + Math.max(1, lifeMs / 1000) + " s per run and per bot task (waiting for your OK counts).");
         fire();
         return null;
     }
@@ -374,6 +394,56 @@ public final class SwarmEngine {
         audit.log("start-cancelled", "goal: " + confirmGoal);
         addLog("Start cancelled.");
         fire();
+    }
+
+    // ---------- lifespans ----------
+
+    /** Sets the lifespan of one run and of each bot task (clamped to 1 ms..{@link #MAX_LIFE_MS}). */
+    public synchronized void setLifeLimitMs(long ms) {
+        lifeMs = ms <= 0 ? DEFAULT_LIFE_MS : Math.min(ms, MAX_LIFE_MS);
+    }
+
+    public long lifeLimitMs() {
+        return lifeMs;
+    }
+
+    public boolean timedOut() {
+        return timedOut;
+    }
+
+    void setClock(Clock c) {
+        clock = c;
+    }
+
+    private void startWatchdog() {
+        Thread t = new Thread(() -> {
+            while (running) {
+                long now = clock.now();
+                boolean runOut = now >= runDeadline;
+                boolean taskOut = taskDeadline > 0 && now >= taskDeadline;
+                if (runOut || taskOut) {
+                    synchronized (this) {
+                        if (!running || stopAsked) return;
+                        timedOut = true;
+                    }
+                    // Same path as Stop all: model call cancelled, worker interrupted, cards closed.
+                    stopAll();
+                    addLog("Timed out: the " + (runOut ? "run" : "bot task") + " reached its "
+                            + Math.max(1, lifeMs / 1000) + " s time limit. Bots stopped and waiting approvals were dropped.");
+                    audit.log("timeout", runOut ? "run lifespan ran out" : "bot task lifespan ran out");
+                    fire();
+                    return;
+                }
+                try {
+                    Thread.sleep(25);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }, "lillith-swarm-lifespan");
+        t.setDaemon(true);
+        watchdog = t;
+        t.start();
     }
 
     // ---------- stop / leaving ----------
@@ -632,6 +702,7 @@ public final class SwarmEngine {
             for (int i = 0; i < tasks.size(); i++) {
                 if (stopAsked) throw new Stopped();
                 Task t = tasks.get(i);
+                taskDeadline = clock.now() + lifeMs;
                 t.state = State.WORKING;
                 synchronized (this) {
                     status = t.bot + " is working on: " + t.title;
@@ -845,18 +916,20 @@ public final class SwarmEngine {
             for (Task t : tasks) {
                 if (t.state == State.WAITING || t.state == State.WORKING || t.state == State.NEEDS_OK) {
                     t.state = stopped ? State.STOPPED : State.FAILED;
-                    if (t.result.isEmpty()) t.result = stopped ? "Stopped." : "Failed.";
+                    if (t.result.isEmpty()) t.result = stopped ? (timedOut ? "Timed out." : "Stopped.") : "Failed.";
                 }
             }
-            if (planning && tasks.isEmpty() && stopped) addLog("Stopped while planning.");
+            if (planning && tasks.isEmpty() && stopped) addLog(timedOut ? "Timed out while planning." : "Stopped while planning.");
             planning = false;
             running = false;
+            taskDeadline = 0;
+            if (watchdog != null) watchdog.interrupt();
             int done = 0, failed = 0;
             for (Task t : tasks) {
                 if (t.state == State.DONE) done++;
                 if (t.state == State.FAILED) failed++;
             }
-            if (stopped) status = "Stopped.";
+            if (stopped) status = timedOut ? "Timed out: the time limit ran out." : "Stopped.";
             else if (end.equals("failed")) status = "Failed.";
             else status = "Finished: " + done + " done" + (failed > 0 ? ", " + failed + " failed" : "") + ".";
             if (!audit.log("stop", status)) addLog("(the audit log couldn't be written for the stop)");

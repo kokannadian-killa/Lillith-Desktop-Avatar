@@ -29,6 +29,9 @@ const ALLOWED: &[(&str, usize)] = &[
     ("crates/lillith-settings-gui/src/tabs/build.rs", 1),
     // Settings QuantumSec tab: lab Yes runs only on a primary pointer click.
     ("crates/lillith-settings-gui/src/tabs/quantumsec.rs", 1),
+    ("crates/lillith-settings-gui/src/tabs/forge.rs", 1),
+    // Privacy bot (Balam) panel: soul_contract_popup Yes and deletion_contract_popup SIGN.
+    ("crates/lillith-settings-gui/src/bots/privacy/ui.rs", 2),
 ];
 
 fn workspace_root() -> PathBuf {

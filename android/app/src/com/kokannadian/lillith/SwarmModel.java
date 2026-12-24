@@ -38,7 +38,7 @@ final class SwarmModel implements SwarmEngine.Model, SwarmEngine.ChatGate {
 
     @Override
     public boolean chatBusy() {
-        return ChatActivity.thinking;
+        return ChatActivity.generating();
     }
 
     /** Ends the swarm's own model call, if one is running. */

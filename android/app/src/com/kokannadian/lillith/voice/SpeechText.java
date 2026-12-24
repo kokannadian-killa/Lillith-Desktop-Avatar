@@ -20,7 +20,7 @@ public final class SpeechText {
 
     private static final Pattern CODE = PyRe.compile("```.*?```", PyRe.DOTALL);
     private static final Pattern URL = PyRe.compile("https?://\\S+|www\\.\\S+");
-    private static final Pattern ACTION = PyRe.compile("\\*[^*\\n]{1,80}\\*");
+    private static final Pattern ACTION = PyRe.compile("\\*[^*\\n]{1,80}\\*|\\[(?:[a-z][a-z0-9 ,'-]{2,160}|(?=[^\\]\\n]*(?i:gag|moan|giggl|slurp|suck|drool|gasp|whimper|chok|throat))[^\\[\\]\\n]{3,160})\\](?!\\()|(?i:\\b(?:gl+ck+|gl+kk+|(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+)(?:[\\s.…,!~-]+(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+))+)\\b(?:[\\s.…,!~-]+(?:gl+[uae]*c*k+h*|gl+u+g+|ga+w+k+)\\b)*[.…]*)");
     private static final Pattern THINK = PyRe.compile("<think>.*?</think>", PyRe.DOTALL);
     private static final Pattern MARKUP = PyRe.compile("[*_#`~>|\\[\\]{}]");
     private static final Pattern WS = PyRe.compile("\\s+");

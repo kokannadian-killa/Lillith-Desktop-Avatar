@@ -186,7 +186,9 @@ public final class OverlayService extends Service implements Choreographer.Frame
 
     private final TapThrough.Host tapHost = new TapThrough.Host() {
         @Override public void applyTapThrough(TapThroughPolicy.Decision d) {
-            applyTapThrough(d);
+            // Qualified: a bare call here is this Host's own method, which recursed until the app
+            // died (StackOverflowError) as soon as she appeared.
+            OverlayService.this.applyTapThrough(d);
         }
 
         @Override public boolean touchInProgress() {

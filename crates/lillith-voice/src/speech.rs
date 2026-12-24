@@ -762,7 +762,8 @@ impl Shared {
             tracing::debug!("voice daemon still not answering; staying on the fallback");
             return;
         };
-        let engine = crate::engine::DaemonEngine::new(client, &info, ctx.cfg.preset());
+        let engine = crate::engine::DaemonEngine::new(client, &info, ctx.cfg.preset())
+            .with_pitch(ctx.cfg.pitch);
         let Ok(mut pending) = self.pending.lock() else {
             return;
         };
@@ -950,8 +951,9 @@ fn worker(sh: Arc<Shared>, mut eng: Engines, opts: SpeakOpts) {
                 .lock()
                 .map(|s| s.interrupt || s.shutdown)
                 .unwrap_or(true);
-            if !spoken && !cut && !sh.silenced() {
-                match eng.fallback.start(&line, &opts) {
+            let plain = crate::speech_text::without_sound_tags(&line);
+            if !spoken && !cut && !sh.silenced() && plain.chars().any(char::is_alphanumeric) {
+                match eng.fallback.start(&plain, &opts) {
                     Ok(p) => {
                         if let Outcome::Failed(why) = play(&sh, p) {
                             tracing::debug!(

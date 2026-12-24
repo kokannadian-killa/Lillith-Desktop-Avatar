@@ -376,6 +376,17 @@ pub struct AnimConfig {
     pub smooth_frames: bool,
     /// Fraction (0..1) of each frame spent cross-fading (smooth mode).
     pub crossfade: f32,
+    /// Settings ▸ Avatar ▸ "Choose any pose" ▸ "Keep this pose": the clip
+    /// she keeps as her idle pose (`None` / empty = automatic).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept_pose: Option<String>,
+    /// Poses ▸ "Zoom-in clips …" in the right-click menu (default on).
+    pub zoom_menu: bool,
+    /// "Longer holds on sexy clips": sexy clips stay at their peak for
+    /// about [`Self::sexy_hold_s`] seconds (default on).
+    pub longer_holds: bool,
+    /// Target peak hold of a sexy clip in seconds, 10..=20 (default 15).
+    pub sexy_hold_s: f32,
 }
 
 impl Default for AnimConfig {
@@ -385,7 +396,23 @@ impl Default for AnimConfig {
             talk_speed: 0.62,
             smooth_frames: true,
             crossfade: 0.5,
+            kept_pose: None,
+            zoom_menu: true,
+            longer_holds: true,
+            sexy_hold_s: DEFAULT_SEXY_HOLD_S,
         }
+    }
+}
+
+/// Default `[anim] sexy_hold_s`: the middle of the 10–20 s asked for.
+pub const DEFAULT_SEXY_HOLD_S: f32 = 15.0;
+
+/// `[anim] sexy_hold_s` sanitised to 10..=20 (non-finite = default).
+pub fn clamp_sexy_hold_s(s: f32) -> f32 {
+    if s.is_finite() {
+        s.clamp(10.0, 20.0)
+    } else {
+        DEFAULT_SEXY_HOLD_S
     }
 }
 

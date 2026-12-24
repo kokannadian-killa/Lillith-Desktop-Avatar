@@ -1013,21 +1013,25 @@ fn is_lillith_program(pid: u32) -> bool {
     exe.parent() == me.parent() && name.starts_with("lillith")
 }
 
-/// CPU ticks used by a pid since it started (Linux), and its start.
+/// CPU ticks used by a pid (Linux: utime + stime).
 #[cfg(target_os = "linux")]
-fn cpu_ticks(pid: u32) -> Option<(u64, u64)> {
+fn cpu_ticks(pid: u32) -> Option<u64> {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let b = stat.rfind(')')?;
     let f: Vec<&str> = stat.get(b + 2..)?.split_whitespace().collect();
-    // After ")": field 3 is index 0; utime = 14, stime = 15, starttime = 22.
+    // After ")": field 3 is index 0; utime = 14, stime = 15.
     let utime: u64 = f.get(11)?.parse().ok()?;
     let stime: u64 = f.get(12)?.parse().ok()?;
-    let start: u64 = f.get(19)?.parse().ok()?;
-    Some((utime + stime, start))
+    Some(utime + stime)
 }
 
+/// How long the two CPU samples are apart.
+#[cfg(target_os = "linux")]
+const CPU_SAMPLE: std::time::Duration = std::time::Duration::from_millis(250);
+
 /// What each running program uses (free: looking only): memory (RSS) and
-/// the average CPU share since the program started.
+/// its current CPU share, from two samples [`CPU_SAMPLE`] apart. Runs on
+/// the chat worker, never the UI thread.
 pub fn program_usage_report(filter: &str) -> String {
     let f = filter.trim().to_lowercase();
     let mut v: Vec<ProcInfo> = list_processes()
@@ -1042,31 +1046,44 @@ pub fn program_usage_report(filter: &str) -> String {
     if v.is_empty() {
         return "no matching running programs".into();
     }
+    v.truncate(60);
     #[cfg(target_os = "linux")]
-    let (uptime, hz) = (
-        std::fs::read_to_string("/proc/uptime")
-            .ok()
-            .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
-            .unwrap_or(0.0),
-        100.0_f64,
-    );
-    let mut out = String::from("PID     MEM      CPU(avg)  PROGRAM\n");
-    for p in v.iter().take(60) {
-        #[cfg(target_os = "linux")]
-        let cpu = cpu_ticks(p.pid)
-            .map(|(ticks, start)| {
-                let lived = uptime - start as f64 / hz;
-                if lived > 0.5 {
-                    format!("{:>6.1}%", 100.0 * (ticks as f64 / hz) / lived)
-                } else {
-                    "     -".to_string()
-                }
+    let cpu_now: std::collections::HashMap<u32, Option<f64>> = {
+        let first: Vec<(u32, Option<u64>)> = v.iter().map(|p| (p.pid, cpu_ticks(p.pid))).collect();
+        let t0 = std::time::Instant::now();
+        std::thread::sleep(CPU_SAMPLE);
+        let dt = t0.elapsed().as_secs_f64();
+        let hz = 100.0_f64;
+        first
+            .into_iter()
+            .map(|(pid, a)| {
+                let pct = match (a, cpu_ticks(pid)) {
+                    (Some(a), Some(b)) if dt > 0.0 => {
+                        Some(100.0 * (b.saturating_sub(a) as f64 / hz) / dt)
+                    }
+                    _ => None,
+                };
+                (pid, pct)
             })
+            .collect()
+    };
+    let mut out = String::from(
+        "PID     MEM      CPU(now)  PROGRAM
+",
+    );
+    for p in &v {
+        #[cfg(target_os = "linux")]
+        let cpu = cpu_now
+            .get(&p.pid)
+            .copied()
+            .flatten()
+            .map(|c| format!("{c:>6.1}%"))
             .unwrap_or_else(|| "     -".to_string());
         #[cfg(not(target_os = "linux"))]
         let cpu = "     -".to_string();
         out.push_str(&format!(
-            "{:<7} {:>6}M  {}   {}{}\n",
+            "{:<7} {:>6}M  {}   {}{}
+",
             p.pid,
             p.rss_kb / 1024,
             cpu,
@@ -1077,9 +1094,6 @@ pub fn program_usage_report(filter: &str) -> String {
                 ""
             }
         ));
-    }
-    if v.len() > 60 {
-        out.push_str(&format!("... and {} more\n", v.len() - 60));
     }
     out
 }
@@ -3034,6 +3048,6 @@ mod program_control_tests {
     fn usage_report_lists_memory_and_cpu() {
         let r = program_usage_report("");
         assert!(r.starts_with("PID"), "{r}");
-        assert!(r.contains("CPU(avg)"), "{r}");
+        assert!(r.contains("CPU(now)"), "{r}");
     }
 }

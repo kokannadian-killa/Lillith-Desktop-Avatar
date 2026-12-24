@@ -41,21 +41,24 @@ Paths are relative to the project folder. Put related commands in one list (Ko a
 
 /// The system prompt for `bot`.
 pub fn system_prompt(bot: &Bot) -> String {
-    let mut s = format!("You are {}, one of Lillith's helper bots.", bot.name);
+    let mut s = format!(
+        "You are {}, a local worker.",
+        super::redact::redact_text(&bot.name)
+    );
     if !bot.persona.trim().is_empty() {
         s.push('\n');
-        s.push_str(bot.persona.trim());
+        s.push_str(&super::redact::redact_text(bot.persona.trim()));
     }
     if !bot.instructions.trim().is_empty() {
         s.push_str("\nInstructions: ");
-        s.push_str(bot.instructions.trim());
+        s.push_str(&super::redact::redact_text(bot.instructions.trim()));
     }
     let mem: Vec<&String> = bot.memory.iter().rev().take(PROMPT_MEMORY).collect();
     if !mem.is_empty() {
         s.push_str("\nYou remember:");
         for m in mem.into_iter().rev() {
             s.push_str("\n- ");
-            s.push_str(m);
+            s.push_str(&super::redact::redact_text(m));
         }
     }
     s.push('\n');
@@ -93,22 +96,12 @@ pub fn run(a: &Attempt<'_>) -> Result<TaskDone, TaskFail> {
         Message::system(system_prompt(a.bot)),
         Message::user(format!(
             "Overall goal: {}\nYour task: {}",
-            cut(a.goal, 2000),
-            a.task.title
+            cut(&super::redact::redact_text(a.goal), 2000),
+            super::redact::redact_text(&a.task.title)
         )),
     ];
     let mut notes = Vec::new();
-    let ctx = ToolCtx {
-        bot_id: &a.bot.id,
-        task_id: &a.task.id,
-        toolset: a.bot.toolset,
-        scope: &a.bot.scope,
-        sandbox: a.sandbox,
-        approvals: a.approvals,
-        ledger: a.ledger,
-        audit_log: a.audit_log,
-        cancel: a.cancel,
-    };
+    let mut recent_writes: Vec<String> = Vec::new();
     for _ in 0..a.max_steps.max(1) {
         if a.cancel.is_cancelled() {
             return Err(TaskFail::Cancelled);
@@ -131,19 +124,38 @@ pub fn run(a: &Attempt<'_>) -> Result<TaskDone, TaskFail> {
         match &call {
             ToolCall::Done { summary } => {
                 return Ok(TaskDone {
-                    summary: cut(summary, 2000),
+                    summary: cut(&super::redact::redact_text(summary), 2000),
                     notes,
                 })
             }
             ToolCall::Remember { note } => {
-                notes.push(cut(note, 400));
+                notes.push(cut(&super::redact::redact_text(note), 400));
                 msgs.push(Message::assistant(cut(&reply, MAX_RESULT_CHARS)));
                 msgs.push(Message::user("Noted.".to_string()));
                 continue;
             }
             _ => {}
         }
+        let ctx = ToolCtx {
+            bot_id: &a.bot.id,
+            task_id: &a.task.id,
+            toolset: a.bot.toolset,
+            scope: &a.bot.scope,
+            sandbox: a.sandbox,
+            approvals: a.approvals,
+            ledger: a.ledger,
+            audit_log: a.audit_log,
+            cancel: a.cancel,
+            recent_writes: &recent_writes,
+        };
         let res = tools::run(&ctx, &call);
+        if res.ok {
+            if let ToolCall::Write { path, .. } = &call {
+                if !recent_writes.contains(path) && recent_writes.len() < 20 {
+                    recent_writes.push(path.clone());
+                }
+            }
+        }
         (a.events)(SwarmEvent::Tool {
             task_id: a.task.id.clone(),
             bot_id: a.bot.id.clone(),
@@ -158,7 +170,7 @@ pub fn run(a: &Attempt<'_>) -> Result<TaskDone, TaskFail> {
         msgs.push(Message::user(format!(
             "Result ({}): {}",
             if res.ok { "ok" } else { "failed" },
-            cut(&res.text, MAX_RESULT_CHARS)
+            cut(&super::redact::redact_text(&res.text), MAX_RESULT_CHARS)
         )));
     }
     Err(TaskFail::Retry(format!(

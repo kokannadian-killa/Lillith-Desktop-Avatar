@@ -62,6 +62,10 @@ package() {
   # git, never downloaded; skipped with a warning when neither exists).
   install -d "$pkgdir/usr/share/lillith/tools/video-pipeline"
   install -m644 tools/video-pipeline/*.py "$pkgdir/usr/share/lillith/tools/video-pipeline/"
+  # Pose template library (assets/pose_templates: library.json + thumbs/), found
+  # by pose_templates.py and Settings > Pose Builder > Templates next to the tools.
+  install -d "$pkgdir/usr/share/lillith/pose_templates"
+  cp -r assets/pose_templates/. "$pkgdir/usr/share/lillith/pose_templates/"
   bash tools/release/stage-matte-model.sh "$pkgdir/opt/lillith/models" --optional
   install -Dm644 linux/lillith.desktop "$pkgdir/usr/share/applications/lillith.desktop"
   # The icon set (found through $XDG_DATA_DIRS: /usr/share/lillith/icons);

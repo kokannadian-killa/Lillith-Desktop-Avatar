@@ -29,6 +29,7 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | open |
 | A14 | INFO | Unmaintained crates | paste, rustybuzz, ttf-parser, zbus_names, zvariant(_derive) | watch |
 | A15 | INFO | Android permissions | `android/app/AndroidManifest.xml` | OK |
+| A17 | MEDIUM | Library telemetry (Pose Builder cut-outs) | `tools/video-pipeline/{matte_model,matte_v2,user_import}.py` | fixed |
 
 Counts: **HIGH 1 · MEDIUM 6 · LOW 7 · INFO 2** (16 findings).
 
@@ -242,6 +243,42 @@ activity and its icon aliases only, and they take no intent data; the
 overlay service is `exported="false"`. PR #19 adds `QUERY_ALL_PACKAGES`,
 which the security scan needs to see other apps. It's read on the phone only,
 and the reason is documented in the manifest comment.
+
+### A17 MEDIUM: onnxruntime's own telemetry was left on in the Pose Builder tools
+
+onnxruntime's Linux wheels (seen in 1.31 and 1.32) contain a telemetry uploader for
+`mobile.events.data.microsoft.com` that is on by default. The voice kit already
+turned it off (`netguard.py`); the cut-out tools did not, so a cut-out created
+`~/.cache/Microsoft/DeveloperTools/.onnxruntime/` with a device id and an upload
+queue. What was actually uploaded was not captured. **Fixed 2026-12-23:** the three
+scripts set `ORT_DISABLE_TELEMETRY=1` before the import, overriding the user's
+environment. With the fix neither file is created. A test checks every script in
+`tools/video-pipeline` that imports onnxruntime. Leftover files from earlier
+builds are not removed; the folder can be deleted by hand.
+
+### A18 MEDIUM: privacy bot (Balam) network changes and undo, found in merge review
+
+Found before the merge, so no released build had these. **Fixed 2026-12-23:**
+- An error partway through a network change returned without restoring the old
+  settings, which could leave the connection down. Every failure now restores.
+- A restore that itself failed was still reported as "rolled back". It is now an
+  error that says so, and the backup stays available for Undo.
+- "deactivated" was accepted as "activated" in the reconnect check.
+- Undo staged a file that root installs under a guessable name in shared `/tmp`.
+  It is now staged in the owner-only (0700) backup folder.
+- Network changes and undo ran on the window's thread, freezing the window (and
+  Stop all) during an admin prompt. They now run in the background, one at a time.
+
+Not checked: a real NetworkManager, real pkexec prompts, or a real desktop window.
+
+### A19 INFO: Android device access and swarm time limits (merge review, 2026-12-23)
+
+Device access is off by default; each action needs one tap on a card bound to that
+action, and nothing runs if the audit log can't be written. Changed in review: two
+items with the same name are refused instead of the first being used, Yes ignores
+taps while another app covers it, and file work left the UI thread. Accepted for
+now: Stop all is forgotten when the app restarts (cards don't survive either), and
+an accessibility service the user enabled could press Yes. Not tried on a phone.
 
 ## Checked and OK
 

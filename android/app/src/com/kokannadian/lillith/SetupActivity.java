@@ -211,12 +211,16 @@ public final class SetupActivity extends Activity {
         col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
         col.addView(button("Offline & Entitlements...", v -> startActivity(new Intent(this, OfflineActivity.class))));
         col.addView(button("Swarm...", v -> startActivity(new Intent(this, com.kokannadian.lillith.swarm.SwarmActivity.class))));
+        col.addView(button("Device access (files, apps, Termux)...", v -> startActivity(new Intent(this, DeviceAccessActivity.class))));
 
         android.widget.CheckBox tapThrough = new android.widget.CheckBox(this);
         tapThrough.setText("Let taps through while typing or chatting");
         tapThrough.setChecked(TapThrough.enabled(this));
         tapThrough.setOnCheckedChangeListener((v, on) -> Prefs.get(this).edit().putBoolean(Prefs.KEY_TAP_THROUGH, on).apply());
         col.addView(tapThrough);
+
+        col.addView(title("What she knows", 18));
+        col.addView(button("What she knows (Lily's memory)...", v -> startActivity(new Intent(this, MemoryActivity.class))));
 
         ClipPack.Info pack = ClipPack.info(this);
         if (pack != null) {
