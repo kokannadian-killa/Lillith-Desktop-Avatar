@@ -16,8 +16,12 @@
 //! * `server_url` / `ollama_host` are validated as loopback when the config
 //!   is read and when it is written ([`config::LlmConfig::validate`]); a
 //!   remote host is a clear error, never silently used.
-//! * No HTTP library dependency, no TLS, no telemetry, no update checks, no
-//!   model downloads, no `ollama pull`. [`launch::ollama_create`] refuses a
+//! * No telemetry, no update checks, no `ollama pull`. The one model
+//!   download is the desktop `download` module: it runs only on an
+//!   explicit click ("Download model"), anonymously (generic User-Agent, no
+//!   token, cookies or telemetry), over https to Hugging Face and its CDN
+//!   only (host allow-list checked on every redirect).
+//!   [`launch::ollama_create`] refuses a
 //!   Modelfile whose `FROM` / `ADAPTER` is not an existing local file (a
 //!   registry name would make Ollama download it) and pins `OLLAMA_HOST` to
 //!   loopback for the child process.

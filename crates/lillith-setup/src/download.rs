@@ -1165,13 +1165,16 @@ pub fn windows_models_dir() -> Option<PathBuf> {
 /// at the time, then `206 Partial Content`, first bytes `GGUF`).
 ///
 /// All are Eric Hartford's uncensored Dolphin 3.0 fine-tunes (no filter
-/// layer is added by Lillith either). The recommended default is the
-/// *abliterated* Dolphin 3.0 (refusal direction removed from the weights by
-/// huihui-ai, quantised by mradermacher). No abliterated Dolphin exists at
-/// ~3B (checked 2026-12-04: only Dolphin 3.0 Llama 3.1 1B, 8B and Mistral
-/// 24B abliterations, plus Phi-3 Dolphin 2.9 ones without a ~3B GGUF), so
-/// the closest real one is the 8B. On a 2-core laptop it is about 2-3x
-/// slower than the 3B, which stays in the list as the fast option.
+/// layer is added by Lillith either). One choice is the *abliterated*
+/// Dolphin 3.0 (refusal direction removed from the weights by huihui-ai,
+/// quantised by mradermacher). No abliterated Dolphin exists at ~3B
+/// (checked 2026-12-04: only Dolphin 3.0 Llama 3.1 1B, 8B and Mistral 24B
+/// abliterations, plus Phi-3 Dolphin 2.9 ones without a ~3B GGUF), so the
+/// closest real one is the 8B. On a slower CPU-only PC (a low-power laptop
+/// CPU, few cores, or modest RAM, with no discrete GPU) an 8B is about
+/// 2-3x slower than the 3B, so [`catalog::recommended`] offers the standard
+/// Dolphin 3.0 Llama 3.2 3B there and the abliterated 8B elsewhere; both
+/// are always listed.
 pub mod catalog {
     /// One downloadable GGUF.
     #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1211,7 +1214,7 @@ pub mod catalog {
         }
     }
 
-    /// Recommended default: Dolphin 3.0 Llama 3.1 8B **abliterated**, Q4_K_M
+    /// Dolphin 3.0 Llama 3.1 8B **abliterated**, Q4_K_M
     /// (~4.9 GB). Base `huihui-ai/Dolphin3.0-Llama3.1-8B-abliterated`
     /// (abliteration of `cognitivecomputations/Dolphin3.0-Llama3.1-8B`).
     pub const DOLPHIN_8B_ABLITERATED_Q4_K_M: CatalogModel = CatalogModel {
@@ -1223,11 +1226,11 @@ pub mod catalog {
     size: 4_920_746_784,
     sha256: "66068764f4a5dcd25619357bd24f656509edb6371f5735c1b0df406280119c6a",
     params_b: 8.0,
-    blurb: "recommended: abliterated (no refusals baked in), uncensored; slower on a 2-core laptop, wants ~8 GB RAM",
+    blurb: "abliterated (no refusals baked in), uncensored; slower on a low-power laptop CPU, wants ~8 GB RAM",
 };
 
-    /// Fast option: Dolphin 3.0 Llama 3.2 3B, Q4_K_M (~2.0 GB). Ko's laptop pick
-    /// (i5-7200U, 2 cores); same file name as
+    /// Fast option: Dolphin 3.0 Llama 3.2 3B, Q4_K_M (~2.0 GB), the pick for
+    /// slower CPU-only PCs (low-power laptop CPUs); same file name as
     /// [`crate::scan::PREFERRED_3B_FILE`] (case aside), so the scanner and
     /// picker rank it first once it is on disk.
     pub const DOLPHIN_3B_Q4_K_M: CatalogModel = CatalogModel {
@@ -1239,7 +1242,7 @@ pub mod catalog {
         size: 2_019_382_400,
         sha256: "5d6d02eeefa1ab5dbf23f97afdf5c2c95ad3d946dc3b6e9ab72e6c1637d54177",
         params_b: 3.2,
-        blurb: "fast on a 2-core laptop, uncensored",
+        blurb: "fast on a low-power laptop CPU, uncensored",
     };
 
     /// Optional larger model: Dolphin 3.0 Llama 3.1 8B, Q4_K_M (~4.9 GB).
@@ -1256,18 +1259,215 @@ pub mod catalog {
         blurb: "larger and smarter, slower; needs about 8 GB of free RAM",
     };
 
-    /// Every downloadable model, recommended default first.
+    /// Every downloadable model (abliterated 8B, standard 3B, standard 8B).
     pub const CATALOG: [CatalogModel; 3] = [
         DOLPHIN_8B_ABLITERATED_Q4_K_M,
         DOLPHIN_3B_Q4_K_M,
         DOLPHIN_8B_Q4_K_M,
     ];
 
-    /// The recommended default download (abliterated Dolphin).
+    /// The abliterated Dolphin 8B (recommended where the PC is not a slower
+    /// CPU-only one; see [`recommended`]).
     pub const DEFAULT: CatalogModel = DOLPHIN_8B_ABLITERATED_Q4_K_M;
 
     /// The fast 3B option (same file as [`crate::scan::PREFERRED_3B_FILE`]).
     pub const FAST: CatalogModel = DOLPHIN_3B_Q4_K_M;
+
+    /// RAM at or below this (17 GiB: a "16 GB" PC reports a bit less)
+    /// counts as modest for the recommendation.
+    pub const MODEST_RAM_MAX: u64 = 17 * 1024 * 1024 * 1024;
+
+    /// What the recommendation looks at. All local, all optional.
+    #[derive(Debug, Clone, Default, PartialEq, Eq)]
+    pub struct RecommendHost {
+        /// CPU `model name` (empty = unknown).
+        pub cpu_model: String,
+        /// Low-power laptop CPU (Intel/AMD "U" parts), from
+        /// [`crate::host::CpuInfo::is_u_series`].
+        pub low_power_cpu: bool,
+        /// Physical cores, if known.
+        pub physical_cores: Option<u32>,
+        /// Total RAM in bytes, if known.
+        pub total_ram: Option<u64>,
+        /// A discrete (non-integrated) GPU was found.
+        pub discrete_gpu: bool,
+    }
+
+    /// The model to recommend on `h`:
+    ///
+    /// * a discrete GPU → the abliterated 8B;
+    /// * otherwise (CPU-only) the standard 3B when the CPU is a low-power
+    ///   laptop part, has 4 physical cores or fewer, RAM is modest
+    ///   (≤ 17 GiB), or the CPU model / cores / RAM can't be determined;
+    /// * otherwise the abliterated 8B.
+    pub fn recommend_for(h: &RecommendHost) -> CatalogModel {
+        if h.discrete_gpu {
+            return DOLPHIN_8B_ABLITERATED_Q4_K_M;
+        }
+        let unknown =
+            h.cpu_model.trim().is_empty() || h.physical_cores.is_none() || h.total_ram.is_none();
+        let slow = h.low_power_cpu
+            || h.physical_cores.is_some_and(|c| c <= 4)
+            || h.total_ram.is_some_and(|r| r <= MODEST_RAM_MAX);
+        if unknown || slow {
+            DOLPHIN_3B_Q4_K_M
+        } else {
+            DOLPHIN_8B_ABLITERATED_Q4_K_M
+        }
+    }
+
+    /// [`RecommendHost`] for this machine (CPU and RAM from
+    /// [`crate::host::HostInfo::detect`]; discrete GPU from the PCI vendor
+    /// of the DRM devices on Linux, from the display adapter names in the
+    /// registry on Windows).
+    pub fn detect_recommend_host() -> RecommendHost {
+        let host = crate::host::HostInfo::detect();
+        RecommendHost {
+            cpu_model: host.cpu.model_name.clone(),
+            low_power_cpu: host.cpu.is_u_series(),
+            physical_cores: host.cpu.physical,
+            total_ram: host.total_ram,
+            discrete_gpu: discrete_gpu_present(),
+        }
+    }
+
+    /// The model recommended on this machine.
+    pub fn recommended() -> CatalogModel {
+        recommend_for(&detect_recommend_host())
+    }
+
+    /// PCI vendor ids: NVIDIA, AMD/ATI.
+    const NVIDIA: &str = "0x10de";
+    const AMD: &str = "0x1002";
+
+    /// Whether DRM devices (PCI `vendor`, lowercase `0x…`, and the
+    /// `boot_vga` flag) include a discrete GPU: any NVIDIA device, or an AMD
+    /// device that is not the boot VGA (an integrated AMD GPU drives the
+    /// boot display; a discrete card next to it does not).
+    pub fn discrete_from_drm(devices: &[(String, bool)]) -> bool {
+        devices
+            .iter()
+            .any(|(vendor, boot_vga)| vendor == NVIDIA || (vendor == AMD && !boot_vga))
+    }
+
+    /// Whether display adapter names include a discrete GPU.
+    pub fn discrete_from_adapter_names(names: &[String]) -> bool {
+        names.iter().any(|n| {
+            let n = n.to_ascii_lowercase();
+            n.contains("nvidia")
+                || n.contains("geforce")
+                || n.contains("quadro")
+                || n.contains("rtx")
+                || n.contains("gtx")
+                || ((n.contains("amd") || n.contains("radeon"))
+                    && (n.contains(" rx ") || n.contains("pro ") || n.contains("(tm) rx")))
+        })
+    }
+
+    #[cfg(target_os = "linux")]
+    fn discrete_gpu_present() -> bool {
+        let mut devices = Vec::new();
+        for e in std::fs::read_dir("/sys/class/drm")
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let name = e.file_name().to_string_lossy().into_owned();
+            // "card0", not "card0-HDMI-A-1".
+            if !name.starts_with("card") || name.contains('-') {
+                continue;
+            }
+            let dev = e.path().join("device");
+            let vendor = std::fs::read_to_string(dev.join("vendor"))
+                .map(|v| v.trim().to_ascii_lowercase())
+                .unwrap_or_default();
+            let boot_vga = std::fs::read_to_string(dev.join("boot_vga"))
+                .map(|v| v.trim() == "1")
+                .unwrap_or(false);
+            devices.push((vendor, boot_vga));
+        }
+        discrete_from_drm(&devices)
+    }
+
+    #[cfg(windows)]
+    fn discrete_gpu_present() -> bool {
+        discrete_from_adapter_names(&windows_display_adapters())
+    }
+
+    /// `DriverDesc` of each display adapter class key (read-only).
+    #[cfg(windows)]
+    fn windows_display_adapters() -> Vec<String> {
+        use std::os::windows::ffi::{OsStrExt, OsStringExt};
+        use windows_sys::Win32::System::Registry::{
+            RegCloseKey, RegEnumKeyExW, RegGetValueW, HKEY, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ,
+        };
+        let wide = |s: &str| -> Vec<u16> {
+            std::ffi::OsStr::new(s)
+                .encode_wide()
+                .chain(Some(0))
+                .collect()
+        };
+        let class = wide(
+            "SYSTEM\\CurrentControlSet\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}",
+        );
+        let mut out = Vec::new();
+        let mut root: HKEY = std::ptr::null_mut();
+        // SAFETY: plain registry reads into buffers sized by the API.
+        unsafe {
+            if windows_sys::Win32::System::Registry::RegOpenKeyExW(
+                HKEY_LOCAL_MACHINE,
+                class.as_ptr(),
+                0,
+                windows_sys::Win32::System::Registry::KEY_READ,
+                &mut root,
+            ) != 0
+            {
+                return out;
+            }
+            for i in 0..64u32 {
+                let mut name = [0u16; 64];
+                let mut len = name.len() as u32;
+                if RegEnumKeyExW(
+                    root,
+                    i,
+                    name.as_mut_ptr(),
+                    &mut len,
+                    std::ptr::null(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                ) != 0
+                {
+                    break;
+                }
+                let sub = std::ffi::OsString::from_wide(&name[..len as usize]);
+                let sub: Vec<u16> = sub.encode_wide().chain(Some(0)).collect();
+                let value = wide("DriverDesc");
+                let mut buf = [0u16; 256];
+                let mut size = (buf.len() * 2) as u32;
+                if RegGetValueW(
+                    root,
+                    sub.as_ptr(),
+                    value.as_ptr(),
+                    RRF_RT_REG_SZ,
+                    std::ptr::null_mut(),
+                    buf.as_mut_ptr().cast(),
+                    &mut size,
+                ) == 0
+                {
+                    let n = (size as usize / 2).saturating_sub(1).min(buf.len());
+                    out.push(String::from_utf16_lossy(&buf[..n]));
+                }
+            }
+            RegCloseKey(root);
+        }
+        out
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
+    fn discrete_gpu_present() -> bool {
+        false
+    }
 
     /// Looks a model up by [`CatalogModel::id`] or file name (case-insensitive).
     pub fn find(id_or_file: &str) -> Option<&'static CatalogModel> {
@@ -1381,6 +1581,113 @@ pub mod catalog {
                 ..DEFAULT
             };
             assert_eq!(problems(&bad).len(), 5, "{:?}", problems(&bad));
+        }
+
+        const GIB: u64 = 1024 * 1024 * 1024;
+
+        #[test]
+        fn slower_cpu_only_pcs_are_recommended_the_3b() {
+            // A low-power 4-core / 8-thread U-series laptop CPU, integrated
+            // graphics, 8 GB.
+            let laptop = RecommendHost {
+                cpu_model: "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz".into(),
+                low_power_cpu: true,
+                physical_cores: Some(4),
+                total_ram: Some(8 * GIB),
+                discrete_gpu: false,
+            };
+            assert_eq!(recommend_for(&laptop), DOLPHIN_3B_Q4_K_M);
+            // Same CPU, not recognised as U-series, 16 GB: still 4 cores.
+            let four_cores = RecommendHost {
+                low_power_cpu: false,
+                total_ram: Some(16 * GIB),
+                ..laptop.clone()
+            };
+            assert_eq!(recommend_for(&four_cores), DOLPHIN_3B_Q4_K_M);
+            // Many cores but modest RAM, CPU-only.
+            let modest_ram = RecommendHost {
+                cpu_model: "AMD Ryzen 7".into(),
+                low_power_cpu: false,
+                physical_cores: Some(8),
+                total_ram: Some(16 * GIB),
+                discrete_gpu: false,
+            };
+            assert_eq!(recommend_for(&modest_ram), DOLPHIN_3B_Q4_K_M);
+        }
+
+        #[test]
+        fn strong_gpu_pcs_and_big_cpu_only_pcs_are_recommended_the_abliterated_8b() {
+            let gpu_pc = RecommendHost {
+                cpu_model: "Intel(R) Core(TM) i7-13700K".into(),
+                low_power_cpu: false,
+                physical_cores: Some(16),
+                total_ram: Some(32 * GIB),
+                discrete_gpu: true,
+            };
+            assert_eq!(recommend_for(&gpu_pc), DOLPHIN_8B_ABLITERATED_Q4_K_M);
+            // A discrete GPU wins even on a low-power laptop CPU.
+            let gpu_laptop = RecommendHost {
+                cpu_model: "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz".into(),
+                low_power_cpu: true,
+                physical_cores: Some(4),
+                total_ram: Some(8 * GIB),
+                discrete_gpu: true,
+            };
+            assert_eq!(recommend_for(&gpu_laptop), DOLPHIN_8B_ABLITERATED_Q4_K_M);
+            let big_cpu_only = RecommendHost {
+                discrete_gpu: false,
+                ..gpu_pc
+            };
+            assert_eq!(recommend_for(&big_cpu_only), DOLPHIN_8B_ABLITERATED_Q4_K_M);
+        }
+
+        #[test]
+        fn unknown_hardware_is_recommended_the_3b() {
+            assert_eq!(recommend_for(&RecommendHost::default()), DOLPHIN_3B_Q4_K_M);
+            let no_ram = RecommendHost {
+                cpu_model: "Some CPU".into(),
+                physical_cores: Some(16),
+                total_ram: None,
+                ..Default::default()
+            };
+            assert_eq!(recommend_for(&no_ram), DOLPHIN_3B_Q4_K_M);
+            let no_cores = RecommendHost {
+                total_ram: Some(64 * GIB),
+                physical_cores: None,
+                ..no_ram
+            };
+            assert_eq!(recommend_for(&no_cores), DOLPHIN_3B_Q4_K_M);
+        }
+
+        #[test]
+        fn discrete_gpu_detection_rules() {
+            let d = |v: &str, b: bool| (v.to_string(), b);
+            assert!(discrete_from_drm(&[d("0x8086", true), d("0x10de", false)]));
+            assert!(discrete_from_drm(&[d("0x1002", true), d("0x1002", false)]));
+            assert!(!discrete_from_drm(&[d("0x8086", true)]));
+            assert!(!discrete_from_drm(&[d("0x1002", true)]));
+            assert!(!discrete_from_drm(&[]));
+            let n = |s: &str| s.to_string();
+            assert!(discrete_from_adapter_names(&[
+                n("Intel(R) UHD Graphics 620"),
+                n("NVIDIA GeForce MX150")
+            ]));
+            assert!(!discrete_from_adapter_names(&[n(
+                "Intel(R) UHD Graphics 620"
+            )]));
+            assert!(!discrete_from_adapter_names(&[n(
+                "AMD Radeon(TM) Graphics"
+            )]));
+        }
+
+        #[test]
+        fn the_u_series_check_sees_a_low_power_laptop_cpu() {
+            let cpu = crate::host::CpuInfo {
+                model_name: "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz".into(),
+                logical: 8,
+                physical: Some(4),
+            };
+            assert!(cpu.is_u_series());
         }
     }
 }
