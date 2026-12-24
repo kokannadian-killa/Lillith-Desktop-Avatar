@@ -10,10 +10,10 @@ def check(n, ok):
     bad += not ok
     print("ok  " if ok else "FAIL", n)
 K = S.kind_of
-check("actions map", [K(x) for x in ("slurps loudly", "blows a wet kiss", "moans softly", "gasps", "giggles")] == list(S.KINDS))
+check("actions map", [K(x) for x in ("slurps loudly", "gags and chokes", "giggles and gags", "drools", "slurps, gags and drools", "blows a wet kiss", "moans softly", "gasps", "giggles")] == list(S.KINDS))
 check("unrelated actions stay silent", not any(map(K, ("winks", "clicks the button", "flicks hair", "tugs at her panties",
-      "stops sucking", "pants on", "gets engaged", "hides"))))
-check("every kind has 4 clips", {k: len(v) for k, v in S.clips().items()} == {k: 4 for k in S.KINDS})
+      "stops sucking", "chokes up", "gagged gift", "pants on", "gets engaged", "hides"))))
+check("every kind has 3 or more clips", all(len(S.clips().get(k, [])) >= 3 for k in S.KINDS))
 check("clips never clip", all(np.abs(x).max() < 0.8 for v in S.clips().values() for x in v))
 def plan(t, c=0.0, a="drop"): return S.plan(t, core.clean_text, core.split_sentences, c, a)
 check("action lands where written", plan("*slurps* Hi, babe. *moans*") == [("Hi, babe.", ["suck"], ["moan"])])

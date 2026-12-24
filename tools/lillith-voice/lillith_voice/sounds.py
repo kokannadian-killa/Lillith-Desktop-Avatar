@@ -1,4 +1,4 @@
-"""Mouth and breath sounds mixed into her speech: sucking, wet kisses, moans, gasps, giggles.
+"""Mouth and breath sounds mixed into her speech: sucking, gagging, drooling, wet kisses, moans, gasps, giggles.
 
 Plain recorded clips (voices/refs/sfx_<kind>_<n>.s16le, 24 kHz mono 16-bit), nothing is synthesised or fetched.
 Two ways in:
@@ -13,9 +13,14 @@ import re
 
 import numpy as np
 
-KINDS = ("suck", "kiss", "moan", "gasp", "giggle")
+KINDS = ("suck", "gag", "gaggle", "drool", "sloppy", "kiss", "moan", "gasp", "giggle")
 _WORDS = (
-    ("suck", r"\b(?:suck|slurp|lick|drool|gag(?:s|ging)?\b|gulp|swallow|gluck|glug)|lollipop"),
+    # gaggle = gagging that breaks into giggles; sloppy = slurping, gagging and drooling at once
+    ("gaggle", r"\b(?:gag(?:s|ging)?|chok(?:es|ing))\b.*giggl|giggl.*\b(?:gag(?:s|ging)?|chok(?:es|ing))\b"),
+    ("sloppy", r"\bslopp(?:y|ily)\b(?!.*kiss)|\bgluck|(?:slurp|suck|drool).*\b(?:gag|chok)|\b(?:gag|chok).*(?:slurp|suck|drool)"),
+    ("gag", r"\b(?:gag(?:s|ging)?|chok(?:es|ing))\b(?! (?:up|back|on (?:tears|air)))"),
+    ("drool", r"\bdrool|\bsaliva|\bspit(?:s|ting)?\b"),
+    ("suck", r"\b(?:suck|slurp|lick|gulp|swallow|glug)|lollipop"),
     ("kiss", r"kiss|smooch|mwah|muah|smack\w* (?:her |my )?lips|lip smack"),
     ("moan", r"moan|whimper|purr|groan|\bmm+h?\b"),
     ("gasp", r"gasp|\bpanting\b|\bpants? (?:soft|heav|hard|need)|breathes? (?:heav|hard)|sharp breath|shudder"),
@@ -26,7 +31,7 @@ _ACTION_RE = re.compile(r"\*([^*\n]{1,80})\*")
 _NEG_RE = re.compile(r"\b(?:no|not|never|stops?|stopped|without|don'?t)\b", re.I)
 _CALM_RE = re.compile(r"\b(?:safe ?word|stopping|stopped|you (?:al ?right|ok(?:ay)?)|emergency|suicid\w*|hurt|died|"
                       r"funeral|error|failed|warning|password|approv\w*|permission|delet\w*|battery)\b", re.I)
-_WEIGHT = {"suck": 5, "kiss": 3, "moan": 3, "gasp": 1, "giggle": 2}
+_WEIGHT = {"suck": 4, "gag": 3, "gaggle": 3, "drool": 3, "sloppy": 3, "kiss": 2, "moan": 3, "gasp": 1, "giggle": 2}
 _clips = None
 _last = {}
 
