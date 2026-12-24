@@ -22,7 +22,7 @@ check("v4 tags play and are never read out", plan("[slurps] Hi, babe. [seductive
 check("links and [OK] stay", core.clean_text("press [OK] or [docs](x)") == "press OK or docs (x)")
 check("Ko's format", plan('[drooling giggling] ohhh hi daddy[sloshing and wet smearing][giggles high pitched] "round 2" [Repeated in sloopy wet oral gagging]   glck....glkk....glckkkk  glck....glkk [high pitch gasping for air] god yes!') == [("ohhh hi daddy", ["drool"], ["drool", "giggle"]), ('"round 2"', [], ["throat", "gasp"]), ("god yes!", [], [])])
 check("names stay words", core.clean_text("Gluck wrote it, the GLK is a car.") == "Gluck wrote it, the GLK is a car.")
-check("scenes map", [K(x) for x in ("plays with his cum", "lets his cum drool down her chin", "rides him hard", "drops to her knees")] == ["cumplay", "cumplay", "ride", "knees"])
+check("scenes map", [K(x) for x in ("plays with his cum", "lets his cum drool down her chin", "rides him hard", "drops to her knees", "her top slips off, oops", "my bikini strap snaps", "climbs on top, slips out")] == ["cumplay", "cumplay", "ride", "knees", "oops", "oops", None])
 check("every scene is shipped", all(S.clips().get(k) for k in S.SCENES))
 check("scenes are never sprinkled", not any(k in S.SCENES for _ in range(60) for _, b, a in plan("Hi there, my sweet babe.", 1.0) for k in a + b))
 check("bold is not an action", plan("**suck** it") == [("suck it", [], [])])

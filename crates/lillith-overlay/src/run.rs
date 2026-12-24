@@ -92,6 +92,13 @@ const USER_POSE_HOLD_S: f32 = 8.0;
 /// No avatar cues for this long after a safeword hush, seconds.
 const CUE_HUSH_S: f32 = 30.0;
 
+/// What the voice gets when a clip with `oops` in its name (her top slips)
+/// starts: a sound tag, so only the cloned voice performs it.
+pub const OOPS_LINE: &str = "[her top slips, oops]";
+/// The oops performance comes at most this often on its own, seconds (a
+/// clip Ko picks himself always gets it).
+const OOPS_EVERY_S: f32 = 600.0;
+
 /// Parses a [`LONELY_PRESENCE`] detail.
 pub fn parse_presence(detail: Option<&str>) -> Option<[f32; 8]> {
     let mut out = [0.0f32; 8];
@@ -502,6 +509,10 @@ pub struct Controller {
     cue_hush_epoch: u64,
     /// No avatar cues before this clock time (after a safeword).
     cue_hush_until: f32,
+    /// An oops clip is on screen.
+    oops_on: bool,
+    /// No oops performance on her own before this clock time.
+    oops_next: f32,
 }
 
 /// How often (s) the overlay re-checks today's date for `auto` outfits.
@@ -655,6 +666,8 @@ impl Controller {
             user_pose_until: 0.0,
             cue_hush_epoch: lillith_core::access::kill_switch::hush_epoch(),
             cue_hush_until: 0.0,
+            oops_on: false,
+            oops_next: 0.0,
         }
         .with_click_through(opts.click_through)
         .with_outfit_for(lillith_core::seasons::today())
@@ -945,16 +958,48 @@ impl Controller {
         }
     }
 
-    /// Plays the existing clip for an avatar cue, if allowed: never while
-    /// she sleeps, is minimized, was hushed by the safeword, talks, or a
-    /// reaction / pose Ko picked is playing; rate-limited. Missing clips
-    /// fall back, or nothing plays.
-    pub fn play_avatar_cue(&mut self, cue: lillith_core::entitlements::AvatarStateCue) {
+    /// Notices a safeword hush from anywhere: quiet for [`CUE_HUSH_S`].
+    fn note_cue_hush(&mut self) {
         let epoch = lillith_core::access::kill_switch::hush_epoch();
         if epoch != self.cue_hush_epoch {
             self.cue_hush_epoch = epoch;
             self.cue_hush_until = self.clock + CUE_HUSH_S;
         }
+    }
+
+    /// Her top slips: when an oops clip starts, the voice performs
+    /// [`OOPS_LINE`]. Never while she talks, sleeps or was hushed; mute and
+    /// the speakers switch are the voice's own check.
+    fn poll_oops(&mut self) {
+        let on = self.stage.animator().current().clip_name.contains("oops");
+        let started = on && !self.oops_on;
+        self.oops_on = on;
+        if !started {
+            return;
+        }
+        self.note_cue_hush();
+        if self.clock < self.cue_hush_until
+            || self.chat_stopped
+            || self.brain.asleep()
+            || self.talk.active()
+            || (self.clock < self.oops_next && self.clock >= self.user_pose_until)
+        {
+            return;
+        }
+        self.oops_next = self.clock + OOPS_EVERY_S;
+        if let Some(sink) = &self.sink {
+            if let Ok(mut s) = sink.0.lock() {
+                s.on_actions(&[Action::Say(OOPS_LINE.into())]);
+            }
+        }
+    }
+
+    /// Plays the existing clip for an avatar cue, if allowed: never while
+    /// she sleeps, is minimized, was hushed by the safeword, talks, or a
+    /// reaction / pose Ko picked is playing; rate-limited. Missing clips
+    /// fall back, or nothing plays.
+    pub fn play_avatar_cue(&mut self, cue: lillith_core::entitlements::AvatarStateCue) {
+        self.note_cue_hush();
         let anim = self.stage.animator();
         let busy = self.brain.asleep()
             || self.clock < self.cue_hush_until
@@ -1736,8 +1781,9 @@ impl Controller {
         let actions = self.brain.tick(dt, busy);
         self.apply(actions);
         self.pump_lipsync();
+        // An oops clip plays to its end under the oops performance.
         self.talk.body_free =
-            !self.drag.active() && !self.tease.active() && !self.gravity.sitting();
+            !self.drag.active() && !self.tease.active() && !self.gravity.sitting() && !self.oops_on;
         self.talk.tick(dt, self.stage.animator_mut());
         self.pump_showoff();
         self.cue_poll_s += dt;
@@ -1758,6 +1804,7 @@ impl Controller {
                 .set_avatar_inputs(talk, self.hovered, self.drag_vx);
         }
         let changed = self.stage.tick(dt)?;
+        self.poll_oops();
         // Walks with root motion move the window by exactly what the drawn
         // frames stepped, so the planted foot stays put on the desktop.
         let dx = self.stage.take_root_motion_px();
@@ -4616,6 +4663,45 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
         let got = seen.lock().unwrap().clone();
         assert_eq!(&got[..2], &[Action::Say("hi".into()), Action::Muted(true)]);
         assert!(got.len() >= 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn oops_clips_get_the_oops_performance() {
+        struct Says(Arc<Mutex<Vec<Action>>>);
+        impl ActionSink for Says {
+            fn on_actions(&mut self, a: &[Action]) {
+                let say = |x: &&Action| matches!(x, Action::Say(l) if l == OOPS_LINE);
+                self.0.lock().unwrap().extend(a.iter().filter(say).cloned());
+            }
+        }
+        let frame = "{ x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }";
+        let extra = format!(
+            "[clips.oops_drop_bend]\npage = \"idle.png\"\nfps = 10.0\nframes = [{frame}, {frame}, {frame}]\n"
+        );
+        let (dir, mut c) = m3_controller_with("oopsvoice", MoveMode::Stay, &extra);
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        c.sink = Some(SinkHandle::new(Says(Arc::clone(&seen))));
+        let play = |c: &mut Controller, picked: bool| {
+            c.user_pose_until = if picked { c.clock + 5.0 } else { 0.0 };
+            c.apply(vec![Action::React {
+                clip: "oops_drop_bend".into(),
+                priority: 95,
+            }]);
+            for _ in 0..20 {
+                c.tick(0.05).unwrap();
+            }
+            assert!(!c.oops_on, "the clip ended");
+            seen.lock().unwrap().len()
+        };
+        assert_eq!(play(&mut c, false), 1, "once per clip");
+        assert_eq!(play(&mut c, false), 1, "not again so soon by herself");
+        assert_eq!(play(&mut c, true), 2, "always when Ko picks it");
+        c.clock += OOPS_EVERY_S;
+        c.cue_hush_until = c.clock + 60.0;
+        assert_eq!(play(&mut c, true), 2, "silent after the safeword");
+        c.cue_hush_until = 0.0;
+        assert_eq!(play(&mut c, false), 3);
         let _ = std::fs::remove_dir_all(dir);
     }
 

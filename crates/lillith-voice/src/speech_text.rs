@@ -37,6 +37,23 @@ pub fn speech_text(text: &str) -> String {
     }
 }
 
+/// `text` without her `[sound tags]` (`[giggles]`, `[long moan]`): only the
+/// cloned voice plays those, any other engine would read them out.
+pub fn without_sound_tags(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(a) = rest.find('[') {
+        let Some(n) = rest[a..].find(']') else { break };
+        let tag = &rest[a + 1..a + n];
+        let is_tag = tag.starts_with(|c: char| c.is_ascii_lowercase()) && !tag.contains('[');
+        out.push_str(&rest[..a]);
+        out.push_str(if is_tag { " " } else { &rest[a..=a + n] });
+        rest = &rest[a + n + 1..];
+    }
+    out.push_str(rest);
+    tidy(&out)
+}
+
 // ---------------------------------------------------------------- emoji --
 
 /// Always-emoji code points (emoji presentation by default or pictographs
@@ -513,6 +530,15 @@ fn tidy(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::speech_text as sp;
+
+    #[test]
+    fn sound_tags_are_dropped_for_plain_voices() {
+        let f = super::without_sound_tags;
+        assert_eq!(f("[giggles] Hi, babe. [long moan]"), "Hi, babe.");
+        assert_eq!(f("[her top slips, oops]"), "");
+        assert_eq!(f("Item [1] is fine"), "Item [1] is fine");
+        assert_eq!(f("open [bracket"), "open [bracket");
+    }
 
     #[test]
     fn unicode_emoji_are_dropped() {
