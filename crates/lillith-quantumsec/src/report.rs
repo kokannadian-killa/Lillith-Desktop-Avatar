@@ -131,7 +131,15 @@ Fish helpers below are **shown only**. Running them requires the blood seal
         let mut cmds: Vec<String> = self
             .fish_helpers()
             .into_iter()
-            .map(|l| format!("echo '[QuantumSec] FISH PROPOSAL: {l}'"))
+            .map(|l| {
+                // Fish helper lines include the Biotek home, which can hold
+                // quotes. Quote the whole printed line.
+                let line = format!("[QuantumSec] FISH PROPOSAL: {l}");
+                format!(
+                    "printf '%s\\n' {}",
+                    crate::lockdown::shell_single_quote(&line)
+                )
+            })
             .collect();
         cmds.push("true".into());
         let mut p = crate::lockdown::LockdownProposal::new(

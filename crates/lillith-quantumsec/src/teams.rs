@@ -107,10 +107,16 @@ impl TeamItem {
     pub fn as_proposal(&self) -> LockdownProposal {
         let mut cmds = self.commands.clone();
         if self.local_simulation {
-            let banner = format!(
-                "echo '[QuantumSec] {} LOCAL SIMULATION: {}'",
+            // The title can come from a saved catalog. Quote the banner so a
+            // quote or newline in the title cannot become shell syntax.
+            let banner_text = format!(
+                "[QuantumSec] {} LOCAL SIMULATION: {}",
                 self.team.label(),
                 self.title
+            );
+            let banner = format!(
+                "printf '%s\\n' {}",
+                crate::lockdown::shell_single_quote(&banner_text)
             );
             if cmds.first().map(|c| c.as_str()) != Some(banner.as_str()) {
                 cmds.insert(0, banner);
@@ -287,5 +293,51 @@ mod tests {
         ));
         std::fs::create_dir_all(&p).unwrap();
         p
+    }
+
+    #[test]
+    fn hostile_title_is_quoted_in_simulation_banner() {
+        let mut item = default_catalog()
+            .into_iter()
+            .find(|i| i.id == "red-sim-listeners")
+            .unwrap();
+        item.title = "x'; touch /tmp/qsec-title-pwn; echo '".into();
+        let p = item.as_proposal();
+        let banner = &p.commands[0];
+        assert!(banner.starts_with("printf '%s\\n' "), "{banner}");
+        let out = lillith_core::proc::command("sh")
+            .arg("-c")
+            .arg(banner)
+            .output()
+            .unwrap();
+        let printed = String::from_utf8_lossy(&out.stdout);
+        assert!(printed.contains("touch /tmp/qsec-title-pwn"), "{printed}");
+        assert!(!std::path::Path::new("/tmp/qsec-title-pwn").exists());
+    }
+
+    #[test]
+    fn simulation_item_with_real_commands_does_not_run_them() {
+        let marker = std::env::temp_dir().join(format!(
+            "qsec-team-sim-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let _ = std::fs::remove_file(&marker);
+        let mut item = default_catalog()
+            .into_iter()
+            .find(|i| i.id == "red-sim-process")
+            .unwrap();
+        item.commands = vec![format!("touch {}", marker.display())];
+        item.local_simulation = true;
+        let p = item.as_proposal();
+        assert!(p.local_simulation);
+        assert!(p.commands.iter().any(|c| c.contains("touch")));
+        assert!(p.detail_block().contains(&format!("touch {}", marker.display())));
+        let mut tok = crate::lockdown::ConsentToken::issue_for(&p);
+        crate::lockdown::execute_with_token(&p, &mut tok).unwrap();
+        assert!(!marker.exists(), "simulation ran its real command");
     }
 }
