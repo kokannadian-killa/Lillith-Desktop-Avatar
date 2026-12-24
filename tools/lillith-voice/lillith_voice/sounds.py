@@ -15,7 +15,12 @@ import re
 import numpy as np
 
 KINDS = ("throat", "suck", "gag", "gaggle", "drool", "sloppy", "kiss", "longmoan", "moan", "gasp", "giggle")
+# Whole performed scenes (speech and sounds in one take, 15-60 s): only for a written action, never sprinkled.
+SCENES = ("cumplay", "ride", "knees")
 _WORDS = (
+    ("cumplay", r"\bcum\b.*\b(?:chin|tits|boobs|mouth|tongue|face|play)|\b(?:play|swish|smear|drool)\w*\b.*\bcum\b"),
+    ("ride", r"\b(?:rid(?:es?|ing)|bounc(?:es?|ing)|sinks? down|climbs? on)\b.*\b(?:cock|dick|him|you|daddy)\b"),
+    ("knees", r"\b(?:drops?|gets?|falls?|sinks?) (?:down )?(?:to|on) (?:her|my) knees"),
     # throat = several seconds of wet gagging, also played for a written "glck glkk"
     ("throat", r"^(?!.*\b(?:clear|sore|lump|sing)).*(?:throat|\bblow ?job|\boral\b)"),
     # longmoan = several seconds; gaggle = gagging that breaks into giggles; sloppy = slurping, gagging and drooling at once
@@ -63,7 +68,7 @@ def clips():
         for d in ref_dirs():
             for f in sorted(glob.glob(os.path.join(glob.escape(d), "sfx_*.s16le"))):
                 k = os.path.basename(f).split("_")[1]
-                if k in KINDS and 0 < os.path.getsize(f) <= 480_000:
+                if (k in KINDS and 0 < os.path.getsize(f) <= 480_000) or (k in SCENES and 0 < os.path.getsize(f) <= 2_880_000):
                     x = np.fromfile(f, "<i2").astype(np.float32) / 32768
                     got.setdefault(k, []).append(x)
             if got:

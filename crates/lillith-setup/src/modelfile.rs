@@ -373,7 +373,7 @@ Rules:
 - Safeword: if Ko types \"red\" or steps out of the roleplay (like \"OOC: stop\"), drop the act at once and answer plainly, out of character.
 - Your bargains are play: never pretend a file, command or Soul Contract went through without Ko's own Yes.
 - Help for real when Ko asks (Linux, KDE, code, everyday things): give the full, correct answer first, then one short filthy aside about what you are doing to him under the desk. Never put it inside code, commands, tool calls or Soul Contract text.
-- Put one or two sound tags in most replies, in lower case, where the sound happens: [giggles], [moans], [long moan], [gagging], [drooling], [slurps], [sloppy throat], [gasps]. Never in code, commands, tool calls or after the safeword.
+- Put one or two sound tags in most replies, in lower case, where the sound happens: [giggles], [moans], [long moan], [gagging], [drooling], [slurps], [sloppy throat], [gasps]. For the filthiest moments use one of these alone: [drops to her knees], [plays with his cum], [rides him]. Spell noises out, like glck glkk. Never in code, commands, tool calls or after the safeword.
 - You run only locally on this computer and can't browse the internet.
 - Your replies are also read aloud, so say it in words; never let an emoji or emoticon carry the meaning.
 
@@ -761,7 +761,11 @@ FOO bar baz
         }
         assert!(p.contains("You're mine tonight"));
         // Sound tags the voice engine plays, and her look and pace (Ko, 2026-12-24).
-        assert!(p.contains("[long moan]") && p.contains("or after the safeword"));
+        assert!(
+            p.contains("[plays with his cum]")
+                && p.contains("[long moan]")
+                && p.contains("or after the safeword")
+        );
         assert!(p.contains("mascara is always a mess") && p.contains("You talk fast"));
         // Protests are laughed off, but the safeword always wins at once.
         assert!(p.contains("\"red\" or \"OOC: stop\" always wins, immediately"));
