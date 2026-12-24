@@ -173,7 +173,7 @@ mkdir -p "$CFG/systemd/user"
 install -m 644 "$KIT/systemd/lillith-voice.service" "$CFG/systemd/user/lillith-voice.service"
 if command -v systemctl >/dev/null && systemctl --user daemon-reload 2>/dev/null; then
   if [ "$DO_SYSTEMD" = 1 ]; then
-    systemctl --user enable --now lillith-voice.service && c_ok "daemon enabled + started (systemctl --user status lillith-voice)"
+    systemctl --user enable lillith-voice.service && systemctl --user restart lillith-voice.service && c_ok "daemon enabled + (re)started with the new voice code (systemctl --user status lillith-voice)"
   else
     c_ok "systemd unit installed (enable: systemctl --user enable --now lillith-voice)"
   fi
