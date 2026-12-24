@@ -335,7 +335,9 @@ mod tests {
         let p = item.as_proposal();
         assert!(p.local_simulation);
         assert!(p.commands.iter().any(|c| c.contains("touch")));
-        assert!(p.detail_block().contains(&format!("touch {}", marker.display())));
+        assert!(p
+            .detail_block()
+            .contains(&format!("touch {}", marker.display())));
         let mut tok = crate::lockdown::ConsentToken::issue_for(&p);
         crate::lockdown::execute_with_token(&p, &mut tok).unwrap();
         assert!(!marker.exists(), "simulation ran its real command");

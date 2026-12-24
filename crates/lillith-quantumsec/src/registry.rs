@@ -245,6 +245,9 @@ mod tests {
         for c in &p.commands {
             let _ = lillith_core::proc::command("sh").arg("-c").arg(c).output();
         }
-        assert!(!marker.exists(), "quoted deploy line executed injected command");
+        assert!(
+            !marker.exists(),
+            "quoted deploy line executed injected command"
+        );
     }
 }
