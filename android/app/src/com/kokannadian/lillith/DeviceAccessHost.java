@@ -43,6 +43,88 @@ public final class DeviceAccessHost {
         access(c).stopAll();
     }
 
+    /** The safeword typed in chat: drops pending device-access cards and proposals. */
+    public static void safeword(Context c) {
+        try {
+            access(c).safeword();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    /**
+     * A finished chat reply from Lillith's model. Only read for proposals while device access is on.
+     * Proposals become approval cards; nothing runs.
+     */
+    public static int lillithReply(Context c, String reply) {
+        try {
+            DeviceAccess a = access(c);
+            if (a.master()) return a.offerModelReply(DeviceAccess.Source.LILLITH_REPLY, "Lillith", reply);
+        } catch (RuntimeException ignored) {
+        }
+        return 0;
+    }
+
+    /** Proposals from Lillith or the swarm still waiting, including one shown as a card. For the notice only. */
+    public static int waitingRequests(Context c) {
+        try {
+            return access(c).waitingModelRequests();
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    /** Text to add to Lillith's system prompt so she knows how to ask; "" while device access is off. */
+    public static String promptNote(Context c) {
+        try {
+            String s = access(c).modelInstructions();
+            return s.isEmpty() ? "" : "\n\n" + s;
+        } catch (RuntimeException e) {
+            return "";
+        }
+    }
+
+    // ---------- Termux results ----------
+
+    static final String ACTION_TERMUX_RESULT = "com.kokannadian.lillith.TERMUX_RESULT";
+    private static final java.util.Map<String, String> termuxTokens = new java.util.HashMap<>();
+    private static final java.util.LinkedList<String> termuxOrder = new java.util.LinkedList<>();
+    private static int termuxReq;
+
+    /**
+     * Called by the Termux result receiver. Accepts a result only for a command sent by this
+     * process with the matching random token, once. Stored for display only.
+     */
+    static synchronized void onTermuxResult(Context c, Intent intent) {
+        if (intent == null || !ACTION_TERMUX_RESULT.equals(intent.getAction())) return;
+        String id = intent.getStringExtra("id");
+        String tok = intent.getStringExtra("token");
+        if (id == null || tok == null) return;
+        String want = termuxTokens.get(id);
+        if (want == null || !java.security.MessageDigest.isEqual(want.getBytes(StandardCharsets.UTF_8),
+                tok.getBytes(StandardCharsets.UTF_8))) return;
+        termuxTokens.remove(id);
+        android.os.Bundle b = intent.getBundleExtra("result");
+        DeviceAccess a = access(c);
+        if (b == null) {
+            a.termuxResult(id, null, null, null, "Termux sent no result.", -1, -1);
+            return;
+        }
+        Integer exit = b.containsKey("exitCode") ? Integer.valueOf(b.getInt("exitCode")) : null;
+        String err = null;
+        int errCode = b.getInt("err", -1);
+        String errmsg = b.getString("errmsg");
+        if (errCode != -1 && errCode != 0) err = "code " + errCode + (errmsg == null || errmsg.isEmpty() ? "" : ": " + errmsg);
+        a.termuxResult(id, exit, b.getString("stdout"), b.getString("stderr"), err,
+                lengthOf(b, "stdout_original_length"), lengthOf(b, "stderr_original_length"));
+    }
+
+    private static long lengthOf(android.os.Bundle b, String k) {
+        Object o = b.get(k);
+        if (o instanceof Number) return ((Number) o).longValue();
+        if (o instanceof String) { try { return Long.parseLong((String) o); } catch (NumberFormatException e) { return -1; } }
+        return -1;
+    }
+
     static final class PrefSettings implements DeviceAccess.Settings {
         private final Context app;
         PrefSettings(Context app) { this.app = app; }
@@ -208,6 +290,39 @@ public final class DeviceAccessHost {
             app.startActivity(i);
         }
 
+        /** A PendingIntent for Termux to send the command's output back to {@link TermuxResultReceiver}. */
+        private android.app.PendingIntent resultIntent(String command) {
+            try {
+                DeviceAccess a = access(app);
+                String id;
+                synchronized (DeviceAccessHost.class) {
+                    // The gate recorded "waiting" just before calling here; use that newest id.
+                    id = a.newestTermuxId();
+                }
+                if (id == null) return null;
+                byte[] t = new byte[16];
+                new java.security.SecureRandom().nextBytes(t);
+                StringBuilder tok = new StringBuilder();
+                for (byte x : t) tok.append(String.format("%02x", x));
+                int req;
+                synchronized (DeviceAccessHost.class) {
+                    termuxTokens.put(id, tok.toString());
+                    termuxOrder.addLast(id);
+                    while (termuxOrder.size() > 20) termuxTokens.remove(termuxOrder.removeFirst());
+                    req = ++termuxReq;
+                }
+                Intent r = new Intent(app, TermuxResultReceiver.class).setAction(ACTION_TERMUX_RESULT)
+                        .setData(Uri.parse("lillith-termux://result/" + id))
+                        .putExtra("id", id).putExtra("token", tok.toString());
+                int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+                // Termux adds the result extras, so the PendingIntent must be mutable (Android 12+).
+                if (android.os.Build.VERSION.SDK_INT >= 31) flags |= android.app.PendingIntent.FLAG_MUTABLE;
+                return android.app.PendingIntent.getBroadcast(app, req, r, flags);
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+
         public String termuxProblem() {
             try {
                 app.getPackageManager().getPackageInfo("com.termux", 0);
@@ -225,6 +340,8 @@ public final class DeviceAccessHost {
 
         public void termux(String command, String workdir) throws Exception {
             Intent i = new Intent("com.termux.RUN_COMMAND");
+            android.app.PendingIntent pi = resultIntent(command);
+            if (pi != null) i.putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pi);
             i.setClassName("com.termux", "com.termux.app.RunCommandService");
             i.putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash");
             i.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[] {"-c", command});

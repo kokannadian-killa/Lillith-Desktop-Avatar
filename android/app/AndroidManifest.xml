@@ -296,6 +296,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:label="Device access" />
+        <!-- Termux sends an approved command's output back here (display only). Not exported. -->
+        <receiver
+            android:name=".TermuxResultReceiver"
+            android:exported="false" />
         <!-- "What she knows": Lily's on-phone memory (local only). -->
         <activity
             android:name=".MemoryActivity"
