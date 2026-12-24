@@ -252,14 +252,19 @@ def fd_snapshot():
         os.close(dfd)
     return fds
 
+START_FDS = {}
+
 def main():
+    global START_FDS
+    # Snapshot before this process closes anything, so a descriptor the host
+    # passed in is still visible to the test.
+    START_FDS = fd_snapshot()
     for fd in list(map(int, os.listdir("/proc/self/fd"))):
         if fd > 2:
             try:
                 os.close(fd)
             except OSError:
                 pass
-    START_FDS = fd_snapshot()
     setup()
     if T == "dir-listing":
         os.makedirs("/lab/pub/.old", exist_ok=True)
@@ -930,33 +935,48 @@ fn find_overlay() -> Option<(u32, String)> {
                 return Some((parent, st));
             }
         }
-        // Only ancestors count: the overlay launches lillith-settings as its
-        // child. An unrelated process named lillith elsewhere is not watched.
-        let mut pid = parent;
-        for _ in 0..64 {
-            let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else {
-                break;
+        // Tests: follow only the stand-in the quit test names, so other
+        // tests' labs are never ended by a stand-in exiting.
+        #[cfg(test)]
+        {
+            let Some(want) = std::env::var_os("QSEC_LAB_FOLLOW_PID") else {
+                return None;
             };
-            let Some(after) = stat.rsplit_once(')') else {
-                break;
-            };
-            let ppid: u32 = after
-                .1
-                .split_whitespace()
-                .nth(1)
-                .and_then(|x| x.parse().ok())
-                .unwrap_or(0);
-            if ppid <= 1 {
-                break;
-            }
-            if exe_name(ppid).as_deref() == Some("lillith") {
-                if let Some(st) = proc_start_time(ppid) {
-                    return Some((ppid, st));
+            let pid: u32 = want.to_string_lossy().parse().ok()?;
+            return proc_start_time(pid).map(|st| (pid, st));
+        }
+        // Production: any running Lillith overlay of this user, whoever
+        // launched the settings window (a terminal launch included).
+        #[cfg(not(test))]
+        {
+            const SUBS: &[&str] = &[
+                "event", "rules", "status", "quantumsec", "monitor", "panel", "preview", "chat",
+                "settings", "learn", "dream", "contract-card", "help", "--help", "-h", "--version",
+                "-V",
+            ];
+            for e in std::fs::read_dir("/proc").ok()?.flatten() {
+                let Ok(pid) = e.file_name().to_string_lossy().parse::<u32>() else {
+                    continue;
+                };
+                if exe_name(pid).as_deref() != Some("lillith") {
+                    continue;
+                }
+                let cmd = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+                let args: Vec<String> = cmd
+                    .split(|b| *b == 0)
+                    .filter(|a| !a.is_empty())
+                    .skip(1)
+                    .map(|a| String::from_utf8_lossy(a).into_owned())
+                    .collect();
+                if args.iter().any(|a| SUBS.contains(&a.as_str())) {
+                    continue;
+                }
+                if let Some(st) = proc_start_time(pid) {
+                    return Some((pid, st));
                 }
             }
-            pid = ppid;
+            None
         }
-        None
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -1679,6 +1699,10 @@ mod tests {
             fds.keys().all(|f| ["0", "1", "2"].contains(&f.as_str())),
             "inherited fds {fds:?}"
         );
+        assert!(
+            fds.values().all(|v| v.as_str() != Some("?")),
+            "unreadable inherited fd {fds:?}"
+        );
         f.stop(id);
     }
 
@@ -1800,6 +1824,10 @@ mod child_route_tests {
     use super::*;
 
     fn spawn_owner(mode: &str, dir: &Path) -> Child {
+        spawn_owner_follow(mode, dir, None)
+    }
+
+    fn spawn_owner_follow(mode: &str, dir: &Path, follow: Option<u32>) -> Child {
         let exe = std::env::current_exe().unwrap();
         let mut c = lillith_core::proc::command(exe);
         c.args(["--exact", "lab_forge::child_route_tests::owner_process", "--nocapture"])
@@ -1808,6 +1836,9 @@ mod child_route_tests {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
+        if let Some(pid) = follow {
+            c.env("QSEC_LAB_FOLLOW_PID", pid.to_string());
+        }
         c.spawn().unwrap()
     }
 
@@ -1912,7 +1943,8 @@ mod child_route_tests {
         let mut overlay = lillith_core::proc::command(&fake).arg("120").spawn().unwrap();
         std::thread::sleep(Duration::from_millis(300));
         // The settings owner runs as a separate process and stays alive.
-        let mut owner = spawn_owner("quit", &dir);
+        // The stand-in is a sibling, like a Lillith that did not launch settings.
+        let mut owner = spawn_owner_follow("quit", &dir, Some(overlay.id()));
         let pids = read_pids(&dir);
         if pids.is_empty() {
             let _ = owner.kill();
@@ -1923,6 +1955,18 @@ mod child_route_tests {
             panic!("NOT RUN: quitting_lillith_ends_labs (bwrap unavailable in the owner process)");
         }
         assert!(pids.len() >= 3, "lab, bwrap and a lab child expected: {pids:?}");
+        let owner_parent = std::fs::read_to_string(format!("/proc/{}/stat", owner.id()))
+            .ok()
+            .and_then(|st| {
+                st.rsplit_once(')')
+                    .map(|(_, a)| a.split_whitespace().nth(1).unwrap_or("").to_string())
+            })
+            .unwrap_or_default();
+        assert_ne!(
+            owner_parent,
+            overlay.id().to_string(),
+            "the stand-in must not be the settings owner's parent"
+        );
         assert!(
             pids.iter().all(|p| super::tests::alive_n(*p)),
             "labs should be alive while Lillith runs"
