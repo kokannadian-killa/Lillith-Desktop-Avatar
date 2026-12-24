@@ -33,6 +33,7 @@
 
 pub mod bot;
 pub mod coordinator;
+pub mod history;
 pub mod queue;
 pub mod redact;
 pub mod runner;

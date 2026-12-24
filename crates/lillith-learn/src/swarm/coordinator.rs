@@ -357,6 +357,8 @@ impl Coordinator {
         }
         let sandbox = Sandbox::open(&self.cfg.projects_dir, project)
             .map_err(|e| SwarmError::Sandbox(e.to_string()))?;
+        // S25: files present before the run, to list what the run produced.
+        let files_before = super::history::snapshot(sandbox.root());
         let goal_id = new_goal_id();
         self.audit(
             "goal",
@@ -444,6 +446,23 @@ impl Coordinator {
             failed: f,
             cancelled: c,
         });
+        // S25: keep the finished run in the local history (best effort;
+        // a history problem never changes the run's result).
+        if let Some(store_dir) = self.cfg.projects_dir.parent() {
+            let produced = super::history::produced_since(
+                &files_before,
+                &super::history::snapshot(sandbox.root()),
+            );
+            let outcome = super::history::RunOutcome::of(
+                &report,
+                self.cancel.timed_out(),
+                self.cancel.is_cancelled(),
+            );
+            let entry = super::history::entry_for(&report, project, goal, outcome, produced);
+            if let Err(e) = super::history::save(store_dir, &entry) {
+                tracing::warn!("swarm: saving the run history failed: {e}");
+            }
+        }
         Ok(report)
     }
 
