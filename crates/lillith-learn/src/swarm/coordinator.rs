@@ -211,6 +211,8 @@ pub struct Coordinator {
     cfg: SwarmConfig,
     events: Option<Mutex<Sender<SwarmEvent>>>,
     cancel: Cancel,
+    /// S27: per-task stop tokens (cancel one task without Stop all).
+    controls: super::control::TaskControls,
 }
 
 impl Coordinator {
@@ -228,7 +230,14 @@ impl Coordinator {
             cfg,
             events: None,
             cancel: Cancel::new(),
+            controls: super::control::TaskControls::new(),
         }
+    }
+
+    /// S27: uses `controls` for per-task cancel (shared with the Bots tab).
+    pub fn with_controls(mut self, controls: super::control::TaskControls) -> Self {
+        self.controls = controls;
+        self
     }
 
     /// Progress events go to `tx` (chat / the future Bots panel).
@@ -520,10 +529,16 @@ impl Coordinator {
         let events = |e: SwarmEvent| self.emit(e);
         // This bot's own lifespan for this task, inside the run's.
         let bot_cancel = self.cancel.child();
+        // S27: this task's own token, a child of the bot's, so cancelling
+        // this one task leaves the bot's lifespan and the run alone.
+        let bot_cancel = bot_cancel.child();
+        self.controls.register(&task.id, bot_cancel.clone());
         let bot_done = bot_cancel.arm_lifespan(self.cfg.time_limit());
         let stopped_word = |c: &Cancel| {
             if c.timed_out() {
                 "timed out".to_string()
+            } else if self.controls.is_cancel_requested(&task.id) {
+                "cancelled".to_string()
             } else {
                 "stopped".to_string()
             }

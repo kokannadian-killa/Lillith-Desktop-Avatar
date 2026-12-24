@@ -86,6 +86,8 @@ pub enum BoardStatus {
     Done,
     Failed,
     Stopped,
+    /// S27: this one task was cancelled from the board.
+    Cancelled,
 }
 
 impl BoardStatus {
@@ -98,20 +100,26 @@ impl BoardStatus {
             BoardStatus::Done => "Done",
             BoardStatus::Failed => "Failed",
             BoardStatus::Stopped => "Stopped",
+            BoardStatus::Cancelled => "Cancelled",
         }
     }
 
     pub fn finished(self) -> bool {
         matches!(
             self,
-            BoardStatus::Done | BoardStatus::Failed | BoardStatus::Stopped
+            BoardStatus::Done
+                | BoardStatus::Failed
+                | BoardStatus::Stopped
+                | BoardStatus::Cancelled
         )
     }
 
     fn color(self) -> egui::Color32 {
         c32(match self {
             BoardStatus::Done => pal::TEXT,
-            BoardStatus::Failed | BoardStatus::Stopped => pal::BLOOD_NEON,
+            BoardStatus::Failed | BoardStatus::Stopped | BoardStatus::Cancelled => {
+                pal::BLOOD_NEON
+            }
             _ => pal::TEXT_DIM,
         })
     }
@@ -300,6 +308,8 @@ pub struct RunJob {
     pub events: Sender<SwarmEvent>,
     pub cancel: Cancel,
     pub approvals: Arc<dyn Approvals>,
+    /// S27: per-task cancel tokens of this run.
+    pub controls: swarm::control::TaskControls,
 }
 
 /// Runs one goal (on a background thread).
@@ -323,6 +333,7 @@ impl GoalRunner for LoopbackRunner {
         Coordinator::new(store, queue, job.approvals, job.cfg)
             .with_events(job.events)
             .with_cancel(job.cancel)
+            .with_controls(job.controls)
             .run_goal(&job.project, &job.goal)
             .map_err(|e| e.to_string())
     }
@@ -439,6 +450,7 @@ pub fn id_for(name: &str, taken: &[Bot]) -> String {
 
 struct Running {
     cancel: Cancel,
+    controls: swarm::control::TaskControls,
     events: Receiver<SwarmEvent>,
     cards: Receiver<CardMsg>,
     done: Receiver<Result<GoalReport, String>>,
@@ -686,11 +698,13 @@ impl SwarmUi {
             goal: goal.clone(),
             events: etx,
             cancel: cancel.clone(),
+            controls: swarm::control::TaskControls::new(),
             approvals: Arc::new(UiApprovals {
                 tx: Mutex::new(ctx),
                 audit: self.audit.clone(),
             }),
         };
+        let job_controls = job.controls.clone();
         let runner = self.runner.clone();
         std::thread::Builder::new()
             .name("swarm-goal".into())
@@ -705,8 +719,10 @@ impl SwarmUi {
             "time limit: {} min per run and per bot (waiting for your click counts)",
             self.cfg.time_limit().as_secs() / 60
         ));
+        let controls = job_controls.clone();
         self.run = Some(Running {
             cancel,
+            controls,
             events: erx,
             cards: crx,
             done: drx,
@@ -731,6 +747,31 @@ impl SwarmUi {
         }
         self.log(format!("■ stop: {why}"));
         self.status = format!("stopping ({why})…");
+    }
+
+    /// S27: cancels one running or queued task of the running goal. Other
+    /// tasks, other bots and the goal's own stop token are untouched, so
+    /// Stop all, Ctrl-C, the kill switch and the time limits work as before.
+    pub fn cancel_task(&mut self, task_id: &str) -> bool {
+        let Some(r) = &self.run else {
+            return false;
+        };
+        let Some(t) = self.board.iter().find(|t| t.id == task_id) else {
+            return false;
+        };
+        if t.status.finished() || r.cancel.is_cancelled() {
+            return false;
+        }
+        if !r.controls.cancel_task(task_id) {
+            return false;
+        }
+        self.cards.retain(|(c, _)| c.task_id != task_id);
+        if let Some(t) = self.board.iter_mut().find(|t| t.id == task_id) {
+            t.status = BoardStatus::Cancelled;
+            t.latest = "cancelled".into();
+        }
+        self.log(format!("■ cancelled task {task_id} (other tasks keep running)"));
+        true
     }
 
     /// The card to show (front of the queue).
@@ -877,6 +918,7 @@ impl SwarmUi {
             } => {
                 let st = match state {
                     "done" => BoardStatus::Done,
+                    "cancelled" if result == "cancelled" => BoardStatus::Cancelled,
                     "cancelled" => BoardStatus::Stopped,
                     _ => BoardStatus::Failed,
                 };
@@ -923,11 +965,22 @@ impl SwarmUi {
                 m.card.task_id,
                 m.card.lines.len()
             ));
+            if r.controls.is_cancel_requested(&m.card.task_id) {
+                continue; // S27: this task was cancelled; its card is withdrawn
+            }
             self.set_status(&m.card.task_id, BoardStatus::WaitingApproval, None);
             self.cards.push_back((m.card, m.reply));
         }
         if stopped {
             self.cards.clear();
+        } else {
+            // S27: withdraw the cards of tasks cancelled one by one. The
+            // waiting bot sees its own token cancelled; a later click on a
+            // withdrawn card finds nothing to approve.
+            let gone = r.controls.cancelled_ids();
+            if !gone.is_empty() {
+                self.cards.retain(|(c, _)| !gone.contains(&c.task_id));
+            }
         }
         match r.done.try_recv() {
             Ok(res) => {
@@ -1325,10 +1378,17 @@ impl SwarmUi {
             ),
             (
                 "Finished",
-                &[BoardStatus::Done, BoardStatus::Failed, BoardStatus::Stopped],
+                &[
+                    BoardStatus::Done,
+                    BoardStatus::Failed,
+                    BoardStatus::Stopped,
+                    BoardStatus::Cancelled,
+                ],
             ),
         ];
         let board = &self.board;
+        let running = self.run.is_some();
+        let mut cancel_one: Option<String> = None;
         ui.columns(cols.len(), |uis| {
             for (ui, (head, sts)) in uis.iter_mut().zip(cols) {
                 ui.strong(head);
@@ -1349,10 +1409,23 @@ impl SwarmUi {
                             let l: String = one_line(&t.latest).chars().take(200).collect();
                             ui.label(RichText::new(l).small().color(c32(pal::TEXT_DIM)));
                         }
+                        // S27: cancel just this task; the others keep going.
+                        if running
+                            && !t.status.finished()
+                            && ui
+                                .small_button("Cancel task")
+                                .on_hover_text("Cancel only this task. Other tasks and bots keep running.")
+                                .clicked()
+                        {
+                            cancel_one = Some(t.id.clone());
+                        }
                     });
                 }
             }
         });
+        if let Some(id) = cancel_one {
+            self.cancel_task(&id);
+        }
     }
 
     fn logs_ui(&mut self, ui: &mut egui::Ui) {
