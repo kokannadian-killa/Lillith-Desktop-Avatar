@@ -275,7 +275,7 @@ endpoint is refused. No cloud, no telemetry, no hosted fallback.
 | Command batches on Windows | **Not started** (refused with a message, nothing runs) |
 | Approval card surface (UI) | **Not started**: the default surface runs nothing gated (slice 2) |
 | Bots panel, task board, live logs | **Not started** (slice 2) |
-| Forge templates, building, packaging | **Not started** (slices 3 and 4) |
+| Forge templates, building, packaging | **Partly done, Linux only** (Settings > Forge): one template (Rust CLI); create or open a project, add or drop files (copied, originals kept; replacing an existing file asks on a plain-wording card), ask the local model for changes, see each changed file with its comment, Build / Test / Fix (each only after a mouse click on Approve on the card showing the exact command, in the bwrap sandbox with no network), Stop, helper tools written under `tools/`, and Package (copies the built binary, README and LICENSE into `package/<name>/` with `FILES.txt`). More templates and Windows are **not done**. |
 | web_fetch | **Not started**: refused |
 | Real Arch / Plasma or Windows desktop runs | **Untested** |
 
