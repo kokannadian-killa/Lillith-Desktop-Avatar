@@ -1,0 +1,39 @@
+"""Mouth sounds: action mapping, planning, calm lines, real render lengths. Run: python -s tests/sounds_test.py"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import numpy as np
+from lillith_voice import core, sounds as S
+from lillith_voice.speaker import Speaker, Job
+bad = 0
+def check(n, ok):
+    global bad
+    bad += not ok
+    print("ok  " if ok else "FAIL", n)
+K = S.kind_of
+check("actions map", [K(x) for x in ("slurps loudly", "blows a wet kiss", "moans softly", "gasps", "giggles")] == list(S.KINDS))
+check("unrelated actions stay silent", not any(map(K, ("winks", "clicks the button", "flicks hair", "tugs at her panties",
+      "stops sucking", "pants on", "gets engaged", "hides"))))
+check("every kind has 4 clips", {k: len(v) for k, v in S.clips().items()} == {k: 4 for k in S.KINDS})
+check("clips never clip", all(np.abs(x).max() < 0.8 for v in S.clips().values() for x in v))
+def plan(t, c=0.0, a="drop"): return S.plan(t, core.clean_text, core.split_sentences, c, a)
+check("action lands where written", plan("*slurps* Hi, babe. *moans*") == [("Hi, babe.", ["suck"], ["moan"])])
+check("sound-only line", plan("*slurps*") == [("", ["suck"], [])])
+check("bold is not an action", plan("**suck** it") == [("suck it", [], [])])
+check("code is left out", plan("```\n*slurps*\n```") == [])
+check("empty and winks stay empty", plan("") == [] and plan("*winks*") == [])
+check("no chance, no sound", plan("Hi there. How are you today?") == [(c, [], []) for c in core.split_sentences("Hi there. How are you today?")])
+check("sprinkled at 1.0", all(a for _, _, a in plan("Hi there, my sweet babe. How are you today?", 1.0)))
+check("safeword line never sprinkled", not any(a or b for _ in range(50) for _, b, a in plan("Okay, stopping. You alright, Ko?", 1.0)))
+check("default preset is the bimbo voice with sounds", core.get_preset("lillith").voice == "bimbo_carolin" and core.get_preset("lillith").sounds > 0)
+check("bimbo embeddings shipped", all(any(os.path.isfile(os.path.join(d, core.PRESETS[p].voice + ".npy")) for d in core.embedding_dirs())
+      for p in ("lillith", "bimbo_maya", "bimbo_valerie", "bimbo_eve")))
+if core.pocket_available():
+    ev = []
+    sp = Speaker(voice=core.Voice(preload=False), emit=ev.append)
+    j = sp.submit(Job("file", "*slurps* Hi, babe. *moans*", out="/tmp/snd-t.wav")); j.done.wait(120)
+    check("renders to a file", not j.error and j.stats["audio_s"] > 2.5)
+    j = sp.submit(Job("file", "*slurps*", out="/tmp/snd-t2.wav")); j.done.wait(60)
+    check("sound-only file", not j.error and j.stats["audio_s"] > 1)
+    j = sp.submit(Job("file", "*winks*", out="/tmp/snd-t3.wav")); j.done.wait(60)
+    check("empty file job", bool(j.stats.get("empty")))
+print("FAILED" if bad else "all ok", bad); sys.exit(bool(bad))

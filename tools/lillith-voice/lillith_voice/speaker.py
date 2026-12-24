@@ -16,6 +16,7 @@ import numpy as np
 
 from .core import SR, Voice, Player, clean_text, split_sentences, get_preset, write_wav
 from .dsp import envelope, gap, fade
+from . import sounds
 
 FPS = 30
 
@@ -110,28 +111,46 @@ class Speaker:
                     self._active.pop(job.utt, None)
                 job.done.set()
 
+    def _plan(self, job):
+        return sounds.plan(job.text, clean_text, split_sentences, get_preset(job.preset).sounds, job.actions)
+
+    def _render(self, item, job, gref):
+        """One planned sentence with its sounds -> (audio, stats). A sound on its own needs no synthesis."""
+        c, before, after = item
+        p = get_preset(job.preset)
+        if c:
+            a, st = self.voice.render(c, job.preset, job.speed, job.pitch, job.fx, gain_ref=gref)
+        else:
+            a = np.zeros(0, np.float32)
+            st = {"sr": SR, "synth_s": 0.0, "dsp_s": 0.0, "preset": p.name, "engine": p.engine}
+        if before or after:
+            a = sounds.wrap(a, st["sr"], before, after, p.lufs)
+            st = {**st, "audio_s": len(a) / st["sr"]}
+        st.setdefault("audio_s", len(a) / st["sr"])
+        return a, st
+
     def _render_all(self, job):
         """All sentences of a job -> one waveform with natural pauses (for files / piper shim)."""
-        chunks = split_sentences(clean_text(job.text, job.actions))
+        chunks = self._plan(job)
         parts, st_all, rate, gref = [], [], SR, None
         for i, c in enumerate(chunks):
-            a, st = self.voice.render(c, job.preset, job.speed, job.pitch, job.fx, gain_ref=gref)
+            a, st = self._render(c, job, gref)
             gref = st.get("gain_db", gref)
             rate = st["sr"]
             parts.append(a)
             if i < len(chunks) - 1:
-                parts.append(gap(rate, pause_after(c, get_preset(job.preset).gap_scale)))
+                parts.append(gap(rate, pause_after(c[0], get_preset(job.preset).gap_scale)))
             st_all.append(st)
         audio = np.concatenate(parts) if parts else np.zeros(0, np.float32)
         return audio, rate, st_all
 
     def _file(self, job):
         t0 = time.time()
-        if not clean_text(job.text, job.actions):
+        audio, rate, sts = self._render_all(job)
+        if not sts:
             job.stats = {"audio_s": 0, "empty": True}
             job.done.set()
             return
-        audio, rate, sts = self._render_all(job)
         out_rate = job.rate or rate
         write_wav(job.out, audio, out_rate, src_rate=rate)
         job.stats = {"audio_s": round(len(audio) / rate, 3),
@@ -144,7 +163,7 @@ class Speaker:
 
     def _play(self, job):
         t0 = time.time()
-        chunks = split_sentences(clean_text(job.text, job.actions))
+        chunks = self._plan(job)
         utt = job.utt
         if not chunks:  # empty say = barrier: done once everything queued before it has played
             job.stats = {"audio_s": 0, "empty": True, "utt": utt}
@@ -163,7 +182,7 @@ class Speaker:
                 job.stats.update({"stopped": True})
                 job.done.set()
                 return
-            a, st = self.voice.render(c, job.preset, job.speed, job.pitch, job.fx, gain_ref=gref)
+            a, st = self._render(c, job, gref)
             gref = st.get("gain_db", gref)
             rate = st["sr"]
             compute_s += st["synth_s"] + st["dsp_s"]
@@ -173,14 +192,14 @@ class Speaker:
             last = i == n - 1
             pts, env_ref = envelope(a, rate, FPS, env_ref)
             if not last:  # natural pause: part of this chunk, so the next chunk starts on time
-                g = gap(rate, pause_after(c, scale))
+                g = gap(rate, pause_after(c[0], scale))
                 a = np.concatenate([fade(a, rate, 0, 6), g])
             chunk_ms = int(round(len(a) * 1000 / rate))
             gen = self.player.gen
             if job.gen != self.gen:
                 continue
             self.emit({"ev": "envelope", "utt": utt, "chunk": i, "fps": FPS, "dur_ms": chunk_ms, "pts": pts,
-                       "text": c})
+                       "text": c[0]})
             if last:
                 job.stats.update({"audio_s": round(audio_s, 3), "compute_s": round(compute_s, 3),
                                   "rtf": round(compute_s / audio_s, 3) if audio_s else 0,

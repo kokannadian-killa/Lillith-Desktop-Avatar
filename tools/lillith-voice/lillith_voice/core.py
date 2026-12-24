@@ -169,6 +169,7 @@ class Preset:
     description: str = ""     # one-line description for voice pickers
     clone_fx: bool = False    # the clone already IS the target voice at the target pitch: skip the pitch move and
     #   use only light levelling (keeps the cloned timbre)
+    sounds: float = 0.0       # chance (0..1) of a mouth/breath sound after a sentence (sounds.py); 0 = only *actions*
     int8: str = ""            # Pocket: graphs to run int8, e.g. "flow_lm_main" (faster, less like Ko).
     #   Do NOT combine flow_lm_main+flow_lm_flow int8: tested, the errors compound and she loops ("so, so, so...").
     #   flow_lm_main int8 alone (4x smaller transformer) is also unreliable: in 2 of 6 test renders she stopped early
@@ -176,14 +177,37 @@ class Preset:
 
 
 PRESETS = {
-    # DEFAULT = CAROLIN: Pocket TTS conditioned on the ElevenLabs "Carolin the Diva" preview (+1.0 st, clean).
+    # DEFAULT = BIMBO: high, bubbly, breathy, lively. The bundled reference clips raised +2.5..+4.5 st with a partial
+    # formant shift, then cloned locally (Pocket TTS); embeddings are pre-baked in voices/bimbo_*.npy. No `ref`: the
+    # plain reference clip would give the unraised voice. sounds=0.6 mixes in sucking, kisses, moans and giggles.
+    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="bimbo_carolin", speed=1.0, pitch=0.0,
+        highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=77,
+        gap_scale=0.85, cadence=False, fallback="maya_fb", clone_fx=True, sounds=0.6,
+        label="Bimbo (Carolin)", description="Highest and bubbliest: porn-star bimbo",
+        note="DEFAULT - bimbo voice, cloned locally"),
+    "bimbo_maya": Preset("bimbo_maya", engine="pocket", chain="sultry", voice="bimbo_maya", speed=1.0, pitch=0.0,
+        highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=77,
+        gap_scale=0.85, cadence=False, fallback="maya_fb", clone_fx=True, sounds=0.6,
+        label="Bimbo (Maya)", description="High and breathy bimbo",
+        note="bimbo voice from Maya"),
+    "bimbo_valerie": Preset("bimbo_valerie", engine="pocket", chain="sultry", voice="bimbo_valerie", speed=1.0, pitch=0.0,
+        highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=77,
+        gap_scale=0.85, cadence=False, fallback="valerie_fb", clone_fx=True, sounds=0.6,
+        label="Bimbo (Valerie)", description="High and sultry bimbo",
+        note="bimbo voice from Valerie"),
+    "bimbo_eve": Preset("bimbo_eve", engine="pocket", chain="sultry", voice="bimbo_eve", speed=1.0, pitch=0.0,
+        highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=1234,
+        gap_scale=0.85, cadence=False, fallback="eve_fb", clone_fx=True, sounds=0.6,
+        label="Bimbo (Eve)", description="Lower, naughty bimbo",
+        note="bimbo voice from Eve"),
+    # CAROLIN (the default until 2026-12-24): Pocket TTS conditioned on the ElevenLabs "Carolin the Diva" preview (+1.0 st, clean).
     # Embedding is pre-baked in voices/carolin.npy. Post-processing is transparent (HPF 80 Hz + level + limiter):
     # NO synthetic noise, NO EQ boosts, NO pitch moves on the clone output.
-    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="carolin", speed=1.0, pitch=0.0,
+    "lillith_deep": Preset("lillith_deep", engine="pocket", chain="sultry", voice="carolin", speed=1.0, pitch=0.0,
                       highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.7,
                       gap_scale=1.1, cadence=True, ref="carolin", fallback="p1", clone_fx=True,
-                      label="Carolin", description="Mysterious, deep, fuzzy, sexy (ElevenLabs Carolin the Diva), slightly higher",
-                      note="DEFAULT - Carolin the Diva, cloned locally (Pocket TTS), clean"),
+                      label="Carolin (deep)", description="Mysterious, deep, fuzzy, sexy (ElevenLabs Carolin the Diva), slightly higher",
+                      note="the previous default: Carolin the Diva, cloned locally (Pocket TTS), clean"),
     "lillith_fast": Preset("lillith_fast", engine="pocket", chain="sultry", voice="carolin", speed=1.0, pitch=0.0,
                            highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.7,
                            gap_scale=1.1, cadence=True, ref="carolin", fallback="p1", clone_fx=True,
@@ -246,7 +270,7 @@ PRESETS = {
     "bella75_sky25": Preset("bella75_sky25", {"af_bella": 0.75, "af_sky": 0.25}, 1.03, 1.5,
                             note="VB4: lower, lazier"),
 }
-ALIASES = {"default": "lillith", "fast": "lillith_fast", "ko": "lillith", "clone": "lillith", "p": "p1", "carolin": "lillith", "classic": "lillith_classic", "p1c": "p1_classic", "vb1": "bella",
+ALIASES = {"default": "lillith", "fast": "lillith_fast", "ko": "lillith", "clone": "lillith", "p": "p1", "carolin": "lillith_deep", "deep": "lillith_deep", "bimbo": "lillith", "classic": "lillith_classic", "p1c": "p1_classic", "vb1": "bella",
            "heart": "bella85_heart15", "vb2": "bella85_heart15", "nicole": "bella80_nicole20",
            "vb3": "bella80_nicole20", "sky": "bella75_sky25", "vb4": "bella75_sky25"}
 DEFAULT_PRESET = os.environ.get("LILLITH_VOICE_PRESET", "lillith")
@@ -626,7 +650,8 @@ def _tail_for(text):
 
 # --------------------------------------------------------------------------- bundled reference voices
 REF_RATE = 24000
-VOICE_CHOICES = ("lillith", "maya", "valerie", "eve", "alea")   # the 5 selectable voices (lillith = Carolin)
+VOICE_CHOICES = ("lillith", "bimbo_maya", "bimbo_valerie", "bimbo_eve", "lillith_deep", "maya", "valerie", "eve",
+                 "alea")   # the selectable voices (lillith = the bimbo default)
 
 
 def embedding_dirs():
@@ -681,7 +706,7 @@ def encoder_available() -> bool:
 
 
 def voice_choices():
-    # The 5 selectable voices with labels, for a picker UI / lillith-say --voices.
+    # The selectable voices with labels, for a picker UI / lillith-say --voices.
     # clone_ready: True if this voice can be spoken by the Pocket clone here (embedding installed or buildable).
     res = []
     for key in VOICE_CHOICES:

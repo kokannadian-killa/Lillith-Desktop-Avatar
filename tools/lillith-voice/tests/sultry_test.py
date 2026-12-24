@@ -108,11 +108,12 @@ check("hush: no new chunk/envelope events after the stop", not late, str([e.get(
 check("hush: queued job is dropped (done, flagged stopped)", j.done.is_set() and j.stats.get("stopped"))
 # ---- 5 selectable voices (Carolin = lillith default, Maya, Valerie, Eve, Alea)
 vc = core.voice_choices()
-check("5 selectable voices listed", [vc_["key"] for vc_ in vc] == ["lillith", "maya", "valerie", "eve", "alea"], str([vc_["key"] for vc_ in vc]))
-check("Carolin is the default choice and alias 'carolin' works", vc[0]["default"] and core.get_preset("carolin").name == "lillith")
+check("9 selectable voices listed", [vc_["key"] for vc_ in vc] == ["lillith", "bimbo_maya", "bimbo_valerie", "bimbo_eve", "lillith_deep", "maya", "valerie", "eve", "alea"], str([vc_["key"] for vc_ in vc]))
+check("lillith is the default choice and alias 'carolin' works", vc[0]["default"] and core.get_preset("carolin").name == "lillith_deep")
 for vc_ in vc:
     ref = vc_["reference"]
-    check("reference clip bundled for " + vc_["key"], bool(ref) and os.path.getsize(ref) > 50000, str(ref))
+    if core.PRESETS[vc_["key"]].ref:   # the bimbo voices ship as embeddings only
+        check("reference clip bundled for " + vc_["key"], bool(ref) and os.path.getsize(ref) > 50000, str(ref))
     fb = core.PRESETS[vc_["fallback"]]
     check("fallback for " + vc_["key"] + " is a Kokoro stand-in", fb.engine == "kokoro" and fb.chain == "p1s", vc_["fallback"])
 for name in ("lillith", "maya", "valerie", "eve", "alea", "carolin"):
@@ -121,7 +122,7 @@ for name in ("lillith", "maya", "valerie", "eve", "alea", "carolin"):
 # reference clips: raw s16le decodes to a valid 24 kHz wav
 import glob
 refs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "voices", "refs")
-sl = sorted(glob.glob(os.path.join(refs, "*.s16le")))
+sl = sorted(f for f in glob.glob(os.path.join(refs, "*.s16le")) if not os.path.basename(f).startswith("sfx_"))
 check("5 committed .s16le reference clips", len(sl) == 5, str(len(sl)))
 if sl:
     w = core.ref_to_wav(sl[0])
