@@ -482,7 +482,19 @@ pub struct SwarmUi {
     pub limit_minutes: u64,
     /// The running goal's stop token timed out (logged once).
     timeout_logged: bool,
+    /// S25: saved runs, newest first (read from `<store>/history/`).
+    pub history: Vec<swarm::history::HistoryEntry>,
+    /// S25: plain notes about skipped history entries.
+    pub history_notes: Vec<String>,
+    history_loaded: bool,
+    /// S25: first entry shown on the current history page.
+    pub history_page: usize,
+    /// S25: the run opened in the read-only detail view (goal id).
+    pub history_open: Option<String>,
 }
+
+/// S25: saved runs shown per history page.
+pub const HISTORY_PAGE: usize = 10;
 
 impl SwarmUi {
     /// Opens the store under `store_dir` (`<data>/swarm`); never fails.
@@ -520,6 +532,11 @@ impl SwarmUi {
             opened: Instant::now(),
             limit_minutes: 30,
             timeout_logged: false,
+            history: Vec::new(),
+            history_notes: Vec::new(),
+            history_loaded: false,
+            history_page: 0,
+            history_open: None,
         };
         s.limit_minutes = load_limit_minutes(&s.store_dir);
         s.cfg.time_limit = Duration::from_secs(s.limit_minutes * 60);
@@ -944,6 +961,7 @@ impl SwarmUi {
                 self.log(line);
                 // The coordinator saved tasks and memory: show them.
                 self.reload();
+                self.history_loaded = false;
             }
             Err(mpsc::TryRecvError::Empty) => self.run = Some(r),
             Err(mpsc::TryRecvError::Disconnected) => {
@@ -951,6 +969,133 @@ impl SwarmUi {
                 self.reload();
             }
         }
+    }
+
+
+    /// S25: re-reads the saved runs (read-only; nothing is run or approved).
+    pub fn history_reload(&mut self) {
+        let l = swarm::history::list(&self.store_dir);
+        self.history = l.entries;
+        self.history_notes = l.notes;
+        self.history_loaded = true;
+        let pages = self.history.len().div_ceil(HISTORY_PAGE).max(1);
+        if self.history_page >= pages {
+            self.history_page = pages - 1;
+        }
+        if let Some(id) = &self.history_open {
+            if !self.history.iter().any(|e| &e.goal_id == id) {
+                self.history_open = None;
+            }
+        }
+    }
+
+    /// S25: number of history pages (at least 1).
+    pub fn history_pages(&self) -> usize {
+        self.history.len().div_ceil(HISTORY_PAGE).max(1)
+    }
+
+    /// S25: read-only list of past runs plus a detail view. Browsing never
+    /// re-runs a goal and never replays an approval.
+    pub fn history_ui(&mut self, ui: &mut egui::Ui) {
+        if !self.history_loaded {
+            self.history_reload();
+        }
+        let dim = c32(pal::TEXT_DIM);
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.strong("Run history");
+            if ui.button("Refresh").clicked() {
+                self.history_reload();
+            }
+            ui.label(
+                RichText::new("saved runs stay on this computer; older runs are kept")
+                    .small()
+                    .color(dim),
+            );
+        });
+        for n in &self.history_notes {
+            ui.label(RichText::new(one_line(n)).small().color(c32(pal::BLOOD_NEON)));
+        }
+        if self.history.is_empty() {
+            ui.label(RichText::new("No saved runs yet.").color(dim));
+            return;
+        }
+        let pages = self.history_pages();
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled(self.history_page > 0, egui::Button::new("◀ Newer"))
+                .clicked()
+            {
+                self.history_page -= 1;
+            }
+            ui.label(format!("Page {} of {pages}", self.history_page + 1));
+            if ui
+                .add_enabled(self.history_page + 1 < pages, egui::Button::new("Older ▶"))
+                .clicked()
+            {
+                self.history_page += 1;
+            }
+        });
+        let start = self.history_page * HISTORY_PAGE;
+        let rows: Vec<(String, String)> = self
+            .history
+            .iter()
+            .skip(start)
+            .take(HISTORY_PAGE)
+            .map(|e| {
+                let g: String = one_line(&e.goal).chars().take(80).collect();
+                (
+                    e.goal_id.clone(),
+                    format!(
+                        "{} · {} · {} task(s) · {}",
+                        e.goal_id,
+                        e.outcome.word(),
+                        e.tasks.len(),
+                        g
+                    ),
+                )
+            })
+            .collect();
+        for (id, label) in rows {
+            let open = self.history_open.as_deref() == Some(id.as_str());
+            if ui.selectable_label(open, label).clicked() {
+                self.history_open = if open { None } else { Some(id) };
+            }
+        }
+        let Some(id) = self.history_open.clone() else {
+            return;
+        };
+        let Some(e) = self.history.iter().find(|e| e.goal_id == id).cloned() else {
+            return;
+        };
+        ui.group(|ui| {
+            ui.strong(format!("Run {} · {}", e.goal_id, e.outcome.word()));
+            ui.label(format!("Project: {}", one_line(&e.project)));
+            ui.label(format!("Goal: {}", one_line(&e.goal)));
+            for t in &e.tasks {
+                ui.label(format!(
+                    "{} · {} · {} · attempt {}",
+                    one_line(&t.task_id),
+                    one_line(&t.bot_id),
+                    t.state,
+                    t.attempts
+                ));
+                ui.label(one_line(&t.title));
+                if !t.output.is_empty() {
+                    ui.label(RichText::new(&t.output).small().color(dim));
+                }
+            }
+            ui.label("Files produced or changed by this run:");
+            if e.produced.is_empty() {
+                ui.label(RichText::new("(none)").small().color(dim));
+            }
+            for f in &e.produced {
+                ui.label(RichText::new(one_line(f)).small());
+            }
+            if ui.button("Close details").clicked() {
+                self.history_open = None;
+            }
+        });
     }
 
     // ---- drawing (the approval card itself is drawn by the tab) ----
