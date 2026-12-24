@@ -20860,6 +20860,62 @@
       "outfit": "xmas",
       "severity": 3,
       "system": false
+    },
+    {
+      "name": "spring__walk_right",
+      "frame_count": 14,
+      "frame_width": 400,
+      "frame_height": 400,
+      "fps": 12.0,
+      "loop": true,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.6353,
+      "body_anchor_x": 200,
+      "facing": "right",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "dir": "spring__walk_right/",
+      "sheet": "spring__walk_right/spring__walk_right_sheet.png",
+      "manifest": "spring__walk_right/spring__walk_right.json",
+      "preview": "spring__walk_right/spring__walk_right_preview.gif",
+      "tags": [
+        "baked_motion",
+        "seasonal",
+        "outfit:spring",
+        "season:spring",
+        "outfit_of:walk_right"
+      ],
+      "video": "spring__walk_right/spring__walk_right.mp4",
+      "root_motion": [
+        20.0,
+        21.0,
+        21.0,
+        18.0,
+        22.0,
+        21.0,
+        22.0,
+        21.0,
+        22.0,
+        10.0,
+        18.0,
+        22.0,
+        21.0,
+        23.0
+      ],
+      "contact_frames": [
+        3,
+        9
+      ],
+      "engine_springs": "disable gait for this clip (baked walk: legs, arms and hip bob are in the video frames)",
+      "severity": 0,
+      "system": false,
+      "season": "spring",
+      "outfit": "spring"
     }
   ]
 }
