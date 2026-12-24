@@ -75,6 +75,8 @@ pub struct AvatarTab {
     import_on_open: bool,
     status: Option<(String, Rgba)>,
     thumbs: HashMap<String, egui::TextureHandle>,
+    /// "Choose any pose", zoom-in clips and longer holds.
+    poses: super::poses::PosePicker,
 }
 
 impl AvatarTab {
@@ -93,6 +95,7 @@ impl AvatarTab {
             import_on_open: false,
             status: None,
             thumbs: HashMap::new(),
+            poses: Default::default(),
         };
         t.refresh();
         t
@@ -689,6 +692,8 @@ impl SettingsTab for AvatarTab {
         }
         ui.add_space(4.0);
         self.knobs.ui(ui, shared);
+        ui.add_space(4.0);
+        self.poses.ui(ui, shared);
     }
     fn pending(&self) -> usize {
         // An open editor is an unsaved import / anchor edit.

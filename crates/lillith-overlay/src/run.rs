@@ -83,6 +83,21 @@ pub const LONELY_PRESENCE: &str = "lonely.presence";
 
 /// How often (s) loneliness polls system UI, the hour and the hush.
 const LONELY_POLL_S: f32 = 1.0;
+/// Avatar cues (P12): audit-log poll interval, seconds.
+const CUE_POLL_S: f32 = 0.5;
+/// Avatar cues play below a pose Ko picked (priority 95).
+const CUE_PRIORITY: u8 = 60;
+/// How long a pose Ko picked is protected from avatar cues, seconds.
+const USER_POSE_HOLD_S: f32 = 8.0;
+/// No avatar cues for this long after a safeword hush, seconds.
+const CUE_HUSH_S: f32 = 30.0;
+
+/// What the voice gets when a clip with `oops` in its name (her top slips)
+/// starts: a sound tag, so only the cloned voice performs it.
+pub const OOPS_LINE: &str = "[her top slips, oops]";
+/// The oops performance comes at most this often on its own, seconds (a
+/// clip Ko picks himself always gets it).
+const OOPS_EVERY_S: f32 = 600.0;
 
 /// Parses a [`LONELY_PRESENCE`] detail.
 pub fn parse_presence(detail: Option<&str>) -> Option<[f32; 8]> {
@@ -461,6 +476,8 @@ pub struct Controller {
     outfit_setting: String,
     /// Outfit worn now (`None` = base outfit): only its seasonal clips show.
     outfit_active: Option<String>,
+    /// `[anim] kept_pose` as saved (Settings ▸ Avatar ▸ "Keep this pose").
+    kept_pose_setting: Option<String>,
     /// The local date [`Controller::outfit_active`] was picked for.
     outfit_date: Option<MonthDay>,
     /// Tests pin "today" here so Show Off / the date check don't jump to
@@ -479,6 +496,23 @@ pub struct Controller {
     lonely_poll_s: f32,
     /// The kill-switch hush epoch last seen (a change = the safeword).
     lonely_hush_epoch: u64,
+    /// Avatar cues (P12): new audit-log lines from the card / bot / swarm
+    /// processes.
+    cue_tail: lillith_core::avatar_cues::AuditTail,
+    cue_gate: lillith_core::avatar_cues::CueGate,
+    cue_poll_s: f32,
+    /// The saved [offline] choices, to notice offline / tier / bots choices.
+    offline_seen: lillith_core::config::OfflineConfig,
+    /// A pose Ko picked (menu / settings) is playing until this clock time.
+    user_pose_until: f32,
+    /// Safeword hush epoch last seen by the avatar cues.
+    cue_hush_epoch: u64,
+    /// No avatar cues before this clock time (after a safeword).
+    cue_hush_until: f32,
+    /// An oops clip is on screen.
+    oops_on: bool,
+    /// No oops performance on her own before this clock time.
+    oops_next: f32,
 }
 
 /// How often (s) the overlay re-checks today's date for `auto` outfits.
@@ -609,6 +643,7 @@ impl Controller {
             ),
             outfit_setting: opts.seasonal_outfit.clone(),
             outfit_active: None,
+            kept_pose_setting: None,
             outfit_date: None,
             #[cfg(test)]
             test_today: None,
@@ -617,6 +652,22 @@ impl Controller {
             outfit_unsaved: false,
             lonely_poll_s: LONELY_POLL_S,
             lonely_hush_epoch: lillith_core::access::kill_switch::hush_epoch(),
+            cue_tail: lillith_core::avatar_cues::AuditTail::new(
+                lillith_core::config::audit_log_path(),
+            ),
+            cue_gate: Default::default(),
+            cue_poll_s: 0.0,
+            offline_seen: opts
+                .config_path
+                .as_deref()
+                .and_then(|p| Config::load(p).ok())
+                .map(|c| c.offline)
+                .unwrap_or_default(),
+            user_pose_until: 0.0,
+            cue_hush_epoch: lillith_core::access::kill_switch::hush_epoch(),
+            cue_hush_until: 0.0,
+            oops_on: false,
+            oops_next: 0.0,
         }
         .with_click_through(opts.click_through)
         .with_outfit_for(lillith_core::seasons::today())
@@ -624,6 +675,20 @@ impl Controller {
 
     fn with_outfit_for(mut self, date: MonthDay) -> Self {
         self.refresh_outfit(date);
+        // "Longer holds on sexy clips" and "Keep this pose" from
+        // config.toml at startup (later changes arrive via apply_config).
+        let cfg = self
+            .config_path
+            .as_deref()
+            .and_then(|p| Config::load(p).ok())
+            .unwrap_or_default();
+        self.stage.animator_mut().set_sexy_hold(
+            cfg.anim
+                .longer_holds
+                .then(|| lillith_core::config::clamp_sexy_hold_s(cfg.anim.sexy_hold_s)),
+        );
+        self.kept_pose_setting = cfg.anim.kept_pose.clone();
+        self.apply_kept_pose();
         self
     }
 
@@ -668,6 +733,7 @@ impl Controller {
         }
         self.outfit_active = id;
         self.outfit_date = Some(date);
+        self.apply_kept_pose();
         #[cfg(test)]
         {
             self.test_today = Some(date);
@@ -880,11 +946,95 @@ impl Controller {
         tracing::info!("restored from the peek icon");
     }
 
+    /// Reads new audit lines and plays the newest action cue (P12).
+    fn poll_avatar_cues(&mut self) {
+        let lines = self.cue_tail.poll();
+        let cue = lines
+            .iter()
+            .rev()
+            .find_map(|l| lillith_core::avatar_cues::cue_for_audit_line(l));
+        if let Some(cue) = cue {
+            self.play_avatar_cue(cue);
+        }
+    }
+
+    /// Notices a safeword hush from anywhere: quiet for [`CUE_HUSH_S`].
+    fn note_cue_hush(&mut self) {
+        let epoch = lillith_core::access::kill_switch::hush_epoch();
+        if epoch != self.cue_hush_epoch {
+            self.cue_hush_epoch = epoch;
+            self.cue_hush_until = self.clock + CUE_HUSH_S;
+        }
+    }
+
+    /// Her top slips: when an oops clip starts, the voice performs
+    /// [`OOPS_LINE`]. Never while she talks, sleeps or was hushed; mute and
+    /// the speakers switch are the voice's own check.
+    fn poll_oops(&mut self) {
+        let on = self.stage.animator().current().clip_name.contains("oops");
+        let started = on && !self.oops_on;
+        self.oops_on = on;
+        if !started {
+            return;
+        }
+        self.note_cue_hush();
+        if self.clock < self.cue_hush_until
+            || self.chat_stopped
+            || self.brain.asleep()
+            || self.talk.active()
+            || (self.clock < self.oops_next && self.clock >= self.user_pose_until)
+        {
+            return;
+        }
+        self.oops_next = self.clock + OOPS_EVERY_S;
+        if let Some(sink) = &self.sink {
+            if let Ok(mut s) = sink.0.lock() {
+                s.on_actions(&[Action::Say(OOPS_LINE.into())]);
+            }
+        }
+    }
+
+    /// Plays the existing clip for an avatar cue, if allowed: never while
+    /// she sleeps, is minimized, was hushed by the safeword, talks, or a
+    /// reaction / pose Ko picked is playing; rate-limited. Missing clips
+    /// fall back, or nothing plays.
+    pub fn play_avatar_cue(&mut self, cue: lillith_core::entitlements::AvatarStateCue) {
+        self.note_cue_hush();
+        let anim = self.stage.animator();
+        let busy = self.brain.asleep()
+            || self.clock < self.cue_hush_until
+            || self.peek.is_some()
+            || self.chat_stopped
+            || self.talk.active()
+            || anim.overlay_clip().is_some()
+            || anim.queued() > 0
+            || !self.showoff.is_empty()
+            || self.clock < self.user_pose_until
+            || self.drag.active()
+            || self.tease.active();
+        if let Err(why) = self.cue_gate.allow(cue, self.clock, busy) {
+            tracing::debug!(?cue, ?why, "avatar cue skipped");
+            return;
+        }
+        let anim = self.stage.animator_mut();
+        let Some(clip) = lillith_core::avatar_cues::resolve_clip(cue, |c| anim.has_clip(c)) else {
+            tracing::debug!(?cue, "avatar cue: no clip");
+            return;
+        };
+        // Below a pose Ko picked (95): never interrupts one.
+        if anim.react(clip, CUE_PRIORITY).is_ok() {
+            self.cue_gate.played(cue, self.clock);
+            self.stage.avatar_react(1.0);
+            tracing::debug!(?cue, clip, "avatar cue");
+        }
+    }
+
     /// Runs a menu/settings command.
     pub fn command(&mut self, cmd: Command) {
         tracing::info!(?cmd, "ui command");
         match cmd {
             Command::Pose(clip) => {
+                self.user_pose_until = self.clock + USER_POSE_HOLD_S;
                 self.restore();
                 self.retreat_tease();
                 self.showoff.clear();
@@ -956,6 +1106,13 @@ impl Controller {
         let Some(path) = self.config_path.clone() else {
             return;
         };
+        if let Ok(c) = Config::load(&path) {
+            let cue = lillith_core::avatar_cues::offline_choice_cue(&self.offline_seen, &c.offline);
+            self.offline_seen = c.offline.clone();
+            if let Some(cue) = cue {
+                self.play_avatar_cue(cue);
+            }
+        }
         let cfg = match Config::load(&path) {
             Ok(c) => c,
             Err(e) => {
@@ -980,6 +1137,14 @@ impl Controller {
     pub fn apply_config(&mut self, cfg: &Config) {
         let anim = self.stage.animator_mut();
         anim.set_playback_speed(cfg.anim.playback_speed);
+        anim.set_sexy_hold(
+            cfg.anim
+                .longer_holds
+                .then(|| lillith_core::config::clamp_sexy_hold_s(cfg.anim.sexy_hold_s)),
+        );
+        self.kept_pose_setting = cfg.anim.kept_pose.clone();
+        self.apply_kept_pose();
+        let anim = self.stage.animator_mut();
         anim.set_smooth_frames(cfg.anim.smooth_frames, cfg.anim.crossfade);
         let mode = cfg.jiggle();
         anim.set_prefer_jiggle_variants(mode == JiggleMode::Baked);
@@ -1017,6 +1182,8 @@ impl Controller {
         self.stage
             .animator_mut()
             .set_max_severity(cfg.behavior.loneliness.cap());
+        // The kept pose depends on the severity cap just applied.
+        self.apply_kept_pose();
         if self.peek.is_none() && cfg.scale > 0.0 {
             self.cancel_tease();
             self.set_scale(cfg.overlay_scale(), false);
@@ -1614,10 +1781,16 @@ impl Controller {
         let actions = self.brain.tick(dt, busy);
         self.apply(actions);
         self.pump_lipsync();
+        // An oops clip plays to its end under the oops performance.
         self.talk.body_free =
-            !self.drag.active() && !self.tease.active() && !self.gravity.sitting();
+            !self.drag.active() && !self.tease.active() && !self.gravity.sitting() && !self.oops_on;
         self.talk.tick(dt, self.stage.animator_mut());
         self.pump_showoff();
+        self.cue_poll_s += dt;
+        if self.cue_poll_s >= CUE_POLL_S {
+            self.cue_poll_s = 0.0;
+            self.poll_avatar_cues();
+        }
         let view = self.talk.speech.as_ref().map(|s| s.view());
         self.stage.set_speech(view);
         if self.stage.avatar_id().is_some() {
@@ -1631,6 +1804,7 @@ impl Controller {
                 .set_avatar_inputs(talk, self.hovered, self.drag_vx);
         }
         let changed = self.stage.tick(dt)?;
+        self.poll_oops();
         // Walks with root motion move the window by exactly what the drawn
         // frames stepped, so the planted foot stays put on the desktop.
         let dx = self.stage.take_root_motion_px();
@@ -2332,6 +2506,26 @@ impl Controller {
 
     // ---- right-click menu (M6) ----
 
+    /// Shows the saved "Keep this pose" clip, unless the current severity,
+    /// season or outfit settings no longer allow it (then she stays
+    /// automatic; the saved choice returns when it is allowed again).
+    fn apply_kept_pose(&mut self) {
+        let mut kept = self.kept_pose_setting.clone();
+        if let Some(k) = kept.clone() {
+            let active = self.outfit_active();
+            let anim = self.stage.animator();
+            let filter = lillith_anim::catalog::PoseFilter {
+                active,
+                max_severity: anim.max_severity(),
+                locked: anim.outfit_locked(),
+            };
+            if !lillith_anim::catalog::pickable(anim.manifest(), &filter).contains(&k) {
+                kept = None;
+            }
+        }
+        self.stage.animator_mut().set_kept_pose(kept.as_deref());
+    }
+
     /// Opens the right-click menu for the current state (replaces an open one).
     pub fn open_menu(&mut self) {
         self.open_menu_page(None);
@@ -2375,6 +2569,35 @@ impl Controller {
                     .collect(),
             })
             .collect();
+        let mut poses: Vec<PoseGroup> = poses;
+        // Poses ▸ "Zoom-in clips …": its own entry for the clips with a
+        // push-in; holding or clicking her is unchanged.
+        let zoom_menu = self
+            .config_path
+            .as_deref()
+            .and_then(|p| Config::load(p).ok())
+            .is_none_or(|c| c.anim.zoom_menu);
+        if zoom_menu {
+            let anim = self.stage.animator();
+            let filter = lillith_anim::catalog::PoseFilter {
+                active,
+                max_severity: anim.max_severity(),
+                locked: anim.outfit_locked(),
+            };
+            let zoom = lillith_anim::catalog::zoom_clips(m, &filter);
+            if !zoom.is_empty() {
+                poses.push(PoseGroup {
+                    label: lillith_anim::catalog::ZOOM_GROUP.into(),
+                    clips: zoom
+                        .into_iter()
+                        .map(|c| {
+                            let l = lillith_anim::catalog::label(&c);
+                            (c, l)
+                        })
+                        .collect(),
+                });
+            }
+        }
         let avatars = self
             .avatars
             .as_ref()
@@ -4440,6 +4663,45 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
         let got = seen.lock().unwrap().clone();
         assert_eq!(&got[..2], &[Action::Say("hi".into()), Action::Muted(true)]);
         assert!(got.len() >= 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn oops_clips_get_the_oops_performance() {
+        struct Says(Arc<Mutex<Vec<Action>>>);
+        impl ActionSink for Says {
+            fn on_actions(&mut self, a: &[Action]) {
+                let say = |x: &&Action| matches!(x, Action::Say(l) if l == OOPS_LINE);
+                self.0.lock().unwrap().extend(a.iter().filter(say).cloned());
+            }
+        }
+        let frame = "{ x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }";
+        let extra = format!(
+            "[clips.oops_drop_bend]\npage = \"idle.png\"\nfps = 10.0\nframes = [{frame}, {frame}, {frame}]\n"
+        );
+        let (dir, mut c) = m3_controller_with("oopsvoice", MoveMode::Stay, &extra);
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        c.sink = Some(SinkHandle::new(Says(Arc::clone(&seen))));
+        let play = |c: &mut Controller, picked: bool| {
+            c.user_pose_until = if picked { c.clock + 5.0 } else { 0.0 };
+            c.apply(vec![Action::React {
+                clip: "oops_drop_bend".into(),
+                priority: 95,
+            }]);
+            for _ in 0..20 {
+                c.tick(0.05).unwrap();
+            }
+            assert!(!c.oops_on, "the clip ended");
+            seen.lock().unwrap().len()
+        };
+        assert_eq!(play(&mut c, false), 1, "once per clip");
+        assert_eq!(play(&mut c, false), 1, "not again so soon by herself");
+        assert_eq!(play(&mut c, true), 2, "always when Ko picks it");
+        c.clock += OOPS_EVERY_S;
+        c.cue_hush_until = c.clock + 60.0;
+        assert_eq!(play(&mut c, true), 2, "silent after the safeword");
+        c.cue_hush_until = 0.0;
+        assert_eq!(play(&mut c, false), 3);
         let _ = std::fs::remove_dir_all(dir);
     }
 

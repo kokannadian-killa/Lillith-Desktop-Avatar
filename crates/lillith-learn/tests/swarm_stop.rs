@@ -91,6 +91,7 @@ fn batch_phase(base: &std::path::Path) {
         ledger: &ledger,
         audit_log: Some(&audit),
         cancel: &cancel,
+        recent_writes: &[],
     };
     let log = || std::fs::read_to_string(sb.root().join("log.txt")).unwrap_or_default();
     let a = CommandBatch::new(
@@ -172,8 +173,25 @@ fn batch_phase(base: &std::path::Path) {
     assert!(!audit.contains("echo"), "no command text in the audit log");
 }
 
+/// True when a bwrap sandbox can start here. CI has no bubblewrap, so tests
+/// that run real sandboxed commands skip there, like the workers' ones.
+fn sandbox_works(test: &str) -> bool {
+    let ok = lillith_core::proc::command("bwrap")
+        .args(["--ro-bind", "/", "/", "--unshare-user", "--unshare-pid"])
+        .args(["--unshare-net", "--proc", "/proc", "--dev", "/dev", "true"])
+        .status()
+        .is_ok_and(|s| s.success());
+    if !ok {
+        eprintln!("SKIP {test}: bwrap can't create a sandbox here");
+    }
+    ok
+}
+
 #[test]
 fn batches_need_their_own_click_and_stop_cancels_every_bot_but_red_does_not() {
+    if !sandbox_works("batches_need_their_own_click_and_stop_cancels_every_bot_but_red_does_not") {
+        return;
+    }
     let base = tmp("stop");
     #[cfg(unix)]
     batch_phase(&base);

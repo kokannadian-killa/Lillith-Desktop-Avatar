@@ -604,6 +604,14 @@ pub fn mouth_draw<'a>(
 pub struct Animator {
     manifest: Manifest,
     cfg: AnimatorConfig,
+    /// Longer holds on sexy clips: peak ranges per clip (authored seconds),
+    /// from [`crate::holds::load_peaks`]; empty = no holds.
+    peaks: std::collections::BTreeMap<String, Vec<(f32, f32)>>,
+    /// Target peak hold in wall-clock seconds; `None` = off.
+    sexy_hold_s: Option<f32>,
+    /// Settings ▸ Avatar ▸ "Keep this pose": the clip kept as her idle
+    /// pose (`None` = automatic).
+    kept_pose: Option<String>,
     base: String,
     base_flip: bool,
     base_player: ClipPlayer,
@@ -773,6 +781,9 @@ impl Animator {
             base: idle_base.clone(),
             idle_base,
             base_flip: false,
+            peaks: Default::default(),
+            sexy_hold_s: None,
+            kept_pose: None,
             base_player,
             overlay: None,
             queue: VecDeque::new(),
@@ -1273,10 +1284,94 @@ impl Animator {
     fn base_player_for_drawn(&self) -> ClipPlayer {
         let name = self.drawn(self.drawn_base(&self.base));
         let clip = &self.manifest.clips[name];
-        if self.play_once() && self.base_variant().is_some() {
+        let mut p = if self.play_once() && self.base_variant().is_some() {
             once_player(clip)
         } else {
             ClipPlayer::for_clip(clip)
+        };
+        self.apply_holds(name, &mut p);
+        p
+    }
+
+    /// Longer holds on sexy clips: the peak ranges of every clip, read
+    /// from the clip JSONs in `manifest_dir` ([`crate::holds::load_peaks`]).
+    pub fn load_peaks(&mut self, manifest_dir: &std::path::Path) {
+        self.peaks = crate::holds::load_peaks(manifest_dir, &self.manifest);
+        self.refresh_holds();
+    }
+
+    /// Turns longer holds on (`Some(seconds)`, wall clock, 10..=20) or off.
+    pub fn set_sexy_hold(&mut self, seconds: Option<f32>) {
+        let s = seconds.map(lillith_core::config::clamp_sexy_hold_s);
+        if s != self.sexy_hold_s {
+            self.sexy_hold_s = s;
+            self.refresh_holds();
+        }
+    }
+
+    /// The peak hold in effect, wall-clock seconds (`None` = off).
+    pub fn sexy_hold(&self) -> Option<f32> {
+        self.sexy_hold_s
+    }
+
+    /// "Keep this pose" (`None` / empty = automatic). A kept clip that is
+    /// the idle base itself changes nothing.
+    pub fn set_kept_pose(&mut self, clip: Option<&str>) {
+        let k = clip
+            .map(str::trim)
+            .filter(|k| {
+                !k.is_empty() && *k != self.idle_base && self.manifest.clips.contains_key(*k)
+            })
+            .map(str::to_string);
+        if k == self.kept_pose {
+            return;
+        }
+        let was = self.kept_pose.take();
+        if let Some(w) = was {
+            if self.base == w {
+                let idle = self.idle_base.clone();
+                let _ = self.set_base(&idle, false);
+            }
+        }
+        self.kept_pose = k;
+    }
+
+    /// The kept pose, if any.
+    pub fn kept_pose(&self) -> Option<&str> {
+        self.kept_pose.as_deref()
+    }
+
+    /// Number of clips with a known peak.
+    pub fn peak_clips(&self) -> usize {
+        self.peaks.len()
+    }
+
+    fn apply_holds(&self, drawn: &str, p: &mut ClipPlayer) {
+        let Some(target) = self.sexy_hold_s else {
+            return;
+        };
+        let Some(ranges) = self.peaks.get(drawn) else {
+            return;
+        };
+        // Player time is clip time: wall seconds × playback speed.
+        p.set_holds(ranges, target * self.playback_speed());
+    }
+
+    /// Re-applies the holds to the clips playing now, keeping their place.
+    fn refresh_holds(&mut self) {
+        let name = self.drawn(self.drawn_base(&self.base)).to_string();
+        let mut p = self.base_player.clone();
+        p.set_holds(&[], 0.0);
+        self.apply_holds(&name, &mut p);
+        self.base_player = p;
+        if let Some(o) = self.overlay.as_ref() {
+            let drawn = o.drawn.clone();
+            let mut p = o.player.clone();
+            p.set_holds(&[], 0.0);
+            self.apply_holds(&drawn, &mut p);
+            if let Some(o) = &mut self.overlay {
+                o.player = p;
+            }
         }
     }
 
@@ -1899,7 +1994,8 @@ impl Animator {
 
     fn start_overlay(&mut self, clip: String, flip: bool, kind: OverlayKind) {
         let drawn = self.drawn(&clip).to_string();
-        let player = once_player(&self.manifest.clips[&drawn]);
+        let mut player = once_player(&self.manifest.clips[&drawn]);
+        self.apply_holds(&drawn, &mut player);
         let sign = if flip { -1.0 } else { 1.0 };
         // Mask first, so a baked-jiggle clip's own start kick is dropped on
         // the channels it disables.
@@ -2032,6 +2128,13 @@ impl Animator {
 
     /// Advances clips, idle life and physics by `dt` seconds.
     pub fn tick(&mut self, dt: f32) {
+        // "Keep this pose": whenever she is back on her idle base, show
+        // the kept clip instead (walks, sits and reactions still play).
+        if let Some(k) = self.kept_pose.clone() {
+            if self.base == self.idle_base && self.manifest.clips.contains_key(&k) {
+                let _ = self.set_base(&k, false);
+            }
+        }
         // Idle life: busy while a reaction plays or she is not on the idle base.
         let busy = matches!(
             self.overlay,

@@ -253,6 +253,8 @@ fi
 
 echo "==> 1/7 Rust engine (liblillith_android.so)"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$LLVM/aarch64-linux-android$API-clang"
+export CC_aarch64_linux_android="$LLVM/aarch64-linux-android$API-clang"
+export AR_aarch64_linux_android="$LLVM/llvm-ar"
 "$CARGO" build --locked --release -p lillith-android --target aarch64-linux-android \
   --manifest-path "$REPO/Cargo.toml"
 cp "$CARGO_TARGET_DIR/aarch64-linux-android/release/liblillith_android.so" "$STAGE/lib/arm64-v8a/"
@@ -337,6 +339,7 @@ find "$HERE/app/src" -name '*.java' > "$OUT/sources.txt"
 "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$PLATFORM_JAR:$OUT/ort/classes" \
   -d "$OUT/classes" @"$OUT/sources.txt"
 restore_dev_flags
+python3 "$HERE/check-recursion.py" "$OUT/classes" "${JAVA_HOME:+$JAVA_HOME/bin/}javap"
 if find "$OUT/ort/classes" -path '*telemetry*' -o -name 'TelemetryInitializer*' | grep -q .; then
   echo "ORT telemetry classes would be packaged" >&2; exit 1
 fi

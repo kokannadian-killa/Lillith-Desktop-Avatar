@@ -117,6 +117,10 @@ pub struct VoiceConfig {
     pub daemon_socket: Option<PathBuf>,
     /// Daemon voice preset ([`DEFAULT_PRESET`], else [`FALLBACK_PRESET`]).
     pub preset: Option<String>,
+    /// Settings ▸ Voice ▸ "Her voice" pitch shift in semitones
+    /// (-6..=6, `lillith-say --pitch`); `None` / 0 = the voice's own pitch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pitch: Option<f32>,
     pub stt: SttConfig,
 }
 
@@ -137,6 +141,7 @@ impl Default for VoiceConfig {
             player: PlayerChoice::Auto,
             daemon_socket: None,
             preset: None,
+            pitch: None,
             stt: SttConfig::default(),
         }
     }

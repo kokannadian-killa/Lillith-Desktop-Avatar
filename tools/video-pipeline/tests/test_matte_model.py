@@ -256,5 +256,26 @@ class SameMaskAsRembg(unittest.TestCase):
         self.assertLessEqual(int(np.abs(got.astype(int) - ref.astype(int)).max()), 1)
 
 
+class NoTelemetry(unittest.TestCase):
+    def test_every_onnxruntime_user_turns_its_telemetry_off_first(self):
+        # onnxruntime's Linux wheels carry an uploader that is on by default; the switch only counts before import
+        for p in sorted(PIPE.rglob('*.py')):
+            if 'tests' in p.parts:
+                continue
+            src = p.read_text(encoding='utf-8')
+            if 'import onnxruntime' not in src and 'from onnxruntime' not in src:
+                continue
+            with self.subTest(p.name):
+                off = src.find("os.environ['ORT_DISABLE_TELEMETRY'] = '1'")
+                self.assertNotEqual(off, -1)
+                self.assertLess(off, src.index(' onnxruntime as ort' if ' onnxruntime as ort' in src else 'import onnxruntime'))
+
+    def test_importing_the_module_overrides_the_users_setting(self):
+        env = dict(os.environ, ORT_DISABLE_TELEMETRY='0')
+        r = subprocess.run([sys.executable, '-c', "import os, matte_model; print(os.environ['ORT_DISABLE_TELEMETRY'])"],
+                           cwd=PIPE, env=env, capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), '1', r.stderr)
+
+
 if __name__ == '__main__':
     unittest.main()

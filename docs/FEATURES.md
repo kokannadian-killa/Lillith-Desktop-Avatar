@@ -229,3 +229,8 @@ Each row gives the event, the pose (clean name from pose_map / file in `assets/p
 | Android mirror of the above (+ Android outfit selector) | plan §2 | Phase 2 | — |
 
 The full list of features, options and their status is in [FULL_SCOPE.md](FULL_SCOPE.md).
+
+## Update 2026-12-23: Android device access and swarm lifespans
+
+- **Android/Termux companion** (listed above as out of scope): the owner confirmed on 2026-12-23 that he wants Android file, app and Termux access. It is now partly built as **Device access** on Android (see docs/BOTS.md, "Device access on Android"). The earlier "chat over LAN" idea is still not built; Device access is local only.
+- **Swarm bot lifespans** (part of the hardened swarm the owner confirmed on 2026-12-23): built on desktop and Android. The Tor/anon bot pool and MAC randomizer stay excluded.

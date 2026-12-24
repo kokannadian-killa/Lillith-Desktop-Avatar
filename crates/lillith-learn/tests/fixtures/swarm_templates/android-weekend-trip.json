@@ -1,0 +1,1 @@
+{"format":"lillith-swarm-template","version":1,"id":"weekend-trip-0","name":"Weekend trip","goal":"plan a trip to {{place}}; read {{path}}","slots":[{"key":"path","label":"path","default":""},{"key":"place","label":"place","default":""}],"tasks":[{"title":"Draft the list","bot":"Nyx"}],"created_ms":1700000000000}

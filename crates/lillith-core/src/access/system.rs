@@ -1013,6 +1013,91 @@ fn is_lillith_program(pid: u32) -> bool {
     exe.parent() == me.parent() && name.starts_with("lillith")
 }
 
+/// CPU ticks used by a pid (Linux: utime + stime).
+#[cfg(target_os = "linux")]
+fn cpu_ticks(pid: u32) -> Option<u64> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let b = stat.rfind(')')?;
+    let f: Vec<&str> = stat.get(b + 2..)?.split_whitespace().collect();
+    // After ")": field 3 is index 0; utime = 14, stime = 15.
+    let utime: u64 = f.get(11)?.parse().ok()?;
+    let stime: u64 = f.get(12)?.parse().ok()?;
+    Some(utime + stime)
+}
+
+/// How long the two CPU samples are apart.
+#[cfg(target_os = "linux")]
+const CPU_SAMPLE: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// What each running program uses (free: looking only): memory (RSS) and
+/// its current CPU share, from two samples [`CPU_SAMPLE`] apart. Runs on
+/// the chat worker, never the UI thread.
+pub fn program_usage_report(filter: &str) -> String {
+    let f = filter.trim().to_lowercase();
+    let mut v: Vec<ProcInfo> = list_processes()
+        .into_iter()
+        .filter(|p| {
+            f.is_empty()
+                || p.name.to_lowercase().contains(&f)
+                || p.cmdline.to_lowercase().contains(&f)
+        })
+        .collect();
+    v.sort_by_key(|p| std::cmp::Reverse(p.rss_kb));
+    if v.is_empty() {
+        return "no matching running programs".into();
+    }
+    v.truncate(60);
+    #[cfg(target_os = "linux")]
+    let cpu_now: std::collections::HashMap<u32, Option<f64>> = {
+        let first: Vec<(u32, Option<u64>)> = v.iter().map(|p| (p.pid, cpu_ticks(p.pid))).collect();
+        let t0 = std::time::Instant::now();
+        std::thread::sleep(CPU_SAMPLE);
+        let dt = t0.elapsed().as_secs_f64();
+        let hz = 100.0_f64;
+        first
+            .into_iter()
+            .map(|(pid, a)| {
+                let pct = match (a, cpu_ticks(pid)) {
+                    (Some(a), Some(b)) if dt > 0.0 => {
+                        Some(100.0 * (b.saturating_sub(a) as f64 / hz) / dt)
+                    }
+                    _ => None,
+                };
+                (pid, pct)
+            })
+            .collect()
+    };
+    let mut out = String::from(
+        "PID     MEM      CPU(now)  PROGRAM
+",
+    );
+    for p in &v {
+        #[cfg(target_os = "linux")]
+        let cpu = cpu_now
+            .get(&p.pid)
+            .copied()
+            .flatten()
+            .map(|c| format!("{c:>6.1}%"))
+            .unwrap_or_else(|| "     -".to_string());
+        #[cfg(not(target_os = "linux"))]
+        let cpu = "     -".to_string();
+        out.push_str(&format!(
+            "{:<7} {:>6}M  {}   {}{}
+",
+            p.pid,
+            p.rss_kb / 1024,
+            cpu,
+            p.name,
+            if is_session_process(&p.name) {
+                "  (system / session)"
+            } else {
+                ""
+            }
+        ));
+    }
+    out
+}
+
 /// The listing she shows (free: looking only).
 pub fn processes_report(filter: &str) -> String {
     let f = filter.trim().to_lowercase();
@@ -1044,8 +1129,72 @@ pub fn processes_report(filter: &str) -> String {
     out
 }
 
+/// The process name of `pid` (Linux: /proc/pid/comm), if running.
+fn process_name(pid: u32) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        std::fs::read_to_string(format!("/proc/{pid}/comm"))
+            .ok()
+            .map(|s| s.trim().to_string())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        list_processes()
+            .into_iter()
+            .find(|p| p.pid == pid)
+            .map(|p| p.name)
+    }
+}
+
+/// Desktop session / system processes she never focuses, closes or stops
+/// for program control (matched on the process name, case-insensitive).
+pub const SESSION_PROCESSES: &[&str] = &[
+    "systemd",
+    "init",
+    "kwin_wayland",
+    "kwin_x11",
+    "kwin",
+    "plasmashell",
+    "kded5",
+    "kded6",
+    "ksmserver",
+    "klauncher",
+    "dbus-daemon",
+    "dbus-broker",
+    "pipewire",
+    "wireplumber",
+    "pulseaudio",
+    "xwayland",
+    "xorg",
+    "sddm",
+    "gdm",
+    "lightdm",
+    "startplasma-way",
+    "startplasma-x11",
+    "xdg-desktop-portal",
+    "polkitd",
+    "gnome-shell",
+    "systemd-logind",
+    "login",
+    "sshd",
+];
+
+/// Whether a process name is a system / session process (or Lillith).
+pub fn is_session_process(name: &str) -> bool {
+    let n = name.trim().to_ascii_lowercase();
+    let n = n.strip_suffix(".exe").unwrap_or(&n);
+    n.starts_with("lillith") || n.starts_with("xdg-desktop-por") || SESSION_PROCESSES.contains(&n)
+}
+
 /// Why `pid` may not be stopped by her, if it may not.
 pub fn kill_refusal(pid: u32) -> Option<String> {
+    if let Some(name) = process_name(pid) {
+        if is_session_process(&name) {
+            return Some(format!(
+                "{name} is a system / session process; she leaves it alone"
+            ));
+        }
+    }
     if pid <= 1 {
         return Some(format!("pid {pid} is the system's init / idle process"));
     }
@@ -1726,6 +1875,11 @@ impl SystemStep {
             }
             SystemStep::Window { target, .. } => {
                 let t = one_line("window name", target, 200)?;
+                if is_session_process(&t) {
+                    return Err(format!(
+                        "{t} is a system / session window; she leaves it alone"
+                    ));
+                }
                 if t.starts_with('-') {
                     return Err(format!("window name `{t}` may not start with `-`"));
                 }
@@ -2850,5 +3004,50 @@ mod tests {
         assert!(fields
             .iter()
             .any(|(k, v)| *k == "stopping" && v.contains("can't be stopped")));
+    }
+}
+
+#[cfg(test)]
+mod program_control_tests {
+    use super::*;
+
+    #[test]
+    fn session_and_lillith_processes_are_recognised() {
+        for n in [
+            "plasmashell",
+            "kwin_wayland",
+            "systemd",
+            "dbus-daemon",
+            "lillith",
+            "lillith-settings",
+            "Xwayland",
+        ] {
+            assert!(is_session_process(n), "{n}");
+        }
+        for n in ["firefox", "dolphin", "konsole", "kate"] {
+            assert!(!is_session_process(n), "{n}");
+        }
+    }
+
+    #[test]
+    fn window_steps_refuse_session_targets() {
+        let step = SystemStep::Window {
+            action: WindowAction::Focus,
+            target: "plasmashell".into(),
+        };
+        assert!(step.validate().is_err());
+        let ok = SystemStep::Window {
+            action: WindowAction::Focus,
+            target: "firefox".into(),
+        };
+        assert!(ok.validate().is_ok());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn usage_report_lists_memory_and_cpu() {
+        let r = program_usage_report("");
+        assert!(r.starts_with("PID"), "{r}");
+        assert!(r.contains("CPU(now)"), "{r}");
     }
 }

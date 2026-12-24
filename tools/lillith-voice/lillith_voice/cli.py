@@ -52,7 +52,6 @@ def build_parser():
 def main(argv=None):
     a = build_parser().parse_args(argv)
     if getattr(a, "voices", False):
-        import json
         from .core import voice_choices
         print(json.dumps(voice_choices(), indent=1))
         return 0

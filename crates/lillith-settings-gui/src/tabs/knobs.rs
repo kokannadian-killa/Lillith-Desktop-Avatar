@@ -59,6 +59,8 @@ pub struct KnobTab {
     intro: &'static str,
     groups: Vec<Group>,
     text_buf: std::collections::HashMap<String, String>,
+    /// Settings ▸ Voice ▸ "Her voice" (voice picker, pitch, Preview).
+    voice_pick: super::voice_pick::VoicePicker,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -131,6 +133,7 @@ impl KnobTab {
                 },
             ],
             text_buf: Default::default(),
+            voice_pick: Default::default(),
         }
     }
 
@@ -170,6 +173,7 @@ impl KnobTab {
                 },
             ],
             text_buf: Default::default(),
+            voice_pick: Default::default(),
         }
     }
 
@@ -250,6 +254,7 @@ impl KnobTab {
                 },
             ],
             text_buf: Default::default(),
+            voice_pick: Default::default(),
         }
     }
 
@@ -339,6 +344,7 @@ impl KnobTab {
                 },
             ],
             text_buf: Default::default(),
+            voice_pick: Default::default(),
         }
     }
 
@@ -480,6 +486,9 @@ impl SettingsTab for KnobTab {
             }
         }
         self.groups = groups;
+        if self.id == "voice" {
+            self.voice_pick.ui(ui, shared);
+        }
     }
     fn revert(&mut self, _shared: &mut Shared) {
         self.text_buf.clear();
