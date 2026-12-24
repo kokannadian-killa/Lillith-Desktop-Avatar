@@ -133,6 +133,7 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
         start.setEnabled(!engine.running() && !engine.confirmPending());
         Button stop = btn("Stop all", false, v -> {
             engine.stopAll();
+            com.kokannadian.lillith.DeviceAccessHost.stopAll(this);
             render();
         });
         stop.setEnabled(engine.running());
@@ -140,6 +141,31 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
         row.addView(stop);
         addSpaced(g, row);
         addSpaced(g, label(engine.status(), Ui.TEXT_MUTE, 13));
+        if (!engine.running()) engine.setLifeLimitMs(SwarmHost.lifeLimitMinutes(this) * 60_000L);
+        LinearLayout lrow = new LinearLayout(this);
+        lrow.setOrientation(LinearLayout.HORIZONTAL);
+        lrow.addView(label("Time limit per run and per bot (minutes, 1-240): ", Ui.TEXT, 13));
+        EditText lim = new EditText(this);
+        lim.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        lim.setText(String.valueOf(SwarmHost.lifeLimitMinutes(this)));
+        lim.setTextColor(Ui.TEXT);
+        lim.setEnabled(!engine.running());
+        lrow.addView(lim);
+        Button setLim = btn("Set", false, v -> {
+            try {
+                int m = SwarmHost.setLifeLimitMinutes(this, Integer.parseInt(lim.getText().toString().trim()));
+                engine.setLifeLimitMs(m * 60_000L);
+                message = "Time limit set to " + m + " min.";
+            } catch (NumberFormatException e) {
+                message = "Type the time limit in minutes (1-240).";
+            }
+            render();
+        });
+        setLim.setEnabled(!engine.running());
+        lrow.addView(setLim);
+        addSpaced(g, lrow);
+        addSpaced(g, label("Default 30 min, at most 240 min (4 hours). When it runs out the bots stop, and any "
+                + "approval card still waiting is dropped. Time spent waiting for your OK counts.", Ui.TEXT_MUTE, 12));
         if (message != null) {
             addSpaced(g, label(message, Ui.WARN, 13));
             message = null;
@@ -267,6 +293,7 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
         LinearLayout off = Ui.card(this);
         addSpaced(off, btn("Turn off the swarm", false, v -> {
             engine.stopAll();
+            com.kokannadian.lillith.DeviceAccessHost.stopAll(this);
             SwarmHost.setBotsOn(this, false);
             render();
         }));

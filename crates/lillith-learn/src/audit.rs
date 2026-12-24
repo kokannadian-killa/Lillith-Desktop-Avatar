@@ -242,7 +242,14 @@ pub fn record_swarm(log: &Path, op: &str, fields: &[String]) -> std::io::Result<
 fn write_line(log: &Path, l: &str) -> std::io::Result<()> {
     use std::io::Write;
     if let Some(d) = log.parent() {
-        std::fs::create_dir_all(d)?;
+        if !d.as_os_str().is_empty() {
+            std::fs::create_dir_all(d)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o700));
+            }
+        }
     }
     let mut o = std::fs::OpenOptions::new();
     o.create(true).append(true);
@@ -252,6 +259,11 @@ fn write_line(log: &Path, l: &str) -> std::io::Result<()> {
         o.mode(0o600);
     }
     let mut f = o.open(log)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = f.set_permissions(std::fs::Permissions::from_mode(0o600));
+    }
     f.write_all(l.as_bytes())?;
     f.sync_data()
 }

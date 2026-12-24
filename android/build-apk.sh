@@ -339,6 +339,7 @@ find "$HERE/app/src" -name '*.java' > "$OUT/sources.txt"
 "$JAVAC" --release 8 -Xlint:-options -encoding UTF-8 -classpath "$PLATFORM_JAR:$OUT/ort/classes" \
   -d "$OUT/classes" @"$OUT/sources.txt"
 restore_dev_flags
+python3 "$HERE/check-recursion.py" "$OUT/classes" "${JAVA_HOME:+$JAVA_HOME/bin/}javap"
 if find "$OUT/ort/classes" -path '*telemetry*' -o -name 'TelemetryInitializer*' | grep -q .; then
   echo "ORT telemetry classes would be packaged" >&2; exit 1
 fi

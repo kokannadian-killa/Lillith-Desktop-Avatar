@@ -36,6 +36,7 @@ pub mod desktop;
 pub mod dream;
 pub mod entitlements;
 pub mod event;
+pub mod forge;
 pub mod icons;
 pub mod idle;
 pub mod interaction;

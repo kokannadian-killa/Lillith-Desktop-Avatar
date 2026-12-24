@@ -28,6 +28,7 @@ import json
 import os
 import sys
 from pathlib import Path
+os.environ['ORT_DISABLE_TELEMETRY'] = '1'  # before any onnxruntime import: its Linux wheels upload usage telemetry by default
 
 MODEL_NAME = 'isnet-anime.onnx'
 MODEL_SIZE = 176069933

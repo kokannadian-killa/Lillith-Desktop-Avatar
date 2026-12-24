@@ -91,6 +91,7 @@ public final class SwarmTests {
         restart();
         noModel();
         templates();
+        lifespans();
         System.out.println("swarm tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -408,5 +409,53 @@ public final class SwarmTests {
         e.stopAll();
         e.awaitIdle(3000);
         check(!new java.io.File(new java.io.File(root, "projects/" + e.project()), "out.txt").exists(), "stopped second run wrote nothing");
+    }
+
+    static void lifespans() throws Exception {
+        // Default and clamp.
+        SwarmEngine d = new SwarmEngine(tmp("life-def"), new Fake(), null, new React());
+        check(d.lifeLimitMs() == SwarmEngine.DEFAULT_LIFE_MS, "default lifespan 30 min");
+        d.setLifeLimitMs(10L * 60 * 60 * 1000);
+        check(d.lifeLimitMs() == SwarmEngine.MAX_LIFE_MS, "lifespan capped at 4 h");
+
+        // A blocked model call ends when the lifespan runs out, through the stop path.
+        Fake m = new Fake();
+        m.block = true;
+        SwarmEngine e = new SwarmEngine(tmp("life-block"), m, null, new React());
+        e.setLifeLimitMs(300);
+        start(e, "a; b");
+        waitFor(() -> m.inCall, 3000);
+        check(e.awaitIdle(4000), "lifespan ends a blocked model call");
+        check(e.timedOut() && e.status().startsWith("Timed out"), "status says timed out: " + e.status());
+        check(e.logText().contains("Timed out"), "log says timed out");
+        check(e.auditTail().contains("SWARM timeout"), "timeout audited");
+
+        // Waiting on an approval counts: the card is dropped when the lifespan runs out.
+        Fake m2 = new Fake();
+        m2.work.put("Draft the list", writeReply("s.txt", "S"));
+        File root = tmp("life-card");
+        SwarmEngine e2 = new SwarmEngine(root, m2, null, new React());
+        e2.setLifeLimitMs(600);
+        start(e2, "x");
+        waitFor(() -> e2.pendingCard() != null, 5000);
+        check(e2.pendingCard() != null, "card open before lifespan ends");
+        check(e2.awaitIdle(4000), "lifespan ends a run waiting for OK");
+        check(e2.pendingCard() == null, "waiting card dropped on timeout");
+        check(e2.timedOut(), "timed out while waiting for OK");
+        check(!new File(new File(root, "projects/" + e2.project()), "s.txt").exists(), "timed-out approval not written");
+
+        // A fake clock: nothing expires until the clock passes the deadline.
+        Fake m3 = new Fake();
+        m3.block = true;
+        SwarmEngine e3 = new SwarmEngine(tmp("life-clock"), m3, null, new React());
+        java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(1_000_000);
+        e3.setClock(now::get);
+        e3.setLifeLimitMs(60_000);
+        start(e3, "a");
+        waitFor(() -> m3.inCall, 3000);
+        Thread.sleep(300);
+        check(e3.running() && !e3.timedOut(), "fake clock not advanced: still running");
+        now.addAndGet(60_001);
+        check(e3.awaitIdle(4000) && e3.timedOut(), "fake clock past deadline: timed out");
     }
 }

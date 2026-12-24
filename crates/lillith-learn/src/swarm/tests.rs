@@ -382,6 +382,7 @@ fn ctx<'a>(
         ledger: l,
         audit_log: None,
         cancel: c,
+        recent_writes: &[],
     }
 }
 
@@ -1063,4 +1064,93 @@ fn an_unwritable_audit_log_stops_the_swarm() {
         "no work without an audit line"
     );
     assert!(c.stop_handle().is_cancelled());
+}
+
+// ---- lifespans ----
+
+#[test]
+fn lifespan_defaults_and_is_capped_at_the_hard_upper_bound() {
+    let mut cfg = SwarmConfig::under(Path::new("/x"));
+    assert_eq!(cfg.time_limit(), DEFAULT_TIME_LIMIT);
+    cfg.time_limit = Duration::from_secs(10 * 60 * 60);
+    assert_eq!(cfg.time_limit(), MAX_TIME_LIMIT);
+    cfg.time_limit = Duration::ZERO;
+    assert_eq!(cfg.time_limit(), DEFAULT_TIME_LIMIT);
+    cfg.time_limit = Duration::from_millis(300);
+    assert_eq!(cfg.time_limit(), Duration::from_millis(300));
+}
+
+#[test]
+fn a_child_sees_its_parents_timeout_but_not_the_reverse() {
+    let p = no_kill();
+    let c = p.child();
+    c.time_out();
+    assert!(c.is_cancelled() && c.timed_out());
+    assert!(!p.is_cancelled() && !p.timed_out());
+    let p2 = no_kill();
+    let c2 = p2.child();
+    p2.time_out();
+    assert!(c2.is_cancelled() && c2.timed_out());
+    let p3 = no_kill();
+    let c3 = p3.child();
+    p3.cancel();
+    assert!(c3.is_cancelled() && !c3.timed_out());
+}
+
+/// An approval surface that never answers (a forgotten card) until stopped.
+struct NeverAnswers;
+impl Approvals for NeverAnswers {
+    fn submit(&self, _r: ApprovalRequest, c: &Cancel) -> ApprovalOutcome {
+        while !c.is_cancelled() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        ApprovalOutcome::Cancelled
+    }
+    fn submit_batch(&self, _r: BatchRequest, c: &Cancel) -> BatchAnswer {
+        while !c.is_cancelled() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        BatchAnswer::Cancelled
+    }
+}
+
+#[test]
+fn a_bot_past_its_lifespan_stops_through_the_stop_path_and_says_timed_out() {
+    let mut e = env("lifespan", &[coder("t1")]);
+    e.cfg.time_limit = Duration::from_millis(400);
+    e.cfg.max_steps = 100_000;
+    let fake = Fake::new(Duration::from_millis(10), |_, m| {
+        if is_planner(m) {
+            return Ok("[\"loop\"]".into());
+        }
+        Ok(r#"{"tool":"list_dir","path":"."}"#.into())
+    });
+    let (c, _rx) = coordinator(&e, fake, Arc::new(NoCardSurface));
+    let t = Instant::now();
+    let rep = c.run_goal("p", "loop forever").unwrap();
+    assert!(t.elapsed() < Duration::from_secs(5), "{:?}", t.elapsed());
+    assert_eq!(rep.count(TaskState::Cancelled), 1, "{rep:?}");
+    assert_eq!(rep.tasks[0].result, "timed out", "{rep:?}");
+}
+
+#[test]
+fn time_waiting_on_an_approval_counts_toward_the_lifespan_and_the_card_is_dropped() {
+    let w1 = Bot::new("w1", "Bot w1", Toolset::coder()).unwrap();
+    let mut e = env("lifespan-approval", &[w1]);
+    e.cfg.time_limit = Duration::from_millis(500);
+    let fake = Fake::new(Duration::ZERO, |_, m| {
+        if is_planner(m) {
+            return Ok("[\"edit\"]".into());
+        }
+        if m.len() == 2 {
+            return Ok(r#"{"tool":"write_file","path":"a.txt","body":"x"}"#.into());
+        }
+        Ok(r#"{"tool":"done","summary":"ok"}"#.into())
+    });
+    let (c, _rx) = coordinator(&e, fake, Arc::new(NeverAnswers));
+    let t = Instant::now();
+    let rep = c.run_goal("p", "edit").unwrap();
+    assert!(t.elapsed() < Duration::from_secs(5), "{:?}", t.elapsed());
+    assert_eq!(rep.tasks[0].state, TaskState::Cancelled, "{rep:?}");
+    assert_eq!(rep.tasks[0].result, "timed out", "{rep:?}");
 }
