@@ -252,7 +252,7 @@ pub fn inspect_network(runner: &dyn CommandRunner, scan_conf_path: Option<&Path>
     ) {
         Ok(o) if o.success() => o.stdout,
         Ok(o) => {
-            notes.push(redact_macs(&format!(
+            notes.push(redact_nmcli_text(&format!(
                 "nmcli connection show failed: {}",
                 o.stderr.trim()
             )));
@@ -265,7 +265,7 @@ pub fn inspect_network(runner: &dyn CommandRunner, scan_conf_path: Option<&Path>
             };
         }
         Err(e) => {
-            notes.push(redact_macs(&e.to_string()));
+            notes.push(redact_nmcli_text(&e.to_string()));
             return NetworkAudit {
                 backend,
                 connections: Vec::new(),
@@ -302,15 +302,17 @@ pub fn inspect_network(runner: &dyn CommandRunner, scan_conf_path: Option<&Path>
             .map(|o| o.stdout)
             .unwrap_or_default();
         let mut p_lines = props.lines();
-        let raw_mac = p_lines.next().unwrap_or("").trim().to_string();
+        // nmcli -g escapes ':' and backslash by default; unescape once here so the mode,
+        // redaction, comparison and the private raw value all see the real text.
+        let raw_mac = unescape_nmcli_value(p_lines.next().unwrap_or("").trim());
         let cloned_mac_mode = if raw_mac.is_empty() {
             "default (permanent)".to_string()
         } else {
             redact_macs(&raw_mac)
         };
-        let dhcp_v4 = p_lines.next().unwrap_or("yes").trim().to_string();
-        let dhcp_v6 = p_lines.next().unwrap_or("yes").trim().to_string();
-        let ip6_priv = p_lines.next().unwrap_or("-1").trim().to_string();
+        let dhcp_v4 = unescape_nmcli_value(p_lines.next().unwrap_or("yes").trim());
+        let dhcp_v6 = unescape_nmcli_value(p_lines.next().unwrap_or("yes").trim());
+        let ip6_priv = unescape_nmcli_value(p_lines.next().unwrap_or("-1").trim());
 
         connections.push(ConnectionState {
             name: redact_macs(&name),
@@ -528,7 +530,7 @@ pub fn apply_mac_plan(
 
     // Every failure from here on puts the old settings back.
     if let Err(reason) = apply_steps(plan, journal_dir, journal_id, runner, &mut logs) {
-        let reason = redact_macs(&reason);
+        let reason = redact_nmcli_text(&reason);
         logs.push(reason.clone());
         return match journal.restore(journal_dir, runner) {
             Ok(_) => {
@@ -542,7 +544,7 @@ pub fn apply_mac_plan(
             // Never report a rollback that didn't happen.
             Err(e) => Err(MacError::ApplyFailed(format!(
                 "{reason}. Restoring the old settings ALSO failed ({}). The backup {} is kept: use Undo / Backups to try again",
-                redact_macs(&e.to_string()),
+                redact_nmcli_text(&e.to_string()),
                 journal.id
             ))),
         };
@@ -569,6 +571,33 @@ fn nmcli(
         runner.run("nmcli", args)
     }
     .map_err(|e| e.to_string())
+}
+
+/// Undoes nmcli's default escaping in one `-g` value (backslash-colon becomes a colon,
+/// double backslash becomes one backslash).
+pub(super) fn unescape_nmcli_value(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut escaped = false;
+    for ch in value.chars() {
+        if escaped {
+            out.push(ch);
+            escaped = false;
+        } else if ch == '\\' {
+            escaped = true;
+        } else {
+            out.push(ch);
+        }
+    }
+    if escaped {
+        out.push('\\');
+    }
+    out
+}
+
+/// Redacts MAC addresses in nmcli output or error text, including addresses that
+/// nmcli printed with escaped colons.
+pub(super) fn redact_nmcli_text(text: &str) -> String {
+    redact_macs(&unescape_nmcli_value(text))
 }
 
 /// Splits one `nmcli -t` terse-output line on unescaped `:`, unescaping `\:` and `\\`.

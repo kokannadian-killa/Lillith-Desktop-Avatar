@@ -844,7 +844,10 @@ mod suite {
                 "show",
                 "aaaa-bbbb",
             ],
-            Ok(CommandOutput::ok(format!("{raw_old_mac}\nno\nno\n2\n"))),
+            // Real `nmcli -g` escapes each colon in a fixed MAC as backslash-colon.
+            Ok(CommandOutput::ok(
+                "02\\:11\\:22\\:33\\:44\\:55\nno\nno\n2\n",
+            )),
         );
 
         let audit = inspect_network(&runner, Some(&root.join("missing.conf")));
@@ -852,6 +855,12 @@ mod suite {
         // Display field is redacted so UI/status never show the raw MAC.
         assert_eq!(audit.connections[0].cloned_mac_mode, "[MAC:REDACTED]");
         assert!(!contains_mac(&audit.connections[0].cloned_mac_mode));
+        assert_eq!(audit.connections[0].raw_cloned_mac, raw_old_mac);
+        let escaped_old_mac = raw_old_mac.replace(':', "\\:");
+        let no_mac_form = |text: &str| {
+            !text.contains(raw_old_mac) && !text.contains(&escaped_old_mac) && !contains_mac(text)
+        };
+        assert!(no_mac_form(&audit.connections[0].cloned_mac_mode));
 
         let mut opts = MacPlanOptions::recommended("aaaa-bbbb");
         opts.enable_scan_randomization = false;
@@ -861,6 +870,12 @@ mod suite {
         // Preview card keeps the old value redacted.
         assert_eq!(plan.changes[0].old_value, "[MAC:REDACTED]");
         assert!(!contains_mac(&plan.changes[0].old_value));
+        assert!(no_mac_form(&plan.changes[0].old_value), "card leaked MAC");
+        assert!(no_mac_form(&plan.changes[0].format_line()));
+        assert_eq!(
+            plan.nm_modifications[0].1, raw_old_mac,
+            "journal old value must be the plain MAC"
+        );
 
         runner.push_response(
             "nmcli",
@@ -881,7 +896,7 @@ mod suite {
             panic!("expected Applied");
         };
         for l in &logs {
-            assert!(!contains_mac(l), "log leaked raw MAC: {l}");
+            assert!(no_mac_form(l), "log leaked raw MAC: {l}");
         }
 
         // Journal file is 0600 inside a 0700 dir on Unix and holds the raw old MAC for undo.
@@ -911,8 +926,11 @@ mod suite {
         let rep = loaded.restore(&journals, &runner).unwrap();
         // Undo report text still redacts the MAC.
         for item in &rep.restored_items {
-            assert!(!contains_mac(item), "undo report leaked raw MAC: {item}");
+            assert!(no_mac_form(item), "undo report leaked raw MAC: {item}");
         }
+        let journal_text = std::fs::read_to_string(&jpath).unwrap();
+        assert!(journal_text.contains(raw_old_mac));
+        assert!(!journal_text.contains(&escaped_old_mac));
         // The exact raw MAC was passed to nmcli for restore.
         let calls = runner.calls();
         assert!(calls.iter().any(|c| {
@@ -927,6 +945,75 @@ mod suite {
                     ]
         }));
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_undo_normalizes_legacy_escaped_mac_and_refuses_invalid_values() {
+        let root = temp_dir("mac-legacy-escaped");
+        let journals = root.join("journals");
+        let plain = "02:11:22:33:44:55";
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        let mut legacy = BackupJournal::new(
+            "legacy-escaped",
+            "Legacy escaped MAC backup",
+            vec![BackupEntry::NmProperty {
+                uuid: "aaaa-bbbb".into(),
+                key: "802-11-wireless.cloned-mac-address".into(),
+                old_value: "02\\:11\\:22\\:33\\:44\\:55".into(),
+                requires_admin: false,
+            }],
+        );
+        legacy.state = JournalState::Applied;
+        let jpath = legacy.save(&journals).unwrap();
+        runner.push_response(
+            "nmcli",
+            &[
+                "connection",
+                "modify",
+                "aaaa-bbbb",
+                "802-11-wireless.cloned-mac-address",
+                plain,
+            ],
+            Ok(CommandOutput::ok("")),
+        );
+        let mut loaded = BackupJournal::load(&jpath).unwrap();
+        let rep = loaded.restore(&journals, &runner).unwrap();
+        for item in &rep.restored_items {
+            assert!(!item.contains(plain) && !item.contains("\\:"), "{item}");
+        }
+        let calls = runner.calls();
+        assert!(calls.iter().any(|c| {
+            c.args
+                == vec![
+                    "connection",
+                    "modify",
+                    "aaaa-bbbb",
+                    "802-11-wireless.cloned-mac-address",
+                    plain,
+                ]
+        }));
+        assert!(!calls
+            .iter()
+            .any(|c| c.args.iter().any(|a| a.contains("\\:"))));
+
+        // A journal value that is neither a MAC nor a keyword is refused before nmcli runs.
+        let runner2 = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        let mut bad = BackupJournal::new(
+            "legacy-bad",
+            "Bad MAC backup",
+            vec![BackupEntry::NmProperty {
+                uuid: "aaaa-bbbb".into(),
+                key: "802-11-wireless.cloned-mac-address".into(),
+                old_value: "stable; rm -rf".into(),
+                requires_admin: false,
+            }],
+        );
+        bad.state = JournalState::Applied;
+        let bp = bad.save(&journals).unwrap();
+        let mut loaded = BackupJournal::load(&bp).unwrap();
+        assert!(loaded.restore(&journals, &runner2).is_err());
+        assert!(runner2.calls().is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
 

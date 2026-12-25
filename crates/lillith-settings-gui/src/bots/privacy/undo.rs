@@ -6,6 +6,7 @@
 //! If a crash or error happens partway through, the on-disk InProgress journal
 //! still holds every original value so one-click undo restores the exact prior state.
 
+use super::mac::{redact_nmcli_text, unescape_nmcli_value};
 use super::redact::redact_macs;
 use super::runner::{CommandRunner, RunnerError};
 use std::fs::OpenOptions;
@@ -245,12 +246,19 @@ impl BackupJournal {
                             "cannot restore {key}: backup journal contains a redacted MAC placeholder instead of the original address; restore it manually in NetworkManager"
                         )));
                     }
+                    // Older journals may hold the nmcli-escaped form (02\\:11\\:...); normalize it,
+                    // and never hand nmcli a cloned-mac value that is neither a MAC nor a keyword.
+                    let restore_value = if key.ends_with("cloned-mac-address") {
+                        normalize_cloned_mac_old_value(old_value).map_err(UndoError::StepFailed)?
+                    } else {
+                        old_value.clone()
+                    };
                     let args = [
                         "connection",
                         "modify",
                         uuid.as_str(),
                         key.as_str(),
-                        old_value.as_str(),
+                        restore_value.as_str(),
                     ];
                     let out = if *requires_admin {
                         runner.run_admin("nmcli", &args)?
@@ -258,12 +266,14 @@ impl BackupJournal {
                         runner.run("nmcli", &args)?
                     };
                     if !out.success() {
-                        return Err(UndoError::StepFailed(redact_macs(&format!(
+                        return Err(UndoError::StepFailed(redact_nmcli_text(&format!(
                             "nmcli restore {key} failed: {}",
                             out.stderr.trim()
                         ))));
                     }
-                    restored_items.push(redact_macs(&format!("restored NM {key}={old_value}")));
+                    restored_items.push(redact_nmcli_text(&format!(
+                        "restored NM {key}={restore_value}"
+                    )));
                 }
                 BackupEntry::NmReload {
                     uuid,
@@ -288,7 +298,7 @@ impl BackupJournal {
                 runner.run("nmcli", &up_args)?
             };
             if !up.success() {
-                return Err(UndoError::StepFailed(redact_macs(&format!(
+                return Err(UndoError::StepFailed(redact_nmcli_text(&format!(
                     "nmcli connection up failed during undo: {}",
                     up.stderr.trim()
                 ))));
@@ -591,4 +601,41 @@ impl BackupJournal {
             entries,
         })
     }
+}
+
+/// Normalizes a journaled cloned-mac-address old value for `nmcli connection modify`.
+/// Unescapes nmcli's backslash escapes, then accepts an empty value (NM default), a
+/// known keyword, or a plain MAC address (colon or hyphen separated). Anything else,
+/// including a redacted placeholder, is refused.
+fn normalize_cloned_mac_old_value(old_value: &str) -> Result<String, String> {
+    let v = unescape_nmcli_value(old_value.trim());
+    let lower = v.to_ascii_lowercase();
+    if v.is_empty()
+        || matches!(
+            lower.as_str(),
+            "stable" | "random" | "permanent" | "preserve"
+        )
+        || is_plain_mac(&v)
+    {
+        return Ok(v);
+    }
+    Err(
+        "cannot restore cloned-mac-address: backup journal value is not a MAC address or a known NetworkManager keyword (stable, random, permanent, preserve); restore it manually in NetworkManager"
+            .to_string(),
+    )
+}
+
+fn is_plain_mac(v: &str) -> bool {
+    let sep = if v.contains(':') {
+        ':'
+    } else if v.contains('-') {
+        '-'
+    } else {
+        return false;
+    };
+    let parts: Vec<&str> = v.split(sep).collect();
+    parts.len() == 6
+        && parts
+            .iter()
+            .all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
