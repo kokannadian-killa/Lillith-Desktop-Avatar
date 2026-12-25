@@ -123,6 +123,27 @@ def user_templates_dir() -> Path:
     return base / "lillith" / "pose-templates"
 
 
+FEEDBACK_FILE = "pose-feedback.json"
+FEEDBACK_MAX_BYTES = 256 * 1024
+
+
+def load_feedback() -> dict[str, str]:
+    """Liked / rejected template choices written by Pose Builder
+    (<data>/lillith/pose-feedback.json, version 1). Missing, oversized or
+    corrupt files mean no choices. Only used for ordering."""
+    path = user_templates_dir().parent / FEEDBACK_FILE
+    try:
+        if not path.is_file() or path.stat().st_size > FEEDBACK_MAX_BYTES:
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("choices"), dict):
+        return {}
+    return {k: v for k, v in data["choices"].items()
+            if isinstance(k, str) and v in ("liked", "rejected")}
+
+
 def library_dir(explicit: str | None = None) -> Path:
     if explicit:
         return Path(explicit)
@@ -1250,7 +1271,11 @@ def pick_templates(ts: list[dict[str, Any]], request: str, ids: list[str], count
             if len(w) > 3 and w in hay:
                 s += 1.0
         scored.append((s, t["id"], t))
-    scored.sort(key=lambda x: (-x[0], x[1]))
+    # Liked templates rank ahead of equal matches, rejected ones behind;
+    # neither is dropped.
+    fb = load_feedback()
+    bias = {"liked": 1.0, "rejected": -1.0}
+    scored.sort(key=lambda x: (-(x[0] + bias.get(fb.get(x[1]), 0.0)), x[1]))
     for s, _, t in scored:
         if len(chosen) >= count:
             break
