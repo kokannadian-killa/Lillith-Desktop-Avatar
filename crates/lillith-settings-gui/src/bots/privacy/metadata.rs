@@ -7,7 +7,12 @@
 use super::runner::CommandRunner;
 use super::PreviewChange;
 use lillith_core::soul_contract::ClickConfirm;
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static META_TMP_SEQ: AtomicU64 = AtomicU64::new(1);
 
 /// Supported metadata cleaning strategy for a picked file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,6 +45,7 @@ pub struct MetadataPlan {
 pub enum MetadataError {
     ApprovalRequired,
     WouldOverwriteOriginal,
+    DestinationExists(PathBuf),
     Unsupported(String),
     InvalidFile {
         format: &'static str,
@@ -71,12 +77,7 @@ pub fn inspect_metadata(
     let dst = destination
         .map(Path::to_path_buf)
         .unwrap_or_else(|| default_clean_path(source));
-    if dst == source {
-        return Err(MetadataError::WouldOverwriteOriginal);
-    }
-
-    refuse_symlink(source)?;
-    refuse_symlink(&dst)?;
+    validate_source_and_destination(source, &dst)?;
     let bytes = std::fs::read(source)?;
     if bytes.len() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 {
         let (found_tags, bytes_to_strip, _) = strip_jpeg_bytes(&bytes)?;
@@ -160,12 +161,7 @@ pub fn apply_metadata_clean(
     if click.is_none() {
         return Err(MetadataError::ApprovalRequired);
     }
-    if plan.report.destination == plan.report.source {
-        return Err(MetadataError::WouldOverwriteOriginal);
-    }
-
-    refuse_symlink(&plan.report.source)?;
-    refuse_symlink(&plan.report.destination)?;
+    validate_source_and_destination(&plan.report.source, &plan.report.destination)?;
     let bytes = std::fs::read(&plan.report.source)?;
     let cleaned = match plan.report.format {
         MetadataFormat::Jpeg => strip_jpeg_bytes(&bytes)?.2,
@@ -175,10 +171,7 @@ pub fn apply_metadata_clean(
         }
     };
 
-    if let Some(parent) = plan.report.destination.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(&plan.report.destination, cleaned)?;
+    write_exclusive_no_overwrite(&plan.report.destination, &cleaned)?;
     Ok(plan.report.destination.clone())
 }
 
@@ -321,6 +314,11 @@ impl std::fmt::Display for MetadataError {
                 f,
                 "refused: destination must not overwrite the original file"
             ),
+            Self::DestinationExists(p) => write!(
+                f,
+                "refused: destination {} already exists and will not be overwritten",
+                p.display()
+            ),
             Self::Unsupported(s) => write!(f, "unsupported file format or missing tool: {s}"),
             Self::InvalidFile { format, detail } => write!(f, "invalid {format} data: {detail}"),
             Self::Io(e) => write!(f, "I/O error: {e}"),
@@ -333,6 +331,103 @@ impl std::error::Error for MetadataError {}
 impl From<std::io::Error> for MetadataError {
     fn from(e: std::io::Error) -> Self {
         Self::Io(e)
+    }
+}
+
+/// Refuses symlinks, same-file/hard-link destinations, and any existing destination.
+fn validate_source_and_destination(source: &Path, dst: &Path) -> Result<(), MetadataError> {
+    if dst == source {
+        return Err(MetadataError::WouldOverwriteOriginal);
+    }
+    refuse_symlink(source)?;
+    refuse_symlink(dst)?;
+    if let Some(parent) = dst.parent() {
+        if !parent.as_os_str().is_empty() {
+            refuse_symlink(parent)?;
+        }
+    }
+    if let Ok(dst_meta) = std::fs::symlink_metadata(dst) {
+        if dst_meta.file_type().is_symlink() {
+            return Err(MetadataError::Unsupported(format!(
+                "{} is a symlink; symlinks are never followed",
+                dst.display()
+            )));
+        }
+        #[cfg(unix)]
+        if let Ok(src_meta) = std::fs::symlink_metadata(source) {
+            use std::os::unix::fs::MetadataExt;
+            if src_meta.dev() == dst_meta.dev() && src_meta.ino() == dst_meta.ino() {
+                return Err(MetadataError::WouldOverwriteOriginal);
+            }
+        }
+        #[cfg(not(unix))]
+        if let (Ok(sc), Ok(dc)) = (std::fs::canonicalize(source), std::fs::canonicalize(dst)) {
+            if sc == dc {
+                return Err(MetadataError::WouldOverwriteOriginal);
+            }
+        }
+        return Err(MetadataError::DestinationExists(dst.to_path_buf()));
+    }
+    if let (Ok(src_c), Some(parent), Some(name)) =
+        (std::fs::canonicalize(source), dst.parent(), dst.file_name())
+    {
+        let parent_dir = if parent.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            parent
+        };
+        if let Ok(parent_c) = std::fs::canonicalize(parent_dir) {
+            if parent_c.join(name) == src_c {
+                return Err(MetadataError::WouldOverwriteOriginal);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Writes `bytes` to an exclusively created temp file in `dst`'s folder, then
+/// publishes it to `dst` via `hard_link` so an existing destination is never overwritten.
+fn write_exclusive_no_overwrite(dst: &Path, bytes: &[u8]) -> Result<(), MetadataError> {
+    let parent = dst
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    std::fs::create_dir_all(parent)?;
+    refuse_symlink(parent)?;
+    refuse_symlink(dst)?;
+
+    let seq = META_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let stem = dst
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("cleaned");
+    let tmp = parent.join(format!(
+        ".{stem}.{}.{}.lillith-meta.tmp",
+        std::process::id(),
+        seq
+    ));
+
+    let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+    if let Err(e) = f.write_all(bytes).and_then(|()| f.flush()) {
+        drop(f);
+        let _ = std::fs::remove_file(&tmp);
+        return Err(MetadataError::Io(e));
+    }
+    drop(f);
+
+    match std::fs::hard_link(&tmp, dst) {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&tmp);
+            Ok(())
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            if e.kind() == std::io::ErrorKind::AlreadyExists {
+                Err(MetadataError::DestinationExists(dst.to_path_buf()))
+            } else {
+                Err(MetadataError::Io(e))
+            }
+        }
     }
 }
 

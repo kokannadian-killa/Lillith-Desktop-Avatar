@@ -8,7 +8,12 @@
 
 use super::redact::redact_macs;
 use super::runner::{CommandRunner, RunnerError};
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static UNDO_TMP_SEQ: AtomicU64 = AtomicU64::new(1);
 
 /// Lifecycle state of a persisted privacy backup journal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,8 +87,24 @@ impl BackupJournal {
         }
     }
 
-    /// Snapshots a file before modifying it.
+    /// Snapshots a file before modifying it (refuses symlinked target or parent).
     pub fn snapshot_file(path: &Path, requires_admin: bool) -> std::io::Result<BackupEntry> {
+        if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(std::io::Error::other(format!(
+                "{} is a symlink; symlinks are never followed",
+                path.display()
+            )));
+        }
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty()
+                && std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink())
+            {
+                return Err(std::io::Error::other(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    parent.display()
+                )));
+            }
+        }
         let original = match std::fs::read(path) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -96,24 +117,56 @@ impl BackupJournal {
         })
     }
 
-    /// Atomically persists the journal into journal_dir/<id>.json.
+    /// Atomically persists the journal into journal_dir/<id>.json with private permissions
+    /// (dir 0700, file 0600 on Unix) using an exclusively created temp file.
     pub fn save(&self, journal_dir: &Path) -> Result<PathBuf, UndoError> {
         std::fs::create_dir_all(journal_dir)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(journal_dir, std::fs::Permissions::from_mode(0o700));
+            std::fs::set_permissions(journal_dir, std::fs::Permissions::from_mode(0o700))?;
         }
         let target = journal_dir.join(format!("{}.json", self.id));
-        let tmp = journal_dir.join(format!(".{}.json.tmp", self.id));
+        if std::fs::symlink_metadata(&target).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(UndoError::StepFailed(format!(
+                "{} is a symlink; symlinks are never followed",
+                target.display()
+            )));
+        }
+        let seq = UNDO_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let tmp = journal_dir.join(format!(
+            ".{}.{}.{}.json.tmp",
+            self.id,
+            std::process::id(),
+            seq
+        ));
         let data = serde_json::to_vec_pretty(&self.to_json())?;
-        std::fs::write(&tmp, &data)?;
+        let mut opts = OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut f = opts.open(&tmp)?;
+        if let Err(e) = f.write_all(&data).and_then(|()| f.flush()) {
+            drop(f);
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.into());
+        }
+        drop(f);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+            if let Err(e) = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600)) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e.into());
+            }
         }
-        std::fs::rename(&tmp, &target)?;
+        if let Err(e) = std::fs::rename(&tmp, &target) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.into());
+        }
         Ok(target)
     }
 
@@ -187,6 +240,11 @@ impl BackupJournal {
                     old_value,
                     requires_admin,
                 } => {
+                    if old_value.contains("[MAC:REDACTED]") {
+                        return Err(UndoError::StepFailed(format!(
+                            "cannot restore {key}: backup journal contains a redacted MAC placeholder instead of the original address; restore it manually in NetworkManager"
+                        )));
+                    }
                     let args = [
                         "connection",
                         "modify",
@@ -296,19 +354,65 @@ fn restore_file(
             path.display()
         )));
     }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty()
+            && std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink())
+        {
+            return Err(UndoError::StepFailed(format!(
+                "{} is a symlink; symlinks are never followed",
+                parent.display()
+            )));
+        }
+    }
     match original {
         None => {
-            if path.exists() {
+            if std::fs::symlink_metadata(path).is_ok() {
                 std::fs::remove_file(path)?;
             }
         }
         Some(bytes) => {
-            if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent)?;
+            let parent = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or_else(|| Path::new("."));
+            std::fs::create_dir_all(parent)?;
+            if std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    parent.display()
+                )));
             }
-            let tmp = path.with_extension("lillith-restore.tmp");
-            std::fs::write(&tmp, bytes)?;
-            std::fs::rename(&tmp, path)?;
+            let seq = UNDO_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+            let stem = path.file_name().and_then(|s| s.to_str()).unwrap_or("file");
+            let tmp = parent.join(format!(
+                ".{stem}.{}.{}.lillith-restore.tmp",
+                std::process::id(),
+                seq
+            ));
+            if std::fs::symlink_metadata(&tmp).is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    tmp.display()
+                )));
+            }
+            let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            if let Err(e) = f.write_all(bytes).and_then(|()| f.flush()) {
+                drop(f);
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e.into());
+            }
+            drop(f);
+            if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    path.display()
+                )));
+            }
+            if let Err(e) = std::fs::rename(&tmp, path) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e.into());
+            }
         }
     }
     Ok(())

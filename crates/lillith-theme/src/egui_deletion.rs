@@ -46,6 +46,53 @@ pub enum DeletionChoice {
     Cancel,
 }
 
+/// Whether `c` is a control or invisible/bidi formatting character that must
+/// never be rendered raw on a deletion card (mirrors `lillith_core::soul_contract::is_card_hidden`).
+fn is_listing_hidden(c: char) -> bool {
+    (c.is_control() && c != '\t')
+        || matches!(
+            c,
+            '\u{00AD}'
+                | '\u{034F}'
+                | '\u{061C}'
+                | '\u{115F}'
+                | '\u{1160}'
+                | '\u{17B4}'
+                | '\u{17B5}'
+                | '\u{180B}'..='\u{180F}'
+                | '\u{200B}'..='\u{200F}'
+                | '\u{2028}'..='\u{202E}'
+                | '\u{2060}'..='\u{206F}'
+                | '\u{3164}'
+                | '\u{FE00}'..='\u{FE0F}'
+                | '\u{FEFF}'
+                | '\u{FFA0}'
+                | '\u{FFF0}'..='\u{FFFB}'
+                | '\u{1BCA0}'..='\u{1BCA3}'
+                | '\u{1D173}'..='\u{1D17A}'
+                | '\u{E0000}'..='\u{E0FFF}'
+        )
+}
+
+/// Escapes control characters, CR/LF, bidi overrides/isolates, and zero-width
+/// characters in a deletion listing line so a file name cannot spoof extra rows
+/// or disguise its path on the Soul Contract card.
+pub fn escape_listing_line(line: &str) -> String {
+    if !line.chars().any(is_listing_hidden) {
+        return line.to_string();
+    }
+    let mut out = String::with_capacity(line.len() + 8);
+    for c in line.chars() {
+        match c {
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            _ if is_listing_hidden(c) => out.push_str(&format!("\\u{{{:04X}}}", c as u32)),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// The phrase check the button uses (case and extra spaces ignored), the
 /// same rule as `DeletionSignature::sign`.
 pub fn phrase_matches(typed: &str, phrase: &str) -> bool {
@@ -117,7 +164,7 @@ pub fn deletion_contract_popup(
                     .show(ui, |ui| {
                         for line in view.listing.lines() {
                             ui.label(
-                                RichText::new(line)
+                                RichText::new(escape_listing_line(line))
                                     .font(FontId::new(11.0, FontFamily::Monospace))
                                     .color(c32(pal::TERMINAL_TEXT)),
                             );
@@ -400,5 +447,23 @@ mod tests {
             };
             assert_eq!(frame(&ctx, vec![esc], &mut s), Some(DeletionChoice::Cancel));
         }
+    }
+
+    #[test]
+    fn listing_line_escapes_bidi_zero_width_and_control_characters() {
+        let plain = "/tmp/cache/thumb.png (4.0 KiB)";
+        assert_eq!(escape_listing_line(plain), plain);
+
+        let spoofed = "safe\u{202E}gnp.exe\r\nfake\u{200B}\x1b[31m";
+        let escaped = escape_listing_line(spoofed);
+        assert!(!escaped.contains('\u{202E}'));
+        assert!(!escaped.contains('\u{200B}'));
+        assert!(!escaped.contains('\r'));
+        assert!(!escaped.contains('\n'));
+        assert!(!escaped.contains('\x1b'));
+        assert!(escaped.contains("\\u{202E}"));
+        assert!(escaped.contains("\\u{200B}"));
+        assert!(escaped.contains("\\r\\n"));
+        assert!(escaped.contains("\\u{001B}"));
     }
 }
