@@ -155,12 +155,12 @@ pub enum CardKind {
     Plan,
 }
 
-/// A gated step waiting for Ko's click.
-#[derive(Debug, Clone, PartialEq, Eq)]
 /// Maximum number of recently written file names shown inline on a batch card
 /// before summarizing the remainder with an explicit count (nothing is hidden silently).
 const MAX_INLINE_RECENT_WRITES: usize = 20;
 
+/// A gated step waiting for Ko's click.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingCard {
     pub kind: CardKind,
     pub bot_id: String,
