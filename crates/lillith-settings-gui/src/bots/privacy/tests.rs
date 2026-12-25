@@ -1013,4 +1013,138 @@ mod suite {
 
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn footprint_refuses_symlinked_parent_into_protected_documents_at_scan_plan_and_exec() {
+        let root = temp_dir("fp-symlink-docs");
+        let home = root.join("home");
+        let docs_thumbs = home.join("Documents/thumbnails");
+        std::fs::create_dir_all(&docs_thumbs).unwrap();
+        let secret = docs_thumbs.join("keep.txt");
+        std::fs::write(&secret, b"important document").unwrap();
+
+        // Symlink ~/.cache -> ~/Documents
+        std::os::unix::fs::symlink(home.join("Documents"), home.join(".cache")).unwrap();
+
+        let env = FootprintEnv::for_home(Platform::Linux, home.clone(), None);
+        // 1. Scan must not surface ~/.cache/thumbnails when ~/.cache is a symlink.
+        let scanned = scan_footprint(&env);
+        assert!(
+            !scanned.iter().any(|i| i.id == "thumbnails"),
+            "symlinked ~/.cache/thumbnails must be skipped by scan"
+        );
+
+        // 2. Plan must refuse even if an item pointing through the symlink is supplied directly.
+        let injected = FootprintItem {
+            id: "thumbnails".into(),
+            category: FootprintCategory::Thumbnails,
+            label: "Thumbnail cache".into(),
+            path: home.join(".cache/thumbnails"),
+            size_bytes: 18,
+            file_count: 1,
+            permanent_history: false,
+            available_on_platform: true,
+            note: None,
+        };
+        assert!(
+            protected_privacy_reason(&injected.path, &env).is_some(),
+            "protected_privacy_reason must refuse symlinked parent"
+        );
+        let plan_err = plan_footprint_cleanup(&env, &[injected]).unwrap_err();
+        assert!(
+            matches!(plan_err, FootprintError::ProtectedPath(_)),
+            "expected ProtectedPath, got: {plan_err}"
+        );
+        assert!(secret.exists(), "protected document must remain untouched");
+
+        // 3. TOCTOU: real ~/.cache/tmp planned, then swapped to symlink before execute -> refused.
+        let real_tmp_dir = root.join("home2");
+        let cache_tmp = real_tmp_dir.join(".cache/tmp");
+        let docs2 = real_tmp_dir.join("Documents");
+        std::fs::create_dir_all(&cache_tmp).unwrap();
+        std::fs::create_dir_all(&docs2).unwrap();
+        std::fs::write(cache_tmp.join("a.tmp"), b"temp").unwrap();
+        let docs_keep = docs2.join("stay.txt");
+        std::fs::write(&docs_keep, b"stay").unwrap();
+
+        let env2 = FootprintEnv::for_home(Platform::Linux, real_tmp_dir.clone(), None);
+        let items2 = scan_footprint(&env2);
+        let tmp_item = items2.into_iter().find(|i| i.id == "user-tmp").unwrap();
+        let plan2 = plan_footprint_cleanup(&env2, &[tmp_item]).unwrap();
+
+        // Swap ~/.cache/tmp to a symlink to ~/Documents after planning, before execute.
+        std::fs::remove_dir_all(&cache_tmp).unwrap();
+        std::os::unix::fs::symlink(&docs2, &cache_tmp).unwrap();
+
+        let mut contract = SoulContract::new(None);
+        let exec_err = execute_footprint_cleanup(
+            &env2,
+            &plan2,
+            DeleteMode::Trash,
+            None,
+            Some(click_for(&plan2)),
+            &mut contract,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(exec_err, FootprintError::ProtectedPath(_)),
+            "expected ProtectedPath on post-plan symlink swap, got: {exec_err}"
+        );
+        assert!(docs_keep.exists(), "Documents file must not be deleted");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn footprint_permanent_phrase_matches_card_normalization_without_loosening() {
+        let root = temp_dir("fp-phrase-norm");
+        let home = root.join("home");
+        let bash_hist = home.join(".bash_history");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(&bash_hist, "ls\npwd\n").unwrap();
+
+        let env = FootprintEnv::for_home(Platform::Linux, home.clone(), None);
+        let items = scan_footprint(&env);
+        let hist = items
+            .into_iter()
+            .find(|i| i.id == "bash-history")
+            .expect("bash-history should be scanned");
+        let plan = plan_footprint_cleanup(&env, &[hist]).unwrap();
+        assert!(plan.requires_permanent_phrase);
+
+        let mut contract = SoulContract::new(None);
+        // Wrong phrase is still refused.
+        let bad = execute_footprint_cleanup(
+            &env,
+            &plan,
+            DeleteMode::Permanent,
+            Some("delete 99 items"),
+            Some(click_for(&plan)),
+            &mut contract,
+        );
+        assert!(matches!(
+            bad,
+            Err(FootprintError::PermanentPhraseRequired { .. })
+        ));
+        assert!(bash_hist.exists());
+
+        // Lowercase + extra spaces matches egui_deletion::phrase_matches and DeletionSignature::sign.
+        let lower_spaced = format!(
+            "  {}  ",
+            plan.required_phrase.to_lowercase().replace(' ', "   ")
+        );
+        let ok = execute_footprint_cleanup(
+            &env,
+            &plan,
+            DeleteMode::Permanent,
+            Some(&lower_spaced),
+            Some(click_for(&plan)),
+            &mut contract,
+        );
+        assert!(ok.is_ok(), "normalized phrase should succeed: {ok:?}");
+        assert!(!bash_hist.exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
