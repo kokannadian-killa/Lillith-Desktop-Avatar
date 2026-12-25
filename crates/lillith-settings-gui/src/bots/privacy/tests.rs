@@ -1147,4 +1147,57 @@ mod suite {
 
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    #[test]
+    fn metadata_cleaner_refuses_existing_destination_hard_link_and_race_overwrite() {
+        let root = temp_dir("meta-no-overwrite");
+        let runner = FakeRunner::new(Platform::Linux, &[]);
+        let jpg_src = root.join("photo.jpg");
+        let orig_bytes = make_synthetic_jpeg_with_exif();
+        std::fs::write(&jpg_src, &orig_bytes).unwrap();
+
+        // 1. Existing distinct destination is refused at inspect time.
+        let existing_dst = root.join("already.jpg");
+        std::fs::write(&existing_dst, b"do not clobber").unwrap();
+        let err = inspect_metadata(&jpg_src, Some(&existing_dst), &runner).unwrap_err();
+        assert!(
+            matches!(err, MetadataError::DestinationExists(_)),
+            "expected DestinationExists, got: {err}"
+        );
+        assert_eq!(std::fs::read(&existing_dst).unwrap(), b"do not clobber");
+
+        // 2. Hard-linked destination pointing at the original is refused as WouldOverwriteOriginal.
+        let hardlink_dst = root.join("photo.clean.jpg");
+        std::fs::hard_link(&jpg_src, &hardlink_dst).unwrap();
+        let err = inspect_metadata(&jpg_src, Some(&hardlink_dst), &runner).unwrap_err();
+        #[cfg(unix)]
+        assert!(
+            matches!(err, MetadataError::WouldOverwriteOriginal),
+            "expected WouldOverwriteOriginal for hard link, got: {err}"
+        );
+        #[cfg(not(unix))]
+        assert!(matches!(
+            err,
+            MetadataError::WouldOverwriteOriginal | MetadataError::DestinationExists(_)
+        ));
+        assert_eq!(std::fs::read(&jpg_src).unwrap(), orig_bytes);
+        std::fs::remove_file(&hardlink_dst).unwrap();
+
+        // 3. Post-plan race: destination appears after plan, before apply -> refused, untouched.
+        let race_dst = root.join("race.clean.jpg");
+        let report = inspect_metadata(&jpg_src, Some(&race_dst), &runner).unwrap();
+        let plan = plan_metadata_clean(report).unwrap();
+        std::fs::write(&race_dst, b"appeared after plan").unwrap();
+
+        let click = fake_click();
+        let err = apply_metadata_clean(&plan, Some(&click)).unwrap_err();
+        assert!(
+            matches!(err, MetadataError::DestinationExists(_)),
+            "expected DestinationExists on race, got: {err}"
+        );
+        assert_eq!(std::fs::read(&race_dst).unwrap(), b"appeared after plan");
+        assert_eq!(std::fs::read(&jpg_src).unwrap(), orig_bytes);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
