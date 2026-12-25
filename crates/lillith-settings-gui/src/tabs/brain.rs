@@ -823,7 +823,10 @@ impl BrainTab {
     #[allow(dead_code)]
     fn start_llama_server(&mut self) {
         match launch::llama_server_command(&self.cfg, None) {
-            Ok(c) => self.start_llama_server_with(&c),
+            Ok(c) => {
+                audit_settings_start(lillith_core::config::audit_log_path(), &c);
+                self.start_llama_server_with(&c);
+            }
             Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
         }
     }
@@ -866,20 +869,22 @@ impl BrainTab {
         }
     }
 
-    /// After a card is answered: the queued start (if any) becomes the next card.
+    /// After a card is answered and its start has run: the queued start (if
+    /// any) becomes the next card. Whether it replaces a server is decided
+    /// now, because the card before it may have just started one.
     fn promote_queued_start(&mut self) {
         if self.pending_start.is_none() {
-            if let Some((c, replaces)) = self.queued_start.take() {
+            if let Some((c, _)) = self.queued_start.take() {
                 self.pending_start = Some(c);
-                self.pending_start_replaces = replaces;
+                self.pending_start_replaces = self.server.is_some();
                 self.start_queue_note = None;
             }
         }
     }
 
     /// The card's answer for the command `c` it showed. YES returns the
-    /// exact command to start (the caller starts it); NO drops it. Both
-    /// answers are written to the audit log.
+    /// exact command to start (the caller starts it, then promotes the
+    /// queued start); NO drops it. Both answers are written to the audit log.
     fn answer_start_card(
         &mut self,
         c: &launch::LaunchCommand,
@@ -892,7 +897,7 @@ impl BrainTab {
         let replaces = self.pending_start_replaces;
         self.pending_start = None;
         self.pending_start_replaces = false;
-        let run = if yes {
+        if yes {
             audit_start_card(log.clone(), "approved", c);
             if replaces {
                 if let Some(mut old) = self.server.take() {
@@ -905,9 +910,7 @@ impl BrainTab {
             audit_start_card(log, "declined", c);
             self.server_note = Some("not started (card declined)".into());
             None
-        };
-        self.promote_queued_start();
-        run
+        }
     }
 
     /// A9: the blood-seal card for a pending llama-server start (the
@@ -928,7 +931,11 @@ impl BrainTab {
             ctx,
             egui::Id::new(("brain-start-llama-server-seal", &exact, replaces)),
             lillith_theme::egui_blood_seal::LOCKDOWN_TITLE,
-            "Start llama-server for Lily's local brain (127.0.0.1 only). Nothing runs until you sign.",
+            if replaces {
+                "Start llama-server for Lily's local brain (127.0.0.1 only). Signing stops the llama-server this window already runs. Nothing changes until you sign."
+            } else {
+                "Start llama-server for Lily's local brain (127.0.0.1 only). Nothing runs until you sign."
+            },
             Some("EXACT COMMAND — runs only after SIGN IN BLOOD"),
             &exact,
             false,
@@ -941,13 +948,13 @@ impl BrainTab {
             if let Some(approved) = self.answer_start_card(&c, yes) {
                 self.start_llama_server_with(&approved);
             }
+            self.promote_queued_start();
         }
     }
 
     fn start_llama_server_with(&mut self, c: &launch::LaunchCommand) {
-        // Reached only from the unused helper now; every card answer is
-        // audited in `answer_start_card`.
-        audit_settings_start(lillith_core::config::audit_log_path(), c);
+        // Not audited here: a card's answer is logged in
+        // `answer_start_card`, a card-less start in `start_llama_server`.
         let mut cmd = c.to_command();
         cmd.stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
@@ -2544,7 +2551,11 @@ fn audit_start_card(log: Option<PathBuf>, answer: &str, c: &launch::LaunchComman
     if let Some(dir) = log.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&log) {
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log)
+    {
         let _ = f.write_all(line.as_bytes());
     }
 }
@@ -2787,7 +2798,12 @@ mod tests {
     fn cmd(model: &str) -> launch::LaunchCommand {
         launch::LaunchCommand {
             program: "/nonexistent/lillith-test/llama-server".into(),
-            args: vec!["-m".into(), model.into(), "--host".into(), "127.0.0.1".into()],
+            args: vec![
+                "-m".into(),
+                model.into(),
+                "--host".into(),
+                "127.0.0.1".into(),
+            ],
         }
     }
 
@@ -2831,9 +2847,11 @@ mod tests {
         // YES runs only the reviewed command.
         let run = tab.answer_start_card(&a, true);
         assert_eq!(run, Some(a.clone()));
-        // Then the queued request gets its own card.
+        // Then the queued request gets its own card. No server is running
+        // here, so it replaces nothing.
+        tab.promote_queued_start();
         assert_eq!(tab.pending_start.as_ref(), Some(&b.0));
-        assert_eq!(tab.pending_start_replaces, b.1);
+        assert!(!tab.pending_start_replaces);
         assert!(tab.queued_start.is_none());
 
         // Declining the second card is logged too.
@@ -2851,6 +2869,33 @@ mod tests {
         assert!(c0[5].contains("/models/reviewed.gguf"), "{text}");
         assert!(!text.contains("no-card"), "{text}");
         assert_eq!(lines[1].split('\t').nth(4), Some("declined"));
+        TEST_AUDIT.with(|t| *t.borrow_mut() = None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_queued_start_replaces_the_server_the_card_before_it_started() {
+        let dir = temp_dir("replaces");
+        TEST_AUDIT.with(|t| *t.borrow_mut() = Some(dir.join("audit.log")));
+        let mut tab = BrainTab::new(&dir.join("config.toml"));
+        let (a, b) = (cmd("/models/a.gguf"), cmd("/models/b.gguf"));
+        // Both asked for while no server was running.
+        tab.request_start(a.clone(), false);
+        tab.request_start(b.clone(), false);
+        assert_eq!(tab.answer_start_card(&a, true), Some(a));
+        // Stands in for the server that YES on A starts.
+        let child = std::process::Command::new("sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        tab.server = Some(child);
+        tab.promote_queued_start();
+        assert_eq!(tab.pending_start.as_ref(), Some(&b));
+        assert!(tab.pending_start_replaces);
+        // YES on B stops A's server before B starts.
+        assert_eq!(tab.answer_start_card(&b, true), Some(b));
+        assert!(tab.server.is_none());
         TEST_AUDIT.with(|t| *t.borrow_mut() = None);
         let _ = std::fs::remove_dir_all(&dir);
     }

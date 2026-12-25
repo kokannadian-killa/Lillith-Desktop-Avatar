@@ -390,8 +390,14 @@ mod tests {
             ],
         };
         let d = c.to_display_string();
-        assert!(!d.contains('\u{202E}') && !d.contains('\n') && !d.contains('\u{200B}'), "{d}");
-        assert!(d.contains("\\u{202E}") && d.contains("\\u{000A}") && d.contains("\\u{200B}"), "{d}");
+        assert!(
+            !d.contains('\u{202E}') && !d.contains('\n') && !d.contains('\u{200B}'),
+            "{d}"
+        );
+        assert!(
+            d.contains("\\u{202E}") && d.contains("\\u{000A}") && d.contains("\\u{200B}"),
+            "{d}"
+        );
         // Plain commands are shown exactly as the shell line.
         let plain = LaunchCommand {
             program: "llama-server".into(),

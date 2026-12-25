@@ -315,8 +315,17 @@ mod tests {
             let p = i.as_proposal();
             assert!(p.local_simulation, "{}", i.id);
             assert!(!p.proposal_only);
-            assert!(p.detail_block().contains("LOCAL SIMULATION"), "{}", p.detail_block());
-            assert_eq!(p.seal_banner(), "LOCAL SIMULATION ONLY", "{}", p.seal_banner());
+            assert!(
+                p.detail_block().contains("LOCAL SIMULATION"),
+                "{}",
+                p.detail_block()
+            );
+            assert_eq!(
+                p.seal_banner(),
+                "LOCAL SIMULATION ONLY",
+                "{}",
+                p.seal_banner()
+            );
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
