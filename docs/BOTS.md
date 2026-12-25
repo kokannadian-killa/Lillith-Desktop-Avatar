@@ -245,8 +245,10 @@ endpoint is refused. No cloud, no telemetry, no hosted fallback.
   one JSON object holding the batch kind, a fresh nonce, the cwd, the timeout and the exact
   ordered command list. The binding and nonce are private fields, and the nonce is single-use.
   An edited, reordered, added or removed command, or a replayed click, runs nothing. Removal
-  commands (`rm` and friends) are refused in batches. Approved commands run through the
-  existing command runner (timeout, output cap, process-tree kill on stop). Swarm code never
+  commands (`rm` and friends) are refused in batches, though that check is best-effort: an
+  approved script or build step can still delete files inside the project's sandbox folder
+  (never outside it). Approved commands run inside the sandboxed command runner (no network,
+  scrubbed env, timeout, output cap, process-tree kill on stop). Swarm code never
   mints click tokens; only the UI's pointer handler does.
 - **web_fetch:** refused in slice 1, even for a bot that has it switched on.
 - **Model queue:** one request at a time (one llama-server), FIFO and cancellable. Chat goes

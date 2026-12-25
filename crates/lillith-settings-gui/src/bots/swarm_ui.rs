@@ -154,6 +154,10 @@ pub enum CardKind {
 
 /// A gated step waiting for Ko's click.
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// Maximum number of recently written file names shown inline on a batch card
+/// before summarizing the remainder with an explicit count (nothing is hidden silently).
+const MAX_INLINE_RECENT_WRITES: usize = 20;
+
 pub struct PendingCard {
     pub kind: CardKind,
     pub bot_id: String,
@@ -161,12 +165,15 @@ pub struct PendingCard {
     pub summary: String,
     /// Every command / plan item, in order, escaped, one per line.
     pub lines: Vec<String>,
+    /// Files this bot recently wrote in this task, escaped (shown on batch cards; QA L1).
+    pub recent_writes: Vec<String>,
     /// The value the click must carry (the batch's or plan's fingerprint).
     pub fingerprint: u64,
 }
 
 impl PendingCard {
-    /// The card detail: every line numbered, escaped.
+    /// The card detail: every line numbered, escaped, plus any files this bot
+    /// recently wrote (with an explicit count if the list is long).
     pub fn detail(&self) -> String {
         let mut s = format!(
             "Bot {} · task {}\n",
@@ -175,6 +182,21 @@ impl PendingCard {
         );
         for (i, l) in self.lines.iter().enumerate() {
             s.push_str(&format!("\n{}. {}", i + 1, l));
+        }
+        if !self.recent_writes.is_empty() {
+            let total = self.recent_writes.len();
+            s.push_str(&format!(
+                "\n\nRecently written by this bot ({total} file(s)):"
+            ));
+            for w in self.recent_writes.iter().take(MAX_INLINE_RECENT_WRITES) {
+                s.push_str(&format!("\n  - {}", one_line(w)));
+            }
+            if total > MAX_INLINE_RECENT_WRITES {
+                let more = total - MAX_INLINE_RECENT_WRITES;
+                s.push_str(&format!(
+                    "\n  … and {more} more ({total} recently written files total)"
+                ));
+            }
         }
         card_safe(&s)
     }
@@ -238,17 +260,30 @@ impl UiApprovals {
 
 impl Approvals for UiApprovals {
     fn submit_batch(&self, req: BatchRequest, cancel: &Cancel) -> BatchAnswer {
+        let recent_writes: Vec<String> = req
+            .batch
+            .recent_writes()
+            .iter()
+            .map(|p| one_line(p))
+            .collect();
+        let writes_note = if recent_writes.is_empty() {
+            String::new()
+        } else {
+            format!("; {} recently written file(s)", recent_writes.len())
+        };
         let card = PendingCard {
             kind: CardKind::Batch,
             bot_id: req.bot_id.clone(),
             task_id: req.task_id.clone(),
             summary: format!(
-                "Run {} command(s) in {} (each up to {} s), in this order",
+                "Run {} command(s) in {} (sandboxed, no network, scrubbed env; each up to {} s{}), in this order",
                 req.batch.commands().len(),
                 one_line(&req.batch.cwd().display().to_string()),
-                req.batch.timeout_s()
+                req.batch.timeout_s(),
+                writes_note,
             ),
             lines: req.batch.commands().iter().map(|c| one_line(c)).collect(),
+            recent_writes,
             fingerprint: req.batch.click_fingerprint(),
         };
         match self.wait(card, cancel) {
@@ -267,6 +302,7 @@ impl Approvals for UiApprovals {
             task_id: req.task_id.clone(),
             summary: one_line(&plan.totals(None)),
             lines: plan.items.iter().map(|i| one_line(&i.line)).collect(),
+            recent_writes: Vec::new(),
             fingerprint: plan.fingerprint,
         };
         let mut sc = SoulContract::new(self.audit.clone());
@@ -1546,5 +1582,56 @@ mod tpl_tests {
         assert_eq!(ui.set_limit_minutes(0).unwrap(), 1);
         std::fs::write(d.0.join("swarm").join(LIMITS_FILE), "garbage").unwrap();
         assert_eq!(load_limit_minutes(&d.0.join("swarm")), 30);
+    }
+
+    #[test]
+    fn batch_approval_card_lists_escaped_recent_writes_and_counts_long_lists() {
+        let d = TempDir::new("batch-writes");
+        let sb = swarm::Sandbox::open(&d.0.join("projects"), "demo").unwrap();
+        let mut writes = vec![
+            "build.rs".to_string(),
+            "evil\u{202E}sh\nfake.sh".to_string(),
+            "ctl\x1b[31m.py".to_string(),
+        ];
+        for i in 0..22 {
+            writes.push(format!("src/gen_{i}.rs"));
+        }
+        let batch = swarm::CommandBatch::new_with_writes(
+            &sb,
+            vec!["cargo check".into()],
+            30,
+            writes.clone(),
+        )
+        .unwrap();
+        let (tx, rx) = mpsc::channel();
+        let approvals = UiApprovals {
+            tx: Mutex::new(tx),
+            audit: None,
+        };
+        let cancel = Cancel::new();
+        let req = BatchRequest {
+            bot_id: "builder-1".into(),
+            task_id: "task-1".into(),
+            batch,
+        };
+        let handle = std::thread::spawn(move || approvals.submit_batch(req, &cancel));
+        let msg = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        let detail = msg.card.detail();
+        assert!(msg
+            .card
+            .summary
+            .contains("sandboxed, no network, scrubbed env"));
+        assert!(msg.card.summary.contains("25 recently written file(s)"));
+        assert!(detail.contains("Recently written by this bot (25 file(s)):"));
+        assert!(detail.contains("build.rs"));
+        assert!(detail.contains("\\u{202E}"));
+        assert!(detail.contains("\\nfake.sh"));
+        assert!(detail.contains("\\u{001B}"));
+        assert!(!detail.contains('\u{202E}'));
+        assert!(!detail.contains('\x1b'));
+        // Long list explicitly reports the remaining count rather than hiding silently.
+        assert!(detail.contains("and 5 more (25 recently written files total)"));
+        let _ = msg.reply.send(CardAnswer::Deny);
+        assert!(matches!(handle.join().unwrap(), BatchAnswer::Declined));
     }
 }
