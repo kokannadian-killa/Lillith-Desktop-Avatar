@@ -816,4 +816,201 @@ mod suite {
             "Guaranteed 100% anonymous browsing."
         ));
     }
+
+    #[test]
+    fn mac_fixed_old_address_preserved_in_private_journal_redacted_in_ui_and_logs() {
+        let root = temp_dir("mac-fixed-undo");
+        let journals = root.join("journals");
+        let raw_old_mac = "02:11:22:33:44:55";
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "RUNNING", "general"],
+            Ok(CommandOutput::ok("running\n")),
+        );
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "NAME,UUID,TYPE,DEVICE", "connection", "show"],
+            Ok(CommandOutput::ok(
+                "FixedWifi:aaaa-bbbb:802-11-wireless:--\n",
+            )),
+        );
+        runner.push_response(
+            "nmcli",
+            &[
+                "-g",
+                "802-11-wireless.cloned-mac-address,ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy",
+                "connection",
+                "show",
+                "aaaa-bbbb",
+            ],
+            Ok(CommandOutput::ok(format!("{raw_old_mac}\nno\nno\n2\n"))),
+        );
+
+        let audit = inspect_network(&runner, Some(&root.join("missing.conf")));
+        assert_eq!(audit.connections.len(), 1);
+        // Display field is redacted so UI/status never show the raw MAC.
+        assert_eq!(audit.connections[0].cloned_mac_mode, "[MAC:REDACTED]");
+        assert!(!contains_mac(&audit.connections[0].cloned_mac_mode));
+
+        let mut opts = MacPlanOptions::recommended("aaaa-bbbb");
+        opts.enable_scan_randomization = false;
+        opts.suppress_dhcp_hostname = false;
+        opts.enable_ipv6_privacy = false;
+        let plan = plan_mac_changes(&audit, &opts).unwrap();
+        // Preview card keeps the old value redacted.
+        assert_eq!(plan.changes[0].old_value, "[MAC:REDACTED]");
+        assert!(!contains_mac(&plan.changes[0].old_value));
+
+        runner.push_response(
+            "nmcli",
+            &[
+                "connection",
+                "modify",
+                "aaaa-bbbb",
+                "802-11-wireless.cloned-mac-address",
+                "stable",
+            ],
+            Ok(CommandOutput::ok("")),
+        );
+
+        let click = fake_click();
+        let outcome =
+            apply_mac_plan(&plan, Some(&click), &journals, "mac-fixed-1", &runner).unwrap();
+        let MacApplyOutcome::Applied { logs, .. } = outcome else {
+            panic!("expected Applied");
+        };
+        for l in &logs {
+            assert!(!contains_mac(l), "log leaked raw MAC: {l}");
+        }
+
+        // Journal file is 0600 inside a 0700 dir on Unix and holds the raw old MAC for undo.
+        let jpath = journals.join("mac-fixed-1.json");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let dmode = std::fs::metadata(&journals).unwrap().permissions().mode() & 0o777;
+            let fmode = std::fs::metadata(&jpath).unwrap().permissions().mode() & 0o777;
+            assert_eq!(dmode, 0o700);
+            assert_eq!(fmode, 0o600);
+        }
+
+        runner.push_response(
+            "nmcli",
+            &[
+                "connection",
+                "modify",
+                "aaaa-bbbb",
+                "802-11-wireless.cloned-mac-address",
+                raw_old_mac,
+            ],
+            Ok(CommandOutput::ok("")),
+        );
+
+        let mut loaded = BackupJournal::load(&jpath).unwrap();
+        let rep = loaded.restore(&journals, &runner).unwrap();
+        // Undo report text still redacts the MAC.
+        for item in &rep.restored_items {
+            assert!(!contains_mac(item), "undo report leaked raw MAC: {item}");
+        }
+        // The exact raw MAC was passed to nmcli for restore.
+        let calls = runner.recorded_calls();
+        assert!(calls.iter().any(|c| {
+            c.program == "nmcli"
+                && c.args
+                    == vec![
+                        "connection",
+                        "modify",
+                        "aaaa-bbbb",
+                        "802-11-wireless.cloned-mac-address",
+                        raw_old_mac,
+                    ]
+        }));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_undo_refuses_legacy_journal_with_redacted_placeholder() {
+        let root = temp_dir("mac-legacy-redacted");
+        let journals = root.join("journals");
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        let mut legacy = BackupJournal::new(
+            "legacy-redacted",
+            "Legacy MAC backup",
+            vec![BackupEntry::NmProperty {
+                uuid: "aaaa-bbbb".into(),
+                key: "802-11-wireless.cloned-mac-address".into(),
+                old_value: "[MAC:REDACTED]".into(),
+                requires_admin: false,
+            }],
+        );
+        legacy.state = JournalState::Applied;
+        let jpath = legacy.save(&journals).unwrap();
+
+        let mut loaded = BackupJournal::load(&jpath).unwrap();
+        let err = loaded.restore(&journals, &runner).unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.contains("redacted"),
+            "expected clear message about redacted placeholder, got: {msg}"
+        );
+        assert!(
+            runner.recorded_calls().is_empty(),
+            "nmcli must not be called with [MAC:REDACTED]"
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_inspect_parses_escaped_colons_in_nmcli_connection_names() {
+        let root = temp_dir("mac-escaped-colon");
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "RUNNING", "general"],
+            Ok(CommandOutput::ok("running\n")),
+        );
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "NAME,UUID,TYPE,DEVICE", "connection", "show"],
+            Ok(CommandOutput::ok(
+                "Cafe\\:Guest\\:5G:5555-6666:802-11-wireless:wlan0\nBack\\\\Slash:7777-8888:802-3-ethernet:--\n",
+            )),
+        );
+        runner.push_response(
+            "nmcli",
+            &[
+                "-g",
+                "802-11-wireless.cloned-mac-address,ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy",
+                "connection",
+                "show",
+                "5555-6666",
+            ],
+            Ok(CommandOutput::ok("permanent\nyes\nyes\n0\n")),
+        );
+        runner.push_response(
+            "nmcli",
+            &[
+                "-g",
+                "802-3-ethernet.cloned-mac-address,ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy",
+                "connection",
+                "show",
+                "7777-8888",
+            ],
+            Ok(CommandOutput::ok("\nyes\nyes\n2\n")),
+        );
+
+        let audit = inspect_network(&runner, Some(&root.join("missing.conf")));
+        assert_eq!(audit.connections.len(), 2);
+        assert_eq!(audit.connections[0].name, "Cafe:Guest:5G");
+        assert_eq!(audit.connections[0].uuid, "5555-6666");
+        assert!(audit.connections[0].active);
+        assert_eq!(audit.connections[1].name, "Back\\Slash");
+        assert_eq!(audit.connections[1].uuid, "7777-8888");
+        assert!(!audit.connections[1].active);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

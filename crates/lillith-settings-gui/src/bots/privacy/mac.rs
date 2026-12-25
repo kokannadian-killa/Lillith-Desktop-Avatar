@@ -104,7 +104,11 @@ pub struct ConnectionState {
     pub kind: ConnectionKind,
     pub device: String,
     pub active: bool,
+    /// Display-safe (redacted) MAC mode shown in UI, cards, logs, and status.
     pub cloned_mac_mode: String,
+    /// Raw NetworkManager cloned-mac-address value (empty when default/unset),
+    /// kept private for the 0600 backup journal and undo only; never logged.
+    pub(crate) raw_cloned_mac: String,
     pub dhcp_send_hostname_v4: String,
     pub dhcp_send_hostname_v6: String,
     pub ipv6_privacy: String,
@@ -274,14 +278,14 @@ pub fn inspect_network(runner: &dyn CommandRunner, scan_conf_path: Option<&Path>
 
     let mut connections = Vec::new();
     for line in list.lines() {
-        let parts: Vec<&str> = line.split(':').collect();
+        let parts = split_nmcli_terse(line);
         if parts.len() < 4 {
             continue;
         }
-        let name = parts[0].to_string();
-        let uuid = parts[1].to_string();
-        let conn_type = parts[2];
-        let device = parts[3].to_string();
+        let name = parts[0].clone();
+        let uuid = parts[1].clone();
+        let conn_type = parts[2].as_str();
+        let device = parts[3].clone();
         let kind = match conn_type {
             "802-11-wireless" | "wifi" => ConnectionKind::Wifi,
             "802-3-ethernet" | "ethernet" => ConnectionKind::Ethernet,
@@ -315,6 +319,7 @@ pub fn inspect_network(runner: &dyn CommandRunner, scan_conf_path: Option<&Path>
             device,
             active,
             cloned_mac_mode,
+            raw_cloned_mac: raw_mac,
             dhcp_send_hostname_v4: if dhcp_v4.is_empty() {
                 "yes".into()
             } else {
@@ -363,12 +368,8 @@ pub fn plan_mac_changes(
     let mut nm_modifications = Vec::new();
 
     let mac_key = conn.kind.mac_property().to_string();
-    let old_mac_for_nm = if conn.cloned_mac_mode.starts_with("default") {
-        String::new()
-    } else {
-        conn.cloned_mac_mode.clone()
-    };
-    if conn.cloned_mac_mode != new_mac_val {
+    let old_mac_for_nm = conn.raw_cloned_mac.clone();
+    if conn.raw_cloned_mac != new_mac_val {
         changes.push(PreviewChange {
             item: conn.name.clone(),
             field: mac_key.clone(),
@@ -540,7 +541,8 @@ pub fn apply_mac_plan(
             }
             // Never report a rollback that didn't happen.
             Err(e) => Err(MacError::ApplyFailed(format!(
-                "{reason}. Restoring the old settings ALSO failed ({e}). The backup {} is kept: use Undo / Backups to try again",
+                "{reason}. Restoring the old settings ALSO failed ({}). The backup {} is kept: use Undo / Backups to try again",
+                redact_macs(&e.to_string()),
                 journal.id
             ))),
         };
@@ -567,6 +569,30 @@ fn nmcli(
         runner.run("nmcli", args)
     }
     .map_err(|e| e.to_string())
+}
+
+/// Splits one `nmcli -t` terse-output line on unescaped `:`, unescaping `\:` and `\\`.
+pub(super) fn split_nmcli_terse(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut escaped = false;
+    for ch in line.chars() {
+        if escaped {
+            cur.push(ch);
+            escaped = false;
+        } else if ch == '\\' {
+            escaped = true;
+        } else if ch == ':' {
+            out.push(std::mem::take(&mut cur));
+        } else {
+            cur.push(ch);
+        }
+    }
+    if escaped {
+        cur.push('\\');
+    }
+    out.push(cur);
+    out
 }
 
 /// True only for NetworkManager's exact `activated` state ("deactivated" is not connected).
