@@ -18,6 +18,7 @@ pub mod knowledge;
 pub mod offline;
 pub mod poses;
 pub mod quantumsec;
+pub mod security;
 pub mod sealed;
 pub mod sysstatus;
 pub mod voice_pick;
@@ -119,6 +120,7 @@ impl TabRegistry {
         r.register(Box::new(knowledge::KnowledgeTab::new(&shared.config_path)));
         r.register(Box::new(about::AboutTab));
         r.register(Box::new(quantumsec::QuantumSecTab::new()));
+        r.register(Box::new(security::SecurityTab::new()));
         // Offline & Entitlements (+ debug-only Dev Mode drawer).
         r.register(Box::new(offline::OfflineTab::new(shared)));
         for n in 1..=2 {
@@ -209,6 +211,7 @@ pub(crate) mod tests {
                 "knowledge",
                 "about",
                 "quantumsec",
+                "security",
                 "offline",
                 "access",
                 "import",
@@ -218,6 +221,6 @@ pub(crate) mod tests {
         assert_eq!(r.tabs.iter().filter(|t| t.sealed()).count(), 0);
         // No sealed slot left: an add-in is appended.
         r.unseal(Box::new(Dummy));
-        assert_eq!(r.index_of("dummy"), Some(15));
+        assert_eq!(r.index_of("dummy"), Some(16));
     }
 }
