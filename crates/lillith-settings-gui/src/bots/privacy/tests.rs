@@ -1200,4 +1200,77 @@ mod suite {
 
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn fingerprint_and_undo_refuse_symlinked_profiles_targets_and_temp_files() {
+        let root = temp_dir("fp-undo-symlinks");
+        let home = root.join("home");
+        let journals = root.join("journals");
+        let outside = root.join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        let outside_victim = outside.join("victim.txt");
+        std::fs::write(&outside_victim, b"outside original").unwrap();
+
+        let ff_root = home.join(".mozilla/firefox");
+        std::fs::create_dir_all(&ff_root).unwrap();
+
+        // 1. Symlinked profile directory in profiles.ini is skipped by inspect_fingerprinting.
+        let sym_prof = ff_root.join("sym.default");
+        std::os::unix::fs::symlink(&outside, &sym_prof).unwrap();
+        // Also an IsRelative=0 absolute path outside ff_root is skipped.
+        let real_prof = ff_root.join("real.default");
+        std::fs::create_dir_all(&real_prof).unwrap();
+        std::fs::write(
+            ff_root.join("profiles.ini"),
+            format!(
+                "[Profile0]\nName=sym\nIsRelative=1\nPath=sym.default\n[Profile1]\nName=abs\nIsRelative=0\nPath={}\n[Profile2]\nName=real\nIsRelative=1\nPath=real.default\n",
+                outside.display()
+            ),
+        )
+        .unwrap();
+
+        let audit = inspect_fingerprinting(Platform::Linux, &home);
+        assert_eq!(audit.browsers.len(), 1);
+        assert_eq!(audit.browsers[0].profile_name, "real");
+
+        // 2. Plan on real profile, then plant a symlink at legacy temp path and at user.js.
+        let opts = FingerprintOptions::strict_all(Some(real_prof.clone()), false);
+        let plan = plan_fingerprint_changes(&audit, &opts).unwrap();
+        // Plant symlink at legacy predictable temp path; exclusive unique temp must not touch victim.
+        let legacy_tmp = real_prof.join("user.lillith-privacy.tmp");
+        std::os::unix::fs::symlink(&outside_victim, &legacy_tmp).unwrap();
+
+        // Apply succeeds without clobbering outside_victim through legacy_tmp.
+        let click = fake_click();
+        let jid = apply_fingerprint_plan(&plan, Some(&click), &journals, "fp-sym-1").unwrap();
+        assert_eq!(std::fs::read(&outside_victim).unwrap(), b"outside original");
+
+        // 3. Swap user.js to a symlink before apply -> refused before writing.
+        let user_js = real_prof.join("user.js");
+        std::fs::remove_file(&user_js).unwrap();
+        std::os::unix::fs::symlink(&outside_victim, &user_js).unwrap();
+        let err = apply_fingerprint_plan(&plan, Some(&click), &journals, "fp-sym-2");
+        assert!(err.is_err(), "symlinked user.js must be refused");
+        assert_eq!(std::fs::read(&outside_victim).unwrap(), b"outside original");
+
+        // 4. Undo with symlinked user.js or symlinked profile dir -> refused, victim untouched.
+        let runner = FakeRunner::new(Platform::Linux, &[]);
+        let mut loaded = BackupJournal::load(&journals.join(format!("{jid}.json"))).unwrap();
+        let undo_err = loaded.restore(&journals, &runner);
+        assert!(undo_err.is_err(), "undo must refuse symlinked target");
+        assert_eq!(std::fs::read(&outside_victim).unwrap(), b"outside original");
+
+        // Remove symlinked user.js, replace profile dir itself with symlink -> undo refuses.
+        std::fs::remove_dir_all(&real_prof).unwrap();
+        std::os::unix::fs::symlink(&outside, &real_prof).unwrap();
+        let undo_parent_err = loaded.restore(&journals, &runner);
+        assert!(
+            undo_parent_err.is_err(),
+            "undo must refuse symlinked profile folder"
+        );
+        assert_eq!(std::fs::read(&outside_victim).unwrap(), b"outside original");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

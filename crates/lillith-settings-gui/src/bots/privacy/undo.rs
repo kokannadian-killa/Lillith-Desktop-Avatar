@@ -87,8 +87,24 @@ impl BackupJournal {
         }
     }
 
-    /// Snapshots a file before modifying it.
+    /// Snapshots a file before modifying it (refuses symlinked target or parent).
     pub fn snapshot_file(path: &Path, requires_admin: bool) -> std::io::Result<BackupEntry> {
+        if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(std::io::Error::other(format!(
+                "{} is a symlink; symlinks are never followed",
+                path.display()
+            )));
+        }
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty()
+                && std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink())
+            {
+                return Err(std::io::Error::other(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    parent.display()
+                )));
+            }
+        }
         let original = match std::fs::read(path) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -338,19 +354,65 @@ fn restore_file(
             path.display()
         )));
     }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty()
+            && std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink())
+        {
+            return Err(UndoError::StepFailed(format!(
+                "{} is a symlink; symlinks are never followed",
+                parent.display()
+            )));
+        }
+    }
     match original {
         None => {
-            if path.exists() {
+            if std::fs::symlink_metadata(path).is_ok() {
                 std::fs::remove_file(path)?;
             }
         }
         Some(bytes) => {
-            if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent)?;
+            let parent = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or_else(|| Path::new("."));
+            std::fs::create_dir_all(parent)?;
+            if std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    parent.display()
+                )));
             }
-            let tmp = path.with_extension("lillith-restore.tmp");
-            std::fs::write(&tmp, bytes)?;
-            std::fs::rename(&tmp, path)?;
+            let seq = UNDO_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+            let stem = path.file_name().and_then(|s| s.to_str()).unwrap_or("file");
+            let tmp = parent.join(format!(
+                ".{stem}.{}.{}.lillith-restore.tmp",
+                std::process::id(),
+                seq
+            ));
+            if std::fs::symlink_metadata(&tmp).is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    tmp.display()
+                )));
+            }
+            let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            if let Err(e) = f.write_all(bytes).and_then(|()| f.flush()) {
+                drop(f);
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e.into());
+            }
+            drop(f);
+            if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    path.display()
+                )));
+            }
+            if let Err(e) = std::fs::rename(&tmp, path) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e.into());
+            }
         }
     }
     Ok(())
