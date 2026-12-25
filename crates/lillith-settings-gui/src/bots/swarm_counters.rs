@@ -304,7 +304,23 @@ mod panel_tests {
         }
     }
 
+    /// Keeps the goal running until it is stopped, like a real one.
+    struct UntilStopped;
+    impl GoalRunner for UntilStopped {
+        fn run(&self, job: RunJob) -> Result<lillith_learn::swarm::GoalReport, String> {
+            let t0 = Instant::now();
+            while !job.cancel.is_cancelled() && t0.elapsed() < Duration::from_secs(30) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err("stopped".into())
+        }
+    }
+
     fn panel(tag: &str) -> (std::path::PathBuf, SwarmUi) {
+        panel_with(tag, Arc::new(NoRunner))
+    }
+
+    fn panel_with(tag: &str, runner: Arc<dyn GoalRunner>) -> (std::path::PathBuf, SwarmUi) {
         let d = std::env::temp_dir().join(format!(
             "lillith-swarm-counters-{}-{tag}",
             std::process::id()
@@ -321,12 +337,7 @@ mod panel_tests {
                 .unwrap();
         }
         store.save().unwrap();
-        let s = SwarmUi::open(
-            d.join("swarm"),
-            SwarmConfig::under(&d),
-            None,
-            Arc::new(NoRunner),
-        );
+        let s = SwarmUi::open(d.join("swarm"), SwarmConfig::under(&d), None, runner);
         (d, s)
     }
 
@@ -383,7 +394,7 @@ mod panel_tests {
 
     #[test]
     fn stop_all_marks_unfinished_tasks_stopped_in_the_counters() {
-        let (d, mut s) = panel("stop");
+        let (d, mut s) = panel_with("stop", Arc::new(UntilStopped));
         s.goal = "do things".into();
         s.run_goal().unwrap();
         s.on_event(planned());

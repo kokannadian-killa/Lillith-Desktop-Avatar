@@ -2885,7 +2885,7 @@ mod tests {
         tab.request_start(b.clone(), false);
         assert_eq!(tab.answer_start_card(&a, true), Some(a));
         // Stands in for the server that YES on A starts.
-        let child = std::process::Command::new("sleep")
+        let child = lillith_core::proc::command("sleep")
             .arg("60")
             .spawn()
             .unwrap();
