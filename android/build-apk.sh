@@ -270,10 +270,46 @@ if [ ! -f "$LLAMA_CPP_DIR/include/llama.h" ]; then
 fi
 # A11: refuse a llama.cpp checkout that is not the pinned commit (a moved
 # tag, or a different LLAMA_CPP_DIR). Nothing is deleted; the build stops.
-llama_head="$(git -C "$LLAMA_CPP_DIR" rev-parse HEAD 2>/dev/null || true)"
+# GIT_DIR, GIT_WORK_TREE and similar variables from the environment must not
+# point these checks at another repository, and replace refs must not swap
+# the checked-out tree.
+llama_git() {
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE \
+    -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES \
+    -u GIT_REPLACE_REF_BASE -u GIT_NAMESPACE -u GIT_CEILING_DIRECTORIES \
+    -u GIT_CONFIG -u GIT_CONFIG_GLOBAL -u GIT_CONFIG_SYSTEM -u GIT_CONFIG_COUNT \
+    git --no-replace-objects -C "$LLAMA_CPP_DIR" "$@"
+}
+llama_refuse() {
+  echo "llama.cpp at $LLAMA_CPP_DIR: $1; expected a clean git checkout of $LLAMA_CPP_TAG commit $LLAMA_CPP_COMMIT (a source archive without .git is refused)" >&2
+  exit 1
+}
+llama_head="$(llama_git rev-parse HEAD 2>/dev/null || true)"
 if [ "$llama_head" != "$LLAMA_CPP_COMMIT" ]; then
   echo "llama.cpp at $LLAMA_CPP_DIR is ${llama_head:-not a git checkout}, expected $LLAMA_CPP_TAG commit $LLAMA_CPP_COMMIT" >&2
   exit 1
+fi
+# The directory itself must be the checkout, not a plain folder inside
+# another repository (rev-parse walks up to a parent .git).
+llama_top="$(llama_git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -z "$llama_top" ] || [ "$(cd "$llama_top" && pwd -P)" != "$(cd "$LLAMA_CPP_DIR" && pwd -P)" ]; then
+  llama_refuse "is not the top of its own git checkout"
+fi
+# A reused checkout must hold exactly the pinned commit: no modified,
+# staged, deleted or untracked files (ignored build output excepted), no
+# assume-unchanged / skip-worktree flags that hide changes, and no tracked
+# path replaced by a symlink.
+llama_dirty="$(llama_git status --porcelain --untracked-files=all 2>/dev/null)" || llama_refuse "git status failed"
+[ -z "$llama_dirty" ] || llama_refuse "has modified or untracked files: $(printf '%s' "$llama_dirty" | head -5 | tr '\n' ' ')"
+llama_git diff --quiet --cached "$LLAMA_CPP_COMMIT" -- || llama_refuse "its index differs from the pinned commit"
+llama_git diff --quiet "$LLAMA_CPP_COMMIT" -- || llama_refuse "its files differ from the pinned commit"
+llama_flags="$(llama_git ls-files -v | grep -v '^H ' || true)"
+[ -z "$llama_flags" ] || llama_refuse "has assume-unchanged or skip-worktree entries: $(printf '%s' "$llama_flags" | head -5 | tr '\n' ' ')"
+llama_links="$(cd "$LLAMA_CPP_DIR" && llama_git ls-files -z | xargs -0 -r -n 200 find -P -maxdepth 0 -type l 2>/dev/null || true)"
+[ -z "$llama_links" ] || llama_refuse "has tracked paths that are symlinks: $(printf '%s' "$llama_links" | head -5 | tr '\n' ' ')"
+llama_sub="$(llama_git submodule status --recursive 2>/dev/null || true)"
+if printf '%s\n' "$llama_sub" | grep -q '^[+-U]'; then
+  llama_refuse "has a submodule that is not at its recorded commit"
 fi
 "$CMAKE_BIN/cmake" -S "$HERE/llm" -B "$OUT/build-llm" -G Ninja \
   -DCMAKE_MAKE_PROGRAM="$CMAKE_BIN/ninja" \
@@ -373,8 +409,18 @@ if [ "${LILLITH_CLIP_PACK_MB:-0}" != 0 ]; then
   # Network code may live only in the clip downloader.
   # A16: look in every sub-package too (qsec/, swarm/, chat/, ...). Only
   # the clip downloader itself, app/src/com/kokannadian/lillith/ClipPack.java, is exempt.
-  net=$(cd "$HERE" && grep -rlE 'java\.net\.|HttpURLConnection|okhttp|Socket' --include='*.java' app/src |
-    grep -vx 'app/src/com/kokannadian/lillith/ClipPack.java' || true)
+  # -R follows symlinked files and folders (javac does too); .kt and
+  # upper-case extensions are included; WebView, DownloadManager and
+  # HttpsURLConnection count as network code. grep exit 1 (no match) is
+  # fine; any other error stops the build.
+  net_rc=0
+  net_all=$(cd "$HERE" && grep -RlE 'java\.net\.|HttpURLConnection|HttpsURLConnection|okhttp|Socket|WebView|DownloadManager' \
+    --include='*.java' --include='*.JAVA' --include='*.Java' --include='*.kt' --include='*.KT' --include='*.kts' app/src) || net_rc=$?
+  if [ "$net_rc" -gt 1 ]; then
+    echo "network-code check failed (grep exit $net_rc)" >&2
+    exit 1
+  fi
+  net=$(printf '%s\n' "$net_all" | grep -vx 'app/src/com/kokannadian/lillith/ClipPack.java' || true)
   [ -z "$net" ] || { echo "network code outside ClipPack.java: $net" >&2; exit 1; }
 fi
 "$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$PLATFORM_JAR" \
