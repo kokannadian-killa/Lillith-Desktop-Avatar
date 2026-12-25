@@ -76223,12 +76223,12 @@ page = "oops_perch_slip/oops_perch_slip_sheet.png"
 fps = 12.0
 mode = "loop"
 baseline_y = 392
-scale = 0.559
+scale = 0.5
 tags = ["canonical", "facing:front", "baked_motion", "oops", "variant_of:perch_sit", "allure"]
 severity = 4
 seat_y = 240
 seat_x_range = [154, 246]
-feet_lowest_y = 395
+feet_lowest_y = 388
 video = "oops_perch_slip/oops_perch_slip.mp4"
 
 [[clips.oops_perch_slip.frames]]
@@ -76807,6 +76807,41 @@ anchor = [200, 392]
 
 [[clips.oops_perch_slip.frames]]
 x = 32800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.oops_perch_slip.frames]]
+x = 33200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.oops_perch_slip.frames]]
+x = 33600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.oops_perch_slip.frames]]
+x = 34000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.oops_perch_slip.frames]]
+x = 34400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.oops_perch_slip.frames]]
+x = 34800
 y = 0
 w = 400
 h = 400
