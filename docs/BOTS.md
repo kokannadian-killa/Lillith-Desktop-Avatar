@@ -248,7 +248,7 @@ endpoint is refused. No cloud, no telemetry, no hosted fallback.
   commands (`rm` and friends) are refused in batches, though that check is best-effort: an
   approved script or build step can still delete files inside the project's sandbox folder
   (never outside it). Approved commands run inside the sandboxed command runner (no network,
-  scrubbed env, timeout, output cap, process-tree kill on stop). Swarm code never
+  scrubbed env, timeout, output cap, process-tree kill on stop). The sandbox hides `/sys` (including interface names and MAC addresses), `/var/log`, `/mnt`, `/media`, `/srv`, `/home`, `/root` and `/etc/NetworkManager`, and shows neutral versions of `/etc/machine-id`, `/var/lib/dbus/machine-id`, `/etc/hostname`, `/etc/hosts` (when it names the host), `/etc/passwd` and `/etc/group` (root, a `worker` entry for the current uid/gid, nobody). `/proc/sys/kernel/random/boot_id`, `/proc/sys/kernel/random/uuid` and `/proc/cmdline` are unreadable. The project folder stays visible even when it is under the home folder. Still visible: CPU model and kernel version (`/proc/cpuinfo`, `/proc/version`), the numeric uid/gid, and hardware details outside `/sys`. Swarm code never
   mints click tokens; only the UI's pointer handler does.
 - **web_fetch:** refused in slice 1, even for a bot that has it switched on.
 - **Model queue:** one request at a time (one llama-server), FIFO and cancellable. Chat goes

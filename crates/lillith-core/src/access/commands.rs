@@ -524,6 +524,144 @@ pub fn run_captured(
     run_child(c, timeout, cap)
 }
 
+/// Neutral files and hidden folders that keep the host's identity out of the
+/// swarm sandbox. Data for the neutral files travels through pipes
+/// (`--ro-bind-data`), so no temp files are written.
+#[cfg(target_os = "linux")]
+struct IdentityMask {
+    /// (read end of a pipe holding the content, destination path)
+    files: Vec<(std::os::fd::OwnedFd, PathBuf)>,
+    /// Folders hidden with an empty tmpfs.
+    hidden_dirs: Vec<PathBuf>,
+    /// Files hidden with `/dev/null`.
+    nulled_files: Vec<PathBuf>,
+}
+
+#[cfg(target_os = "linux")]
+fn pipe_with(content: &[u8]) -> std::io::Result<std::os::fd::OwnedFd> {
+    use std::io::Write;
+    use std::os::fd::{FromRawFd, OwnedFd};
+    let mut fds = [0 as libc::c_int; 2];
+    // SAFETY: fds is a valid array of two ints.
+    if unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_CLOEXEC) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: both descriptors are freshly created and owned here.
+    let (r, w) = unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) };
+    let mut w = std::fs::File::from(w);
+    w.write_all(content)?;
+    Ok(r)
+}
+
+/// Where a bind mount for `path` must land: the path itself, or, when it is a
+/// symlink (for example `/var/lib/dbus/machine-id`), the file it resolves to.
+/// `None` when the path or its target does not exist.
+#[cfg(target_os = "linux")]
+fn bind_target(path: &Path) -> Option<PathBuf> {
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if meta.file_type().is_symlink() {
+        let real = std::fs::canonicalize(path).ok()?;
+        return real.is_file().then_some(real);
+    }
+    meta.is_file().then_some(path.to_path_buf())
+}
+
+#[cfg(target_os = "linux")]
+fn identity_mask() -> std::io::Result<IdentityMask> {
+    let mut m = IdentityMask {
+        files: Vec::new(),
+        hidden_dirs: Vec::new(),
+        nulled_files: Vec::new(),
+    };
+    let mut pending: Vec<(PathBuf, String)> = Vec::new();
+    let mut add = |dest: PathBuf, content: String| {
+        if !pending.iter().any(|(d, _)| *d == dest) {
+            pending.push((dest, content));
+        }
+    };
+    for p in ["/etc/machine-id", "/var/lib/dbus/machine-id"] {
+        if let Some(t) = bind_target(Path::new(p)) {
+            add(t, "00000000000000000000000000000000\n".into());
+        }
+    }
+    if let Some(t) = bind_target(Path::new("/etc/hostname")) {
+        add(t, "worker\n".into());
+    }
+    if let Some(t) = bind_target(Path::new("/etc/hosts")) {
+        let hosts = std::fs::read_to_string(&t).unwrap_or_default();
+        let mut names: Vec<String> = Vec::new();
+        if let Ok(h) = std::fs::read_to_string("/etc/hostname") {
+            names.push(h.trim().to_string());
+        }
+        if let Ok(h) = std::env::var("HOSTNAME") {
+            names.push(h.trim().to_string());
+        }
+        let names_host = names.iter().filter(|n| !n.is_empty()).any(|n| {
+            hosts
+                .split(|c: char| c.is_whitespace())
+                .any(|tok| tok == n || tok.split('.').next() == Some(n.as_str()))
+        });
+        if names_host {
+            add(
+                t,
+                "127.0.0.1 localhost\n::1 localhost\n127.0.1.1 worker\n".into(),
+            );
+        }
+    }
+    // SAFETY: getuid/getgid have no preconditions.
+    let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
+    if let Some(t) = bind_target(Path::new("/etc/passwd")) {
+        let mut s = String::from("root:x:0:0:root:/root:/bin/sh\n");
+        if uid != 0 {
+            s.push_str(&format!(
+                "worker:x:{uid}:{gid}:worker:/tmp/sandbox:/bin/sh\n"
+            ));
+        }
+        if uid != 65534 {
+            s.push_str("nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n");
+        }
+        add(t, s);
+    }
+    if let Some(t) = bind_target(Path::new("/etc/group")) {
+        let mut s = String::from("root:x:0:\n");
+        if gid != 0 {
+            s.push_str(&format!("worker:x:{gid}:\n"));
+        }
+        if gid != 65534 {
+            s.push_str("nogroup:x:65534:\n");
+        }
+        add(t, s);
+    }
+    for (dest, content) in pending {
+        m.files.push((pipe_with(content.as_bytes())?, dest));
+    }
+    for d in [
+        "/sys",
+        "/var/log",
+        "/mnt",
+        "/media",
+        "/srv",
+        "/home",
+        "/root",
+        "/etc/NetworkManager",
+    ] {
+        let p = Path::new(d);
+        if std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()) {
+            m.hidden_dirs.push(p.to_path_buf());
+        }
+    }
+    for f in [
+        "/proc/sys/kernel/random/boot_id",
+        "/proc/sys/kernel/random/uuid",
+        "/proc/cmdline",
+    ] {
+        if Path::new(f).exists() {
+            m.nulled_files.push(PathBuf::from(f));
+        }
+    }
+    Ok(m)
+}
+
 /// Runs `cmd` confined inside `sandbox_dir` using Linux bubblewrap (`bwrap`):
 /// - root filesystem read-only (`--ro-bind / /`), sensitive user secret dirs
 ///   hidden (`~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/lillith`)
@@ -628,6 +766,27 @@ pub fn run_captured_sandboxed_with_bwrap(
             c.arg("--tmpfs").arg(&rt);
         }
     }
+    // Hide host identity (interface MACs under /sys, logs, other homes, ...).
+    // These come before the project bind below, so a project under /home stays
+    // visible. Neutral files are passed through pipes (`--ro-bind-data`).
+    let mask = identity_mask().map_err(|e| {
+        std::io::Error::new(
+            e.kind(),
+            format!(
+                "could not prepare the sandbox identity mask ({e}); refusing to run unsandboxed"
+            ),
+        )
+    })?;
+    for d in &mask.hidden_dirs {
+        c.arg("--tmpfs").arg(d);
+    }
+    use std::os::fd::AsRawFd;
+    let mut fd_map: Vec<(i32, i32)> = Vec::new();
+    for (i, (fd, dest)) in mask.files.iter().enumerate() {
+        let target = 10 + i as i32;
+        fd_map.push((fd.as_raw_fd(), target));
+        c.arg("--ro-bind-data").arg(target.to_string()).arg(dest);
+    }
     // Mount project at neutral /sandbox (no real username in cwd/HOME).
     // Cap per-file write size inside the sandbox shell (32 MiB) to bound disk filling.
     let wrapped = format!("ulimit -f 65536 2>/dev/null; {cmd}");
@@ -642,7 +801,58 @@ pub fn run_captured_sandboxed_with_bwrap(
         .args(["--hostname", "worker"])
         .arg("--unshare-net")
         .arg("--die-with-parent")
-        .args(["--chdir", "/tmp/sandbox", "--", "/bin/sh", "-c", &wrapped]);
+        .args(["--chdir", "/tmp/sandbox"]);
+    // After /proc is mounted: hide boot_id, uuid and the kernel command line.
+    for f in &mask.nulled_files {
+        c.arg("--ro-bind").arg("/dev/null").arg(f);
+    }
+    c.args(["--", "/bin/sh", "-c", &wrapped]);
+
+    // Only the neutral-file pipes reach bwrap; any other descriptor above 2
+    // inherited by Lillith is closed in the child before exec.
+    {
+        use std::os::unix::process::CommandExt;
+        let map = fd_map.clone();
+        // SAFETY: only dup2, fcntl and close_range syscalls on descriptors this
+        // function created; no allocation.
+        unsafe {
+            c.pre_exec(move || {
+                let mut targets = [0 as libc::c_int; 16];
+                if map.len() > targets.len() {
+                    return Err(std::io::Error::from_raw_os_error(libc::EINVAL));
+                }
+                for (i, (src, dst)) in map.iter().enumerate() {
+                    if libc::dup2(*src, *dst) < 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    targets[i] = *dst;
+                    // dup2 keeps FD_CLOEXEC when src == dst; bwrap must inherit it.
+                    libc::fcntl(*dst, libc::F_SETFD, 0);
+                }
+                let n = map.len();
+                let mut start = 3 as libc::c_int;
+                for t in targets[..n].iter() {
+                    if *t > start {
+                        libc::syscall(
+                            libc::SYS_close_range,
+                            start as libc::c_uint,
+                            (*t - 1) as libc::c_uint,
+                            0 as libc::c_uint,
+                        );
+                    }
+                    start = (*t + 1).max(start);
+                }
+                libc::syscall(
+                    libc::SYS_close_range,
+                    start as libc::c_uint,
+                    libc::c_uint::MAX,
+                    0 as libc::c_uint,
+                );
+                Ok(())
+            });
+        }
+    }
+    let _keep_pipes_open = &mask;
 
     c.env_clear();
     for &key in SANDBOX_ENV_ALLOWLIST {
@@ -1619,5 +1829,97 @@ mod tests {
         assert!(!was_stopped("hi\n[exit 0]"));
         assert!(!was_stopped("echo [stopped by Ctrl-C/shutdown]\n[exit 0]"));
         assert!(!was_stopped(""));
+    }
+
+    /// Host identity must not be readable inside the swarm sandbox. Host values
+    /// are compared but never printed, including in assertion messages.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sandbox_hides_host_machine_id_hostname_username_and_interface_macs() {
+        if !Path::new("/usr/bin/bwrap").is_file() {
+            eprintln!("bwrap not installed; sandbox identity test skipped");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!(
+            "lillith-sbx-identity-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let read = |p: &str| {
+            std::fs::read_to_string(p)
+                .unwrap_or_default()
+                .trim()
+                .to_string()
+        };
+        let machine_id = read("/etc/machine-id");
+        let hostname = read("/etc/hostname");
+        let user = std::env::var("USER").unwrap_or_default();
+        let mut macs: Vec<String> = Vec::new();
+        if let Ok(rd) = std::fs::read_dir("/sys/class/net") {
+            for e in rd.flatten() {
+                let m = read(&e.path().join("address").to_string_lossy());
+                if m.len() == 17 && m != "00:00:00:00:00:00" {
+                    macs.push(m.to_ascii_lowercase());
+                }
+            }
+        }
+        let script = "echo MID=$(cat /etc/machine-id 2>/dev/null); echo DBUS=$(cat /var/lib/dbus/machine-id 2>/dev/null); echo HOST=$(cat /etc/hostname 2>/dev/null); echo HN=$(hostname 2>/dev/null); echo HOSTS=$(cat /etc/hosts 2>/dev/null | tr '\\n' ' '); echo PASSWD=$(cat /etc/passwd 2>/dev/null | tr '\\n' ' '); echo GROUP=$(cat /etc/group 2>/dev/null | tr '\\n' ' '); for f in /sys/class/net/*/address; do echo MAC=$(cat $f 2>/dev/null); done; echo BOOT=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null); ls /home /root /var/log 2>&1 | tr '\\n' ' '; echo";
+        let out = run_captured_sandboxed(script, &dir, Duration::from_secs(20), 256 * 1024, None)
+            .expect("sandboxed command runs");
+        let lower = out.to_ascii_lowercase();
+        let leaks = |v: &str| !v.is_empty() && lower.contains(&v.to_ascii_lowercase());
+        let mut leaked: Vec<&str> = Vec::new();
+        if leaks(&machine_id) {
+            leaked.push("machine-id");
+        }
+        if leaks(&hostname) {
+            leaked.push("hostname");
+        }
+        if leaks(&user) {
+            leaked.push("username");
+        }
+        let boot_id = read("/proc/sys/kernel/random/boot_id");
+        if leaks(&boot_id) {
+            leaked.push("boot_id");
+        }
+        if macs.iter().any(|m| lower.contains(m.as_str())) {
+            leaked.push("interface MAC");
+        }
+        // Tools still work inside the sandbox.
+        let tools = run_captured_sandboxed(
+            "sh -c 'echo sh-ok'; echo written > w.txt && cat w.txt; command -v cargo >/dev/null && cargo --version; command -v rustc >/dev/null && rustc --version; command -v python3 >/dev/null && python3 -c 'print(\"py-ok\")'; command -v git >/dev/null && git init -q repo && cd repo && echo a > a.txt && git add a.txt && git -c user.name=t -c user.email=t@example.invalid commit -q -m init && git status --short && git log --oneline | wc -l && cd ..; true",
+            &dir,
+            Duration::from_secs(60),
+            256 * 1024,
+            None,
+        )
+        .expect("tool check runs");
+        let wrote = std::fs::read_to_string(dir.join("w.txt")).unwrap_or_default();
+        let dir_had_commit =
+            dir.join("repo/.git").is_dir() && tools.lines().any(|l| l.trim() == "1");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(
+            leaked.is_empty(),
+            "sandbox exposed host identity: {leaked:?}"
+        );
+        assert!(tools.contains("sh-ok"), "sh failed: {tools}");
+        assert_eq!(wrote.trim(), "written", "project write failed: {tools}");
+        if Path::new("/usr/bin/cargo").is_file() {
+            assert!(tools.contains("cargo "), "cargo --version failed: {tools}");
+        }
+        if Path::new("/usr/bin/python3").is_file() {
+            assert!(tools.contains("py-ok"), "python3 failed: {tools}");
+        }
+        if Path::new("/usr/bin/git").is_file() {
+            assert!(tools.contains("[exit 0]"), "git failed: {tools}");
+            assert!(
+                dir_had_commit,
+                "git commit in the project folder failed: {tools}"
+            );
+        }
+        if Path::new("/usr/bin/rustc").is_file() {
+            assert!(tools.contains("rustc "), "rustc --version failed: {tools}");
+        }
     }
 }

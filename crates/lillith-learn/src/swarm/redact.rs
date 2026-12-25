@@ -32,7 +32,7 @@ pub fn host_hints() -> HostHints {
             home_paths.push(s.clone());
         }
         if let Some(leaf) = h.file_name().and_then(|n| n.to_str()) {
-            if leaf.len() >= 3 && !is_neutral(leaf) {
+            if leaf.len() >= 2 && !is_neutral(leaf) {
                 usernames.insert(leaf.to_string());
             }
         }
@@ -40,7 +40,7 @@ pub fn host_hints() -> HostHints {
     for key in ["USER", "LOGNAME", "USERNAME"] {
         if let Ok(v) = std::env::var(key) {
             let v = v.trim();
-            if v.len() >= 3 && !is_neutral(v) {
+            if v.len() >= 2 && !is_neutral(v) {
                 usernames.insert(v.to_string());
             }
         }
@@ -121,12 +121,116 @@ pub fn redact_with_hints(input: &str, hints: &HostHints) -> String {
         out = replace_token(&out, h, "[redacted-host]");
     }
     for u in &hints.usernames {
-        out = replace_token(&out, u, "[redacted-user]");
+        if u.len() < 3 {
+            out = redact_short_username(&out, u);
+        } else {
+            out = replace_token(&out, u, "[redacted-user]");
+        }
+    }
+
+    // 7. MAC addresses and the host's own machine-id.
+    out = redact_macs(&out);
+    if let Some(id) = host_machine_id() {
+        out = out.replace(&id, "[redacted-machine-id]");
     }
 
     out
 }
 
+/// Replaces MAC addresses (colon or hyphen separated, six hex pairs) with
+/// `[redacted-mac]`. Plain hex strings, times and other text are left alone.
+fn redact_macs(s: &str) -> String {
+    let b = s.as_bytes();
+    let hex = |i: usize| i < b.len() && b[i].is_ascii_hexdigit();
+    let ident = |i: usize| i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_');
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        let mut matched = false;
+        if i + 17 <= b.len() && (i == 0 || !ident(i - 1)) && !ident(i + 17) {
+            let sep = b[i + 2];
+            if sep == b':' || sep == b'-' {
+                matched = (0..6).all(|g| {
+                    let k = i + g * 3;
+                    hex(k) && hex(k + 1) && (g == 5 || b[k + 2] == sep)
+                });
+            }
+        }
+        if matched {
+            out.push_str("[redacted-mac]");
+            i += 17;
+        } else {
+            let ch = s[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
+
+/// The host's machine-id, if it is a non-trivial value.
+fn host_machine_id() -> Option<String> {
+    let v = std::fs::read_to_string("/etc/machine-id").ok()?;
+    let v = v.trim().to_string();
+    (v.len() >= 8 && v.chars().all(|c| c.is_ascii_hexdigit())).then_some(v)
+}
+
+/// Short usernames (2 characters) are redacted only where the text clearly
+/// uses them as a username: `user=`/`USER=`/`username:`/`logname=` values,
+/// `user@host`, passwd-style lines (`ko:x:1000:`), and `/home/ko`, `/Users/ko`
+/// paths. Ordinary words such as "ko", "Tokyo" or "ko-fi" stay unchanged.
+fn redact_short_username(s: &str, user: &str) -> String {
+    if user.len() != 2 || !s.contains(user) {
+        return s.to_string();
+    }
+    let b = s.as_bytes();
+    let n = user.len();
+    let ident =
+        |i: usize| i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_' || b[i] == b'-');
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        if s[i..].starts_with(user) {
+            let left_ok = i == 0 || !ident(i - 1);
+            let right_ok = i + n >= b.len() || !ident(i + n);
+            let before = &s[..i];
+            let after = &s[i + n..];
+            let lower_before = before.to_ascii_lowercase();
+            let keyed = ["user=", "username=", "username:", "logname=", "login="]
+                .iter()
+                .any(|k| {
+                    lower_before
+                        .trim_end()
+                        .trim_end_matches(['"', '\''])
+                        .trim_end()
+                        .ends_with(k)
+                });
+            let path = ["/home/", "/Users/", "C:\\Users\\", "c:\\users\\"]
+                .iter()
+                .any(|p| before.ends_with(p));
+            let at_host = after.starts_with('@')
+                && after[1..]
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphanumeric());
+            let passwd = after.starts_with(':')
+                && (i == 0 || b[i - 1] == b'\n')
+                && after[1..]
+                    .split(':')
+                    .nth(1)
+                    .is_some_and(|uid| !uid.is_empty() && uid.bytes().all(|c| c.is_ascii_digit()));
+            if left_ok && (right_ok || at_host) && (keyed || path || at_host || passwd) {
+                out.push_str("[redacted-user]");
+                i += n;
+                continue;
+            }
+        }
+        let ch = s[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
 fn is_ident_char(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_' || b == b'-'
 }
@@ -288,4 +392,85 @@ fn redact_key_tokens(s: &str) -> String {
         i += ch.len_utf8();
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hints(users: &[&str]) -> HostHints {
+        HostHints {
+            home_paths: vec![],
+            usernames: users.iter().map(|u| u.to_string()).collect(),
+            hostnames: vec![],
+        }
+    }
+
+    #[test]
+    fn mac_addresses_are_redacted_but_times_and_hex_are_not() {
+        let out = redact_macs("eth0 aa:bb:cc:dd:ee:FF and AA-BB-CC-DD-EE-01.");
+        assert_eq!(out, "eth0 [redacted-mac] and [redacted-mac].");
+        for plain in [
+            "12:30:45",
+            "deadbeefcafe0123",
+            "commit 3f66e65b682027e4",
+            "aa:bb:cc:dd:ee",
+            "xaa:bb:cc:dd:ee:ff",
+            "2026-12-24",
+        ] {
+            assert_eq!(redact_macs(plain), plain);
+        }
+    }
+
+    #[test]
+    fn short_username_is_redacted_only_where_it_is_a_username() {
+        let h = hints(&["ko"]);
+        for (input, want) in [
+            ("user=ko", "user=[redacted-user]"),
+            ("USER=ko HOME=/x", "USER=[redacted-user] HOME=/x"),
+            ("username: ko", "username: [redacted-user]"),
+            ("ko@worker", "[redacted-user]@worker"),
+            (
+                "ko:x:1000:1000:ko:/home/ko:/bin/fish",
+                "[redacted-user]:x:1000:1000:ko:/home/worker:/bin/fish",
+            ),
+            ("cd /home/ko/proj", "cd /home/worker/proj"),
+        ] {
+            assert_eq!(redact_with_hints(input, &h), want, "{input}");
+        }
+    }
+
+    #[test]
+    fn short_username_leaves_ordinary_text_alone() {
+        let h = hints(&["ko"]);
+        for plain in [
+            "ko",
+            "ko said hi",
+            "Tokyo trip",
+            "ko-fi page",
+            "koala and koi",
+            "KO",
+        ] {
+            assert_eq!(redact_with_hints(plain, &h), plain);
+        }
+    }
+
+    #[test]
+    fn longer_usernames_keep_whole_word_redaction() {
+        let h = hints(&["alice"]);
+        assert_eq!(
+            redact_with_hints("alice and alicia", &h),
+            "[redacted-user] and alicia"
+        );
+    }
+
+    #[test]
+    fn host_machine_id_is_redacted_when_present() {
+        if let Some(id) = host_machine_id() {
+            let out = redact_text(&format!("id={id}"));
+            assert!(!out.contains(&id), "machine-id leaked");
+            assert!(out.contains("[redacted-machine-id]"));
+        }
+        assert_eq!(redact_text("plain text stays"), "plain text stays");
+    }
 }
