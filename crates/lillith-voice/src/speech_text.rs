@@ -54,6 +54,75 @@ pub fn without_sound_tags(text: &str) -> String {
     tidy(&out)
 }
 
+/// Her line as the chat bubble and the speech bubble over her head show it:
+/// without her performance/sound `[tags]` (`[giggles]`, `[her top slips, oops]`).
+/// Display only: the stored reply and the text handed to the voice engine
+/// keep the tags, so the cloned voice still performs them.
+///
+/// A tag is `[` + a lower-case letter + lower-case letters, digits, spaces,
+/// `,`, `'` or `-` + `]`, the same shape [`without_sound_tags`] drops. Kept:
+/// markdown links and images (`[text](url)`, `[text][ref]`, `![alt](url)`),
+/// `[1]`-style brackets, `[Note]` (upper case) and an unclosed `[`.
+/// Spaces and line breaks around a removed tag are tidied on that line only.
+pub fn bubble_text(text: &str) -> String {
+    if !text.contains('[') {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut removed = false;
+    while let Some(a) = rest.find('[') {
+        let Some(n) = rest[a..].find(']') else { break };
+        let tag = &rest[a + 1..a + n];
+        let after = rest[a + n + 1..].chars().next();
+        let before = rest[..a].chars().next_back();
+        let shaped = tag.starts_with(|c: char| c.is_ascii_lowercase())
+            && tag.chars().all(|c| {
+                c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, ' ' | ',' | '\'' | '-')
+            });
+        let link = matches!(after, Some('(' | '[')) || before == Some('!');
+        if shaped && !link {
+            out.push_str(&rest[..a]);
+            removed = true;
+        } else {
+            out.push_str(&rest[..=a + n]);
+        }
+        rest = &rest[a + n + 1..];
+    }
+    out.push_str(rest);
+    if !removed {
+        return text.to_string();
+    }
+    out.split('\n')
+        .zip(text.split('\n'))
+        .map(|(line, orig)| {
+            // Leading spaces only stay if the original line had them
+            // (a removed leading tag leaves its following space behind).
+            let line = if orig.starts_with([' ', '\t']) {
+                line
+            } else {
+                line.trim_start()
+            };
+            let indent = &line[..line.len() - line.trim_start_matches([' ', '\t']).len()];
+            let mut l = format!(
+                "{indent}{}",
+                line.split(' ')
+                    .filter(|w| !w.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            );
+            // A tag that sat right before punctuation: "oh [giggles], hi" -> "oh, hi".
+            for p in [",", ".", "!", "?", ";", ":", "…"] {
+                l = l.replace(&format!(" {p}"), p);
+            }
+            l.trim_end().to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+        .trim_matches('\n')
+        .to_string()
+}
+
 // ---------------------------------------------------------------- emoji --
 
 /// Always-emoji code points (emoji presentation by default or pictographs
@@ -654,5 +723,51 @@ mod tests {
     #[test]
     fn markdown_bold_keeps_words() {
         assert_eq!(sp("You are **mine**."), "You are mine.");
+    }
+
+    #[test]
+    fn bubble_hides_performance_tags() {
+        let f = super::bubble_text;
+        assert_eq!(
+            f("[giggles] Finally. I'm climbing into your lap."),
+            "Finally. I'm climbing into your lap."
+        );
+        assert_eq!(f("oh [giggles], hi [long moan]"), "oh, hi");
+        assert_eq!(f("[her top slips, oops]"), "");
+        assert_eq!(
+            f("Oopsie! [her top slips, oops] My top gave up."),
+            "Oopsie! My top gave up."
+        );
+        assert_eq!(
+            f("[drooling giggling] ohhh [sloshing and wet smearing]"),
+            "ohhh"
+        );
+    }
+
+    #[test]
+    fn bubble_keeps_links_brackets_and_safeword_text() {
+        let f = super::bubble_text;
+        assert_eq!(
+            f("see [docs](https://example.com) please"),
+            "see [docs](https://example.com) please"
+        );
+        assert_eq!(
+            f("[docs][1] and ![alt](a.png)"),
+            "[docs][1] and ![alt](a.png)"
+        );
+        assert_eq!(f("Item [1] is fine"), "Item [1] is fine");
+        assert_eq!(f("[Note] stays"), "[Note] stays");
+        assert_eq!(f("open [bracket"), "open [bracket");
+        assert_eq!(f("red"), "red");
+        assert_eq!(f("OOC: stop"), "OOC: stop");
+        assert_eq!(f("plain text  stays"), "plain text  stays");
+    }
+
+    #[test]
+    fn bubble_keeps_line_breaks() {
+        assert_eq!(
+            super::bubble_text("[giggles] one\n  two [moans]\nthree"),
+            "one\n  two\nthree"
+        );
     }
 }

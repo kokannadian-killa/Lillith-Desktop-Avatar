@@ -1668,7 +1668,14 @@ fn bubble_line(ui: &mut egui::Ui, me: bool, text: &str) {
         let color = if me { ME_TEXT } else { HER_TEXT };
         look::line_frame(me).show(ui, |ui| {
             ui.set_max_width(max_w);
-            let text = lillith_anim::text::sanitize(text);
+            // Her performance/sound [tags] are for the voice, not the screen.
+            // Display only: the stored reply keeps them for the voice engine.
+            let shown = if me {
+                text.to_string()
+            } else {
+                lillith_voice::speech_text::bubble_text(text)
+            };
+            let text = lillith_anim::text::sanitize(&shown);
             ui.add(egui::Label::new(egui::RichText::new(text).color(color)).wrap());
         });
     });

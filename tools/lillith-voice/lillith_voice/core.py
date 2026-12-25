@@ -718,8 +718,11 @@ def voice_choices():
     res = []
     for key in VOICE_CHOICES:
         p = PRESETS[key]
+        # Same lookup as playback (embedding_dirs): includes the kit's shipped
+        # voices/ and <voice home>/lib/voices, where install.sh and the Windows
+        # payload put the embeddings.
         emb = any(os.path.isfile(os.path.join(d, (p.voice or key) + ".npy"))
-                  for d in (os.path.join(VOICE_HOME, "voices"), os.path.join(POCKET_DIR, "voices")))
+                  for d in embedding_dirs())
         ready = pocket_available() and (emb or (encoder_available() and bool(p.ref and find_ref(p.ref))))
         res.append({"key": key, "label": p.label or key, "description": p.description or p.note,
                     "default": key == "lillith",
