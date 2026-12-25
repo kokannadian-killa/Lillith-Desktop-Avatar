@@ -821,6 +821,7 @@ def _unprem(p):
 
 FLICKER_AGREE = 32.0   # neighbours "agree" when their premultiplied RGBA differ by at most this (0-255)
 FLICKER_DROP = 48.0    # centre counts as a dropout when its alpha is at least this far below both neighbours
+FLICKER_MAX_HOLE = 150  # largest enclosed background hole (px) treated as a one-frame dropout
 SEAM_LOCAL_MAX = 96.0  # a 12x12 window whose mean max-channel difference exceeds this is a visibly changed part
 
 
@@ -829,7 +830,9 @@ def temporal_matte_smooth(cells, taps=3):
     only where both neighbours are covered and agree with each other (premultiplied RGBA within
     FLICKER_AGREE) and the centre frame is clearly less covered than both (by FLICKER_DROP). Moving
     edges, where the neighbours disagree, and interior colour are left untouched, so nothing ghosts or
-    blurs. Coverage is never reduced. Ends are left as-is (loop close may rewrite them)."""
+    blurs. Background that connects to the outside of the figure, and enclosed gaps larger than
+    FLICKER_MAX_HOLE px, are never filled, so the outline does not grow. Coverage is never reduced.
+    Ends are left as-is (loop close may rewrite them)."""
     import numpy as np
     if len(cells) < 3 or taps < 3:
         return cells
@@ -839,6 +842,19 @@ def temporal_matte_smooth(cells, taps=3):
         agree = np.abs(pp - pn).max(-1) <= FLICKER_AGREE
         ap, ac, an = pp[..., 3], pc[..., 3], pn[..., 3]
         drop = agree & (np.minimum(ap, an) > 16) & (ac <= np.minimum(ap, an) - FLICKER_DROP)
+        if drop.any():
+            # Only repair dropouts inside the figure: a background pixel (alpha <= 16) is filled only if it
+            # belongs to a small enclosed hole. Background that connects to the outside, and large enclosed
+            # gaps (between an arm and the body, between hair strands), are real background: filling them
+            # grows spikes and bumps on the outline.
+            import cv2
+            bg = (cells[i][..., 3] <= 16).astype(np.uint8)
+            nlab, lab, st, _ = cv2.connectedComponentsWithStats(bg, 4)
+            border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])).tolist())
+            ok = np.zeros(nlab, bool)
+            for k in range(1, nlab):
+                ok[k] = k not in border and st[k, cv2.CC_STAT_AREA] <= FLICKER_MAX_HOLE
+            drop = drop & ((bg == 0) | ok[lab])
         if not drop.any():
             continue
         o = cells[i].copy()

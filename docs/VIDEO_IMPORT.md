@@ -379,7 +379,7 @@ tried.
   matte; check the frames it names before throwing it away.
 * Segmentation is motion-based. A long continuous dance becomes several `--max-seconds` pieces cut at the calmest frame.
 * Candidates set `loop: true` when the first and last frames are near enough to crossfade-close: the mean difference over covered pixels is at most 18 and no 12x12 window differs strongly (so a moved hand keeps the clip one-shot). The last up-to-4 frames are then blended toward the first, with the first frame's weight growing toward the end (0.8 on the last frame); a tail frame that is not itself near the first (for example still cleavage-zoomed) is left unchanged. Otherwise they stay one-shot (`loop: false`).
-* After matte_clean/cellfix, a temporal pass fills single-frame matte dropouts: a pixel is restored from its two neighbours only when both neighbours are covered and agree with each other and the centre frame is clearly less covered. Moving edges and interior colour are untouched, and coverage is never reduced.
+* After matte_clean/cellfix, a temporal pass fills single-frame matte dropouts: a pixel is restored from its two neighbours only when both neighbours are covered and agree with each other and the centre frame is clearly less covered. Moving edges and interior colour are untouched, and coverage is never reduced. A fully transparent pixel is filled only inside a small enclosed hole (at most 150 px); background that connects to the outside, and larger enclosed gaps such as the space between an arm and the body, are left alone so the outline does not grow.
 * Audio is ignored.
 
 ### Tests

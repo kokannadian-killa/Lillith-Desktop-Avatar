@@ -479,6 +479,25 @@ class CloseLoopHelpers(unittest.TestCase):
         for k in (0, 1, 3, 4):
             self.assertTrue((out[k] == cells[k]).all())
 
+    def test_outline_gaps_and_outside_background_are_not_filled(self):
+        import numpy as np, cv2
+        ui = self._ui()
+        def figure(notch):
+            c = self._body()
+            cv2.rectangle(c, (262, 150), (282, 300), (60, 40, 60, 255), -1)   # arm beside the body
+            cv2.rectangle(c, (250, 290), (282, 305), (60, 40, 60, 255), -1)   # hand closes the gap at the bottom
+            if notch:
+                c[240:250, 140:146, :] = 0                                     # bite from outside into the body edge
+            return c
+        cells = [figure(False) for _ in range(5)]
+        cells[2] = figure(True)
+        # one-frame loss of the arm/body gap edge and an outside bite: neighbours agree, centre differs
+        gap = np.zeros((400, 400), bool); gap[200:230, 251:261] = True
+        cells[2][gap] = 0
+        out = ui.temporal_matte_smooth(cells)
+        self.assertTrue((out[2][gap] == cells[2][gap]).all())          # enclosed gap between arm and body stays open
+        self.assertTrue((out[2][240:250, 140:146] == 0).all())         # outside background is never filled
+
 
 if __name__ == '__main__':
     unittest.main()
