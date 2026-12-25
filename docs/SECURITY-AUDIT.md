@@ -22,7 +22,7 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | open, fix on #19 branch |
 | A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | open |
 | A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | open |
-| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | open |
+| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | partly fixed on `fix/security-a6-rust189` (time 0.3.55, url 2.5.9, rustix 1.1.7; memmap2 0.8.0 remains) |
 | A11 | LOW | Build supply chain | `android/build-apk.sh:264` | open |
 | A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | open |
 | A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | open |
@@ -205,6 +205,9 @@ time 0.3.45 (RUSTSEC-2026-0009, stack exhaustion; fixed ≥0.3.47), url 2.5.8
 fixed ≥0.9.11, comes in through font crates), rustix 1.1.5 (RUSTSEC-2026-0486
 unsound; fixed ≥1.1.6). **Fix:** `cargo update -p time -p url -p rustix`;
 memmap2 follows its parent crates.
+
+
+**Status: partly fixed on `fix/security-a6-rust189`.** With the MSRV at Rust 1.89, `Cargo.lock` now has time 0.3.45 → 0.3.55 (plus time-core 0.1.9, time-macros 0.2.32, num-conv 0.2.2), url 2.5.8 → 2.5.9 (plus form_urlencoded 1.2.3) and rustix 1.1.5 → 1.1.7. `cargo update -p url` alone left url at 2.5.8, so url was updated with `--precise 2.5.9`. memmap2 0.8.0 is still in the lock: it is required by xkbcommon 0.7.0, which smithay-client-toolkit 0.19.2 pins with `^0.7`. Moving it needs xkbcommon 0.8+ and a smithay-client-toolkit bump, which was not done here. The lock update also re-recorded some existing `windows-sys` dependency edges (0.61.2 → 0.52.0 / 0.59.0 / 0.60.2) and dropped a `powerfmt` edge from deranged; no package was removed from the lock.
 
 ### A11 LOW: the Android build clones llama.cpp by tag
 `build-apk.sh:264` runs `git clone --branch $LLAMA_CPP_TAG` (b11829). Tags can be
