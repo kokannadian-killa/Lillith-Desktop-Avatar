@@ -227,7 +227,15 @@ mod tests {
     #[test]
     fn hostile_deploy_command_and_path_are_quoted() {
         let mut b = default_registry().into_iter().next().unwrap();
-        b.deploy_command = "ensure'; touch /tmp/qsec-deploy-pwn; echo '".into();
+        let marker = std::env::temp_dir().join(format!(
+            "qsec-deploy-pwn-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        b.deploy_command = format!("ensure'; touch {}; echo '", marker.display());
         b.id = "bot'\n;touch".into();
         let dir = std::env::temp_dir().join("qsec-reg-hostile'quote");
         let p = b.deploy_proposal(&dir);
@@ -240,8 +248,7 @@ mod tests {
         assert!(joined.contains("DEPLOY PROPOSAL"), "{joined}");
         // Running the stored proposal lines must not create the marker,
         // and the simulation executor must not either.
-        let marker = std::path::Path::new("/tmp/qsec-deploy-pwn");
-        let _ = std::fs::remove_file(marker);
+        let _ = std::fs::remove_file(&marker);
         for c in &p.commands {
             let _ = lillith_core::proc::command("sh").arg("-c").arg(c).output();
         }

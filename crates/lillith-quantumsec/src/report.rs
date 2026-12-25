@@ -58,7 +58,9 @@ impl DeviceProfile {
         vec![
             format!(
                 "set -gx BIOTEK_HOME {}",
-                shell_single_quote(&self.biotek_home)
+                // Fish treats `\` inside single quotes as an escape, so
+                // backslashes are doubled too (lockdown's quoting).
+                crate::lockdown::shell_single_quote(&self.biotek_home)
             ),
             "mkdir -p $BIOTEK_HOME/{config,logs,memory,reports,bots/registry,bots/swarm,consent,quantumsec,teams/{red,blue,purple}}".into(),
             "functions -e biotek_qsec_status; function biotek_qsec_status; cat $BIOTEK_HOME/quantumsec/status.json 2>/dev/null; end".into(),
@@ -224,5 +226,18 @@ mod tests {
         let p = DeviceProfile::collect(&dir).fish_apply_proposal();
         assert!(p.local_simulation);
         assert!(p.detail_block().contains("FISH PROPOSAL"));
+    }
+
+    #[test]
+    fn fish_helper_doubles_backslashes() {
+        let dir = std::env::temp_dir().join("qsec-rep-fish-bs");
+        let mut p = DeviceProfile::collect(&dir);
+        p.biotek_home = "/tmp/a\\' ; touch qsec-fish-pwn ; echo '".into();
+        let line = &p.fish_helpers()[0];
+        assert!(line.contains("\\\\'"), "{line}");
+        assert_eq!(
+            line.strip_prefix("set -gx BIOTEK_HOME ").unwrap(),
+            crate::lockdown::shell_single_quote(&p.biotek_home)
+        );
     }
 }
