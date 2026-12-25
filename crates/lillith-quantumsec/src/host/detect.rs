@@ -357,6 +357,8 @@ const SUID_DIRS: &[&str] = &[
 
 /// Set-uid / set-gid regular files (bounded by `max` entries visited).
 pub fn suid_walk(root: &Path, max: usize) -> BTreeSet<String> {
+    // Only the unix branch below inserts into `out`.
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut out = BTreeSet::new();
     let mut seen = 0usize;
     let mut stack: Vec<PathBuf> = SUID_DIRS.iter().map(|d| at(root, d)).collect();
