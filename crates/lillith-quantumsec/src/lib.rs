@@ -14,6 +14,7 @@
 #![deny(missing_docs)]
 
 pub mod consent;
+pub mod host;
 pub mod lockdown;
 pub mod memory_hook;
 pub mod proton;
