@@ -48,6 +48,9 @@
 set -euo pipefail
 
 LLAMA_CPP_TAG=b11829
+# A11: the commit that tag b11829 pointed at. Tags can be moved, so the
+# checkout is checked against this commit before it is built.
+LLAMA_CPP_COMMIT=184f6536024668e8908ab8c86033d56708e62b40
 API=26
 TARGET_SDK=34
 BUILD_TOOLS=34.0.0
@@ -265,6 +268,13 @@ LLAMA_CPP_DIR="${LLAMA_CPP_DIR:-$OUT/llama.cpp}"
 if [ ! -f "$LLAMA_CPP_DIR/include/llama.h" ]; then
   git clone --depth 1 --branch "$LLAMA_CPP_TAG" https://github.com/ggml-org/llama.cpp "$LLAMA_CPP_DIR"
 fi
+# A11: refuse a llama.cpp checkout that is not the pinned commit (a moved
+# tag, or a different LLAMA_CPP_DIR). Nothing is deleted; the build stops.
+llama_head="$(git -C "$LLAMA_CPP_DIR" rev-parse HEAD 2>/dev/null || true)"
+if [ "$llama_head" != "$LLAMA_CPP_COMMIT" ]; then
+  echo "llama.cpp at $LLAMA_CPP_DIR is ${llama_head:-not a git checkout}, expected $LLAMA_CPP_TAG commit $LLAMA_CPP_COMMIT" >&2
+  exit 1
+fi
 "$CMAKE_BIN/cmake" -S "$HERE/llm" -B "$OUT/build-llm" -G Ninja \
   -DCMAKE_MAKE_PROGRAM="$CMAKE_BIN/ninja" \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
@@ -361,8 +371,10 @@ if [ "${LILLITH_CLIP_PACK_MB:-0}" != 0 ]; then
     grep -q "android.permission.$perm\"" "$MANIFEST" || { echo "could not add $perm for the clip pack" >&2; exit 1; }
   done
   # Network code may live only in the clip downloader.
-  net=$(grep -lE 'java\.net\.|HttpURLConnection|okhttp|Socket' "$HERE"/app/src/com/kokannadian/lillith/*.java |
-    xargs -r -n1 basename | grep -vx 'ClipPack.java' || true)
+  # A16: look in every sub-package too (qsec/, swarm/, chat/, ...). Only
+  # the clip downloader itself, app/src/com/kokannadian/lillith/ClipPack.java, is exempt.
+  net=$(cd "$HERE" && grep -rlE 'java\.net\.|HttpURLConnection|okhttp|Socket' --include='*.java' app/src |
+    grep -vx 'app/src/com/kokannadian/lillith/ClipPack.java' || true)
   [ -z "$net" ] || { echo "network code outside ClipPack.java: $net" >&2; exit 1; }
 fi
 "$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$PLATFORM_JAR" \

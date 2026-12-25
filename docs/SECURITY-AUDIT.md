@@ -23,10 +23,10 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | open |
 | A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | open |
 | A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | open |
-| A11 | LOW | Build supply chain | `android/build-apk.sh:264` | open |
+| A11 | LOW | Build supply chain | `android/build-apk.sh:264` | fixed on `fix/security-android-build` |
 | A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | open |
 | A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | open |
-| A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | open |
+| A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | fixed on `fix/security-android-build` |
 | A14 | INFO | Unmaintained crates | paste, rustybuzz, ttf-parser, zbus_names, zvariant(_derive) | watch |
 | A15 | INFO | Android permissions | `android/app/AndroidManifest.xml` | OK |
 | A17 | MEDIUM | Library telemetry (Pose Builder cut-outs) | `tools/video-pipeline/{matte_model,matte_v2,user_import}.py` | fixed |
@@ -212,6 +212,8 @@ memmap2 follows its parent crates.
 moved. The ORT AAR is sha256-pinned (`:286`), but llama.cpp isn't. **Fix:** pin
 the commit sha for b11829 and check `git rev-parse HEAD` after the clone.
 
+**Status: fixed on `fix/security-android-build`.** `LLAMA_CPP_COMMIT` is `184f6536024668e8908ab8c86033d56708e62b40`, the commit tag b11829 points at (checked with `git ls-remote`). After the clone, or when an existing `LLAMA_CPP_DIR` is reused, the build runs `git rev-parse HEAD` and stops if it is not that commit. A `LLAMA_CPP_DIR` that is not a git checkout is also refused. Not tested with a full APK build.
+
 ### A12 LOW: the Windows admin pipe is created without FILE_FLAG_FIRST_PIPE_INSTANCE
 `admin_broker.rs:355-364`. It's mitigated by a random 16-byte name, max 1
 instance, an owner-only SDDL, `PIPE_REJECT_REMOTE_CLIENTS` and the
@@ -228,6 +230,8 @@ bind it to 127.0.0.1 (or firewall it), with a test like `iso/guest-check.py:181`
 files under `qsec/` (PR #19) or any later sub-package aren't checked.
 **Fix:** use `grep -rlE ... --include='*.java' app/src` and keep the ClipPack
 exemption by path.
+
+**Status: fixed on `fix/security-android-build`.** The clip-pack check now runs `grep -rlE ... --include='*.java' app/src`, so sub-packages are included, and only `app/src/com/kokannadian/lillith/ClipPack.java` is exempt. On the current sources it reports nothing. With a probe file `qsec/Probe.java` containing `java.net.Socket`, it reports that file, while the old check missed it.
 
 ### A14 INFO: unmaintained crates
 paste 1.0.15, rustybuzz 0.14.1, ttf-parser 0.20/0.21/0.25, zbus_names 4.3.1,
