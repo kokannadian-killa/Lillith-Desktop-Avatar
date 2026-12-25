@@ -15,7 +15,7 @@
 #   CARGO_TARGET_DIR Rust target dir                      [<repo>/target]
 #   OUT              build output dir                     [$CARGO_TARGET_DIR/apk]
 #   (needs python3 for zip packaging)
-#   CARGO            cargo with the aarch64-linux-android std installed
+#   CARGO            cargo 1.89+ with the aarch64-linux-android std installed
 #                    (rustup target add aarch64-linux-android)   [cargo]
 # Voice (Ko's cloned voice, optional offline STT, from the lillith-voice kit; see
 # tools/lillith-voice/android/ANDROID_ASSETS.md). Everything ships inside the
@@ -255,6 +255,13 @@ if [ "$STAGE_ONLY" = 1 ]; then
 fi
 
 echo "==> 1/7 Rust engine (liblillith_android.so)"
+# A6: the workspace needs Rust 1.89 (rusqlite 0.41). Say so plainly instead
+# of failing later inside cargo.
+rustv="$("$CARGO" --version 2>/dev/null | awk '{print $2}')"
+if [ -z "$rustv" ] || [ "$(printf '%s\n1.89.0\n' "$rustv" | sort -V | head -n1)" != 1.89.0 ]; then
+  echo "Rust ${rustv:-unknown} is too old for this build, need 1.89+ (set CARGO to a cargo 1.89+ that has the aarch64-linux-android std)" >&2
+  exit 1
+fi
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$LLVM/aarch64-linux-android$API-clang"
 export CC_aarch64_linux_android="$LLVM/aarch64-linux-android$API-clang"
 export AR_aarch64_linux_android="$LLVM/llvm-ar"

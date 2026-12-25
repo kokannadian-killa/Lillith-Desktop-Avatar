@@ -7,7 +7,7 @@
 [![CI](https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/actions/workflows/ci.yml/badge.svg)](https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Assets: CC BY-NC 4.0](https://img.shields.io/badge/assets-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE-ASSETS.md)
-[![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange.svg?logo=rust)](https://www.rust-lang.org)
+[![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange.svg?logo=rust)](https://www.rust-lang.org)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux%20%7C%20KDE%20Plasma%206-informational.svg)](INSTALL.md)
 
 </div>
@@ -287,7 +287,7 @@ cargo test --workspace --locked
 ```
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs exactly that
-on Rust 1.85 for pushes to `main` and pull requests, plus a
+on Rust 1.89 for pushes to `main` and pull requests, plus a
 `clippy --all-features` job with the system libraries installed.
 
 ### Headless smoke test

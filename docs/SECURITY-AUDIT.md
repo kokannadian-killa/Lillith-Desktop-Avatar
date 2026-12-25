@@ -18,11 +18,11 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A3 | MEDIUM | Secrets at rest | `crates/lillith-mind/src/chat.rs:1566` | fixed at `15ff22ac` |
 | A4 | MEDIUM | IPC (voice socket) | `crates/lillith-voice/src/daemon.rs:470`, `tools/lillith-voice/lillith_voice/core.py:59-60` | fixed on `fix/security-a2-a4` |
 | A5 | MEDIUM | Dependencies (TLS trust) | `Cargo.lock`: rustls-webpki 0.103.15, webpki-roots 1.0.9 | fixed on `fix/security-a5-a6` (rustls-webpki 0.103.17, webpki-roots 1.0.12) |
-| A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | open, blocked by MSRV (see A6) |
+| A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | fixed on `fix/security-a6-rust189` (rusqlite 0.41.1, libsqlite3-sys 0.39.1, SQLite 3.54.1, MSRV 1.89) |
 | A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | open, fix on #19 branch |
 | A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | open |
 | A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | open |
-| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | open |
+| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | partly fixed on `fix/security-a6-rust189` (time 0.3.55, url 2.5.9, rustix 1.1.7; memmap2 0.8.0 remains) |
 | A11 | LOW | Build supply chain | `android/build-apk.sh:264` | fixed on `fix/security-android-build` |
 | A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | open |
 | A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | open |
@@ -164,19 +164,18 @@ local and Lillith-written, so the exploit needs a crafted DB or query.
 **Fix:** bump `rusqlite` in the workspace `Cargo.toml` to the release that pins
 libsqlite3-sys ≥0.39, then run the full gate.
 
-**Status: open, blocked by the Rust 1.85 MSRV** (checked on
-`fix/security-a5-a6`, 2026-12-12). RUSTSEC-2026-0459 lists patched
-libsqlite3-sys `>= 0.39.0`. libsqlite3-sys 0.39.0 / 0.39.1 bundle SQLite
-3.54.0 / 3.54.1 and declare Rust 1.88; rusqlite 0.41 (which brings them in)
-declares Rust 1.89 and uses edition 2024. The newest rusqlite that stays on
-the 0.3x line, 0.40.2, pulls libsqlite3-sys 0.38.2 with SQLite 3.53.2, which
-is still affected, and its release notes say MSRV 1.88. So no patched
-version builds on Rust 1.85, and rusqlite / libsqlite3-sys are left at
-0.32.1 / 0.30.1. Exposure stays as described above: local, Lillith-written
-databases, needing a crafted DB + `-wal` pair. Options for Ko: raise the
-MSRV to 1.89 and bump to rusqlite 0.41+, or keep 1.85 and accept / mitigate
-(for example, keep the DB folders 0700 so no other local user can plant a
-file).
+**Status: fixed on `fix/security-a6-rust189`** (Ko approved raising the MSRV
+to Rust 1.89 on 2026-12-12). `rusqlite` 0.32.1 → 0.41.1 and `libsqlite3-sys`
+0.30.1 → 0.39.1 (patched `>= 0.39.0`), which bundles SQLite 3.54.1 (the
+CVE is fixed in SQLite 3.54.0). `Cargo.lock` has one `rusqlite` and one
+`libsqlite3-sys`; the only other lock changes are rusqlite's own dependencies
+(`hashlink` 0.9.1 → 0.12.3, `hashbrown` 0.14.5 removed, `foldhash` 0.2.0,
+`sqlite-wasm-rs` 0.6.3 and `rsqlite-vfs` 0.2.0, the last two only for wasm
+targets). The workspace `rust-version` is now 1.89 (workspace `Cargo.toml`, CI
+toolchain pin, install scripts and docs). rusqlite 0.41 needed no source
+changes in the workspace. Rust 1.89 clippy added a few lints, fixed in
+place (`io::Error::other`, `std::slice::from_ref`, `repeat_n`, `div_ceil`,
+`contains`).
 
 ### A7 MEDIUM (#19): the root "turn off accessibility service" fix writes a value computed at scan time
 `Detector.java:246` builds `settings put secure enabled_accessibility_services
@@ -206,6 +205,9 @@ time 0.3.45 (RUSTSEC-2026-0009, stack exhaustion; fixed ≥0.3.47), url 2.5.8
 fixed ≥0.9.11, comes in through font crates), rustix 1.1.5 (RUSTSEC-2026-0486
 unsound; fixed ≥1.1.6). **Fix:** `cargo update -p time -p url -p rustix`;
 memmap2 follows its parent crates.
+
+
+**Status: partly fixed on `fix/security-a6-rust189`.** With the MSRV at Rust 1.89, `Cargo.lock` now has time 0.3.45 → 0.3.55 (plus time-core 0.1.9, time-macros 0.2.32, num-conv 0.2.2), url 2.5.8 → 2.5.9 (plus form_urlencoded 1.2.3) and rustix 1.1.5 → 1.1.7. `cargo update -p url` alone left url at 2.5.8, so url was updated with `--precise 2.5.9`. memmap2 0.8.0 is still in the lock: it is required by xkbcommon 0.7.0, which smithay-client-toolkit 0.19.2 pins with `^0.7`. Moving it needs xkbcommon 0.8+ and a smithay-client-toolkit bump, which was not done here. The lock update also re-recorded some existing `windows-sys` dependency edges (0.61.2 → 0.52.0 / 0.59.0 / 0.60.2) and dropped a `powerfmt` edge from deranged; no package was removed from the lock.
 
 ### A11 LOW: the Android build clones llama.cpp by tag
 `build-apk.sh:264` runs `git clone --branch $LLAMA_CPP_TAG` (b11829). Tags can be
