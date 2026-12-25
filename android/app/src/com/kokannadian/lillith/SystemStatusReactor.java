@@ -52,6 +52,22 @@ final class SystemStatusReactor {
         return null;
     }
 
+    /**
+     * Like {@link #step(SystemStatus, long)}, but quiet while she is asleep or
+     * during the safeword hush: the reaction is dropped, never kept to play
+     * later, because the edges are still consumed by the step itself.
+     * `asleep` and `hushed` must come from the app's real state.
+     */
+    String step(SystemStatus s, long nowMs, boolean asleep, boolean hushed) {
+        String clip = step(s, nowMs);
+        return quiet(asleep, hushed) ? null : clip;
+    }
+
+    /** Status reactions stay quiet while she sleeps or after the safeword. */
+    static boolean quiet(boolean asleep, boolean hushed) {
+        return asleep || hushed;
+    }
+
     private boolean batteryEdge(SystemStatus s, long nowMs) {
         if (s.batteryPercent == null) return false;
         int pct = s.batteryPercent;

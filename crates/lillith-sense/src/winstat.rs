@@ -94,19 +94,34 @@ const IF_LOOPBACK: u32 = 24;
 /// `IF_TYPE_TUNNEL`.
 const IF_TUNNEL: u32 = 131;
 
-/// Whether a `MIB_IF_ROW2` counts toward the network totals: not loopback
-/// and not a tunnel (`Type` or `TunnelType` set), like Linux counting only
-/// physical interfaces.
-pub fn counts_iface(if_type: u32, tunnel_type: i32) -> bool {
-    if_type != IF_LOOPBACK && if_type != IF_TUNNEL && tunnel_type == 0
+/// `InterfaceAndOperStatusFlags` bit 0: `HardwareInterface`.
+const FLAG_HARDWARE: u8 = 1 << 0;
+/// `InterfaceAndOperStatusFlags` bit 1: `FilterInterface` (an NDIS filter or
+/// lightweight-filter module, which repeats its lower adapter's counters).
+const FLAG_FILTER: u8 = 1 << 1;
+
+/// Whether a `MIB_IF_ROW2` counts toward the network totals: a hardware
+/// interface that is not loopback, not a tunnel (`Type` or `TunnelType`
+/// set) and not a filter module. Filter rows and virtual adapters (WAN
+/// miniports, VPN, Hyper-V, Wi-Fi Direct) repeat or mirror the bytes of the
+/// physical adapter under them, so counting them would double count; this
+/// matches Linux, which counts only physical interfaces. `flags` is the
+/// row's `InterfaceAndOperStatusFlags` bitfield.
+pub fn counts_iface(if_type: u32, tunnel_type: i32, flags: u8) -> bool {
+    if_type != IF_LOOPBACK
+        && if_type != IF_TUNNEL
+        && tunnel_type == 0
+        && flags & FLAG_FILTER == 0
+        && flags & FLAG_HARDWARE != 0
 }
 
-/// Sums `(Type, TunnelType, InOctets, OutOctets)` rows from `GetIfTable2`.
-/// Only totals are kept; interface names are never read into the sample.
-pub fn net_counters(rows: impl IntoIterator<Item = (u32, i32, u64, u64)>) -> NetCounters {
+/// Sums `(Type, TunnelType, InterfaceAndOperStatusFlags, InOctets, OutOctets)`
+/// rows from `GetIfTable2`. Only totals are kept; interface names are never
+/// read into the sample.
+pub fn net_counters(rows: impl IntoIterator<Item = (u32, i32, u8, u64, u64)>) -> NetCounters {
     let mut sum = NetCounters::default();
-    for (if_type, tunnel_type, rx, tx) in rows {
-        if counts_iface(if_type, tunnel_type) {
+    for (if_type, tunnel_type, flags, rx, tx) in rows {
+        if counts_iface(if_type, tunnel_type, flags) {
             sum.rx_bytes = sum.rx_bytes.saturating_add(rx);
             sum.tx_bytes = sum.tx_bytes.saturating_add(tx);
         }
@@ -217,10 +232,15 @@ mod os {
         let sum = unsafe {
             let t = &*table;
             let rows = std::slice::from_raw_parts(t.Table.as_ptr(), t.NumEntries as usize);
-            let sum = net_counters(
-                rows.iter()
-                    .map(|r| (r.Type, r.TunnelType, r.InOctets, r.OutOctets)),
-            );
+            let sum = net_counters(rows.iter().map(|r| {
+                (
+                    r.Type,
+                    r.TunnelType,
+                    r.InterfaceAndOperStatusFlags._bitfield,
+                    r.InOctets,
+                    r.OutOctets,
+                )
+            }));
             FreeMibTable(table.cast());
             sum
         };
@@ -279,14 +299,19 @@ mod tests {
     #[test]
     fn net_counters_skip_loopback_and_tunnels() {
         let rows = [
-            (24, 0, 500, 500),    // loopback
-            (6, 0, 1000, 200),    // Ethernet
-            (71, 0, 300, 50),     // Wi-Fi
-            (131, 0, 9000, 9000), // tunnel
-            (6, 3, 7000, 7000),   // tunnel type set
+            (24, 0, 0b01, 500, 500),    // loopback
+            (6, 0, 0b01, 1000, 200),    // Ethernet, hardware
+            (71, 0, 0b01, 300, 50),     // Wi-Fi, hardware
+            (131, 0, 0b01, 9000, 9000), // tunnel
+            (6, 3, 0b01, 7000, 7000),   // tunnel type set
+            (6, 0, 0b11, 1000, 200),    // filter module over the Ethernet
+            (71, 0, 0b10, 300, 50),     // lightweight filter over the Wi-Fi
+            (6, 0, 0b00, 1000, 200),    // virtual adapter (not hardware)
         ];
         let c = net_counters(rows);
         assert_eq!((c.rx_bytes, c.tx_bytes), (1300, 250));
+        assert!(!counts_iface(6, 0, 0b11), "filter interface skipped");
+        assert!(counts_iface(6, 0, 0b01), "hardware interface counted");
         assert_eq!(net_counters([]), NetCounters::default());
     }
 

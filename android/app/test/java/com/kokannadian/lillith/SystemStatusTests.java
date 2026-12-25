@@ -21,6 +21,7 @@ public final class SystemStatusTests {
         askMatchesAndRateLimits();
         chargingFiresOnPlugInOnly();
         chargingSilentAtStartupAndUnknown();
+        quietWhileAsleepOrHushedDropsAndConsumes();
         if (fails != 0) {
             System.err.println(fails + " FAILED");
             System.exit(1);
@@ -162,6 +163,30 @@ public final class SystemStatusTests {
         SystemStatusReactor c = new SystemStatusReactor();
         c.cooldownMs = 20_000;
         eq("low battery at startup, no charging clip", SystemStatus.CLIP_BATTERY_LOW, c.step(bat(10, false), 0));
+    }
+
+    private static void quietWhileAsleepOrHushedDropsAndConsumes() {
+        eq("awake and not hushed", false, SystemStatusReactor.quiet(false, false));
+        eq("asleep", true, SystemStatusReactor.quiet(true, false));
+        eq("hushed", true, SystemStatusReactor.quiet(false, true));
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 0;
+        eq("low while asleep dropped", null, r.step(bat(10, false), 0, true, false));
+        eq("dropped edge is consumed", null, r.step(bat(10, false), 2_000, false, false));
+        SystemStatusReactor h = new SystemStatusReactor();
+        h.cooldownMs = 0;
+        h.step(heat(0), 0, false, false);
+        eq("overheat while hushed dropped", null, h.step(heat(3), 2_000, false, true));
+        eq("overheat not replayed later", null, h.step(heat(3), 4_000, false, false));
+        SystemStatusReactor c = new SystemStatusReactor();
+        c.cooldownMs = 0;
+        c.step(bat(50, false), 0, false, false);
+        c.step(bat(50, true), 2_000, true, false);
+        eq("plug-in while asleep dropped", null, c.step(bat(50, true), 6_000, true, false));
+        eq("plug-in not replayed later", null, c.step(bat(50, true), 8_000, false, false));
+        SystemStatusReactor ok = new SystemStatusReactor();
+        ok.cooldownMs = 0;
+        eq("awake low still plays", SystemStatus.CLIP_BATTERY_LOW, ok.step(bat(10, false), 0, false, false));
     }
 
     private static SystemStatus bat(int pct, boolean charging) {
