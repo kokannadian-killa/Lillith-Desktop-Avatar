@@ -569,6 +569,42 @@ fn pipe_with(content: &[u8]) -> std::io::Result<std::os::fd::OwnedFd> {
     Ok(r)
 }
 
+/// The folder to cover with an empty tmpfs for `path`: the path itself, or
+/// the folder a symlink resolves to (for example `/home` -> `/var/home`).
+/// `Ok(None)` when the path does not exist. Errors (refuse to run) when a
+/// symlink cannot be resolved or the target would hide `/` or a system
+/// folder needed to run commands.
+#[cfg(target_os = "linux")]
+fn hidden_dir_target(path: &Path) -> std::io::Result<Option<PathBuf>> {
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return Ok(None);
+    };
+    let target = if meta.file_type().is_symlink() {
+        std::fs::canonicalize(path).map_err(|e| {
+            std::io::Error::new(e.kind(), format!("cannot resolve {} ({e})", path.display()))
+        })?
+    } else if meta.is_dir() {
+        path.to_path_buf()
+    } else {
+        return Ok(None);
+    };
+    if !target.is_dir() {
+        return Ok(None);
+    }
+    const NEEDED: &[&str] = &[
+        "/", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/proc", "/dev", "/tmp", "/var",
+        "/opt", "/nix",
+    ];
+    if NEEDED.iter().any(|n| target == Path::new(n)) {
+        return Err(std::io::Error::other(format!(
+            "{} resolves to {}, which is needed to run commands",
+            path.display(),
+            target.display()
+        )));
+    }
+    Ok(Some(target))
+}
+
 /// Where a bind mount for `path` must land: the path itself, or, when it is a
 /// symlink (for example `/var/lib/dbus/machine-id`), the file it resolves to.
 /// `None` when the path or its target does not exist.
@@ -603,26 +639,17 @@ fn identity_mask() -> std::io::Result<IdentityMask> {
     if let Some(t) = bind_target(Path::new("/etc/hostname")) {
         add(t, "worker\n".into());
     }
+    // Always neutral: matching the hostname is unreliable (case differences,
+    // non-UTF-8 content), and nothing in the offline sandbox needs host entries.
     if let Some(t) = bind_target(Path::new("/etc/hosts")) {
-        let hosts = std::fs::read_to_string(&t).unwrap_or_default();
-        let mut names: Vec<String> = Vec::new();
-        if let Ok(h) = std::fs::read_to_string("/etc/hostname") {
-            names.push(h.trim().to_string());
-        }
-        if let Ok(h) = std::env::var("HOSTNAME") {
-            names.push(h.trim().to_string());
-        }
-        let names_host = names.iter().filter(|n| !n.is_empty()).any(|n| {
-            hosts
-                .split(|c: char| c.is_whitespace())
-                .any(|tok| tok == n || tok.split('.').next() == Some(n.as_str()))
-        });
-        if names_host {
-            add(
-                t,
-                "127.0.0.1 localhost\n::1 localhost\n127.0.1.1 worker\n".into(),
-            );
-        }
+        add(
+            t,
+            "127.0.0.1 localhost
+::1 localhost
+127.0.1.1 worker
+"
+            .into(),
+        );
     }
     // SAFETY: getuid/getgid have no preconditions.
     let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
@@ -651,6 +678,22 @@ fn identity_mask() -> std::io::Result<IdentityMask> {
     for (dest, content) in pending {
         m.files.push((pipe_with(content.as_bytes())?, dest));
     }
+    // Keep every neutral-file pipe at descriptor 64 or higher, clear of the
+    // low numbers std uses for its exec-error pipe. Still close-on-exec here;
+    // only the child clears that, just before exec.
+    use std::os::fd::AsRawFd as _;
+    for (fd, _) in m.files.iter_mut() {
+        if fd.as_raw_fd() < 64 {
+            use std::os::fd::FromRawFd;
+            // SAFETY: fd is an open descriptor owned by m.
+            let h = unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_DUPFD_CLOEXEC, 64) };
+            if h < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            // SAFETY: h is a fresh descriptor owned by nobody else.
+            *fd = unsafe { std::os::fd::OwnedFd::from_raw_fd(h) };
+        }
+    }
     for d in [
         "/sys",
         "/var/log",
@@ -662,10 +705,13 @@ fn identity_mask() -> std::io::Result<IdentityMask> {
         "/etc/NetworkManager",
         // File names here can be the user's name (sudo rules per user).
         "/etc/sudoers.d",
+        // Host keys and their comments (often user@host); no network in here.
+        "/etc/ssh",
     ] {
-        let p = Path::new(d);
-        if std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()) {
-            m.hidden_dirs.push(p.to_path_buf());
+        if let Some(t) = hidden_dir_target(Path::new(d))? {
+            if !m.hidden_dirs.contains(&t) {
+                m.hidden_dirs.push(t);
+            }
         }
     }
     for f in [
@@ -805,11 +851,14 @@ pub fn run_captured_sandboxed_with_bwrap(
         c.arg("--tmpfs").arg(d);
     }
     use std::os::fd::AsRawFd;
-    let mut fd_map: Vec<(i32, i32)> = Vec::new();
-    for (i, (fd, dest)) in mask.files.iter().enumerate() {
-        let target = 10 + i as i32;
-        fd_map.push((fd.as_raw_fd(), target));
-        c.arg("--ro-bind-data").arg(target.to_string()).arg(dest);
+    let mut fd_map: Vec<i32> = Vec::new();
+    // Pass each pipe at its own descriptor number (moved to 64 or higher in
+    // `identity_mask`). No dup2, so no fixed target can overwrite another
+    // descriptor such as std's exec-error pipe.
+    for (fd, dest) in mask.files.iter() {
+        let n = fd.as_raw_fd();
+        fd_map.push(n);
+        c.arg("--ro-bind-data").arg(n.to_string()).arg(dest);
     }
     // Mount project at neutral /sandbox (no real username in cwd/HOME).
     // Cap per-file write size inside the sandbox shell (32 MiB) to bound disk filling.
@@ -837,37 +886,19 @@ pub fn run_captured_sandboxed_with_bwrap(
     {
         use std::os::unix::process::CommandExt;
         let map = fd_map.clone();
-        // SAFETY: only dup2, fcntl and close_range syscalls on descriptors this
-        // function created; no allocation.
-        // SAFETY: only dup2, dup, fcntl and close_range syscalls on descriptors;
-        // no allocation.
+        // SAFETY: only fcntl and close_range syscalls on descriptors; no allocation.
         unsafe {
             c.pre_exec(move || {
                 let n = map.len();
                 if n > 16 {
                     return Err(std::io::Error::from_raw_os_error(libc::EINVAL));
                 }
-                // Move every read end well above the target range (10..10+n)
-                // first. Otherwise, when a read end is itself numbered 10..,
-                // an earlier dup2 onto its number would replace it and later
-                // files would get the wrong content.
-                let mut high = [0 as libc::c_int; 16];
-                for (i, (src, _)) in map.iter().enumerate() {
-                    let h = libc::fcntl(*src, libc::F_DUPFD_CLOEXEC, 64);
-                    if h < 0 {
-                        return Err(std::io::Error::last_os_error());
-                    }
-                    high[i] = h;
-                }
-                let mut targets = [0 as libc::c_int; 16];
-                for i in 0..n {
-                    let dst = map[i].1;
-                    if libc::dup2(high[i], dst) < 0 {
-                        return Err(std::io::Error::last_os_error());
-                    }
-                    targets[i] = dst;
-                    // dup2 keeps FD_CLOEXEC when src == dst; bwrap must inherit it.
-                    if libc::fcntl(dst, libc::F_SETFD, 0) < 0 {
+                // The pipes stay at their own numbers (64 or higher), so nothing
+                // is moved with dup2 and std's exec-error pipe cannot be
+                // overwritten. Only this child clears close-on-exec, so a
+                // concurrent spawn in another thread never inherits them.
+                for fd in map.iter() {
+                    if libc::fcntl(*fd, libc::F_SETFD, 0) < 0 {
                         return Err(std::io::Error::last_os_error());
                     }
                 }
@@ -922,7 +953,8 @@ pub fn run_captured_sandboxed_with_bwrap(
                     }
                     Ok(())
                 };
-                let mut sorted = targets;
+                let mut sorted = [0 as libc::c_int; 16];
+                sorted[..n].copy_from_slice(&map[..n]);
                 sorted[..n].sort_unstable();
                 let mut start = 3 as libc::c_int;
                 for t in sorted[..n].iter() {
@@ -2013,6 +2045,12 @@ mod tests {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    fn fake_still_executable(p: &Path) -> bool {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
+    }
+
     /// Descriptor clobbering: when Lillith already has descriptors open, the
     /// neutral-file pipe read ends can be numbered inside the 10.. target range.
     /// Runs in a child copy of this test binary so the opened descriptors do not
@@ -2028,7 +2066,7 @@ mod tests {
         let mode = std::env::var("LILLITH_FD_CLOBBER_CHILD").unwrap_or_default();
         if mode.is_empty() {
             let exe = std::env::current_exe().unwrap();
-            for m in ["overlap", "gaps", "evengaps", "execfail"] {
+            for m in ["overlap", "gaps", "evengaps", "execfail", "execlow"] {
                 let out = std::process::Command::new(&exe)
                     .args([
                         "--exact",
@@ -2071,6 +2109,11 @@ mod tests {
                     close_fd(fd);
                 }
             }
+            "execlow" => {
+                for fd in 3..=40 {
+                    close_fd(fd);
+                }
+            }
             "evengaps" => {
                 // Gaps the other way: free 10, 12, 14, ... so read ends land on targets.
                 for fd in (10..=40).step_by(2) {
@@ -2087,11 +2130,17 @@ mod tests {
         let dir =
             std::env::temp_dir().join(format!("lillith-sbx-clobber-{}-{mode}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        if mode == "execfail" {
+        if mode == "execfail" || mode == "execlow" {
             use std::os::unix::fs::PermissionsExt;
-            let fake = dir.join("not-executable-bwrap");
-            std::fs::write(&fake, b"#!/bin/sh\nexit 0\n").unwrap();
-            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o644)).unwrap();
+            // Answers the --version probe, then removes its own execute bit,
+            // so the real spawn gets past the probe and fails at exec.
+            let fake = dir.join("probe-then-fail-bwrap");
+            std::fs::write(
+                &fake,
+                b"#!/bin/sh\nif [ \"$1\" = --version ]; then chmod 644 \"$0\"; echo fake; exit 0; fi\nexit 0\n",
+            )
+            .unwrap();
+            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
             let started = std::time::Instant::now();
             let r = run_captured_sandboxed_with_bwrap(
                 &fake.to_string_lossy(),
@@ -2105,6 +2154,15 @@ mod tests {
             assert!(
                 r.is_err(),
                 "execfail: a bwrap that cannot exec was reported as success"
+            );
+            let msg = r.as_ref().err().map(|e| e.to_string()).unwrap_or_default();
+            assert!(
+                !msg.is_empty(),
+                "execfail: expected a clear refusal, got: {msg}"
+            );
+            assert!(
+                !fake_still_executable(&dir.join("probe-then-fail-bwrap")),
+                "execfail: the probe did not run, so exec was never reached"
             );
             assert!(started.elapsed() < Duration::from_secs(9), "execfail: hung");
             println!("execfail: refused as expected");

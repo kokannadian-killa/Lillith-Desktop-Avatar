@@ -117,15 +117,17 @@ pub fn redact_with_hints(input: &str, hints: &HostHints) -> String {
     out = redact_key_tokens(&out);
 
     // 6. Real hostnames and usernames (word-bounded so normal English words aren't mangled).
-    for h in &hints.hostnames {
-        out = replace_token(&out, h, "[redacted-host]");
-    }
+    // Usernames first: otherwise `ko@Host` becomes `ko@[redacted-host]`,
+    // and the `user@host` check no longer sees a host after `@`.
     for u in &hints.usernames {
         if u.len() < 3 {
             out = redact_short_username(&out, u);
         } else {
             out = replace_token(&out, u, "[redacted-user]");
         }
+    }
+    for h in &hints.hostnames {
+        out = replace_token_ignore_case(&out, h, "[redacted-host]");
     }
 
     // 7. MAC addresses and the host's own machine-id.
@@ -180,7 +182,7 @@ fn host_machine_id() -> Option<String> {
 /// `user@host`, passwd-style lines (`ko:x:1000:`), and `/home/ko`, `/Users/ko`
 /// paths. Ordinary words such as "ko", "Tokyo" or "ko-fi" stay unchanged.
 fn redact_short_username(s: &str, user: &str) -> String {
-    if user.len() != 2 || !s.contains(user) {
+    if user.len() != 2 || !s.to_ascii_lowercase().contains(&user.to_ascii_lowercase()) {
         return s.to_string();
     }
     let b = s.as_bytes();
@@ -190,29 +192,39 @@ fn redact_short_username(s: &str, user: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut i = 0;
     while i < b.len() {
-        if s[i..].starts_with(user) {
+        if s.is_char_boundary(i)
+            && s.is_char_boundary(i + n)
+            && s[i..].len() >= n
+            && s[i..i + n].eq_ignore_ascii_case(user)
+        {
             let left_ok = i == 0 || !ident(i - 1);
             let right_ok = i + n >= b.len() || !ident(i + n);
             let before = &s[..i];
             let after = &s[i + n..];
-            let lower_before = before.to_ascii_lowercase();
-            let keyed = ["user=", "username=", "username:", "logname=", "login="]
-                .iter()
-                .any(|k| {
-                    lower_before
-                        .trim_end()
-                        .trim_end_matches(['"', '\''])
-                        .trim_end()
-                        .ends_with(k)
-                });
-            let path = ["/home/", "/Users/", "C:\\Users\\", "c:\\users\\"]
-                .iter()
-                .any(|p| before.ends_with(p));
+            let keyed = keyed_value_before(before);
+            let path = [
+                "/home/",
+                "/Users/",
+                "C:\\Users\\",
+                "c:\\users\\",
+                "/@home/",
+                "/media/",
+                "/run/media/",
+                "/var/run/media/",
+                "/var/media/",
+                "/var/mail/",
+                "/var/spool/mail/",
+                "/var/spool/cron/",
+                "/var/spool/cron/crontabs/",
+                "/var/lib/AccountsService/users/",
+            ]
+            .iter()
+            .any(|p| before.ends_with(p));
             let at_host = after.starts_with('@')
                 && after[1..]
                     .chars()
                     .next()
-                    .is_some_and(|c| c.is_ascii_alphanumeric());
+                    .is_some_and(|c| c.is_ascii_alphanumeric() || c == '[');
             // A path component named after the user, e.g. the mount root
             // "/ko /home/ko" in /proc/self/mountinfo.
             let component = before.ends_with('/')
@@ -229,10 +241,120 @@ fn redact_short_username(s: &str, user: &str) -> String {
                     .split(':')
                     .nth(1)
                     .is_some_and(|uid| !uid.is_empty() && uid.bytes().all(|c| c.is_ascii_digit()));
-            if left_ok && (right_ok || at_host) && (keyed || path || at_host || passwd || component)
+            // `uid=1000(ko)` / `gid=1000(ko)` from `id`.
+            let id_name = before.ends_with('(')
+                && after.starts_with(')')
+                && before[..before.len() - 1]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| c.is_ascii_digit());
+            // The comment (GECOS) field of a passwd-style line.
+            let gecos = in_passwd_comment(before);
+            // `sudo -u ko`, `chown ko:ko`, `~ko/file`.
+            let trimmed = before.trim_end_matches([' ', '\t']);
+            let dash_u = trimmed.len() < before.len()
+                && trimmed.ends_with("-u")
+                && (trimmed.len() == 2
+                    || trimmed[..trimmed.len() - 2]
+                        .chars()
+                        .next_back()
+                        .is_some_and(char::is_whitespace));
+            let line_start = before.rsplit('\n').next().unwrap_or(before).trim_start();
+            let chown = (line_start.starts_with("chown ") || line_start.starts_with("chgrp "))
+                && (before.ends_with(' ') || before.ends_with(':'));
+            let tilde = before.ends_with('~')
+                && (after.starts_with('/')
+                    || after.is_empty()
+                    || after.starts_with(char::is_whitespace));
+            if left_ok
+                && (right_ok || at_host)
+                && (keyed
+                    || path
+                    || at_host
+                    || passwd
+                    || component
+                    || id_name
+                    || gecos
+                    || dash_u
+                    || chown
+                    || tilde)
             {
                 out.push_str("[redacted-user]");
                 i += n;
+                continue;
+            }
+        }
+        let ch = s[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+/// True when the text before a value ends with a `user`/`username`/`login`/
+/// `logname`/`owner`/`account` key followed by `=` or `:` (JSON, YAML, TOML,
+/// ini; any case; optional quotes and spaces). A line break between the key
+/// and the value does not count.
+fn keyed_value_before(before: &str) -> bool {
+    let is_space = |c: char| c == ' ' || c == '\t';
+    let is_quote = |c: char| c == '"' || c == '\'';
+    let mut t = before.trim_end_matches(is_space);
+    t = t
+        .strip_suffix(is_quote)
+        .unwrap_or(t)
+        .trim_end_matches(is_space);
+    let Some(t) = t.strip_suffix(['=', ':']) else {
+        return false;
+    };
+    let mut t = t.trim_end_matches(is_space);
+    t = t.strip_suffix(is_quote).unwrap_or(t);
+    let key_start = t
+        .char_indices()
+        .rev()
+        .find(|(_, c)| !(c.is_ascii_alphanumeric() || *c == '_' || *c == '-'))
+        .map(|(i, c)| i + c.len_utf8())
+        .unwrap_or(0);
+    let key = t[key_start..].to_ascii_lowercase();
+    matches!(
+        key.as_str(),
+        "user" | "username" | "login" | "logname" | "owner" | "account" | "user_name"
+    )
+}
+
+/// True when `before` is the start of a passwd-style line up to its comment
+/// (GECOS) field: `name:x:1000:1000:`.
+fn in_passwd_comment(before: &str) -> bool {
+    let line = before.rsplit('\n').next().unwrap_or(before);
+    let fields: Vec<&str> = line.split(':').collect();
+    fields.len() == 5
+        && fields[4].is_empty()
+        && !fields[0].is_empty()
+        && !fields[2].is_empty()
+        && fields[2].bytes().all(|c| c.is_ascii_digit())
+        && !fields[3].is_empty()
+        && fields[3].bytes().all(|c| c.is_ascii_digit())
+}
+
+/// Like [`replace_token`], but ASCII case-insensitive.
+fn replace_token_ignore_case(s: &str, needle: &str, repl: &str) -> String {
+    if needle.is_empty() || !s.is_ascii() && !needle.is_ascii() {
+        return replace_token(s, needle, repl);
+    }
+    let lower = s.to_ascii_lowercase();
+    let n = needle.to_ascii_lowercase();
+    if !lower.contains(&n) {
+        return s.to_string();
+    }
+    let bytes = s.as_bytes();
+    let nlen = n.len();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < s.len() {
+        if lower[i..].starts_with(&n) && s.is_char_boundary(i) && s.is_char_boundary(i + nlen) {
+            let left_ok = i == 0 || !is_ident_char(bytes[i - 1]);
+            let right_ok = i + nlen >= bytes.len() || !is_ident_char(bytes[i + nlen]);
+            if left_ok && right_ok {
+                out.push_str(repl);
+                i += nlen;
                 continue;
             }
         }
@@ -443,7 +565,7 @@ mod tests {
             ("ko@worker", "[redacted-user]@worker"),
             (
                 "ko:x:1000:1000:ko:/home/ko:/bin/fish",
-                "[redacted-user]:x:1000:1000:ko:/home/worker:/bin/fish",
+                "[redacted-user]:x:1000:1000:[redacted-user]:/home/worker:/bin/fish",
             ),
             ("cd /home/ko/proj", "cd /home/worker/proj"),
             (
@@ -467,6 +589,12 @@ mod tests {
             "KO",
             "/ko-fi/page and a/ko",
             "see /korea",
+            "KO said",
+            "usbhid.ko",
+            "/lib/modules/6.1/kernel/drivers/hid/usbhid.ko",
+            "user=
+ko",
+            "https://example.com/ko/page",
         ] {
             assert_eq!(redact_with_hints(plain, &h), plain);
         }
@@ -489,5 +617,86 @@ mod tests {
             assert!(out.contains("[redacted-machine-id]"));
         }
         assert_eq!(redact_text("plain text stays"), "plain text stays");
+    }
+
+    fn both_hints(user: &str) -> HostHints {
+        HostHints {
+            home_paths: vec![],
+            usernames: vec![user.into()],
+            hostnames: vec!["DemonOS-PhantomCore".into()],
+        }
+    }
+
+    #[test]
+    fn username_before_at_host_is_redacted_when_hostname_is_known() {
+        let both = both_hints("ko");
+        assert_eq!(
+            redact_with_hints("ko@DemonOS-PhantomCore:~$", &both),
+            "[redacted-user]@[redacted-host]:~$"
+        );
+        assert_eq!(
+            redact_with_hints("ssh-ed25519 AAAAC3Nz ko@DemonOS-PhantomCore", &both),
+            "ssh-ed25519 AAAAC3Nz [redacted-user]@[redacted-host]"
+        );
+        assert_eq!(
+            redact_with_hints("Ko@DemonOS-PhantomCore", &both),
+            "[redacted-user]@[redacted-host]"
+        );
+        let longer = both_hints("alice");
+        assert_eq!(
+            redact_with_hints("alice@DemonOS-PhantomCore", &longer),
+            "[redacted-user]@[redacted-host]"
+        );
+    }
+
+    #[test]
+    fn short_username_in_per_user_paths_and_fields_is_redacted() {
+        let h = hints(&["ko"]);
+        for (input, want) in [
+            ("/run/media/ko/USB", "/run/media/[redacted-user]/USB"),
+            ("/media/ko/USB", "/media/[redacted-user]/USB"),
+            (
+                "/var/run/media/ko/USB",
+                "/var/run/media/[redacted-user]/USB",
+            ),
+            ("/var/mail/ko", "/var/mail/[redacted-user]"),
+            ("/var/spool/mail/ko", "/var/spool/mail/[redacted-user]"),
+            ("/var/spool/cron/ko", "/var/spool/cron/[redacted-user]"),
+            (
+                "/var/lib/AccountsService/users/ko",
+                "/var/lib/AccountsService/users/[redacted-user]",
+            ),
+            ("/@home/ko/proj", "/@home/[redacted-user]/proj"),
+            ("\"username\": \"ko\"", "\"username\": \"[redacted-user]\""),
+            ("\"user\": \"ko\"", "\"user\": \"[redacted-user]\""),
+            ("user: ko", "user: [redacted-user]"),
+            ("owner = \"ko\"", "owner = \"[redacted-user]\""),
+            ("LOGIN = ko", "LOGIN = [redacted-user]"),
+            (
+                "uid=1000(ko) gid=1000(ko)",
+                "uid=1000([redacted-user]) gid=1000([redacted-user])",
+            ),
+            ("sudo -u ko ls", "sudo -u [redacted-user] ls"),
+            (
+                "chown ko:ko file",
+                "chown [redacted-user]:[redacted-user] file",
+            ),
+            ("~ko/file", "~[redacted-user]/file"),
+        ] {
+            assert_eq!(redact_with_hints(input, &h), want, "{input}");
+        }
+    }
+
+    #[test]
+    fn hostname_redaction_ignores_ascii_case() {
+        let both = both_hints("ko");
+        assert_eq!(
+            redact_with_hints("demonoS-phantomcore and DEMONOS-PHANTOMCORE", &both),
+            "[redacted-host] and [redacted-host]"
+        );
+        assert_eq!(
+            redact_with_hints("xDemonOS-PhantomCore", &both),
+            "xDemonOS-PhantomCore"
+        );
     }
 }
