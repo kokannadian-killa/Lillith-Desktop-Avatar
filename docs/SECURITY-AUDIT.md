@@ -22,7 +22,7 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | fixed (PR #19, merged to main) |
 | A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | fixed (PR #19, merged to main) |
 | A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | fixed on `fix/security-lows-r2` |
-| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | partly fixed on `fix/security-a6-rust189` (time 0.3.55, url 2.5.9, rustix 1.1.7; memmap2 0.8.0 remains) |
+| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | partly fixed on `fix/security-a6-rust189` (time 0.3.55, url 2.5.9, rustix 1.1.7, serde_json 1.0.157; memmap2 0.8.0 remains, affected functions not used) |
 | A11 | LOW | Build supply chain | `android/build-apk.sh:264` | fixed on `fix/security-android-build` |
 | A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | fixed on `fix/security-lows-r2` |
 | A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | guard added on `fix/security-lows-r2` (no launcher exists yet) |
@@ -216,7 +216,9 @@ memmap2 follows its parent crates.
 
 **Status: partly fixed on `fix/security-a6-rust189`.** With the MSRV at Rust 1.89, `Cargo.lock` now has time 0.3.45 → 0.3.55 (plus time-core 0.1.9, time-macros 0.2.32, num-conv 0.2.2), url 2.5.8 → 2.5.9 (plus form_urlencoded 1.2.3) and rustix 1.1.5 → 1.1.7. `cargo update -p url` alone left url at 2.5.8, so url was updated with `--precise 2.5.9`. memmap2 0.8.0 is still in the lock: it is required by xkbcommon 0.7.0, which smithay-client-toolkit 0.19.2 pins with `^0.7`. Moving it needs xkbcommon 0.8+ and a smithay-client-toolkit bump, which was not done here. The lock update also re-recorded some existing `windows-sys` dependency edges (0.61.2 → 0.45.0 / 0.52.0 / 0.59.0 / 0.60.2) and dropped a `powerfmt` edge from deranged. Across the whole branch, `hashbrown` 0.14.5 was removed from the lock (rusqlite 0.41 moved `hashlink` to 0.12.3), and libc moved 0.2.191 → 0.2.192.
 
-**Still open:** `serde_json` is still 1.0.154 in the lock. RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 are patched at ≥ 1.0.157, so it needs that update. These advisories were already present on the base and were not listed here before.
+**serde_json: fixed.** `serde_json` moved 1.0.154 → 1.0.157, which patches RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659. Nothing else in the lock changed with it.
+
+**memmap2 0.8.0: open, not reachable.** RUSTSEC-2026-0186 covers only `advise_range`, `unchecked_advise_range`, `flush_range` and `flush_async_range`. The only crate here that uses 0.8.0 is xkbcommon 0.7.0, whose one call is `MmapOptions::map_copy_read_only` (`src/xkb/mod.rs:737-740`), so Lillith never runs the affected code. The other memmap2 in the lock is 0.9.11, the fixed version. The bump waits for a smithay-client-toolkit / winit upgrade. An OSV check of all registry crates in `Cargo.lock` on 2026-12-24 found no other advisory except the unmaintained-crate notices in A14.
 
 ### A11 LOW: the Android build clones llama.cpp by tag
 `build-apk.sh:264` runs `git clone --branch $LLAMA_CPP_TAG` (b11829). Tags can be

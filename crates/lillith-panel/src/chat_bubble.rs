@@ -2762,11 +2762,14 @@ mod tests {
         // While the review is up the input is locked and focus loss doesn't close.
         assert!(b.plan.is_some());
         // Untick item 2, approve the selection.
+        // Click the checkbox itself: a long path makes the row wider than the
+        // bubble, so the row's centre can be scrolled out of view.
         if let Some(r) = rect(("row", 2)) {
-            click(&mut b, r.center());
+            click(&mut b, egui::pos2(r.left() + 6.0, r.center().y));
         } else {
             b.plan_state.checked.remove(&2);
         }
+        assert_eq!(b.plan_state.checked, [1, 3].into(), "item 2 is unticked");
         click(&mut b, named("some-rect").center());
         match req_rx.try_recv() {
             Ok(Req::ApprovePlan { items, .. }) => assert_eq!(items, vec![1, 3]),
