@@ -213,6 +213,11 @@ pub const ENGINE_CONFIG_ENV: &str = "BIOTEKENGINE_CONFIG";
 pub const ENGINE_GUI_PORT: u16 = 8080;
 /// Upstream WebSocket port (hard-coded, binds 0.0.0.0 upstream).
 pub const ENGINE_WS_PORT: u16 = 8765;
+/// A13: bind address any future Biotek Engine launcher must use for
+/// [`ENGINE_WS_PORT`]. Upstream binds every interface. Lillith does not
+/// start the engine today; a launcher added later must bind loopback only
+/// (or firewall the port).
+pub const ENGINE_WS_BIND: &str = "127.0.0.1";
 /// Upstream Prometheus port (documented upstream).
 pub const ENGINE_METRICS_PORT: u16 = 9090;
 
@@ -278,6 +283,14 @@ pub fn engine_paths() -> Option<EnginePaths> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn engine_ws_bind_is_loopback() {
+        assert_eq!(ENGINE_WS_BIND, "127.0.0.1");
+        let ip: std::net::IpAddr = ENGINE_WS_BIND.parse().unwrap();
+        assert!(ip.is_loopback());
+        assert_ne!(ENGINE_WS_BIND, "0.0.0.0");
+    }
 
     fn tmp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!(

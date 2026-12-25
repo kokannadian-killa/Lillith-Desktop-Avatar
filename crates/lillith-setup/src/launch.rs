@@ -29,6 +29,14 @@ impl LaunchCommand {
             .join(" ")
     }
 
+    /// [`to_shell_string`](Self::to_shell_string) as shown on an approval
+    /// card: control, bidi, zero-width and other invisible characters are
+    /// written out as `\u{..}`, so a path cannot hide or reorder text on
+    /// the card. Display only; the argv that runs is unchanged.
+    pub fn to_display_string(&self) -> String {
+        visible_for_card(&self.to_shell_string())
+    }
+
     pub fn to_command(&self) -> Command {
         let mut c = crate::proc::command(&self.program);
         c.args(&self.args);
@@ -88,6 +96,31 @@ pub fn resolve_program(program: &str) -> PathBuf {
         Some(f) => std::path::absolute(&f).unwrap_or(f),
         None => p.to_path_buf(),
     }
+}
+
+/// Control, bidi, zero-width and other invisible formatting characters.
+fn hidden_on_card(c: char) -> bool {
+    c.is_control()
+        || matches!(
+            c,
+            '\u{00AD}' | '\u{034F}' | '\u{061C}' | '\u{115F}' | '\u{1160}'
+                | '\u{17B4}' | '\u{17B5}' | '\u{180B}'..='\u{180F}'
+                | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}'
+                | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}'
+        )
+}
+
+/// `s` with every [`hidden_on_card`] character written as `\u{XXXX}`.
+pub fn visible_for_card(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if hidden_on_card(c) {
+            out.push_str(&format!("\\u{{{:04X}}}", c as u32));
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 fn shell_quote(s: &str) -> String {
@@ -154,6 +187,9 @@ pub fn llama_server_command_with(
         .map(|b| b.display().to_string())
         .or_else(|| (!cfg.llama_server_bin.is_empty()).then(|| cfg.llama_server_bin.clone()))
         .unwrap_or_else(|| "llama-server".into());
+    // Show and run the same resolved absolute path, so PATH cannot swap
+    // the binary after the card is shown. An unresolvable name stays as is.
+    let program = resolve_program(&program).display().to_string();
     let ctx = if cfg.ctx_size == 0 {
         4096
     } else {
@@ -318,9 +354,15 @@ mod tests {
             ..Default::default()
         };
         let c = llama_server_command_with(&cfg, None, 2).unwrap();
+        // The bare name is resolved through PATH, so the card and the
+        // spawn use the same absolute path.
+        let bin = resolve_program("llama-server").display().to_string();
+        assert_eq!(c.program, bin);
         assert_eq!(
             c.to_shell_string(),
-            "llama-server -m /workspace/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 8080 -c 4096 -t 2 --jinja"
+            format!(
+                "{bin} -m /workspace/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 8080 -c 4096 -t 2 --jinja"
+            )
         );
         let cfg = LlmConfig {
             gguf_path: "/home/ko/My Models/it's.gguf".into(),
@@ -335,6 +377,27 @@ mod tests {
         assert!(s.contains("'/home/ko/My Models/it'\"'\"'s.gguf'"), "{s}");
         assert!(s.contains("--host 127.0.0.1 --port 9090"));
         assert!(s.contains("-t 3 "), "configured threads win: {s}");
+    }
+
+    #[test]
+    fn card_display_writes_out_hidden_characters() {
+        let c = LaunchCommand {
+            program: "/opt/llama-server".into(),
+            args: vec![
+                "-m".into(),
+                "/m/a\u{202E}fgg.gguf".into(),
+                "x\ny\u{200B}z".into(),
+            ],
+        };
+        let d = c.to_display_string();
+        assert!(!d.contains('\u{202E}') && !d.contains('\n') && !d.contains('\u{200B}'), "{d}");
+        assert!(d.contains("\\u{202E}") && d.contains("\\u{000A}") && d.contains("\\u{200B}"), "{d}");
+        // Plain commands are shown exactly as the shell line.
+        let plain = LaunchCommand {
+            program: "llama-server".into(),
+            args: vec!["--host".into(), "127.0.0.1".into()],
+        };
+        assert_eq!(plain.to_display_string(), plain.to_shell_string());
     }
 
     #[test]
