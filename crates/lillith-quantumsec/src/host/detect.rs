@@ -2,7 +2,10 @@
 //! real machine, a fixture folder in tests) and never changes anything.
 
 use super::baseline::{backup_copy, key, Baseline, FileSig};
-use super::{sha256, Finding, FindingKind as K, HostDefenseConfig, HostProbe, Remedy, Severity as S};
+use super::{
+    sha256, Finding, FindingKind as K, HostDefenseConfig, HostProbe, ProbeOutput, Remedy,
+    Severity as S,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -88,11 +91,147 @@ fn list_dir(p: &Path) -> Vec<PathBuf> {
 
 fn walk(p: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     for e in list_dir(p) {
-        let Ok(m) = std::fs::symlink_metadata(&e) else { continue };
+        let Ok(m) = std::fs::symlink_metadata(&e) else {
+            continue;
+        };
         if m.is_dir() && depth > 0 {
             walk(&e, depth - 1, out);
         } else if !m.is_dir() {
             out.push(e);
+        }
+    }
+}
+
+/// A "couldn't check" finding: the check did not run, so the result is not "clean".
+pub fn could_not_check(
+    subject: impl Into<String>,
+    what: &str,
+    why: impl std::fmt::Display,
+) -> Finding {
+    Finding::new(
+        K::CouldNotCheck,
+        S::Medium,
+        subject,
+        format!("Couldn't check {what}"),
+        format!("{why}. This check did not run, so it is not a clean result."),
+        vec![],
+    )
+}
+
+/// Reads a text file: `Ok(None)` when it doesn't exist, `Err` when it exists but can't be read.
+fn read_opt(p: &Path) -> Result<Option<String>, std::io::Error> {
+    match std::fs::read_to_string(p) {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// Lists a folder: empty when it doesn't exist; `Err` when it can't be listed.
+fn list_checked(p: &Path) -> Result<Vec<PathBuf>, std::io::Error> {
+    match std::fs::read_dir(p) {
+        Ok(rd) => {
+            let mut v: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+            v.sort();
+            Ok(v)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(e),
+    }
+}
+
+/// Checks that the places the detectors read can actually be read, and
+/// reports every one that can't as "couldn't check".
+pub fn access_checks(root: &Path, accts: &[Account], full: bool, out: &mut Vec<Finding>) {
+    for rel in [
+        "proc",
+        "proc/modules",
+        "proc/sys/kernel/tainted",
+        "proc/net/tcp",
+        "proc/net/tcp6",
+        "proc/net/udp",
+        "proc/net/udp6",
+        "etc/passwd",
+    ] {
+        let p = at(root, rel);
+        let r = if rel == "proc" {
+            std::fs::read_dir(&p).map(|_| ())
+        } else {
+            std::fs::read(&p).map(|_| ())
+        };
+        if let Err(e) = r {
+            out.push(could_not_check(
+                key(&p),
+                rel,
+                format!("{} can't be read: {e}", p.display()),
+            ));
+        }
+    }
+    // Account and key files: missing is normal for some (gshadow, ld.so.preload);
+    // existing but unreadable (permission denied) is "couldn't check".
+    let mut files: Vec<PathBuf> = [
+        "etc/group",
+        "etc/shadow",
+        "etc/gshadow",
+        "etc/sudoers",
+        "etc/ld.so.preload",
+    ]
+    .iter()
+    .map(|r| at(root, r))
+    .collect();
+    files.extend(authorized_keys_files(root, accts));
+    for p in files {
+        if let Err(e) = std::fs::read(&p) {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                out.push(could_not_check(
+                    key(&p),
+                    &p.display().to_string(),
+                    format!("{} exists but can't be read: {e}", p.display()),
+                ));
+            }
+        }
+    }
+    let mut dirs: Vec<PathBuf> = [
+        "etc/sudoers.d",
+        "etc/systemd/system",
+        "etc/systemd/user",
+        "usr/lib/systemd/system",
+        "etc/cron.d",
+        "etc/cron.hourly",
+        "etc/cron.daily",
+        "etc/cron.weekly",
+        "etc/cron.monthly",
+        "etc/profile.d",
+        "etc/xdg/autostart",
+        "var/spool/cron",
+    ]
+    .iter()
+    .map(|d| at(root, d))
+    .collect();
+    for h in homes(root, accts) {
+        dirs.push(h.join(".config/systemd/user"));
+        dirs.push(h.join(".config/autostart"));
+        dirs.push(h.join(".ssh"));
+    }
+    for d in dirs {
+        if let Err(e) = list_checked(&d) {
+            out.push(could_not_check(
+                key(&d),
+                &d.display().to_string(),
+                format!("{} can't be listed: {e}", d.display()),
+            ));
+        }
+    }
+    if full {
+        for d in SUID_DIRS {
+            let p = at(root, d);
+            if let Err(e) = list_checked(&p) {
+                out.push(could_not_check(
+                    format!("suid:{}", key(&p)),
+                    &format!("set-uid files under {}", p.display()),
+                    format!("{} can't be listed: {e}", p.display()),
+                ));
+            }
         }
     }
 }
@@ -222,7 +361,9 @@ pub fn suid_walk(root: &Path, max: usize) -> BTreeSet<String> {
     let mut seen = 0usize;
     let mut stack: Vec<PathBuf> = SUID_DIRS.iter().map(|d| at(root, d)).collect();
     while let Some(d) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&d) else { continue };
+        let Ok(rd) = std::fs::read_dir(&d) else {
+            continue;
+        };
         for e in rd.flatten() {
             seen += 1;
             if seen > max {
@@ -272,14 +413,20 @@ pub fn listeners(root: &Path) -> BTreeMap<String, Listener> {
         ("proc/net/udp", "udp", "07"),
         ("proc/net/udp6", "udp", "07"),
     ] {
-        let Ok(t) = std::fs::read_to_string(at(root, file)) else { continue };
+        let Ok(t) = std::fs::read_to_string(at(root, file)) else {
+            continue;
+        };
         for l in t.lines().skip(1) {
             let f: Vec<&str> = l.split_whitespace().collect();
             if f.len() < 10 || f[3] != state {
                 continue;
             }
-            let Some((addr, port)) = f[1].split_once(':') else { continue };
-            let Ok(port) = u16::from_str_radix(port, 16) else { continue };
+            let Some((addr, port)) = f[1].split_once(':') else {
+                continue;
+            };
+            let Ok(port) = u16::from_str_radix(port, 16) else {
+                continue;
+            };
             let loopback = if addr.len() == 8 {
                 addr.ends_with("7F")
             } else {
@@ -302,9 +449,30 @@ pub fn listeners(root: &Path) -> BTreeMap<String, Listener> {
 /// Binaries whose hashes the baseline keeps.
 pub fn critical_binaries(root: &Path) -> Vec<PathBuf> {
     [
-        "sudo", "su", "passwd", "login", "ssh", "sshd", "ls", "ps", "ss", "netstat", "top", "bash",
-        "sh", "systemctl", "find", "grep", "lsmod", "modprobe", "kill", "id", "crontab", "pacman",
-        "pkexec", "mount",
+        "sudo",
+        "su",
+        "passwd",
+        "login",
+        "ssh",
+        "sshd",
+        "ls",
+        "ps",
+        "ss",
+        "netstat",
+        "top",
+        "bash",
+        "sh",
+        "systemctl",
+        "find",
+        "grep",
+        "lsmod",
+        "modprobe",
+        "kill",
+        "id",
+        "crontab",
+        "pacman",
+        "pkexec",
+        "mount",
     ]
     .iter()
     .map(|b| at(root, &format!("usr/bin/{b}")))
@@ -406,6 +574,7 @@ pub fn scan(
 ) -> Vec<Finding> {
     let mut out = Vec::new();
     let accts = accounts(root);
+    access_checks(root, &accts, full || !base.suid_done, &mut out);
     kernel(root, base, &mut out);
     preload(root, &mut out);
     let procs = processes(root);
@@ -477,7 +646,9 @@ pub fn kernel(root: &Path, base: &Baseline, out: &mut Vec<Finding>) {
 /// `/etc/ld.so.preload` entries (every program loads them).
 pub fn preload(root: &Path, out: &mut Vec<Finding>) {
     let file = at(root, "etc/ld.so.preload");
-    let Ok(t) = std::fs::read_to_string(&file) else { return };
+    let Ok(t) = std::fs::read_to_string(&file) else {
+        return;
+    };
     for e in t
         .split(|c: char| c.is_whitespace() || c == ':')
         .filter(|e| !e.is_empty() && !e.starts_with('#'))
@@ -505,7 +676,9 @@ pub fn env_preload(root: &Path, procs: &[Proc], out: &mut Vec<Finding>) {
             continue;
         };
         for kv in env.split(|b| *b == 0) {
-            let Some(v) = kv.strip_prefix(b"LD_PRELOAD=") else { continue };
+            let Some(v) = kv.strip_prefix(b"LD_PRELOAD=") else {
+                continue;
+            };
             let v = String::from_utf8_lossy(v).to_string();
             if v.trim().is_empty() {
                 continue;
@@ -555,7 +728,16 @@ pub fn suspicious_exe(procs: &[Proc], out: &mut Vec<Finding>) {
             K::SuspiciousExe,
             sev,
             format!("{}:{path}", p.pid),
-            format!("{} (pid {}) {}", p.comm, p.pid, if deleted { "runs a deleted binary" } else { "runs from a temp folder" }),
+            format!(
+                "{} (pid {}) {}",
+                p.comm,
+                p.pid,
+                if deleted {
+                    "runs a deleted binary"
+                } else {
+                    "runs from a temp folder"
+                }
+            ),
             format!("\"{}\" ({path}) {why}.", p.comm),
             remedies,
         ));
@@ -593,7 +775,10 @@ pub fn account_files(
         let k = key(&p);
         let now = FileSig::of(&p);
         let was = base.files.get(&k);
-        let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         let ak = name.starts_with("authorized_keys");
         let state = match (was, &now) {
             (None, Some(_)) => "was added",
@@ -651,27 +836,55 @@ pub fn account_files(
                     a.name,
                     a.uid,
                     a.shell,
-                    if login { " It can log in. If you did not create it, lock it." } else { " It can't log in (a package may have added it)." }
+                    if login {
+                        " It can log in. If you did not create it, lock it."
+                    } else {
+                        " It can't log in (a package may have added it)."
+                    }
                 ),
-                vec![Remedy::LockAccount { user: a.name.clone() }],
+                vec![Remedy::LockAccount {
+                    user: a.name.clone(),
+                }],
             ));
         }
     }
 }
 
 fn unit_remedies(root: &Path, p: &Path) -> Vec<Remedy> {
-    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = p
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let mut r = Vec::new();
-    if name.ends_with(".service") || name.ends_with(".timer") || name.ends_with(".socket") || name.ends_with(".path") {
-        let user = !p.starts_with(at(root, "etc/systemd/system")) && !p.starts_with(at(root, "usr/lib/systemd/system"));
-        r.push(Remedy::DisableUnit { unit: name.clone(), mask: false, user });
-        r.push(Remedy::DisableUnit { unit: name, mask: true, user });
+    if name.ends_with(".service")
+        || name.ends_with(".timer")
+        || name.ends_with(".socket")
+        || name.ends_with(".path")
+    {
+        let user = !p.starts_with(at(root, "etc/systemd/system"))
+            && !p.starts_with(at(root, "usr/lib/systemd/system"));
+        r.push(Remedy::DisableUnit {
+            unit: name.clone(),
+            mask: false,
+            user,
+        });
+        r.push(Remedy::DisableUnit {
+            unit: name,
+            mask: true,
+            user,
+        });
     }
     r
 }
 
 /// New / changed units, timers, cron, rc and autostart files.
-pub fn persistence(root: &Path, dir: &Path, base: &Baseline, accts: &[Account], out: &mut Vec<Finding>) {
+pub fn persistence(
+    root: &Path,
+    dir: &Path,
+    base: &Baseline,
+    accts: &[Account],
+    out: &mut Vec<Finding>,
+) {
     for p in persistence_files(root, accts) {
         let k = key(&p);
         let Some(now) = FileSig::of(&p) else { continue };
@@ -682,10 +895,22 @@ pub fn persistence(root: &Path, dir: &Path, base: &Baseline, accts: &[Account], 
             _ => continue,
         };
         let body = std::fs::read_to_string(&p).unwrap_or_default();
-        let shady = ["/tmp/", "/dev/shm/", "/var/tmp/", "curl ", "wget ", "base64", "nc ", "bash -i"]
-            .iter()
-            .any(|s| body.contains(s));
-        let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let shady = [
+            "/tmp/",
+            "/dev/shm/",
+            "/var/tmp/",
+            "curl ",
+            "wget ",
+            "base64",
+            "nc ",
+            "bash -i",
+        ]
+        .iter()
+        .any(|s| body.contains(s));
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         let mut remedies = unit_remedies(root, &p);
         remedies.extend(revert_or_quarantine(dir, &p, was.is_some()));
         out.push(Finding::new(
@@ -707,8 +932,14 @@ pub fn persistence(root: &Path, dir: &Path, base: &Baseline, accts: &[Account], 
 pub fn cron(root: &Path, base: &Baseline, out: &mut Vec<Finding>) {
     for f in crontab_files(root) {
         let k = key(&f);
-        let Ok(t) = std::fs::read_to_string(&f) else { continue };
-        let old: BTreeSet<&String> = base.cron_lines.get(&k).map(|v| v.iter().collect()).unwrap_or_default();
+        let Ok(t) = std::fs::read_to_string(&f) else {
+            continue;
+        };
+        let old: BTreeSet<&String> = base
+            .cron_lines
+            .get(&k)
+            .map(|v| v.iter().collect())
+            .unwrap_or_default();
         for l in cron_lines(&t) {
             if old.contains(&l) {
                 continue;
@@ -732,7 +963,10 @@ fn pid_for_inode(root: &Path, inode: u64) -> Option<(u32, u64)> {
     let want = format!("socket:[{inode}]");
     for pid in visible_pids(root) {
         for fd in list_dir(&at(root, &format!("proc/{pid}/fd"))) {
-            if std::fs::read_link(&fd).map(|l| l.to_string_lossy() == want).unwrap_or(false) {
+            if std::fs::read_link(&fd)
+                .map(|l| l.to_string_lossy() == want)
+                .unwrap_or(false)
+            {
                 return Some((pid, start_time(root, pid)));
             }
         }
@@ -748,7 +982,10 @@ pub fn listen(root: &Path, base: &Baseline, out: &mut Vec<Finding>) {
         }
         let mut remedies = Vec::new();
         if !l.loopback {
-            remedies.push(Remedy::BlockPort { proto: l.proto.into(), port: l.port });
+            remedies.push(Remedy::BlockPort {
+                proto: l.proto.into(),
+                port: l.port,
+            });
         }
         if let Some((pid, start)) = pid_for_inode(root, l.inode) {
             remedies.push(Remedy::Kill { pid, start });
@@ -775,6 +1012,14 @@ pub fn binaries(root: &Path, base: &Baseline, out: &mut Vec<Finding>) {
     let _ = root;
     for (p, h) in &base.binaries {
         let now = sha256::file_hex(Path::new(p));
+        if now.is_none() {
+            let why = match std::fs::File::open(p) {
+                Err(e) => format!("{p} can't be read: {e}"),
+                Ok(_) => format!("{p} could not be hashed"),
+            };
+            out.push(could_not_check(format!("hash:{p}"), p, why));
+            continue;
+        }
         if now.as_deref() == Some(h.as_str()) {
             continue;
         }
@@ -790,7 +1035,12 @@ pub fn binaries(root: &Path, base: &Baseline, out: &mut Vec<Finding>) {
 }
 
 /// Bursts of authentication failures (journal, or `var/log/auth.log`).
-pub fn auth_failures(root: &Path, cfg: &HostDefenseConfig, probe: &dyn HostProbe, out: &mut Vec<Finding>) {
+pub fn auth_failures(
+    root: &Path,
+    cfg: &HostDefenseConfig,
+    probe: &dyn HostProbe,
+    out: &mut Vec<Finding>,
+) {
     let window = cfg.interval_s.max(600);
     let argv: Vec<String> = [
         "journalctl".to_string(),
@@ -803,17 +1053,59 @@ pub fn auth_failures(root: &Path, cfg: &HostDefenseConfig, probe: &dyn HostProbe
         "SYSLOG_FACILITY=10".into(),
     ]
     .to_vec();
-    let text = probe
-        .read_only(&argv)
-        .or_else(|| std::fs::read_to_string(at(root, "var/log/auth.log")).ok())
-        .unwrap_or_default();
-    let pats = ["authentication failure", "Failed password", "FAILED SU", "Invalid user", "incorrect password attempt", "FAILED LOGIN"];
-    let n = text.lines().filter(|l| pats.iter().any(|p| l.contains(p))).count();
+    let journal = match probe.read_only_checked(&argv) {
+        ProbeOutput::Ran {
+            text,
+            code: Some(0),
+        } if !text.contains("insufficient permissions")
+            && !text.contains("not seeing messages") =>
+        {
+            Some(text)
+        }
+        _ => None,
+    };
+    let text = match journal {
+        Some(t) => t,
+        None => match read_opt(&at(root, "var/log/auth.log")) {
+            Ok(Some(t)) => t,
+            Ok(None) => {
+                out.push(could_not_check(
+                    "auth-log",
+                    "failed logins",
+                    "journalctl could not be read and there is no var/log/auth.log",
+                ));
+                return;
+            }
+            Err(e) => {
+                out.push(could_not_check(
+                    "auth-log",
+                    "failed logins",
+                    format!("journalctl could not be read and var/log/auth.log can't be read: {e}"),
+                ));
+                return;
+            }
+        },
+    };
+    let pats = [
+        "authentication failure",
+        "Failed password",
+        "FAILED SU",
+        "Invalid user",
+        "incorrect password attempt",
+        "FAILED LOGIN",
+    ];
+    let n = text
+        .lines()
+        .filter(|l| pats.iter().any(|p| l.contains(p)))
+        .count();
     if n >= cfg.auth_burst_threshold.max(1) {
         let ssh = text.contains("sshd");
         let mut remedies = Vec::new();
         if ssh {
-            remedies.push(Remedy::BlockPort { proto: "tcp".into(), port: 22 });
+            remedies.push(Remedy::BlockPort {
+                proto: "tcp".into(),
+                port: 22,
+            });
         }
         out.push(Finding::new(
             K::AuthFailures,
@@ -851,6 +1143,9 @@ pub fn suid(root: &Path, base: &Baseline, cfg: &HostDefenseConfig, out: &mut Vec
     }
 }
 
+/// Most pids the hidden-process sweep probes, whatever the settings say.
+pub const SWEEP_HARD_CAP: u32 = 65_536;
+
 /// Pids `kill(pid, 0)` knows about that `proc` doesn't list.
 pub fn hidden(root: &Path, cfg: &HostDefenseConfig, probe: &dyn HostProbe, out: &mut Vec<Finding>) {
     let visible = visible_pids(root);
@@ -858,7 +1153,20 @@ pub fn hidden(root: &Path, cfg: &HostDefenseConfig, probe: &dyn HostProbe, out: 
         .ok()
         .and_then(|s| s.trim().parse().ok())
         .unwrap_or(32768);
-    let top = pid_max.min(cfg.hidden_sweep_max_pid);
+    // Keep the sweep light: never probe more than SWEEP_HARD_CAP pids.
+    let top = pid_max.min(cfg.hidden_sweep_max_pid).min(SWEEP_HARD_CAP);
+    if top < pid_max {
+        out.push(Finding::new(
+            K::CouldNotCheck,
+            S::Info,
+            "hidden-sweep-partial",
+            "Hidden-process sweep was partial",
+            format!(
+                "Only process ids 1 to {top} of {pid_max} were checked for hidden processes, to keep the scan light. A hidden process with a higher id would not be seen, so this is not a clean result for those ids."
+            ),
+            vec![],
+        ));
+    }
     let mut candidates = Vec::new();
     for pid in 1..=top {
         if !visible.contains(&pid) && probe.pid_alive(pid) {
@@ -899,12 +1207,45 @@ pub fn hidden(root: &Path, cfg: &HostDefenseConfig, probe: &dyn HostProbe, out: 
 pub fn pacman(probe: &dyn HostProbe, out: &mut Vec<Finding>) {
     let mut argv = vec!["pacman".to_string(), "-Qkk".into()];
     argv.extend(CRITICAL_PACKAGES.iter().map(|s| s.to_string()));
-    let Some(text) = probe.read_only(&argv) else { return };
+    let text = match probe.read_only_checked(&argv) {
+        ProbeOutput::Unavailable(why) => {
+            out.push(could_not_check(
+                "pacman",
+                "package integrity (pacman -Qkk)",
+                format!("pacman could not be run: {why}"),
+            ));
+            return;
+        }
+        ProbeOutput::Ran { text, code } => {
+            // pacman -Qkk exits non-zero when it finds mismatches; that is a result.
+            // Any other failure (no such tool, database error) is "couldn't check".
+            let failed = code != Some(0) && !text.contains("warning:");
+            if failed {
+                let last = text
+                    .trim()
+                    .lines()
+                    .rev()
+                    .find(|l| !l.starts_with("[exit"))
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                out.push(could_not_check(
+                    "pacman",
+                    "package integrity (pacman -Qkk)",
+                    format!("pacman -Qkk did not finish normally (exit {code:?}) {last}"),
+                ));
+                return;
+            }
+            text
+        }
+    };
     for l in text.lines() {
         if l.starts_with("backup file:") {
             continue;
         }
-        let Some(rest) = l.strip_prefix("warning: ") else { continue };
+        let Some(rest) = l.strip_prefix("warning: ") else {
+            continue;
+        };
         let checksum = rest.contains("checksum mismatch");
         let size = rest.contains("Size mismatch");
         if !checksum && !size {

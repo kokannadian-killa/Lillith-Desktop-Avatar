@@ -9,7 +9,9 @@
 //! and permanent removal of a quarantined item is handed to the existing
 //! Signed-tier delete ([`HostDefense::purge_request`]).
 
-use super::baseline::{self, backup_copy, write_private, Baseline, FileSig};
+use super::baseline::{
+    self, backup_copy, ensure_private_dir, write_private, Baseline, BaselineStatus, FileSig,
+};
 use super::detect::{self, at};
 use super::{euid, Finding, HostDefenseConfig, HostProbe, LiveProbe, Remedy};
 use crate::lockdown::{ConsentToken, LockdownProposal};
@@ -101,7 +103,11 @@ impl Step {
 
     /// The step as one shell line (each word quoted when needed).
     pub fn shell(&self) -> String {
-        self.argv().iter().map(|w| quote(w)).collect::<Vec<_>>().join(" ")
+        self.argv()
+            .iter()
+            .map(|w| quote(w))
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
@@ -192,7 +198,11 @@ impl RemedyPlan {
 
     /// The exact command line shown on the consent dialog.
     pub fn command_line(&self) -> String {
-        self.argv().iter().map(|w| quote(w)).collect::<Vec<_>>().join(" ")
+        self.argv()
+            .iter()
+            .map(|w| quote(w))
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     /// The blood-seal detail block: exact command, steps, undo.
@@ -271,6 +281,54 @@ pub enum RemedyError {
     Io(String),
 }
 
+/// Fresh suffix for a plan id: time in nanoseconds plus a counter, hex.
+fn unique_suffix() -> String {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let t = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    let c = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    format!(
+        "{:016x}",
+        t ^ c.rotate_left(32) ^ (u64::from(std::process::id()) << 48)
+    )
+}
+
+/// The unique suffix of a plan id `hd-<hash>-<suffix>`, if it has that shape.
+fn plan_suffix(id: &str) -> Option<&str> {
+    let rest = id.strip_prefix("hd-")?;
+    let (hash, suffix) = rest.split_once('-')?;
+    let hex = |s: &str| s.len() == 16 && s.chars().all(|c| c.is_ascii_hexdigit());
+    (hex(hash) && hex(suffix)).then_some(suffix)
+}
+
+/// Whether `d` is `dir` itself or a folder below it, with no `..` components
+/// and no symlink on the way (so a link can't point the 0700 chmod outside).
+pub(crate) fn inside_data_dir(dir: &Path, d: &Path) -> bool {
+    if !d.starts_with(dir) {
+        return false;
+    }
+    let Ok(rel) = d.strip_prefix(dir) else {
+        return false;
+    };
+    if rel
+        .components()
+        .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        return false;
+    }
+    let mut cur = dir.to_path_buf();
+    for c in rel.components() {
+        cur.push(c);
+        match std::fs::symlink_metadata(&cur) {
+            Ok(m) if m.file_type().is_symlink() => return false,
+            _ => {}
+        }
+    }
+    !matches!(std::fs::symlink_metadata(dir), Ok(m) if m.file_type().is_symlink())
+}
+
 /// Runs a plan's command.
 pub trait StepRunner: Send {
     /// Run `plan` (its exact argv). Returns the output on success.
@@ -343,9 +401,8 @@ pub struct HostDefense {
 impl HostDefense {
     /// The real machine (`/`), data under `~/.biotek/quantumsec/host-defense`.
     pub fn open_default() -> std::io::Result<Self> {
-        let dir = super::default_dir().ok_or_else(|| {
-            std::io::Error::new(std::io::ErrorKind::NotFound, "no Biotek home")
-        })?;
+        let dir = super::default_dir()
+            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no Biotek home"))?;
         Ok(Self::new(
             PathBuf::from("/"),
             dir,
@@ -361,7 +418,7 @@ impl HostDefense {
         runner: Box<dyn StepRunner>,
         probe: Box<dyn HostProbe + Send>,
     ) -> Self {
-        let _ = std::fs::create_dir_all(&dir);
+        let _ = ensure_private_dir(&dir);
         let cfg = HostDefenseConfig::load(&dir);
         Self {
             root,
@@ -377,12 +434,21 @@ impl HostDefense {
         &self.dir
     }
 
-    /// Saved baseline, or a new one (built and saved) on first run.
+    /// Saved baseline, or a new one (built and saved) on a genuine first run.
+    /// A damaged baseline is never rebuilt here: the saved (damaged) state is
+    /// left alone and an empty baseline is returned. Use [`Self::rebaseline`]
+    /// only after the user reviewed the damage.
     pub fn baseline(&mut self) -> Baseline {
-        if let Some(b) = Baseline::load(&self.dir) {
-            return b;
+        match Baseline::status(&self.dir) {
+            BaselineStatus::Intact(b) => *b,
+            BaselineStatus::Missing => self.rebaseline(),
+            BaselineStatus::Damaged(_) => Baseline::default(),
         }
-        self.rebaseline()
+    }
+
+    /// State of the saved baseline (missing / intact / damaged).
+    pub fn baseline_status(&self) -> BaselineStatus {
+        Baseline::status(&self.dir)
     }
 
     /// Throw the baseline away and take a new one (e.g. after an update).
@@ -395,14 +461,37 @@ impl HostDefense {
 
     /// One scan (`full` adds the slow detectors). Saves `findings.json`.
     pub fn scan(&mut self, full: bool) -> Vec<Finding> {
-        let first = Baseline::load(&self.dir).is_none();
-        let b = self.baseline();
-        if first {
-            // The first run only records what normal looks like.
-            let _ = self.save_findings(&[]);
-            return Vec::new();
-        }
-        let f = detect::scan(&self.root, &self.dir, &b, &self.cfg, self.probe.as_ref(), full);
+        let b = match Baseline::status(&self.dir) {
+            BaselineStatus::Intact(b) => *b,
+            BaselineStatus::Missing => {
+                // The first run only records what normal looks like.
+                self.rebaseline();
+                let _ = self.save_findings(&[]);
+                return Vec::new();
+            }
+            BaselineStatus::Damaged(why) => {
+                let f = vec![Finding::new(
+                    super::FindingKind::BaselineDamaged,
+                    super::Severity::High,
+                    "baseline",
+                    "The saved baseline is damaged",
+                    format!(
+                        "{why}. QuantumSec did not rebuild it, because a new baseline would treat any current compromise as normal. Checks that compare with the baseline were skipped, so this is not a clean result. Review the system, then take a new baseline only if you trust it."
+                    ),
+                    vec![],
+                )];
+                let _ = self.save_findings(&f);
+                return f;
+            }
+        };
+        let f = detect::scan(
+            &self.root,
+            &self.dir,
+            &b,
+            &self.cfg,
+            self.probe.as_ref(),
+            full,
+        );
         let _ = self.save_findings(&f);
         f
     }
@@ -418,12 +507,6 @@ impl HostDefense {
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default()
-    }
-
-    fn audit_len(&self) -> usize {
-        std::fs::read_to_string(self.audit_path())
-            .map(|s| s.lines().count())
-            .unwrap_or(0)
     }
 
     /// `audit.jsonl` (append-only, owner-only).
@@ -463,7 +546,10 @@ impl HostDefense {
     /// The last `n` audit lines (newest last).
     pub fn audit_tail(&self, n: usize) -> Vec<AuditEntry> {
         let t = std::fs::read_to_string(self.audit_path()).unwrap_or_default();
-        let v: Vec<AuditEntry> = t.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+        let v: Vec<AuditEntry> = t
+            .lines()
+            .filter_map(|l| serde_json::from_str(l).ok())
+            .collect();
         v[v.len().saturating_sub(n)..].to_vec()
     }
 
@@ -499,12 +585,15 @@ impl HostDefense {
     /// only with the typed phrase).
     pub fn purge_request(&self, id: &str) -> Option<PlanRequest> {
         let m = self.manifest(id)?;
-        m.payload.parent().map(|p| PlanRequest::Delete { path: p.into() })
+        m.payload
+            .parent()
+            .map(|p| PlanRequest::Delete { path: p.into() })
     }
 
     /// What the last applied fix was, if it can be undone.
     pub fn last_undoable(&self) -> Option<String> {
-        let r: UndoRecord = serde_json::from_str(&std::fs::read_to_string(self.undo_path()).ok()?).ok()?;
+        let r: UndoRecord =
+            serde_json::from_str(&std::fs::read_to_string(self.undo_path()).ok()?).ok()?;
         Some(r.summary)
     }
 
@@ -520,10 +609,17 @@ impl HostDefense {
 
     /// Lays out a remedy. Reads only; nothing changes.
     pub fn plan(&self, remedy: &Remedy) -> Result<RemedyPlan, RemedyError> {
-        let seq = self.audit_len();
+        self.plan_with_suffix(remedy, &unique_suffix())
+    }
+
+    /// Same as [`plan`], with the given unique id suffix (apply rebuilds the
+    /// approved plan with the suffix that was on the card).
+    fn plan_with_suffix(&self, remedy: &Remedy, suffix: &str) -> Result<RemedyPlan, RemedyError> {
+        // The id depends only on the remedy and the target's current state, not on
+        // the audit log length: a refused attempt is audited, and counting those
+        // lines would change the id and make the approved plan look stale.
         let mut state = std::collections::hash_map::DefaultHasher::new();
         remedy.hash(&mut state);
-        seq.hash(&mut state);
         let target_sig = |p: &Path| format!("{:?}", FileSig::of(p));
         match remedy {
             Remedy::Quarantine { path } | Remedy::RevertFromBaseline { path } => {
@@ -535,7 +631,7 @@ impl HostDefense {
             Remedy::Kill { pid, .. } => detect::start_time(&self.root, *pid).hash(&mut state),
             _ => {}
         }
-        let id = format!("hd-{:016x}", state.finish());
+        let id = format!("hd-{:016x}-{suffix}", state.finish());
         let backups = self.dir.join("backups").join(&id);
         let staging = self.dir.join("staging").join(&id);
         let mut p = RemedyPlan {
@@ -563,16 +659,31 @@ impl HostDefense {
                 let qdir = self.dir.join("quarantine").join(&id);
                 let payload = qdir.join("payload");
                 p.elevated = self.needs_root(path);
-                p.summary = format!("Quarantine {} (moved, not deleted; restorable)", path.display());
+                p.summary = format!(
+                    "Quarantine {} (moved, not deleted; restorable)",
+                    path.display()
+                );
                 p.prepare_dirs.push(qdir);
-                p.steps.push(Step::Move { from: path.clone(), to: payload.clone() });
+                p.steps.push(Step::Move {
+                    from: path.clone(),
+                    to: payload.clone(),
+                });
                 let is_link = sig.link.is_some();
                 if !is_link {
-                    p.steps.push(Step::Chmod { path: payload.clone(), mode: 0 });
+                    p.steps.push(Step::Chmod {
+                        path: payload.clone(),
+                        mode: 0,
+                    });
                 }
-                p.undo.push(Step::Move { from: payload.clone(), to: path.clone() });
+                p.undo.push(Step::Move {
+                    from: payload.clone(),
+                    to: path.clone(),
+                });
                 if !is_link {
-                    p.undo.push(Step::Chmod { path: path.clone(), mode: sig.perm() });
+                    p.undo.push(Step::Chmod {
+                        path: path.clone(),
+                        mode: sig.perm(),
+                    });
                 }
                 p.quarantine = Some(QuarantineManifest {
                     id: id.clone(),
@@ -595,14 +706,28 @@ impl HostDefense {
                     return refuse("already restored");
                 }
                 if m.original.exists() {
-                    return refuse("something else is at the original place now; nothing is overwritten");
+                    return refuse(
+                        "something else is at the original place now; nothing is overwritten",
+                    );
                 }
                 p.elevated = m.uid != euid();
                 p.summary = format!("Restore {} from quarantine", m.original.display());
-                p.steps.push(Step::Move { from: m.payload.clone(), to: m.original.clone() });
-                p.steps.push(Step::Chmod { path: m.original.clone(), mode: m.mode });
-                p.undo.push(Step::Move { from: m.original.clone(), to: m.payload.clone() });
-                p.undo.push(Step::Chmod { path: m.payload.clone(), mode: 0 });
+                p.steps.push(Step::Move {
+                    from: m.payload.clone(),
+                    to: m.original.clone(),
+                });
+                p.steps.push(Step::Chmod {
+                    path: m.original.clone(),
+                    mode: m.mode,
+                });
+                p.undo.push(Step::Move {
+                    from: m.original.clone(),
+                    to: m.payload.clone(),
+                });
+                p.undo.push(Step::Chmod {
+                    path: m.payload.clone(),
+                    mode: 0,
+                });
             }
             Remedy::Kill { pid, start } => {
                 if *pid <= 1 || *pid == std::process::id() {
@@ -617,10 +742,19 @@ impl HostDefense {
                     .unwrap_or(0);
                 p.elevated = owner != euid();
                 p.summary = format!("Stop process {pid} (SIGTERM)");
-                p.steps.push(Step::Exec(vec!["kill".into(), "-TERM".into(), "--".into(), pid.to_string()]));
+                p.steps.push(Step::Exec(vec![
+                    "kill".into(),
+                    "-TERM".into(),
+                    "--".into(),
+                    pid.to_string(),
+                ]));
             }
             Remedy::DisableUnit { unit, mask, user } => {
-                if unit.is_empty() || !unit.chars().all(|c| c.is_ascii_alphanumeric() || "@._:-\\".contains(c)) {
+                if unit.is_empty()
+                    || !unit
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "@._:-\\".contains(c))
+                {
                     return refuse("odd unit name");
                 }
                 let sc = |args: &[&str]| {
@@ -634,14 +768,23 @@ impl HostDefense {
                     Step::Exec(v)
                 };
                 p.elevated = !*user;
-                p.summary = format!("{} {unit}", if *mask { "Mask (and stop)" } else { "Disable (and stop)" });
-                p.steps.push(sc(&[if *mask { "mask" } else { "disable" }, "--now"]));
+                p.summary = format!(
+                    "{} {unit}",
+                    if *mask {
+                        "Mask (and stop)"
+                    } else {
+                        "Disable (and stop)"
+                    }
+                );
+                p.steps
+                    .push(sc(&[if *mask { "mask" } else { "disable" }, "--now"]));
                 if *mask {
                     p.undo.push(sc(&["unmask"]));
                 }
                 p.undo.push(sc(&["enable", "--now"]));
             }
-            Remedy::RemoveCronEntry { file, line } | Remedy::RemovePreloadEntry { file, entry: line } => {
+            Remedy::RemoveCronEntry { file, line }
+            | Remedy::RemovePreloadEntry { file, entry: line } => {
                 let preload = matches!(remedy, Remedy::RemovePreloadEntry { .. });
                 let Some(sig) = FileSig::of(file) else {
                     return refuse("that file is gone");
@@ -658,47 +801,102 @@ impl HostDefense {
                                 .join(" ")
                         })
                         .filter(|l| !l.is_empty())
-                        .map(|l| format!("{l}\n"))
-                        .collect()
+                        .fold(String::new(), |mut acc, l| {
+                            acc.push_str(&l);
+                            acc.push('\n');
+                            acc
+                        })
                 } else {
                     text.lines()
                         .filter(|l| l.trim_end() != line.trim_end())
-                        .map(|l| format!("{l}\n"))
-                        .collect()
+                        .fold(String::new(), |mut acc, l| {
+                            acc.push_str(l);
+                            acc.push('\n');
+                            acc
+                        })
                 };
                 if new == text {
                     return refuse("that entry isn't there any more");
                 }
-                let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or("file".into());
+                let name = file
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or("file".into());
                 let backup = backups.join(&name);
                 let staged = staging.join(&name);
                 p.elevated = self.needs_root(file);
                 p.summary = format!(
                     "Remove {} \"{line}\" from {} (backup kept)",
-                    if preload { "preload entry" } else { "cron line" },
+                    if preload {
+                        "preload entry"
+                    } else {
+                        "cron line"
+                    },
                     file.display()
                 );
                 p.prepare_dirs.extend([backups.clone(), staging.clone()]);
                 p.staged.push((staged.clone(), new.into_bytes()));
-                p.steps.push(Step::Copy { from: file.clone(), to: backup.clone() });
-                p.steps.push(Step::Install { from: staged, to: file.clone(), mode: sig.perm(), uid: sig.uid, gid: sig.gid });
-                p.undo.push(Step::Install { from: backup, to: file.clone(), mode: sig.perm(), uid: sig.uid, gid: sig.gid });
+                p.steps.push(Step::Copy {
+                    from: file.clone(),
+                    to: backup.clone(),
+                });
+                p.steps.push(Step::Install {
+                    from: staged,
+                    to: file.clone(),
+                    mode: sig.perm(),
+                    uid: sig.uid,
+                    gid: sig.gid,
+                });
+                p.undo.push(Step::Install {
+                    from: backup,
+                    to: file.clone(),
+                    mode: sig.perm(),
+                    uid: sig.uid,
+                    gid: sig.gid,
+                });
             }
             Remedy::Rmmod { module, blacklist } => {
-                if module.is_empty() || !module.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+                if module.is_empty()
+                    || !module
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                {
                     return refuse("odd module name");
                 }
-                p.summary = format!("Unload kernel module {module}{}", if *blacklist { " and blacklist it" } else { "" });
-                p.steps.push(Step::Exec(vec!["rmmod".into(), "--".into(), module.clone()]));
+                p.summary = format!(
+                    "Unload kernel module {module}{}",
+                    if *blacklist { " and blacklist it" } else { "" }
+                );
+                p.steps.push(Step::Exec(vec![
+                    "rmmod".into(),
+                    "--".into(),
+                    module.clone(),
+                ]));
                 if *blacklist {
-                    let conf = at(&self.root, &format!("etc/modprobe.d/lillith-qsec-{module}.conf"));
+                    let conf = at(
+                        &self.root,
+                        &format!("etc/modprobe.d/lillith-qsec-{module}.conf"),
+                    );
                     let staged = staging.join("blacklist.conf");
                     p.prepare_dirs.extend([backups.clone(), staging.clone()]);
                     p.staged.push((staged.clone(), format!("# QuantumSec host defense ({id})\nblacklist {module}\ninstall {module} /bin/false\n").into_bytes()));
-                    p.steps.push(Step::Install { from: staged, to: conf.clone(), mode: 0o644, uid: 0, gid: 0 });
-                    p.undo.push(Step::Move { from: conf, to: backups.join("blacklist.conf") });
+                    p.steps.push(Step::Install {
+                        from: staged,
+                        to: conf.clone(),
+                        mode: 0o644,
+                        uid: 0,
+                        gid: 0,
+                    });
+                    p.undo.push(Step::Move {
+                        from: conf,
+                        to: backups.join("blacklist.conf"),
+                    });
                 }
-                p.undo.push(Step::Exec(vec!["modprobe".into(), "--".into(), module.clone()]));
+                p.undo.push(Step::Exec(vec![
+                    "modprobe".into(),
+                    "--".into(),
+                    module.clone(),
+                ]));
             }
             Remedy::RevertFromBaseline { path } => {
                 let copy = backup_copy(&self.dir, path);
@@ -707,48 +905,124 @@ impl HostDefense {
                 }
                 let base = Baseline::load(&self.dir).unwrap_or_default();
                 let k = baseline::key(path);
-                let was = base.files.get(&k).or_else(|| base.persistence.get(&k)).cloned();
+                let was = base
+                    .files
+                    .get(&k)
+                    .or_else(|| base.persistence.get(&k))
+                    .cloned();
                 let now = FileSig::of(path);
                 let sig = was.or_else(|| now.clone()).unwrap_or_default();
-                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or("file".into());
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or("file".into());
                 p.elevated = self.needs_root(path) || sig.uid != euid();
-                p.summary = format!("Revert {} to the baseline copy (current one backed up)", path.display());
+                p.summary = format!(
+                    "Revert {} to the baseline copy (current one backed up)",
+                    path.display()
+                );
                 p.prepare_dirs.push(backups.clone());
                 let backup = backups.join(&name);
                 if let Some(n) = &now {
-                    p.steps.push(Step::Copy { from: path.clone(), to: backup.clone() });
-                    p.undo.push(Step::Install { from: backup, to: path.clone(), mode: n.perm(), uid: n.uid, gid: n.gid });
+                    p.steps.push(Step::Copy {
+                        from: path.clone(),
+                        to: backup.clone(),
+                    });
+                    p.undo.push(Step::Install {
+                        from: backup,
+                        to: path.clone(),
+                        mode: n.perm(),
+                        uid: n.uid,
+                        gid: n.gid,
+                    });
                 } else {
-                    p.undo.push(Step::Move { from: path.clone(), to: backups.join(format!("reverted-{name}")) });
+                    p.undo.push(Step::Move {
+                        from: path.clone(),
+                        to: backups.join(format!("reverted-{name}")),
+                    });
                 }
-                p.steps.push(Step::Install { from: copy, to: path.clone(), mode: sig.perm(), uid: sig.uid, gid: sig.gid });
+                p.steps.push(Step::Install {
+                    from: copy,
+                    to: path.clone(),
+                    mode: sig.perm(),
+                    uid: sig.uid,
+                    gid: sig.gid,
+                });
             }
             Remedy::BlockPort { proto, port } => {
                 if proto != "tcp" && proto != "udp" {
                     return refuse("only tcp or udp");
                 }
                 let t = format!("lillith_qsec_{proto}_{port}");
-                let nft = |w: &[&str]| Step::Exec(std::iter::once("nft").chain(w.iter().copied()).map(String::from).collect());
-                p.summary = format!("Block incoming {} port {port} (nftables table {t}; until reboot)", proto.to_uppercase());
+                let nft = |w: &[&str]| {
+                    Step::Exec(
+                        std::iter::once("nft")
+                            .chain(w.iter().copied())
+                            .map(String::from)
+                            .collect(),
+                    )
+                };
+                p.summary = format!(
+                    "Block incoming {} port {port} (nftables table {t}; until reboot)",
+                    proto.to_uppercase()
+                );
                 p.steps.push(nft(&["add", "table", "inet", &t]));
-                p.steps.push(nft(&["add", "chain", "inet", &t, "input", "{ type filter hook input priority -10 ; policy accept ; }"]));
-                p.steps.push(nft(&["add", "rule", "inet", &t, "input", proto, "dport", &port.to_string(), "drop"]));
+                p.steps.push(nft(&[
+                    "add",
+                    "chain",
+                    "inet",
+                    &t,
+                    "input",
+                    "{ type filter hook input priority -10 ; policy accept ; }",
+                ]));
+                p.steps.push(nft(&[
+                    "add",
+                    "rule",
+                    "inet",
+                    &t,
+                    "input",
+                    proto,
+                    "dport",
+                    &port.to_string(),
+                    "drop",
+                ]));
                 p.undo.push(nft(&["delete", "table", "inet", &t]));
             }
             Remedy::LockAccount { user } => {
-                if user.is_empty() || !user.chars().all(|c| c.is_ascii_alphanumeric() || "._-$".contains(c)) {
+                if user.is_empty()
+                    || !user
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "._-$".contains(c))
+                {
                     return refuse("odd account name");
                 }
                 if user == "root" {
                     return refuse("locking root could lock you out of repairs");
                 }
                 let me = euid();
-                if detect::accounts(&self.root).iter().any(|a| a.name == *user && a.uid == me) {
+                if detect::accounts(&self.root)
+                    .iter()
+                    .any(|a| a.name == *user && a.uid == me)
+                {
                     return refuse("that's your own account");
                 }
                 p.summary = format!("Lock account {user} (no password logins; account expired)");
-                p.steps.push(Step::Exec(vec!["usermod".into(), "-L".into(), "-e".into(), "1".into(), "--".into(), user.clone()]));
-                p.undo.push(Step::Exec(vec!["usermod".into(), "-U".into(), "-e".into(), String::new(), "--".into(), user.clone()]));
+                p.steps.push(Step::Exec(vec![
+                    "usermod".into(),
+                    "-L".into(),
+                    "-e".into(),
+                    "1".into(),
+                    "--".into(),
+                    user.clone(),
+                ]));
+                p.undo.push(Step::Exec(vec![
+                    "usermod".into(),
+                    "-U".into(),
+                    "-e".into(),
+                    String::new(),
+                    "--".into(),
+                    user.clone(),
+                ]));
             }
             Remedy::UndoLast => {
                 let r: UndoRecord = std::fs::read_to_string(self.undo_path())
@@ -779,39 +1053,68 @@ impl HostDefense {
     ) -> Result<String, RemedyError> {
         let cmd = plan.command_line();
         let refuse = |me: &Self, e: RemedyError| {
-            me.audit("refused", &plan.id, &plan.summary, &cmd, &e.to_string(), "", "");
+            me.audit(
+                "refused",
+                &plan.id,
+                &plan.summary,
+                &cmd,
+                &e.to_string(),
+                "",
+                "",
+            );
             Err(e)
         };
         let Some(mut ap) = approval else {
             return refuse(self, RemedyError::ConsentRequired);
         };
-        if ap.token.proposal_id != plan.id || ap.token.consumed {
+        // The token must be unused, issued for this plan id, and sealed for
+        // the exact command line shown on the blood seal (binding hash).
+        if ap.token.proposal_id() != plan.id
+            || ap.token.consumed
+            || !ap.token.matches(&plan.proposal())
+        {
             return refuse(self, RemedyError::TokenMismatch);
         }
         if ap.click.shown() != plan.fingerprint {
             return refuse(self, RemedyError::ClickMismatch);
         }
-        match self.plan(&plan.remedy) {
-            Ok(fresh) if fresh.fingerprint == plan.fingerprint => {}
+        // Use the freshly rebuilt plan for what gets prepared, so a caller
+        // can't hand in a plan whose prepare_dirs / staged lists were edited.
+        // Rebuild with the id of the plan that was shown and approved, so the
+        // unique suffix stays the one on the card.
+        let Some(suffix) = plan_suffix(&plan.id) else {
+            return refuse(self, RemedyError::Stale);
+        };
+        let fresh = match self.plan_with_suffix(&plan.remedy, suffix) {
+            Ok(fresh) if fresh.fingerprint == plan.fingerprint && fresh.id == plan.id => fresh,
             Ok(_) => return refuse(self, RemedyError::Stale),
             Err(e) => return refuse(self, e),
+        };
+        for d in &fresh.prepare_dirs {
+            // 0700 only for folders inside our own data folder; anything else
+            // is created with normal permissions and never chmodded.
+            let r = if inside_data_dir(&self.dir, d) {
+                ensure_private_dir(d)
+            } else {
+                std::fs::create_dir_all(d)
+            };
+            r.map_err(|e| RemedyError::Io(e.to_string()))?;
         }
-        for d in &plan.prepare_dirs {
-            std::fs::create_dir_all(d).map_err(|e| RemedyError::Io(e.to_string()))?;
-        }
-        for (path, bytes) in &plan.staged {
+        for (path, bytes) in &fresh.staged {
             write_private(path, bytes).map_err(|e| RemedyError::Io(e.to_string()))?;
         }
         ap.token.consumed = true;
-        let nonce = ap.token.nonce.clone();
+        let nonce = ap.token.nonce().to_owned();
         let src = ap.click.source();
         match self.runner.run(plan) {
             Ok(out) => {
                 if let Some(m) = &plan.quarantine {
-                    let _ = std::fs::create_dir_all(self.manifests_dir());
+                    let _ = ensure_private_dir(&self.manifests_dir());
                     let _ = write_private(
                         &self.manifests_dir().join(format!("{}.json", m.id)),
-                        serde_json::to_string_pretty(m).unwrap_or_default().as_bytes(),
+                        serde_json::to_string_pretty(m)
+                            .unwrap_or_default()
+                            .as_bytes(),
                     );
                 }
                 if let Remedy::RestoreQuarantine { id } = &plan.remedy {
@@ -819,18 +1122,26 @@ impl HostDefense {
                         m.restored = true;
                         let _ = write_private(
                             &self.manifests_dir().join(format!("{id}.json")),
-                            serde_json::to_string_pretty(&m).unwrap_or_default().as_bytes(),
+                            serde_json::to_string_pretty(&m)
+                                .unwrap_or_default()
+                                .as_bytes(),
                         );
                     }
                 }
                 if matches!(plan.remedy, Remedy::UndoLast) {
                     let _ = std::fs::rename(self.undo_path(), self.dir.join("undo-done.json"));
-                    if let Some(m) = self.quarantine_list().into_iter().find(|m| plan.steps.iter().any(|s| matches!(s, Step::Move { from, .. } if *from == m.payload))) {
+                    if let Some(m) = self.quarantine_list().into_iter().find(|m| {
+                        plan.steps
+                            .iter()
+                            .any(|s| matches!(s, Step::Move { from, .. } if *from == m.payload))
+                    }) {
                         let mut m = m;
                         m.restored = true;
                         let _ = write_private(
                             &self.manifests_dir().join(format!("{}.json", m.id)),
-                            serde_json::to_string_pretty(&m).unwrap_or_default().as_bytes(),
+                            serde_json::to_string_pretty(&m)
+                                .unwrap_or_default()
+                                .as_bytes(),
                         );
                     }
                     self.audit("undone", &plan.id, &plan.summary, &cmd, &out, &nonce, src);
@@ -841,7 +1152,10 @@ impl HostDefense {
                         undo: plan.undo.clone(),
                         elevated: plan.elevated,
                     };
-                    let _ = write_private(&self.undo_path(), serde_json::to_string(&rec).unwrap_or_default().as_bytes());
+                    let _ = write_private(
+                        &self.undo_path(),
+                        serde_json::to_string(&rec).unwrap_or_default().as_bytes(),
+                    );
                     self.audit("applied", &plan.id, &plan.summary, &cmd, &out, &nonce, src);
                 }
                 Ok(out)

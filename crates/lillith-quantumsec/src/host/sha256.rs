@@ -100,7 +100,14 @@ impl Sha256 {
         let mut b = self.buf;
         b[56..].copy_from_slice(&bits.to_be_bytes());
         self.block(&b);
-        self.h.iter().map(|v| format!("{v:08x}")).collect()
+        {
+            use std::fmt::Write as _;
+            let mut out = String::with_capacity(64);
+            for v in self.h {
+                let _ = write!(out, "{v:08x}");
+            }
+            out
+        }
     }
 }
 

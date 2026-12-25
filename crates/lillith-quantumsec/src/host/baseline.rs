@@ -156,18 +156,95 @@ impl Baseline {
         dir.join("baseline.json")
     }
 
-    /// Load the saved baseline.
+    /// Load the saved baseline (only when it is intact; see [`Self::status`]).
     pub fn load(dir: &Path) -> Option<Self> {
-        let s = std::fs::read_to_string(Self::path(dir)).ok()?;
-        serde_json::from_str(&s).ok()
+        match Self::status(dir) {
+            BaselineStatus::Intact(b) => Some(*b),
+            _ => None,
+        }
     }
 
-    /// Save (owner-only file).
-    pub fn save(&self, dir: &Path) -> std::io::Result<()> {
-        std::fs::create_dir_all(dir)?;
-        let s = serde_json::to_string(self).map_err(std::io::Error::other)?;
-        write_private(&Self::path(dir), s.as_bytes())
+    /// `dir/baseline.sha256`: the SHA-256 of `baseline.json` when it was saved.
+    pub fn hash_path(dir: &Path) -> PathBuf {
+        dir.join("baseline.sha256")
     }
+
+    /// `dir/baseline.stamp`: written once a baseline exists, so a deleted
+    /// `baseline.json` is told apart from a genuine first run.
+    pub fn stamp_path(dir: &Path) -> PathBuf {
+        dir.join("baseline.stamp")
+    }
+
+    /// Whether the saved baseline is missing, intact, or damaged.
+    pub fn status(dir: &Path) -> BaselineStatus {
+        let path = Self::path(dir);
+        let bytes = match std::fs::read(&path) {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                if Self::stamp_path(dir).exists()
+                    || Self::hash_path(dir).exists()
+                    || audit_has_baseline(dir)
+                {
+                    return BaselineStatus::Damaged(
+                        "baseline.json was deleted after a baseline was made".into(),
+                    );
+                }
+                return BaselineStatus::Missing;
+            }
+            Err(e) => {
+                return BaselineStatus::Damaged(format!("baseline.json can't be read: {e}"));
+            }
+        };
+        let want = match std::fs::read_to_string(Self::hash_path(dir)) {
+            Ok(h) => h.trim().to_string(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return BaselineStatus::Damaged(
+                    "the baseline's integrity file baseline.sha256 is missing".into(),
+                );
+            }
+            Err(e) => {
+                return BaselineStatus::Damaged(format!("baseline.sha256 can't be read: {e}"));
+            }
+        };
+        let got = sha256::hex(&bytes);
+        if got != want {
+            return BaselineStatus::Damaged(
+                "baseline.json doesn't match its saved SHA-256 (changed outside QuantumSec)".into(),
+            );
+        }
+        match serde_json::from_slice::<Baseline>(&bytes) {
+            Ok(b) => BaselineStatus::Intact(Box::new(b)),
+            Err(e) => BaselineStatus::Damaged(format!("baseline.json is corrupt: {e}")),
+        }
+    }
+
+    /// Save (owner-only files) with its integrity hash and the stamp.
+    pub fn save(&self, dir: &Path) -> std::io::Result<()> {
+        ensure_private_dir(dir)?;
+        let s = serde_json::to_string(self).map_err(std::io::Error::other)?;
+        write_private(&Self::path(dir), s.as_bytes())?;
+        write_private(&Self::hash_path(dir), sha256::hex(s.as_bytes()).as_bytes())?;
+        write_private(&Self::stamp_path(dir), b"baseline created\n")
+    }
+}
+
+/// State of the saved baseline.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BaselineStatus {
+    /// No baseline yet and none was ever made: a genuine first run.
+    Missing,
+    /// Loaded and matching its saved hash.
+    Intact(Box<Baseline>),
+    /// Corrupt, tampered, deleted, or unreadable. Never rebuilt silently.
+    Damaged(String),
+}
+
+/// Whether the audit log records that a baseline was made (so deleting
+/// baseline.json together with its stamp and hash still reads as damaged).
+fn audit_has_baseline(dir: &Path) -> bool {
+    std::fs::read_to_string(dir.join("audit.jsonl"))
+        .map(|t| t.lines().any(|l| l.contains("\"event\":\"baseline\"")))
+        .unwrap_or(false)
 }
 
 /// Map key for a path.
@@ -194,12 +271,13 @@ fn keep_copy(dir: &Path, p: &Path) {
     let Ok(bytes) = std::fs::read(p) else { return };
     let dst = backup_copy(dir, p);
     if let Some(parent) = dst.parent() {
-        let _ = std::fs::create_dir_all(parent);
+        let _ = ensure_private_dir(parent);
     }
     let _ = write_private(&dst, &bytes);
 }
 
-/// Writes `bytes` to `path`, created `0600` on unix.
+/// Writes `bytes` to `path`, `0600` on unix (also when the file already
+/// existed with looser permissions).
 pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let mut o = std::fs::OpenOptions::new();
@@ -210,7 +288,23 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         o.mode(0o600);
     }
     let mut f = o.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
     f.write_all(bytes)
+}
+
+/// Creates `path` (and missing parents) and makes `path` itself `0700` on unix.
+pub fn ensure_private_dir(path: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
 }
 
 pub(crate) fn now() -> u64 {
