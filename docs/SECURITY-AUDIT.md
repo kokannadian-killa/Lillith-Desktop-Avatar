@@ -168,10 +168,11 @@ libsqlite3-sys ≥0.39, then run the full gate.
 to Rust 1.89 on 2026-12-12). `rusqlite` 0.32.1 → 0.41.1 and `libsqlite3-sys`
 0.30.1 → 0.39.1 (patched `>= 0.39.0`), which bundles SQLite 3.54.1 (the
 CVE is fixed in SQLite 3.54.0). `Cargo.lock` has one `rusqlite` and one
-`libsqlite3-sys`; the only other lock changes are rusqlite's own dependencies
+`libsqlite3-sys`; in the A6 commit, the only other lock changes are rusqlite's own dependencies
 (`hashlink` 0.9.1 → 0.12.3, `hashbrown` 0.14.5 removed, `foldhash` 0.2.0,
 `sqlite-wasm-rs` 0.6.3 and `rsqlite-vfs` 0.2.0, the last two only for wasm
-targets). The workspace `rust-version` is now 1.89 (workspace `Cargo.toml`, CI
+targets). The later A10 commit on this branch also updates time, url and
+rustix, and moves libc 0.2.191 → 0.2.192 (see A10). The workspace `rust-version` is now 1.89 (workspace `Cargo.toml`, CI
 toolchain pin, install scripts and docs). rusqlite 0.41 needed no source
 changes in the workspace. Rust 1.89 clippy added a few lints, fixed in
 place (`io::Error::other`, `std::slice::from_ref`, `repeat_n`, `div_ceil`,
@@ -207,7 +208,9 @@ unsound; fixed ≥1.1.6). **Fix:** `cargo update -p time -p url -p rustix`;
 memmap2 follows its parent crates.
 
 
-**Status: partly fixed on `fix/security-a6-rust189`.** With the MSRV at Rust 1.89, `Cargo.lock` now has time 0.3.45 → 0.3.55 (plus time-core 0.1.9, time-macros 0.2.32, num-conv 0.2.2), url 2.5.8 → 2.5.9 (plus form_urlencoded 1.2.3) and rustix 1.1.5 → 1.1.7. `cargo update -p url` alone left url at 2.5.8, so url was updated with `--precise 2.5.9`. memmap2 0.8.0 is still in the lock: it is required by xkbcommon 0.7.0, which smithay-client-toolkit 0.19.2 pins with `^0.7`. Moving it needs xkbcommon 0.8+ and a smithay-client-toolkit bump, which was not done here. The lock update also re-recorded some existing `windows-sys` dependency edges (0.61.2 → 0.52.0 / 0.59.0 / 0.60.2) and dropped a `powerfmt` edge from deranged; no package was removed from the lock.
+**Status: partly fixed on `fix/security-a6-rust189`.** With the MSRV at Rust 1.89, `Cargo.lock` now has time 0.3.45 → 0.3.55 (plus time-core 0.1.9, time-macros 0.2.32, num-conv 0.2.2), url 2.5.8 → 2.5.9 (plus form_urlencoded 1.2.3) and rustix 1.1.5 → 1.1.7. `cargo update -p url` alone left url at 2.5.8, so url was updated with `--precise 2.5.9`. memmap2 0.8.0 is still in the lock: it is required by xkbcommon 0.7.0, which smithay-client-toolkit 0.19.2 pins with `^0.7`. Moving it needs xkbcommon 0.8+ and a smithay-client-toolkit bump, which was not done here. The lock update also re-recorded some existing `windows-sys` dependency edges (0.61.2 → 0.45.0 / 0.52.0 / 0.59.0 / 0.60.2) and dropped a `powerfmt` edge from deranged. Across the whole branch, `hashbrown` 0.14.5 was removed from the lock (rusqlite 0.41 moved `hashlink` to 0.12.3), and libc moved 0.2.191 → 0.2.192.
+
+**Still open:** `serde_json` is still 1.0.154 in the lock. RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 are patched at ≥ 1.0.157, so it needs that update. These advisories were already present on the base and were not listed here before.
 
 ### A11 LOW: the Android build clones llama.cpp by tag
 `build-apk.sh:264` runs `git clone --branch $LLAMA_CPP_TAG` (b11829). Tags can be

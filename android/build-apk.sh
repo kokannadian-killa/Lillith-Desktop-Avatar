@@ -254,7 +254,11 @@ fi
 echo "==> 1/7 Rust engine (liblillith_android.so)"
 # A6: the workspace needs Rust 1.89 (rusqlite 0.41). Say so plainly instead
 # of failing later inside cargo.
-rustv="$("$CARGO" --version 2>/dev/null | awk '{print $2}')"
+if ! command -v "$CARGO" >/dev/null 2>&1; then
+  echo "cargo not found ($CARGO): install Rust 1.89+ (rustup) or set CARGO to a cargo 1.89+ that has the aarch64-linux-android std" >&2
+  exit 1
+fi
+rustv="$("$CARGO" --version 2>/dev/null | awk '{print $2}' || true)"
 if [ -z "$rustv" ] || [ "$(printf '%s\n1.89.0\n' "$rustv" | sort -V | head -n1)" != 1.89.0 ]; then
   echo "Rust ${rustv:-unknown} is too old for this build, need 1.89+ (set CARGO to a cargo 1.89+ that has the aarch64-linux-android std)" >&2
   exit 1
