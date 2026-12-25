@@ -194,8 +194,7 @@ impl QuantumSecShield {
         if let Some(parent) = self.status_path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let s = serde_json::to_string_pretty(status)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        let s = serde_json::to_string_pretty(status).map_err(std::io::Error::other)?;
         std::fs::write(&self.status_path, s)
     }
 

@@ -437,8 +437,8 @@ if have rustup && ! cargo --version >/dev/null 2>&1; then
 fi
 have cargo || die "cargo not found (sudo pacman -S rust)"
 RUSTV="$(rustc --version | awk '{print $2}')"
-if [[ "$(printf '%s\n1.85.0\n' "$RUSTV" | sort -V | head -n1)" != 1.85.0 ]]; then
-  die "Rust $RUSTV is too old, need 1.85+ (sudo pacman -Syu rust, or rustup update stable)"
+if [[ "$(printf '%s\n1.89.0\n' "$RUSTV" | sort -V | head -n1)" != 1.89.0 ]]; then
+  die "Rust $RUSTV is too old, need 1.89+ (sudo pacman -Syu rust, or rustup update stable)"
 fi
 ok "rust $RUSTV"
 fi

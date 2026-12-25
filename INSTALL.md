@@ -7,7 +7,7 @@
 How to install and start Lillith from the release zips. There's one
 all-in-one zip per OS: `Lillith-main-linux.zip` and `Lillith-main-windows.zip`
 (ready-made programs, nothing to build). You can also build from source with
-Rust 1.85. On Android you chat with her model in Termux (plus an experimental
+Rust 1.89. On Android you chat with her model in Termux (plus an experimental
 APK, see below).
 
 Everything runs on your own machine. Lillith's chat only talks to
@@ -408,7 +408,7 @@ portable zip). Run it in a git checkout of the repo with the art pulled
 `source/windows/build.sh`, but not the `assets/` it packs.
 
 ```sh
-rustup toolchain install 1.85
+rustup toolchain install 1.89
 rustup target add x86_64-pc-windows-gnu
 # needs mingw-w64 (x86_64-w64-mingw32-gcc), nsis (makensis) and python3
 windows/build.sh
@@ -418,9 +418,9 @@ windows/build.sh
 **Option B: build natively on Windows** (untested on real Windows):
 
 ```bat
-rustup toolchain install 1.85
-cargo +1.85 build --release --locked -p lillith --no-default-features --features windows
-cargo +1.85 build --release --locked -p lillith-settings-gui -p lillith-admin
+rustup toolchain install 1.89
+cargo +1.89 build --release --locked -p lillith --no-default-features --features windows
+cargo +1.89 build --release --locked -p lillith-settings-gui -p lillith-admin
 ```
 
 Keep `lillith.exe`, `lillith-settings.exe` and `lillith-admin.exe` together.

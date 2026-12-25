@@ -130,7 +130,12 @@ mod tests {
             reason: "injection".into(),
         };
         let p = q
-            .store("w-1", "local", Some("injection"), &[item.clone()])
+            .store(
+                "w-1",
+                "local",
+                Some("injection"),
+                std::slice::from_ref(&item),
+            )
             .unwrap();
         assert!(std::fs::metadata(&p).unwrap().permissions().readonly());
         let v = Quarantine::read(&p).unwrap();
