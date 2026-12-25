@@ -613,14 +613,14 @@ fn normalize_cloned_mac_old_value(old_value: &str) -> Result<String, String> {
     if v.is_empty()
         || matches!(
             lower.as_str(),
-            "stable" | "random" | "permanent" | "preserve"
+            "stable" | "stable-ssid" | "random" | "permanent" | "preserve"
         )
         || is_plain_mac(&v)
     {
         return Ok(v);
     }
     Err(
-        "cannot restore cloned-mac-address: backup journal value is not a MAC address or a known NetworkManager keyword (stable, random, permanent, preserve); restore it manually in NetworkManager"
+        "cannot restore cloned-mac-address: backup journal value is not a MAC address or a known NetworkManager keyword (stable, stable-ssid, random, permanent, preserve); restore it manually in NetworkManager"
             .to_string(),
     )
 }
@@ -638,4 +638,25 @@ fn is_plain_mac(v: &str) -> bool {
         && parts
             .iter()
             .all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+#[cfg(test)]
+mod cloned_mac_tests {
+    use super::normalize_cloned_mac_old_value;
+
+    #[test]
+    fn every_networkmanager_keyword_can_be_restored() {
+        for v in [
+            "",
+            "stable",
+            "stable-ssid",
+            "random",
+            "permanent",
+            "preserve",
+            "02:11:22:33:44:55",
+        ] {
+            assert_eq!(normalize_cloned_mac_old_value(v).as_deref(), Ok(v));
+        }
+        assert!(normalize_cloned_mac_old_value("stable-other").is_err());
+    }
 }
