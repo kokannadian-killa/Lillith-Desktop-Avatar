@@ -204,7 +204,7 @@ args allowlisted), so the impact is low, but it's the one launch path that isn't
 a dialog. **Fix:** route it through the blood-seal / contract popup (same text),
 keeping the audit tag.
 
-**Status: fixed on `fix/security-lows-r2`.** "▶ Start llama-server" now stores the exact `LaunchCommand` and opens the blood-seal card with the same `$ …` line as the LAUNCH_COMMAND block. The server starts only on YES (a click); NO or Esc drops it. The launch still writes its `SETTINGS_UNGATED` audit line. Not changed: the download option "when done: … start llama-server" and the restart after saving a profile still call `start_llama_server` directly, because those follow an earlier choice in the same tab. Say if those should ask too.
+**Status: fixed on `fix/security-lows-r2`.** "▶ Start llama-server" now stores the exact `LaunchCommand` and opens the blood-seal card with the same `$ …` line as the LAUNCH_COMMAND block. The server starts only on YES (a click); NO or Esc drops it. The launch still writes its `SETTINGS_UNGATED` audit line. Also on this branch: the download option "when done: … start llama-server" and the restart after saving a profile now open the same card with the exact start command. Neither parent action had a consent dialog of its own that could show it. A llama-server this tab already runs is stopped only after YES, and keeps running if the card is declined.
 
 ### A10 LOW: DoS and unsound advisories
 time 0.3.45 (RUSTSEC-2026-0009, stack exhaustion; fixed ≥0.3.47), url 2.5.8

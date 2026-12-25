@@ -490,6 +490,10 @@ pub struct BrainTab {
     /// A9: the exact llama-server launch waiting for the blood-seal card
     /// after "▶ Start llama-server" was clicked (nothing runs before YES).
     pending_start: Option<launch::LaunchCommand>,
+    /// True when the pending start replaces this tab's running llama-server
+    /// (download finished with auto-start, or a profile save while it runs).
+    /// The old server is stopped only after YES, never before the card.
+    pending_start_replaces: bool,
     // one-click model download (the only internet access; on click only)
     dl: Option<DownloadJob>,
     dl_note: Option<Result<String, String>>,
@@ -583,6 +587,7 @@ impl BrainTab {
             server: None,
             server_note: None,
             pending_start: None,
+            pending_start_replaces: false,
             dl: None,
             dl_note: None,
             dl_autostart: true,
@@ -784,11 +789,10 @@ impl BrainTab {
                             path.display()
                         )));
                         if self.dl_autostart {
-                            if let Some(mut c) = self.server.take() {
-                                let _ = c.kill();
-                                let _ = c.wait();
-                            }
-                            self.start_llama_server();
+                            // Consent: the card shows the exact start command.
+                            // A running server is stopped only after YES.
+                            let replaces = self.server.is_some();
+                            self.ask_start_llama_server(replaces);
                         }
                     }
                     Err(e) => {
@@ -813,6 +817,22 @@ impl BrainTab {
         }
     }
 
+    /// Ask on the blood-seal card before a llama-server start that follows
+    /// another action (a finished download, or a profile save while the
+    /// server runs). The exact start command is on the card. `replaces`
+    /// stops this tab's running server only after YES.
+    fn ask_start_llama_server(&mut self, replaces: bool) {
+        match launch::llama_server_command(&self.cfg, None) {
+            Ok(c) => {
+                self.pending_start = Some(c);
+                self.pending_start_replaces = replaces;
+                self.server_note =
+                    Some("llama-server waits for the card that shows its exact command".into());
+            }
+            Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
+        }
+    }
+
     /// A9: the blood-seal card for a pending "▶ Start llama-server" click.
     /// Shows the exact command (the same line as the LAUNCH_COMMAND block);
     /// YES (a real click, never the keyboard) starts it, NO / Esc drops it.
@@ -833,10 +853,18 @@ impl BrainTab {
         ) {
             Some(lillith_theme::egui_contract::ContractChoice::Yes) => {
                 self.pending_start = None;
+                if self.pending_start_replaces {
+                    if let Some(mut old) = self.server.take() {
+                        let _ = old.kill();
+                        let _ = old.wait();
+                    }
+                }
+                self.pending_start_replaces = false;
                 self.start_llama_server_with(&c);
             }
             Some(lillith_theme::egui_contract::ContractChoice::No) => {
                 self.pending_start = None;
+                self.pending_start_replaces = false;
                 self.server_note = Some("not started (card declined)".into());
             }
             _ => {}
@@ -894,14 +922,12 @@ impl BrainTab {
             .as_mut()
             .is_some_and(|c| matches!(c.try_wait(), Ok(None)));
         if running {
-            if let Some(mut c) = self.server.take() {
-                let _ = c.kill();
-                let _ = c.wait();
-            }
-            self.start_llama_server();
+            // Consent: the card shows the exact restart command. The running
+            // server keeps going until YES.
+            self.ask_start_llama_server(true);
         }
         self.editor.note = Some(Ok(if running {
-            "saved and active · llama-server restarted with it".into()
+            "saved and active · llama-server restarts with it after you sign the card".into()
         } else {
             "saved and active (used on every start)".into()
         }));
@@ -1904,6 +1930,7 @@ impl BrainTab {
                                 // A9: ask on a blood-seal card that shows the
                                 // exact command first; launch only on YES.
                                 self.pending_start = Some(c.clone());
+                                self.pending_start_replaces = false;
                             }
                             if let Some(n) = &self.server_note {
                                 chrome::hint(ui, n);
