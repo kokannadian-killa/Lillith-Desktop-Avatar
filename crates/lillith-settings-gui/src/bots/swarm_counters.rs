@@ -143,7 +143,10 @@ impl LiveCounters {
                 self.tasks_failed,
                 self.tasks_stopped
             ),
-            format!("Approvals waiting for your click: {}", self.approvals_waiting),
+            format!(
+                "Approvals waiting for your click: {}",
+                self.approvals_waiting
+            ),
         ];
         v.push(match (self.elapsed, self.limit) {
             (Some(e), Some(l)) => {
