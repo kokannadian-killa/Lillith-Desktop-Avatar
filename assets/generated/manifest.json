@@ -16223,6 +16223,38 @@
       "severity": 3
     },
     {
+      "name": "squeeze_zoom_shirt_grab",
+      "frame_count": 288,
+      "frame_width": 400,
+      "frame_height": 400,
+      "fps": 12,
+      "loop": true,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.5458333333333333,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "dir": "squeeze_zoom_shirt_grab/",
+      "sheet": "squeeze_zoom_shirt_grab/squeeze_zoom_shirt_grab_sheet.png",
+      "manifest": "squeeze_zoom_shirt_grab/squeeze_zoom_shirt_grab.json",
+      "preview": "squeeze_zoom_shirt_grab/squeeze_zoom_shirt_grab_preview.gif",
+      "tags": [
+        "allure",
+        "baked_motion",
+        "cleavage_zoom",
+        "squeeze"
+      ],
+      "allure": true,
+      "video": "squeeze_zoom_shirt_grab/squeeze_zoom_shirt_grab.mp4",
+      "severity": 3
+    },
+    {
       "frame_count": 13,
       "frame_width": 400,
       "frame_height": 400,

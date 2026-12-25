@@ -106218,6 +106218,2032 @@ w = 400
 h = 400
 anchor = [200, 392]
 
+[clips.squeeze_zoom_shirt_grab]
+page = "squeeze_zoom_shirt_grab/squeeze_zoom_shirt_grab_sheet.png"
+fps = 12.0
+mode = "loop"
+baseline_y = 392
+scale = 0.5458333333333333
+tags = ["canonical", "facing:front", "allure", "baked_motion", "cleavage_zoom", "squeeze"]
+severity = 3
+video = "squeeze_zoom_shirt_grab/squeeze_zoom_shirt_grab.mp4"
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 0
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 1200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 1600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 2000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 2400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 2800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 3200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 3600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 4000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 4400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 4800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 5200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 5600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 6000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 6400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 6800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 7200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 7600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 8000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 8400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 8800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 9200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 9600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 10000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 10400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 10800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 11200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 11600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 12000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 12400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 12800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 13200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 13600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 14000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 14400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 14800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 15200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 15600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 16000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 16400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 16800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 17200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 17600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 18000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 18400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 18800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 19200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 19600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 20000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 20400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 20800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 21200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 21600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 22000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 22400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 22800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 23200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 23600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 24000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 24400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 24800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 25200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 25600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 26000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 26400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 26800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 27200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 27600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 28000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 28400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 28800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 29200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 29600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 30000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 30400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 30800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 31200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 31600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 32000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 32400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 32800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 33200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 33600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 34000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 34400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 34800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 35200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 35600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 36000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 36400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 36800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 37200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 37600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 38000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 38400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 38800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 39200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 39600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 40000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 40400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 40800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 41200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 41600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 42000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 42400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 42800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 43200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 43600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 44000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 44400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 44800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 45200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 45600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 46000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 46400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 46800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 47200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 47600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 48000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 48400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 48800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 49200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 49600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 50000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 50400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 50800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 51200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 51600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 52000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 52400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 52800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 53200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 53600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 54000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 54400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 54800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 55200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 55600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 56000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 56400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 56800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 57200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 57600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 58000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 58400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 58800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 59200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 59600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 60000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 60400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 60800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 61200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 61600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 62000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 62400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 62800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 63200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 63600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 64000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 64400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 64800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 65200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 65600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 66000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 66400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 66800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 67200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 67600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 68000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 68400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 68800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 69200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 69600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 70000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 70400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 70800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 71200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 71600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 72000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 72400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 72800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 73200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 73600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 74000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 74400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 74800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 75200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 75600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 76000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 76400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 76800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 77200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 77600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 78000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 78400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 78800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 79200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 79600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 80000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 80400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 80800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 81200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 81600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 82000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 82400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 82800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 83200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 83600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 84000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 84400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 84800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 85200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 85600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 86000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 86400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 86800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 87200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 87600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 88000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 88400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 88800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 89200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 89600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 90000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 90400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 90800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 91200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 91600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 92000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 92400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 92800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 93200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 93600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 94000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 94400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 94800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 95200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 95600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 96000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 96400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 96800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 97200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 97600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 98000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 98400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 98800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 99200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 99600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 100000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 100400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 100800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 101200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 101600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 102000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 102400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 102800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 103200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 103600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 104000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 104400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 104800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 105200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 105600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 106000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 106400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 106800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 107200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 107600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 108000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 108400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 108800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 109200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 109600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 110000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 110400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 110800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 111200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 111600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 112000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 112400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 112800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 113200
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 113600
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 114000
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 114400
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
+[[clips.squeeze_zoom_shirt_grab.frames]]
+x = 114800
+y = 0
+w = 400
+h = 400
+anchor = [200, 392]
+
 [clips.stalk_prowl_left]
 page = "stalk_prowl_left/stalk_prowl_left_sheet.png"
 fps = 12.0
