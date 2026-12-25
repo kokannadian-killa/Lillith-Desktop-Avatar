@@ -946,7 +946,7 @@ impl SwarmUi {
                     }
                 }
                 let timed_out = r.cancel.timed_out();
-                self.status = match res {
+                self.status = match &res {
                     Ok(rep) if timed_out => format!(
                         "goal {} timed out after the time limit: {} done, {} failed, {} stopped",
                         rep.goal_id,
