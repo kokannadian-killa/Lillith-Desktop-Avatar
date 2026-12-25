@@ -810,6 +810,10 @@ impl BrainTab {
 
     /// Starts llama-server for the current config (127.0.0.1 only, the same
     /// audited, window-tied launch as the "Start llama-server" button).
+    /// Kept for callers that have already shown the exact command; the
+    /// button, the finished download and the profile-save restart now ask
+    /// on the blood-seal card first.
+    #[allow(dead_code)]
     fn start_llama_server(&mut self) {
         match launch::llama_server_command(&self.cfg, None) {
             Ok(c) => self.start_llama_server_with(&c),
