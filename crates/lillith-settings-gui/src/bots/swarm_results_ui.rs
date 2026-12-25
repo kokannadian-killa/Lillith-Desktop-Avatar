@@ -5,7 +5,7 @@
 //! process) can show it, and offers the full result here behind a
 //! "Show full result" button. Everything shown is display text only.
 
-use super::swarm_ui::{BoardStatus, SwarmUi};
+use super::{BoardStatus, SwarmUi};
 use egui::RichText;
 use lillith_learn::swarm::GoalReport;
 use lillith_learn::swarm_chat_results as cr;
