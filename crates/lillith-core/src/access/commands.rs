@@ -524,6 +524,22 @@ pub fn run_captured(
     run_child(c, timeout, cap)
 }
 
+/// True for PATH entries inside a user's home folder (`/home/<name>/...`,
+/// `/Users/<name>/...`, `/root/...`), which would show the user name to the
+/// sandboxed command (for example through `/proc/1/environ`).
+#[cfg(target_os = "linux")]
+fn under_user_home(seg: &str) -> bool {
+    let p = Path::new(seg);
+    for base in ["/home", "/Users", "/root"] {
+        if let Ok(rest) = p.strip_prefix(base) {
+            if base == "/root" || rest.components().next().is_some() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// Neutral files and hidden folders that keep the host's identity out of the
 /// swarm sandbox. Data for the neutral files travels through pipes
 /// (`--ro-bind-data`), so no temp files are written.
@@ -644,6 +660,8 @@ fn identity_mask() -> std::io::Result<IdentityMask> {
         "/home",
         "/root",
         "/etc/NetworkManager",
+        // File names here can be the user's name (sudo rules per user).
+        "/etc/sudoers.d",
     ] {
         let p = Path::new(d);
         if std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()) {
@@ -657,6 +675,12 @@ fn identity_mask() -> std::io::Result<IdentityMask> {
     ] {
         if Path::new(f).exists() {
             m.nulled_files.push(PathBuf::from(f));
+        }
+    }
+    // Backup account files and subordinate-id files list the real user names.
+    for f in ["/etc/subuid", "/etc/subgid", "/etc/passwd-", "/etc/group-"] {
+        if let Some(t) = bind_target(Path::new(f)) {
+            m.nulled_files.push(t);
         }
     }
     Ok(m)
@@ -809,45 +833,105 @@ pub fn run_captured_sandboxed_with_bwrap(
     c.args(["--", "/bin/sh", "-c", &wrapped]);
 
     // Only the neutral-file pipes reach bwrap; any other descriptor above 2
-    // inherited by Lillith is closed in the child before exec.
+    // inherited by Lillith is marked close-on-exec in the child before exec.
     {
         use std::os::unix::process::CommandExt;
         let map = fd_map.clone();
         // SAFETY: only dup2, fcntl and close_range syscalls on descriptors this
         // function created; no allocation.
+        // SAFETY: only dup2, dup, fcntl and close_range syscalls on descriptors;
+        // no allocation.
         unsafe {
             c.pre_exec(move || {
-                let mut targets = [0 as libc::c_int; 16];
-                if map.len() > targets.len() {
+                let n = map.len();
+                if n > 16 {
                     return Err(std::io::Error::from_raw_os_error(libc::EINVAL));
                 }
-                for (i, (src, dst)) in map.iter().enumerate() {
-                    if libc::dup2(*src, *dst) < 0 {
+                // Move every read end well above the target range (10..10+n)
+                // first. Otherwise, when a read end is itself numbered 10..,
+                // an earlier dup2 onto its number would replace it and later
+                // files would get the wrong content.
+                let mut high = [0 as libc::c_int; 16];
+                for (i, (src, _)) in map.iter().enumerate() {
+                    let h = libc::fcntl(*src, libc::F_DUPFD_CLOEXEC, 64);
+                    if h < 0 {
                         return Err(std::io::Error::last_os_error());
                     }
-                    targets[i] = *dst;
-                    // dup2 keeps FD_CLOEXEC when src == dst; bwrap must inherit it.
-                    libc::fcntl(*dst, libc::F_SETFD, 0);
+                    high[i] = h;
                 }
-                let n = map.len();
+                let mut targets = [0 as libc::c_int; 16];
+                for i in 0..n {
+                    let dst = map[i].1;
+                    if libc::dup2(high[i], dst) < 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    targets[i] = dst;
+                    // dup2 keeps FD_CLOEXEC when src == dst; bwrap must inherit it.
+                    if libc::fcntl(dst, libc::F_SETFD, 0) < 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                }
+                // Mark every other descriptor above 2 close-on-exec instead of
+                // closing it: std's own exec-error pipe must stay open until
+                // exec so a failed exec is still reported. Nothing above 2
+                // except the neutral-file pipes reaches bwrap.
+                const CLOSE_RANGE_CLOEXEC: libc::c_uint = 1 << 2;
+                let mark = |from: libc::c_int, to: libc::c_uint| -> std::io::Result<()> {
+                    if from as libc::c_uint > to {
+                        return Ok(());
+                    }
+                    let rc = libc::syscall(
+                        libc::SYS_close_range,
+                        from as libc::c_uint,
+                        to,
+                        CLOSE_RANGE_CLOEXEC,
+                    );
+                    if rc == 0 {
+                        return Ok(());
+                    }
+                    let err = std::io::Error::last_os_error();
+                    if err.raw_os_error() != Some(libc::ENOSYS)
+                        && err.raw_os_error() != Some(libc::EINVAL)
+                    {
+                        return Err(err);
+                    }
+                    // Kernel without close_range: set FD_CLOEXEC one by one.
+                    let limit = if to == libc::c_uint::MAX {
+                        let max = libc::sysconf(libc::_SC_OPEN_MAX);
+                        if max <= 0 {
+                            4096
+                        } else {
+                            max as libc::c_uint
+                        }
+                    } else {
+                        to + 1
+                    };
+                    let mut fd = from as libc::c_uint;
+                    while fd < limit {
+                        let flags = libc::fcntl(fd as libc::c_int, libc::F_GETFD);
+                        if flags >= 0
+                            && libc::fcntl(
+                                fd as libc::c_int,
+                                libc::F_SETFD,
+                                flags | libc::FD_CLOEXEC,
+                            ) < 0
+                        {
+                            return Err(std::io::Error::last_os_error());
+                        }
+                        fd += 1;
+                    }
+                    Ok(())
+                };
+                let mut sorted = targets;
+                sorted[..n].sort_unstable();
                 let mut start = 3 as libc::c_int;
-                for t in targets[..n].iter() {
+                for t in sorted[..n].iter() {
                     if *t > start {
-                        libc::syscall(
-                            libc::SYS_close_range,
-                            start as libc::c_uint,
-                            (*t - 1) as libc::c_uint,
-                            0 as libc::c_uint,
-                        );
+                        mark(start, (*t - 1) as libc::c_uint)?;
                     }
                     start = (*t + 1).max(start);
                 }
-                libc::syscall(
-                    libc::SYS_close_range,
-                    start as libc::c_uint,
-                    libc::c_uint::MAX,
-                    0 as libc::c_uint,
-                );
+                mark(start, libc::c_uint::MAX)?;
                 Ok(())
             });
         }
@@ -866,7 +950,9 @@ pub fn run_captured_sandboxed_with_bwrap(
                     .unwrap_or("/usr/local/bin:/usr/bin:/bin")
                     .split(':')
                     .filter(|seg| {
-                        !seg.is_empty() && (real_home.is_empty() || !seg.starts_with(&real_home))
+                        !seg.is_empty()
+                            && (real_home.is_empty() || !seg.starts_with(&real_home))
+                            && !under_user_home(seg)
                     })
                     .collect();
                 c.env(
@@ -1867,7 +1953,11 @@ mod tests {
         let script = "echo MID=$(cat /etc/machine-id 2>/dev/null); echo DBUS=$(cat /var/lib/dbus/machine-id 2>/dev/null); echo HOST=$(cat /etc/hostname 2>/dev/null); echo HN=$(hostname 2>/dev/null); echo HOSTS=$(cat /etc/hosts 2>/dev/null | tr '\\n' ' '); echo PASSWD=$(cat /etc/passwd 2>/dev/null | tr '\\n' ' '); echo GROUP=$(cat /etc/group 2>/dev/null | tr '\\n' ' '); for f in /sys/class/net/*/address; do echo MAC=$(cat $f 2>/dev/null); done; echo BOOT=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null); ls /home /root /var/log 2>&1 | tr '\\n' ' '; echo";
         let out = run_captured_sandboxed(script, &dir, Duration::from_secs(20), 256 * 1024, None)
             .expect("sandboxed command runs");
-        let lower = out.to_ascii_lowercase();
+        // The neutral passwd entry's home is /tmp/sandbox; that word is ours,
+        // not the host's, so it must not count as a username hit (e.g. "box").
+        let lower = out
+            .to_ascii_lowercase()
+            .replace("/tmp/sandbox", "/tmp/<neutral>");
         let leaks = |v: &str| !v.is_empty() && lower.contains(&v.to_ascii_lowercase());
         let mut leaked: Vec<&str> = Vec::new();
         if leaks(&machine_id) {
@@ -1921,5 +2011,228 @@ mod tests {
         if Path::new("/usr/bin/rustc").is_file() {
             assert!(tools.contains("rustc "), "rustc --version failed: {tools}");
         }
+    }
+
+    /// Descriptor clobbering: when Lillith already has descriptors open, the
+    /// neutral-file pipe read ends can be numbered inside the 10.. target range.
+    /// Runs in a child copy of this test binary so the opened descriptors do not
+    /// disturb tests running in parallel threads.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sandbox_neutral_files_survive_low_numbered_pipe_descriptors() {
+        use std::os::fd::AsRawFd;
+        if !Path::new("/usr/bin/bwrap").is_file() {
+            eprintln!("bwrap not installed; descriptor test skipped");
+            return;
+        }
+        let mode = std::env::var("LILLITH_FD_CLOBBER_CHILD").unwrap_or_default();
+        if mode.is_empty() {
+            let exe = std::env::current_exe().unwrap();
+            for m in ["overlap", "gaps", "evengaps", "execfail"] {
+                let out = std::process::Command::new(&exe)
+                    .args([
+                        "--exact",
+                        "access::commands::tests::sandbox_neutral_files_survive_low_numbered_pipe_descriptors",
+                        "--nocapture",
+                        "--test-threads=1",
+                    ])
+                    .env("LILLITH_FD_CLOBBER_CHILD", m)
+                    .output()
+                    .unwrap();
+                let text = String::from_utf8_lossy(&out.stdout).into_owned()
+                    + &String::from_utf8_lossy(&out.stderr);
+                assert!(
+                    out.status.success(),
+                    "child mode {m} failed: {}",
+                    text.lines()
+                        .filter(|l| l.contains("clobber") || l.contains("execfail"))
+                        .collect::<Vec<_>>()
+                        .join(" | ")
+                );
+            }
+            return;
+        }
+        // Fill every descriptor from 3 up to 40 with /dev/null.
+        let mut held: Vec<std::fs::File> = Vec::new();
+        loop {
+            let f = std::fs::File::open("/dev/null").unwrap();
+            let done = f.as_raw_fd() >= 40;
+            held.push(f);
+            if done {
+                break;
+            }
+        }
+        let mut close_fd = |fd: i32| {
+            held.retain(|f| f.as_raw_fd() != fd);
+        };
+        match mode.as_str() {
+            "overlap" | "execfail" => {
+                for fd in 9..=40 {
+                    close_fd(fd);
+                }
+            }
+            "evengaps" => {
+                // Gaps the other way: free 10, 12, 14, ... so read ends land on targets.
+                for fd in (10..=40).step_by(2) {
+                    close_fd(fd);
+                }
+            }
+            _ => {
+                // Gaps: free 9, 11, 13, 15, ... so pipe ends land on odd numbers.
+                for fd in (9..=40).step_by(2) {
+                    close_fd(fd);
+                }
+            }
+        }
+        let dir =
+            std::env::temp_dir().join(format!("lillith-sbx-clobber-{}-{mode}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        if mode == "execfail" {
+            use std::os::unix::fs::PermissionsExt;
+            let fake = dir.join("not-executable-bwrap");
+            std::fs::write(&fake, b"#!/bin/sh\nexit 0\n").unwrap();
+            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let started = std::time::Instant::now();
+            let r = run_captured_sandboxed_with_bwrap(
+                &fake.to_string_lossy(),
+                "echo hi",
+                &dir,
+                Duration::from_secs(10),
+                4096,
+                None,
+            );
+            let _ = std::fs::remove_dir_all(&dir);
+            assert!(
+                r.is_err(),
+                "execfail: a bwrap that cannot exec was reported as success"
+            );
+            assert!(started.elapsed() < Duration::from_secs(9), "execfail: hung");
+            println!("execfail: refused as expected");
+            return;
+        }
+        let out = run_captured_sandboxed(
+            "for f in /etc/machine-id /var/lib/dbus/machine-id /etc/hostname /etc/passwd /etc/group; do echo \"== $f\"; cat $f 2>/dev/null; done",
+            &dir,
+            Duration::from_secs(20),
+            64 * 1024,
+            None,
+        )
+        .expect("sandboxed command runs");
+        let _ = std::fs::remove_dir_all(&dir);
+        // SAFETY: getuid/getgid have no preconditions.
+        let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
+        let mut passwd = String::from("root:x:0:0:root:/root:/bin/sh\n");
+        if uid != 0 {
+            passwd.push_str(&format!(
+                "worker:x:{uid}:{gid}:worker:/tmp/sandbox:/bin/sh\n"
+            ));
+        }
+        if uid != 65534 {
+            passwd.push_str("nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n");
+        }
+        let mut group = String::from("root:x:0:\n");
+        if gid != 0 {
+            group.push_str(&format!("worker:x:{gid}:\n"));
+        }
+        if gid != 65534 {
+            group.push_str("nogroup:x:65534:\n");
+        }
+        let mut sections: Vec<(String, String)> = Vec::new();
+        for chunk in out.split("== ").skip(1) {
+            let mut lines = chunk.splitn(2, '\n');
+            let name = lines.next().unwrap_or("").trim().to_string();
+            let mut body = lines.next().unwrap_or("").to_string();
+            if let Some(k) = body.find("[exit ") {
+                body.truncate(k);
+            }
+            sections.push((name, body));
+        }
+        let mut wrong: Vec<String> = Vec::new();
+        for (name, body) in &sections {
+            let want: Option<String> = match name.as_str() {
+                "/etc/machine-id" | "/var/lib/dbus/machine-id" => {
+                    Some("00000000000000000000000000000000\n".into())
+                }
+                "/etc/hostname" => Some("worker\n".into()),
+                "/etc/passwd" => Some(passwd.clone()),
+                "/etc/group" => Some(group.clone()),
+                _ => None,
+            };
+            if let Some(w) = want {
+                if *body != w {
+                    wrong.push(name.clone());
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "clobber mode {mode}: neutral sandbox files had the wrong content: {wrong:?}"
+        );
+        println!("clobber mode {mode}: neutral files exact");
+    }
+
+    /// An inheritable descriptor above 2 opened by the parent on a synthetic
+    /// secret file must not be readable through /proc/self/fd in the sandbox.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sandbox_cannot_read_parent_inheritable_descriptor() {
+        use std::os::fd::AsRawFd;
+        if !Path::new("/usr/bin/bwrap").is_file() {
+            return;
+        }
+        if std::env::var_os("LILLITH_FD_SECRET_CHILD").is_none() {
+            let exe = std::env::current_exe().unwrap();
+            let out = std::process::Command::new(exe)
+                .args([
+                    "--exact",
+                    "access::commands::tests::sandbox_cannot_read_parent_inheritable_descriptor",
+                    "--test-threads=1",
+                ])
+                .env("LILLITH_FD_SECRET_CHILD", "1")
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "secret descriptor child failed: {}",
+                String::from_utf8_lossy(&out.stdout)
+                    .lines()
+                    .filter(|l| l.contains("secret"))
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            );
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("lillith-sbx-secret-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let secret = dir.join("synthetic-secret.txt");
+        std::fs::write(&secret, "SYNTHETIC-SECRET-7f3a\n").unwrap();
+        let f = std::fs::File::open(&secret).unwrap();
+        // Make it inheritable (not close-on-exec), as a leaked descriptor would be.
+        // SAFETY: f is an open descriptor owned here.
+        unsafe {
+            libc::fcntl(f.as_raw_fd(), libc::F_SETFD, 0);
+        }
+        let fd = f.as_raw_fd();
+        let out = run_captured_sandboxed(
+            &format!(
+                "if [ -e /proc/self/fd/{fd} ]; then echo FD-PRESENT; cat /proc/self/fd/{fd} 2>/dev/null; else echo FD-ABSENT; fi; ls /proc/self/fd | tr '\\n' ' '; echo"
+            ),
+            &dir,
+            Duration::from_secs(20),
+            64 * 1024,
+            None,
+        )
+        .expect("sandboxed command runs");
+        drop(f);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(
+            !out.contains("SYNTHETIC-SECRET"),
+            "secret: parent descriptor content readable in sandbox"
+        );
+        assert!(
+            !out.contains("FD-PRESENT"),
+            "secret: parent descriptor visible in sandbox"
+        );
+        assert!(out.contains("FD-ABSENT"), "secret: unexpected output");
     }
 }

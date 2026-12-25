@@ -213,13 +213,24 @@ fn redact_short_username(s: &str, user: &str) -> String {
                     .chars()
                     .next()
                     .is_some_and(|c| c.is_ascii_alphanumeric());
+            // A path component named after the user, e.g. the mount root
+            // "/ko /home/ko" in /proc/self/mountinfo.
+            let component = before.ends_with('/')
+                && before[..before.len() - 1]
+                    .chars()
+                    .next_back()
+                    .is_none_or(char::is_whitespace)
+                && (after.is_empty()
+                    || after.starts_with('/')
+                    || after.starts_with(char::is_whitespace));
             let passwd = after.starts_with(':')
                 && (i == 0 || b[i - 1] == b'\n')
                 && after[1..]
                     .split(':')
                     .nth(1)
                     .is_some_and(|uid| !uid.is_empty() && uid.bytes().all(|c| c.is_ascii_digit()));
-            if left_ok && (right_ok || at_host) && (keyed || path || at_host || passwd) {
+            if left_ok && (right_ok || at_host) && (keyed || path || at_host || passwd || component)
+            {
                 out.push_str("[redacted-user]");
                 i += n;
                 continue;
@@ -435,6 +446,10 @@ mod tests {
                 "[redacted-user]:x:1000:1000:ko:/home/worker:/bin/fish",
             ),
             ("cd /home/ko/proj", "cd /home/worker/proj"),
+            (
+                "298 280 254:16 /ko /home/ko ro - ext4 /dev/vdb rw",
+                "298 280 254:16 /[redacted-user] /home/worker ro - ext4 /dev/vdb rw",
+            ),
         ] {
             assert_eq!(redact_with_hints(input, &h), want, "{input}");
         }
@@ -450,6 +465,8 @@ mod tests {
             "ko-fi page",
             "koala and koi",
             "KO",
+            "/ko-fi/page and a/ko",
+            "see /korea",
         ] {
             assert_eq!(redact_with_hints(plain, &h), plain);
         }
