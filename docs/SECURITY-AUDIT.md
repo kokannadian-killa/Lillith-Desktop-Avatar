@@ -279,6 +279,54 @@ taps while another app covers it, and file work left the UI thread. Accepted for
 now: Stop all is forgotten when the app restarts (cards don't survive either), and
 an accessibility service the user enabled could press Yes. Not tried on a phone.
 
+### A20 INFO: Android device-action proposals, Termux output and saved Stop all (2026-12-24)
+
+Lillith and her swarm bots can now ask for a device action (open an app, list
+apps, list/read/create/overwrite/delete a file in a picked folder, a Termux
+command). Their reply text is untrusted and is only read by
+`DeviceAccess.offerModelReply`, and only when the caller marks it as
+`LILLITH_REPLY` (chat, `ChatActivity.finishReply`) or `SWARM_REPLY` (swarm,
+`SwarmHost` proposal sink). Text passed as file, web page, command output,
+Termux output, user text or other is ignored. The reply is parsed strictly by
+`ActionProposals.parse`: exact `=== PROPOSE <type>` / `=== END PROPOSE` lines, an
+allowlist of types, only each type's own keys and each key once, closed blocks
+only, at most 3 blocks per reply, replies over 64 KB ignored, control and bidi
+characters refused in fields. A proposal never runs: it waits in a queue of at
+most 5, expires after 10 minutes, and becomes the normal single-use approval
+card (bound to the exact action) only when no card is open. The card says who
+asked and exactly what will run. Only the user's tap on Yes on that card,
+through `DeviceAccess.approve`, runs it. Deletes always get their own card.
+Stop all and the typed safeword drop queued proposals and open cards; a reply
+that finished after a safeword is not read for proposals. Unanswered cards now
+also close when they expire.
+
+Termux output: an approved Termux command carries a PendingIntent to the
+non-exported `TermuxResultReceiver`, with a random token per command; a result
+is kept only for a waiting command id with the matching token, once. Exit code,
+stdout and stderr are shown on the Device access screen as display-only text:
+each stream cut at 8 KB (never inside a surrogate pair), control and bidi
+characters shown as '?'. Output is never parsed for proposals, never approves
+and is not sent to the model.
+
+Stop all is now saved (`device_access_stopped`) and stays on after the app or
+phone restarts until "Allow actions again". This replaces the A19 note that
+Stop all is forgotten on restart.
+
+Display: proposal blocks are hidden from chat, speech, the speech bubble, saved
+history and memory by `ProposalDisplay`; the proposal check still reads the
+original reply. The "Review request" buttons in chat and on the swarm screen
+only open the Device access screen and never approve. The swarm bots are told
+the format only while device access is on and not stopped. Proposed file content
+is kept exactly as written, including leading blank lines.
+
+Remaining risks: a model can repeat a proposal it read in a file, web page or
+command output inside its own reply; that can only create a card, never run
+anything, but the card text is the only thing that tells the user what will
+run, so users must read it. An accessibility service the user enabled could
+still press Yes. Stop all does not kill a Termux command already sent. Termux
+output waiting when the app is killed is lost. Not tried on a phone or with a
+real Termux.
+
 ## Checked and OK
 
 - **LLM on loopback only:** `lillith-mind/src/server.rs` `bind_host`

@@ -106,3 +106,56 @@ Goal: run on an **Intel i5-8250U (CPU-only, AVX2, ~16 GB RAM)**, stay uncensored
   - Type a plain-English request (e.g. *"slow seductive ping-pong loop with zoom and neon rim"*), choose batch count (1–6), optional seed, and optional loopback generator toggle (off by default, shows status).
   - Every run requires the existing **mouse-click Soul Contract** confirmation card (logged to `audit.log`).
   - Candidates appear in the same preview / QA / approve / reject grid and are installed additively through `user_clips` (never overwriting built-in or locked clips, each write gated by its own Soul Contract card).
+
+---
+
+## 6. Phone Clip Creator: Video Upload and Local-Model Planning (Android)
+
+The phone creator (`android/app/src/com/kokannadian/lillith/ClipCreatorActivity.java`, pure logic in
+`ClipCreatorPlan.java` and `ClipCreatorUpload.java`, decoder in `ClipCreatorVideo.java`) can now also
+make a clip from a video on the phone, and can ask the phone's local model to plan a request.
+
+**Picking a video.** "Pick a video…" first shows a confirmation card. The user must tap
+"Everyone is an adult and I have the right" before the system file picker
+(`ACTION_OPEN_DOCUMENT`, `video/*`) opens. The picker needs no permission, and nothing uses the
+network. The card also says that the phone does not check ages or whether someone is a real person.
+There is no automatic detection, and none is claimed.
+
+**Limits.** Up to 200 MB, 60 seconds, 4096 pixels on a side, and at most 48 frames kept (12 fps,
+evenly spaced). Frames are decoded at no more than 800 pixels on the longest side, one at a time,
+and each is fitted onto the same 400×400 canvas with the feet line at 392 that her clips use.
+"Cancel video import" stops the copy or the decode, and nothing is kept.
+
+**Privacy.** The picked video is copied to a private temporary file with a random name in the app
+cache, and that copy is deleted afterwards, including on error, cancel, or the next time the
+creator opens. Only decoded pixels go into the clip, so container metadata (location, device,
+dates, titles) is not carried over. The original file name, path and URI are never saved, shown
+or logged. Saved clips made from an upload record `"made_from": "uploaded video"` and
+`"from_upload": true`.
+
+**Backgrounds.** No background-removal model is added to the phone. The user picks one of:
+- *Keep the background*: the frames stay opaque.
+- *Plain background* / *Green screen*: the corner colour is made transparent when the four corners
+  agree on one colour (and, for green screen, when that colour is green). If they don't, the
+  background is kept and the screen says so.
+- *Keep transparency if the video has it*: kept only when the decoder really returns pixels that
+  aren't opaque. Otherwise the screen says the decoder gave no transparency.
+
+Cutting a person out of a busy background isn't possible on the phone without a model, and the
+screen says that.
+
+**Rules for uploaded footage.** The same text rules as the desktop `clip_schema.py` apply: requests
+that mention minors or young-looking characters are refused, and any sexual or deepfake wording is
+refused when the source is an uploaded video (including a saved clip marked `from_upload`). The
+save card repeats the adult / right-to-use confirmation.
+
+**Local-model planning.** "Plan request with the phone's local model" calls the model the app
+already has loaded (`LocalLlm`, in-process llama.cpp, no network). It never loads or downloads a
+model. If no model is loaded, or chat is using the model, the existing keyword reading is used.
+The reply must be exactly one flat JSON object with only the keys `speed` (0.25–4),
+`reverse`, `ping_pong`, `zoom` (1–2) and `join`, with correct types and no duplicates. Anything
+else falls back to the keyword reading, and the status line says why. The adults-only and
+uploaded-footage checks run before the model is asked and again before its plan is shown.
+
+Tests: `android/app/test/java/com/kokannadian/lillith/ClipCreatorUploadTests.java` (JVM, no device).
+Nothing here has been run on a real phone yet.
