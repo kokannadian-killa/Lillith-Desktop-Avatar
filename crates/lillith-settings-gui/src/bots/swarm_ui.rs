@@ -38,6 +38,8 @@ use std::time::{Duration, Instant};
 
 #[path = "swarm_results_ui.rs"]
 pub mod results;
+#[path = "swarm_counters.rs"]
+pub mod counters;
 
 /// Live log lines kept in memory.
 pub const LOG_CAP: usize = 500;
@@ -492,6 +494,8 @@ pub struct SwarmUi {
     results_goal: String,
     /// Full results shown in the Bots tab.
     pub(crate) results_open: bool,
+    /// Clock of the latest goal, for the live counters.
+    pub(crate) counter_clock: counters::RunClock,
 }
 
 impl SwarmUi {
@@ -533,6 +537,7 @@ impl SwarmUi {
             results_before: Default::default(),
             results_goal: String::new(),
             results_open: false,
+            counter_clock: Default::default(),
         };
         s.limit_minutes = load_limit_minutes(&s.store_dir);
         s.cfg.time_limit = Duration::from_secs(s.limit_minutes * 60);
@@ -703,6 +708,8 @@ impl SwarmUi {
         ));
         self.results_before = results::snapshot(&self.sandbox_dir());
         self.results_goal = goal.clone();
+        self.counter_clock
+            .start(Instant::now(), self.cfg.time_limit());
         self.run = Some(Running {
             cancel,
             events: erx,
@@ -956,6 +963,7 @@ impl SwarmUi {
                     Err(e) => format!("goal did not run: {e}"),
                 };
                 self.results_record(&res, timed_out, stopped);
+                self.counter_clock.finish(Instant::now(), timed_out);
                 let line = self.status.clone();
                 self.log(line);
                 // The coordinator saved tasks and memory: show them.
@@ -963,6 +971,8 @@ impl SwarmUi {
             }
             Err(mpsc::TryRecvError::Empty) => self.run = Some(r),
             Err(mpsc::TryRecvError::Disconnected) => {
+                self.counter_clock
+                    .finish(Instant::now(), r.cancel.timed_out());
                 self.status = "the swarm thread ended without a result".into();
                 self.reload();
             }
@@ -989,6 +999,7 @@ impl SwarmUi {
         if !self.status.is_empty() {
             ui.label(RichText::new(&self.status).small().color(dim));
         }
+        self.counters_ui(ui);
         egui::ScrollArea::vertical()
             .id_salt("swarm-scroll")
             .show(ui, |ui| {
