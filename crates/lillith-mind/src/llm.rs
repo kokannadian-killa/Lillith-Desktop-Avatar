@@ -209,6 +209,40 @@ impl LlmClient {
         }
     }
 
+    /// Exact prompt tokens llama-server will count for `messages`, using its
+    /// `/apply-template` and `/tokenize` (with the special tokens it adds).
+    /// `None` when the server doesn't offer them (Ollama, old builds).
+    pub async fn count_prompt_tokens(&self, messages: &[Message]) -> Option<usize> {
+        if self.flavor != Flavor::OpenAiCompat {
+            return None;
+        }
+        let base = self.base().ok()?;
+        let templ: serde_json::Value = self
+            .post(format!("{base}/apply-template"))
+            .json(&serde_json::json!({ "messages": messages }))
+            .send()
+            .await
+            .ok()?
+            .error_for_status()
+            .ok()?
+            .json()
+            .await
+            .ok()?;
+        let prompt = templ.get("prompt")?.as_str()?;
+        let tok: serde_json::Value = self
+            .post(format!("{base}/tokenize"))
+            .json(&serde_json::json!({ "content": prompt, "add_special": true }))
+            .send()
+            .await
+            .ok()?
+            .error_for_status()
+            .ok()?
+            .json()
+            .await
+            .ok()?;
+        Some(tok.get("tokens")?.as_array()?.len())
+    }
+
     /// Request body for the OpenAI-compatible endpoint.
     pub fn openai_body(
         &self,
