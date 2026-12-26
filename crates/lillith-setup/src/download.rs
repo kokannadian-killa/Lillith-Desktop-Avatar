@@ -736,13 +736,11 @@ fn fetch_range(
                 );
             }
             200 => {
-                // The server ignored Range. Fine for a fresh start (take the
-                // first piece and hang up); otherwise retry.
-                if *offset != 0 {
-                    return Err(FetchError::Transient(format!(
-                        "{host} ignored the Range header"
-                    )));
-                }
+                // The server ignored Range and is sending the whole file
+                // from byte 0. Take all of it in this one response (asking
+                // for the next piece would only get another 200), and if a
+                // `.part` was already there, restart it from byte 0 instead
+                // of appending, so the file is never corrupted.
                 if let Some(l) = head.header("content-length") {
                     if l.trim().parse::<u64>().ok() != Some(cx.total) {
                         return Err(DownloadError::WrongFile(format!(
@@ -753,11 +751,15 @@ fn fetch_range(
                         .into());
                     }
                 }
+                if *offset != 0 {
+                    file.set_len(0).map_err(disk)?;
+                    *offset = 0;
+                }
                 *cur = url;
                 return copy_body(
                     &mut conn,
                     &mut leftover,
-                    end + 1,
+                    cx.total,
                     file,
                     offset,
                     cx.ctl,

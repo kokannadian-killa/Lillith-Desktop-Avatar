@@ -750,35 +750,32 @@ fn real_downloader_server_ignoring_range_does_not_corrupt() {
     assert_eq!(fs::read(&out).unwrap(), s.file().bytes, "fresh start");
     assert!(s.gets(PATH_GOOD).iter().all(|g| g.status == 200));
 
-    // Leftover .part from an earlier run: the 200 replies are refused
-    // (transient), the bytes on disk are kept, nothing is renamed.
+    // Leftover .part from an earlier run: the 200 reply carries the whole
+    // file from byte 0, so the .part is restarted from 0 and rewritten,
+    // never appended to (which would corrupt it).
     let dir2 = tmp("real-norange-part");
     let job2 = real_job(&s, PATH_GOOD, &dir2, "m.gguf");
     fs::write(job2.part_path(), &s.file().bytes[..100_000]).unwrap();
-    let mut o = real_opts(&s, 64 * 1024);
-    o.max_failures = 2;
-    let e = run(&job2, &o).unwrap_err();
-    assert!(matches!(e, DownloadError::GaveUp { .. }), "{e}");
-    assert_eq!(job2.resume_offset(), 100_000, "part kept as it was");
-    assert_eq!(
-        fs::read(job2.part_path()).unwrap(),
-        s.file().bytes[..100_000]
-    );
-    assert!(!job2.dest.exists());
-
-    // The server supports Range again: continues from the .part.
-    s.set_ranges(true);
     s.clear_log();
     run(&job2, &real_opts(&s, 64 * 1024)).unwrap();
-    assert_eq!(fs::read(&job2.dest).unwrap(), s.file().bytes);
-    let r = s.gets(PATH_GOOD)[0].range.clone().unwrap_or_default();
-    assert!(r.starts_with("bytes=100000-"), "{r}");
+    assert_eq!(
+        fs::read(&job2.dest).unwrap(),
+        s.file().bytes,
+        "restarted from 0, identical file"
+    );
+    assert!(!job2.part_path().exists(), "part renamed away");
+    let gets = s.gets(PATH_GOOD);
+    assert_eq!(gets.len(), 1, "one 200 reply carries the whole file");
+    assert_eq!(gets[0].status, 200);
 }
 
 /// Pause, then resume, continues from where it stopped.
 #[test]
 fn real_downloader_pause_then_resume() {
     let s = GgufServer::start(SIZE);
+    // Slow link, so the download cannot finish before the pause lands
+    // (a finished download renames the .part away, and the offset reads 0).
+    s.configure(|c| c.chunk_delay = Some(Duration::from_millis(10)));
     let dir = tmp("real-pause");
     let job = real_job(&s, PATH_GOOD, &dir, "m.gguf");
     let ctl = DownloadControl::new();
@@ -790,8 +787,20 @@ fn real_downloader_pause_then_resume() {
         std::thread::sleep(Duration::from_millis(2));
     }
     ctl.pause();
-    std::thread::sleep(Duration::from_millis(300));
-    let held = job.resume_offset();
+    // Wait until the download has really stopped (the offset no longer
+    // moves) instead of trusting a fixed sleep.
+    let t = Instant::now();
+    let mut held = job.resume_offset();
+    loop {
+        std::thread::sleep(Duration::from_millis(150));
+        let now = job.resume_offset();
+        if now == held && now > 0 {
+            break;
+        }
+        held = now;
+        assert!(t.elapsed() < Duration::from_secs(20), "pause never settled");
+    }
+    assert!(!job.dest.exists(), "paused before the download finished");
     let reqs = s.gets(PATH_GOOD).len();
     std::thread::sleep(Duration::from_millis(300));
     assert_eq!(job.resume_offset(), held, "nothing arrives while paused");
@@ -859,7 +868,11 @@ fn real_downloader_drop_retries_with_backoff_from_part() {
             _ => None,
         })
         .collect();
-    assert_eq!(waits, vec![1, 2], "{phases:?}");
+    // Each drop still delivered bytes, and a try that makes progress resets
+    // the consecutive-failure count (so a link that keeps cutting out still
+    // finishes, and its backoff starts over from the base wait). Both
+    // retries are therefore the first failure in a row.
+    assert_eq!(waits, vec![1, 1], "{phases:?}");
     assert_eq!(fs::read(&job.dest).unwrap(), s.file().bytes);
     let from: Vec<String> = s
         .gets(PATH_GOOD)
