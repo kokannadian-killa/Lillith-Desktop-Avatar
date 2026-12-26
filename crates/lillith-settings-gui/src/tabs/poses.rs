@@ -122,7 +122,10 @@ impl PosePicker {
         if self.loaded.as_ref() == Some(&key) {
             return;
         }
-        self.manifest = manifest.and_then(|p| Manifest::load(p).ok());
+        // Include Ko's approved Pose Builder clips (user-clips), as the
+        // overlay and its right-click Poses menu do.
+        self.manifest =
+            manifest.and_then(|p| lillith_anim::user_clips::load_with_user_clips(p).ok());
         self.seasons = Some(Seasons::load_or_bundled(
             manifest.and_then(Seasons::path_for_manifest).as_deref(),
         ));

@@ -72,7 +72,7 @@ fn no_raw_command_new_outside_the_proc_helper() {
             }
             for ch in line.chars().filter(|c| !c.is_whitespace()) {
                 squashed.push(ch);
-                line_of.extend(std::iter::repeat(i + 1).take(ch.len_utf8()));
+                line_of.extend(std::iter::repeat_n(i + 1, ch.len_utf8()));
             }
         }
         for n in &needles {

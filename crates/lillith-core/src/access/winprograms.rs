@@ -419,7 +419,7 @@ HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\Emp
         ] {
             std::fs::write(d.join(f), b"x").unwrap();
         }
-        let sm = scan_start_menu(&[d.clone()]);
+        let sm = scan_start_menu(std::slice::from_ref(&d));
         let mut names: Vec<&str> = sm.iter().map(|x| x.name.as_str()).collect();
         names.sort();
         assert_eq!(names, ["7-Zip File Manager", "Notepad++"]);

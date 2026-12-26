@@ -1116,6 +1116,7 @@ impl SettingsTab for BotsTab {
                 if self.view == View::Swarm {
                     self.swarm.ui(ui);
                     self.swarm.templates_ui(ui);
+                    self.swarm.history_ui(ui);
                     return;
                 }
                 if self.roster.is_empty() {

@@ -1,6 +1,6 @@
 # Event mapping: rules.toml ↔ generated clips
 
-Reconciles the 59 `[[rule]]` events in `assets/rules.toml` with the generated
+Reconciles the 61 `[[rule]]` events in `assets/rules.toml` with the generated
 clip sets. Current counts (2026-10-20):
 
 | Set | Clips | Breakdown |
@@ -27,14 +27,14 @@ The mapping lives in `assets/rules.toml` under `[rule_clips]` (the older name
 `lillith_core::rules::RuleSet::clip_for(event)`; `event_clip()` is kept as an
 alias. A rule's clip can be an event reaction or any regular animation. A rule
 with no entry falls back to its `pose`. Tests in `lillith-core` (`rules::tests`)
-pin every mapped pair, check that 59 mapped + 0 unmapped = 59, and check that every target is in `KNOWN_EVENT_CLIPS` or
+pin every mapped pair, check that 61 mapped + 0 unmapped = 61, and check that every target is in `KNOWN_EVENT_CLIPS` or
 `KNOWN_BASE_CLIPS`.
 
-**Totals: 59 / 59 rules have a clip** (28 event-clip links + 14 dedicated
+**Totals: 61 / 61 rules have a clip** (30 event-clip links + 14 dedicated
 batch-3 event clips + 6 dedicated batch-4 event clips + 11 regular animations).
 **0 low-confidence stand-ins, 0 true art gaps.** All 44 event clips are used.
 
-## 1. Event reaction clips: 28 rules → 24 clips
+## 1. Event reaction clips: 30 rules → 24 clips
 
 | Event clip | Rule event(s) | Basis | Confidence |
 |---|---|---|---|
@@ -66,6 +66,8 @@ batch-3 event clips + 6 dedicated batch-4 event clips + 11 regular animations).
 | event_help | `help.requested` | pose `help`; "?" bubble | exact |
 | event_help | `input.click.middle` | pose `help` (middle click = help per `help.requested` source) | pose match |
 | event_diagnostics | `system.status` | pose `diagnostics`; monitor ECG | exact |
+| event_usb_added | `battery.charging` | charger plugged in: she waves beside a plug icon (also `usb.added`) | pose match |
+| event_recycle_bin | `disk.full` | disk nearly full: she points at the bin, time to clear space (also `trash.added`) | pose match |
 
 - **Note A:** `event_window_open` now serves only `window.opened.app`;
   `window.opened.folder/browser/terminal/media` have dedicated clips (section 3).
@@ -138,7 +140,7 @@ compose.
 
 ## 5. TRUE art gaps: none
 
-All 59 rules have a clip. `UNMAPPED` in `rules::tests` is empty; a new rule
+All 61 rules have a clip. `UNMAPPED` in `rules::tests` is empty; a new rule
 without art fails the tests until it is either mapped or listed there.
 
 ## 6. Event clips with NO rule: 0

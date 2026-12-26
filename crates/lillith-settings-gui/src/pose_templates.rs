@@ -181,6 +181,9 @@ pub enum TemplateAction {
         parent: PathBuf,
         name: String,
     },
+    /// Add a staged clip (made by Use / Combine, or left in staging by an
+    /// earlier Pose Builder run) to Ko's own clips, add-only.
+    ApproveStaged { folder: PathBuf, name: String },
 }
 
 impl TemplateAction {
@@ -225,6 +228,8 @@ impl TemplateAction {
                 }
                 v
             }
+            // Installed by the app itself, not by the tool.
+            Self::ApproveStaged { .. } => Vec::new(),
         }
     }
 
@@ -245,6 +250,9 @@ impl TemplateAction {
             Self::SaveCreation { clip, .. } => {
                 format!("Save your creation {clip} as a new pose template (add-only)")
             }
+            Self::ApproveStaged { name, .. } => {
+                format!("Add the staged clip \"{name}\" to your poses (add-only)")
+            }
         }
     }
 
@@ -253,6 +261,7 @@ impl TemplateAction {
             Self::Use { id } => format!("pose templates use {id}"),
             Self::Combine { pose, motion } => format!("pose templates combine {pose} + {motion}"),
             Self::Reference { id } => format!("pose templates reference {id}"),
+            Self::ApproveStaged { name, .. } => format!("pose builder add staged clip {name}"),
             Self::SaveAs { id, .. } => format!("pose templates save {id}"),
             Self::SaveCreation { clip, .. } => format!("pose templates save creation {clip}"),
         }
@@ -262,7 +271,7 @@ impl TemplateAction {
         match self {
             Self::Use { id } | Self::Reference { id } | Self::SaveAs { id, .. } => vec![id.clone()],
             Self::Combine { pose, motion } => vec![pose.clone(), motion.clone()],
-            Self::SaveCreation { .. } => Vec::new(),
+            Self::SaveCreation { .. } | Self::ApproveStaged { .. } => Vec::new(),
         }
     }
 }
@@ -350,6 +359,126 @@ pub fn list_creations(staging: Option<&Path>, user_clips: Option<&Path>) -> Vec<
     out
 }
 
+/// A clip waiting in import staging for approval (made by Use / Combine,
+/// or left there by a Pose Builder run that ended before it was decided).
+#[derive(Debug, Clone, PartialEq)]
+pub struct StagedClip {
+    /// The clip folder (`<staging>/<job>/<clip>` or `<staging>/<clip>`).
+    pub folder: PathBuf,
+    /// File stem inside the folder (the folder name).
+    pub stem: String,
+    pub frames: u32,
+    pub fps: f32,
+    pub preview: Option<PathBuf>,
+    /// Templates it was made from (`provenance.templates`), if any.
+    pub templates: Vec<String>,
+}
+
+const MAX_STAGED: usize = 200;
+const MAX_CLIP_JSON: u64 = 4 * 1024 * 1024;
+
+fn staged_in(dir: &Path, root_real: &Path, out: &mut Vec<StagedClip>) {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut dirs: Vec<PathBuf> = rd
+        .flatten()
+        .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+        .map(|e| e.path())
+        .collect();
+    dirs.sort();
+    for d in dirs {
+        if out.len() >= MAX_STAGED {
+            return;
+        }
+        let Some(stem) = d.file_name().and_then(|n| n.to_str()).map(str::to_string) else {
+            continue;
+        };
+        if !is_clip_dir(&d, &stem) {
+            continue;
+        }
+        // Stay inside staging even through symlinks.
+        if !d
+            .canonicalize()
+            .map(|r| r.starts_with(root_real))
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let js = d.join(format!("{stem}.json"));
+        let meta: Value = std::fs::metadata(&js)
+            .ok()
+            .filter(|m| m.is_file() && m.len() <= MAX_CLIP_JSON)
+            .and_then(|_| std::fs::read_to_string(&js).ok())
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or(Value::Null);
+        // install_candidate needs the clip JSON; without it the clip can't be added.
+        if !meta.is_object() {
+            continue;
+        }
+        let frames = meta
+            .get("frame_count")
+            .and_then(Value::as_u64)
+            .unwrap_or(0) as u32;
+        let fps = meta
+            .get("fps")
+            .and_then(Value::as_f64)
+            .filter(|f| f.is_finite() && *f > 0.0)
+            .unwrap_or(12.0) as f32;
+        let templates = meta
+            .get("provenance")
+            .and_then(|p| p.get("templates"))
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .filter(|t| crate::pose_feedback::valid_id(t))
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let preview = d.join(format!("{stem}_preview.png"));
+        out.push(StagedClip {
+            preview: preview.is_file().then_some(preview),
+            folder: d,
+            stem,
+            frames,
+            fps,
+            templates,
+        });
+    }
+}
+
+/// Every clip still waiting in `<staging>/<job>/` (newest job first) or
+/// directly in staging. Read-only.
+pub fn list_staged(staging: Option<&Path>) -> Vec<StagedClip> {
+    let mut out = Vec::new();
+    let Some(s) = staging else { return out };
+    let Ok(root_real) = s.canonicalize() else {
+        return out;
+    };
+    let mut jobs: Vec<PathBuf> = std::fs::read_dir(s)
+        .map(|rd| {
+            rd.flatten()
+                .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| n.starts_with("job-"))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    jobs.sort();
+    jobs.reverse();
+    for j in jobs {
+        staged_in(&j, &root_real, &mut out);
+    }
+    staged_in(s, &root_real, &mut out);
+    out
+}
+
 /// A change waiting on the card.
 #[derive(Debug, Clone)]
 struct Pending {
@@ -389,6 +518,15 @@ pub struct TemplatesPanel {
     results: Vec<(String, Option<egui::TextureHandle>)>,
     status: String,
     error: Option<String>,
+    /// Clips waiting in staging for Approve / Reject.
+    staged: Vec<StagedClip>,
+    staged_loaded: bool,
+    /// Liked / rejected choices (`pose-feedback.json`).
+    feedback: std::collections::BTreeMap<String, crate::pose_feedback::Choice>,
+    /// Test hook: user clips folder for staged approvals.
+    approve_clips_dir: Option<PathBuf>,
+    /// Staged folders already shown as Pose Builder clip cards this session.
+    staged_hidden: Vec<PathBuf>,
 }
 
 #[cfg(test)]
@@ -537,6 +675,11 @@ impl TemplatesPanel {
             results: Vec::new(),
             status: String::new(),
             error: None,
+            staged: Vec::new(),
+            staged_loaded: false,
+            feedback: Default::default(),
+            approve_clips_dir: None,
+            staged_hidden: Vec::new(),
         }
     }
 
@@ -592,9 +735,206 @@ impl TemplatesPanel {
             .collect()
     }
 
+    /// Rescan the clips waiting in staging.
+    pub fn refresh_staged(&mut self) {
+        self.staged_loaded = true;
+        self.staged = list_staged(self.staging_root.as_deref());
+        self.reload_feedback();
+    }
+
+    fn feedback_path(&self) -> Option<PathBuf> {
+        self.staging_root
+            .as_deref()
+            .and_then(crate::pose_feedback::path_beside_staging)
+    }
+
+    fn reload_feedback(&mut self) {
+        self.feedback = self
+            .feedback_path()
+            .map(|p| crate::pose_feedback::load(&p))
+            .unwrap_or_default();
+    }
+
+    fn record_feedback(&mut self, ids: &[String], choice: crate::pose_feedback::Choice) {
+        if ids.is_empty() {
+            return;
+        }
+        if let Some(p) = self.feedback_path() {
+            if let Err(e) = crate::pose_feedback::record(&p, ids, choice) {
+                self.error = Some(format!("✕ couldn't save the liked/rejected choice: {e}"));
+            }
+        }
+        self.reload_feedback();
+    }
+
+    fn clips_dir(&self) -> Option<PathBuf> {
+        self.approve_clips_dir
+            .clone()
+            .or_else(|| self.user_clips_root.clone())
+    }
+
+    /// **Approve** on a staged clip: raises its write card.
+    pub fn propose_approve_staged(&mut self, folder: &Path) {
+        if self.pending.is_some() || self.running.is_some() {
+            return;
+        }
+        let Some(c) = self.staged.iter().find(|c| c.folder == folder) else {
+            return;
+        };
+        let Some(dir) = self.clips_dir() else {
+            self.error = Some("No data folder for user clips.".into());
+            return;
+        };
+        let name = user_clips::sanitize_name(&c.stem);
+        let action = PendingAction::WriteFile {
+            path: dir.join(user_clips::USER_MANIFEST),
+            body: format!(
+                "Copies the staged clip folder (add-only; a taken name gets a _2, _3… suffix, nothing is overwritten)
+  {}
+into {}
+and adds [clips.{name}] ({} frames @ {} fps, tag \"user\") to {}",
+                c.folder.display(),
+                dir.join(&name).display(),
+                c.frames,
+                c.fps,
+                dir.join(user_clips::USER_MANIFEST).display(),
+            ),
+        };
+        self.error = None;
+        self.pending = Some(Pending {
+            what: TemplateAction::ApproveStaged {
+                folder: c.folder.clone(),
+                name,
+            },
+            action,
+            out: dir,
+        });
+    }
+
+    /// After the card's Yes: install the staged clip add-only, then drop
+    /// its staged copy (as the clip cards do) and remember "liked".
+    fn approve_staged(&mut self, folder: &Path, name: &str, dir: &Path) {
+        let Some(c) = self.staged.iter().find(|c| c.folder == folder).cloned() else {
+            self.error = Some("This staged clip isn't there any more.".into());
+            return;
+        };
+        let builtin: std::collections::BTreeSet<String> = lillith_anim::atlas::default_manifest_path()
+            .and_then(|p| lillith_anim::atlas::Manifest::load(&p).ok())
+            .map(|m| m.clips.into_keys().collect())
+            .unwrap_or_default();
+        let r = user_clips::install_candidate(
+            dir,
+            &user_clips::Candidate {
+                folder: &c.folder,
+                stem: &c.stem,
+                name,
+            },
+            &|n: &str| builtin.contains(n),
+        );
+        match r {
+            Ok(added) => {
+                self.remove_staged_folder(&c.folder);
+                self.record_feedback(&c.templates, crate::pose_feedback::Choice::Liked);
+                self.status = format!(
+                    "✓ added \"{added}\" to {}. She can play it after Lillith restarts.",
+                    dir.display()
+                );
+                self.refresh_staged();
+                self.refresh_creations();
+            }
+            Err(e) => self.error = Some(format!("✕ couldn't add the clip: {e}")),
+        }
+    }
+
+    /// Hide staged clips that the clip cards already show.
+    pub(crate) fn set_staged_hidden(&mut self, folders: Vec<PathBuf>) {
+        self.staged_hidden = folders;
+    }
+
+    /// The templates a staged clip folder was made from (empty if none).
+    pub(crate) fn templates_of(folder: &Path) -> Vec<String> {
+        let Some(stem) = folder.file_name().and_then(|n| n.to_str()) else {
+            return Vec::new();
+        };
+        let js = folder.join(format!("{stem}.json"));
+        std::fs::metadata(&js)
+            .ok()
+            .filter(|m| m.is_file() && m.len() <= MAX_CLIP_JSON)
+            .and_then(|_| std::fs::read_to_string(&js).ok())
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|m| {
+                m.get("provenance")?
+                    .get("templates")?
+                    .as_array()
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(Value::as_str)
+                            .filter(|t| crate::pose_feedback::valid_id(t))
+                            .map(str::to_string)
+                            .collect()
+                    })
+            })
+            .unwrap_or_default()
+    }
+
+    /// Remembers a liked / rejected choice made on a Pose Builder clip card.
+    pub(crate) fn note_card_choice(&mut self, folder: &Path, liked: bool) {
+        let ids = Self::templates_of(folder);
+        let choice = if liked {
+            crate::pose_feedback::Choice::Liked
+        } else {
+            crate::pose_feedback::Choice::Rejected
+        };
+        self.record_feedback(&ids, choice);
+    }
+
+    /// Deletes one staged clip folder, only if it sits inside staging.
+    fn remove_staged_folder(&self, folder: &Path) {
+        let Some(root) = self.staging_root.as_ref().and_then(|r| r.canonicalize().ok()) else {
+            return;
+        };
+        let Ok(real) = folder.canonicalize() else {
+            return;
+        };
+        if !real.starts_with(&root) || real == root {
+            return;
+        }
+        let depth = real.strip_prefix(&root).map(|r| r.components().count()).unwrap_or(0);
+        if depth == 0 || depth > 2 {
+            return;
+        }
+        let _ = std::fs::remove_dir_all(&real);
+        // Drop the job folder too once it holds no clips.
+        if depth == 2 {
+            if let Some(job) = real.parent() {
+                if job != root
+                    && std::fs::read_dir(job)
+                        .map(|mut d| d.next().is_none())
+                        .unwrap_or(false)
+                {
+                    let _ = std::fs::remove_dir(job);
+                }
+            }
+        }
+    }
+
+    /// **Reject** on a staged clip: deletes the staged copy (as the clip
+    /// cards do) and remembers "rejected" for its templates.
+    pub fn reject_staged(&mut self, folder: &Path) {
+        let Some(c) = self.staged.iter().find(|c| c.folder == folder).cloned() else {
+            return;
+        };
+        self.remove_staged_folder(&c.folder);
+        self.record_feedback(&c.templates, crate::pose_feedback::Choice::Rejected);
+        self.status = format!("✕ rejected staged clip {}", c.stem);
+        self.refresh_staged();
+        self.refresh_creations();
+    }
+
     pub fn reload(&mut self) {
         self.loaded = true;
         self.refresh_creations();
+        self.refresh_staged();
         if self.lib_dir.is_none() {
             self.lib_dir = find_library_dir();
         }
@@ -730,6 +1070,11 @@ impl TemplatesPanel {
     pub fn confirm(&mut self, ctx: &egui::Context) {
         let Some(p) = self.pending.take() else { return };
         SoulContract::new(self.audit.clone()).record_note("CONFIRM", &p.action, &p.what.note());
+        if let TemplateAction::ApproveStaged { folder, name } = &p.what {
+            let (folder, name, dir) = (folder.clone(), name.clone(), p.out.clone());
+            self.approve_staged(&folder, &name, &dir);
+            return;
+        }
         self.start(p, ctx);
     }
 
@@ -807,6 +1152,8 @@ impl TemplatesPanel {
         let Some(t) = &mut self.running else { return };
         let Some(r) = t.poll() else { return };
         self.running = None;
+        self.refresh_staged();
+        self.refresh_creations();
         match r {
             Ok((what, out, stdout)) => {
                 let v = serde_json::from_str::<Value>(stdout.trim()).ok();
@@ -869,7 +1216,7 @@ impl TemplatesPanel {
                             load_thumb(ctx, p, &format!("result-{}", self.results.len()))
                         });
                         self.status = format!(
-                            "✓ new clip staged in {dir}{}. Approve it in Pose Builder's clip list to add it.",
+                            "✓ new clip staged in {dir}{}. Approve it under Staged clips waiting for approval to add it.",
                             match qa_ok {
                                 Some(true) => " (QA passed)",
                                 Some(false) => " (QA flagged it; check the preview)",
@@ -884,6 +1231,12 @@ impl TemplatesPanel {
                 self.error = Some(format!("✕ {e}"));
             }
         }
+    }
+
+    /// Draws this screen's Soul Contract card (for the staged-clip approval
+    /// shown in the other Pose Builder modes).
+    pub(crate) fn draw_contract(&mut self, ctx: &egui::Context) {
+        self.draw_card(ctx);
     }
 
     fn draw_card(&mut self, ctx: &egui::Context) {
@@ -961,12 +1314,14 @@ impl TemplatesPanel {
                 );
             });
             ui.add_space(4.0);
-            let ids: Vec<String> = self
+            let mut ids: Vec<String> = self
                 .templates
                 .iter()
                 .filter(|t| t.matches(&self.query, &self.category))
                 .map(|t| t.id.clone())
                 .collect();
+            // Liked templates first, rejected ones last (stable; none hidden).
+            ids.sort_by_key(|id| crate::pose_feedback::rank(&self.feedback, id));
             let mut budget = THUMBS_PER_FRAME;
             let mut clicked = None;
             egui::ScrollArea::vertical()
@@ -1054,6 +1409,8 @@ impl TemplatesPanel {
             });
         }
 
+        self.staged_ui(ui, busy);
+
         if busy || !self.status.is_empty() {
             ui.label(
                 RichText::new(if busy { "working…" } else { &self.status })
@@ -1064,6 +1421,85 @@ impl TemplatesPanel {
             ui.label(RichText::new(e).color(c32(pal::BAD)));
         }
         self.draw_card(&ctx);
+    }
+
+    /// Staged clips waiting for approval, also after a restart. Approve
+    /// raises the Soul Contract card; Reject deletes the staged copy only.
+    pub(crate) fn staged_ui(&mut self, ui: &mut egui::Ui, busy: bool) {
+        if !self.staged_loaded {
+            self.refresh_staged();
+        }
+        if self.staged.is_empty() {
+            return;
+        }
+        let ctx = ui.ctx().clone();
+        let mut approve = None;
+        let mut reject = None;
+        let idle = !busy && self.pending.is_none();
+        let staged: Vec<StagedClip> = self
+            .staged
+            .iter()
+            .filter(|c| {
+                !self
+                    .staged_hidden
+                    .iter()
+                    .any(|h| h == &c.folder || h.canonicalize().ok() == c.folder.canonicalize().ok())
+            })
+            .cloned()
+            .collect();
+        if staged.is_empty() {
+            return;
+        }
+        chrome::section(
+            ui,
+            "STAGED CLIPS WAITING FOR APPROVAL",
+            Some("approve to add"),
+            |ui| {
+                chrome::hint(
+                    ui,
+                    "Clips made by Use / Combine or left in staging by an earlier Pose Builder run.                      Approve adds one to your poses (add-only); Reject removes the staged copy.",
+                );
+                for c in &staged {
+                    ui.horizontal(|ui| {
+                        let key = format!("staged:{}", c.folder.display());
+                        if !self.thumbs.contains_key(&key) {
+                            let tex = c
+                                .preview
+                                .as_deref()
+                                .and_then(|p| load_thumb(&ctx, p, &key));
+                            self.thumbs.insert(key.clone(), tex);
+                        }
+                        if let Some(Some(t)) = self.thumbs.get(&key) {
+                            ui.add(egui::Image::new(t).max_height(96.0));
+                        }
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new(&c.stem).strong());
+                            let from = if c.templates.is_empty() {
+                                String::new()
+                            } else {
+                                format!(" · from {}", c.templates.join(", "))
+                            };
+                            chrome::hint(ui, &format!("{} frames @ {} fps{from}", c.frames, c.fps));
+                            ui.horizontal(|ui| {
+                                if chrome::blade_button(ui, "✓ Approve", idle).clicked() {
+                                    approve = Some(c.folder.clone());
+                                }
+                                if chrome::stone_button(ui, "✕ Reject").clicked() && idle {
+                                    reject = Some(c.folder.clone());
+                                }
+                            });
+                        });
+                    });
+                    ui.add_space(4.0);
+                }
+            },
+        );
+        if let Some(f) = approve {
+            self.propose_approve_staged(&f);
+        }
+        if let Some(f) = reject {
+            self.reject_staged(&f);
+        }
     }
 
     /// "My creations": pick a staged clip or one of Ko's own clips and save it
@@ -1596,5 +2032,132 @@ mod tests {
             "calls: {c}"
         );
         assert_eq!(c.lines().count(), 1, "calls: {c}");
+    }
+
+    /// A staged candidate folder like the template tool / clip creator writes.
+    fn staged_candidate(job: &Path, stem: &str, templates: &[&str]) -> PathBuf {
+        let d = job.join(stem);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join(format!("{stem}.mp4")), vec![7u8; 2048]).unwrap();
+        image::RgbaImage::new(40 * 3, 30)
+            .save(d.join(format!("{stem}_sheet.png")))
+            .unwrap();
+        image::RgbaImage::new(40, 30)
+            .save(d.join(format!("{stem}_preview.png")))
+            .unwrap();
+        let js = serde_json::json!({
+            "name": stem, "frame_count": 3, "frame_width": 40, "frame_height": 30,
+            "fps": 12, "loop": true, "provenance": {"templates": templates},
+        });
+        std::fs::write(d.join(format!("{stem}.json")), js.to_string()).unwrap();
+        d
+    }
+
+    #[test]
+    fn staged_clips_are_listed_after_a_restart_and_need_their_json() {
+        let d = tmp("staged-list");
+        let staging = d.join("staging");
+        let a = staged_candidate(&staging.join("job-100-1"), "kiss_from_template", &["pt_blow_kiss"]);
+        staged_candidate(&staging.join("job-200-1"), "combo", &["pt_a", "pt_b"]);
+        // no clip JSON: can't be installed, so not offered
+        make_clip(&staging.join("job-300-1"), "no_json");
+        std::fs::create_dir_all(staging.join("job-400-1").join("template-refs")).unwrap();
+        let listed = list_staged(Some(&staging));
+        assert_eq!(
+            listed.iter().map(|c| c.stem.as_str()).collect::<Vec<_>>(),
+            vec!["combo", "kiss_from_template"]
+        );
+        assert_eq!(listed[1].folder, a);
+        assert_eq!(listed[1].templates, vec!["pt_blow_kiss".to_string()]);
+        assert_eq!((listed[1].frames, listed[1].fps), (3, 12.0));
+        assert!(listed[1].preview.is_some());
+        // A fresh panel (as after a restart) finds them.
+        let mut p = panel(&d);
+        p.reload();
+        assert_eq!(p.staged.len(), 2);
+    }
+
+    #[test]
+    fn approving_a_staged_clip_needs_the_card_then_installs_add_only_and_likes_its_template() {
+        let d = tmp("staged-approve");
+        let staging = d.join("staging");
+        let folder = staged_candidate(&staging.join("job-100-1"), "kiss_from_template", &["pt_blow_kiss"]);
+        let clips = d.join("user-clips");
+        let mut p = panel(&d);
+        p.approve_clips_dir = Some(clips.clone());
+        p.reload();
+        let ctx = egui::Context::default();
+
+        p.propose_approve_staged(&folder);
+        assert!(p.pending.is_some(), "Approve only raises the card");
+        assert!(!clips.exists(), "nothing written before Yes");
+        p.deny();
+        assert!(folder.exists() && !clips.exists(), "No writes nothing");
+        let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
+        assert!(log.contains("DENY"), "audit: {log}");
+
+        p.propose_approve_staged(&folder);
+        p.confirm(&ctx);
+        let m = user_clips::load_user_manifest(&clips).unwrap();
+        assert!(m.clips.contains_key("kiss_from_template"), "{:?}", m.clips.keys());
+        assert!(clips.join("kiss_from_template").join("kiss_from_template.mp4").is_file());
+        assert!(!folder.exists(), "staged copy removed after install");
+        assert!(p.staged.is_empty());
+        let fb = crate::pose_feedback::load(&d.join(crate::pose_feedback::FILE_NAME));
+        assert_eq!(fb.get("pt_blow_kiss"), Some(&crate::pose_feedback::Choice::Liked));
+        let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
+        assert!(log.contains("CONFIRM"), "audit: {log}");
+
+        // Same name again: add-only suffix, nothing overwritten.
+        let again = staged_candidate(&staging.join("job-500-1"), "kiss_from_template", &[]);
+        p.refresh_staged();
+        p.propose_approve_staged(&again);
+        p.confirm(&ctx);
+        let m = user_clips::load_user_manifest(&clips).unwrap();
+        assert!(m.clips.contains_key("kiss_from_template_2"), "{:?}", m.clips.keys());
+    }
+
+    #[test]
+    fn rejecting_a_staged_clip_removes_only_it_and_remembers_rejected() {
+        let d = tmp("staged-reject");
+        let staging = d.join("staging");
+        let a = staged_candidate(&staging.join("job-100-1"), "one", &["pt_sit"]);
+        let b = staged_candidate(&staging.join("job-100-1"), "two", &["pt_stand"]);
+        let outside = staged_candidate(&d.join("elsewhere"), "keep_me", &[]);
+        let mut p = panel(&d);
+        p.reload();
+        p.reject_staged(&outside);
+        assert!(outside.exists(), "outside staging is never deleted");
+        p.reject_staged(&a);
+        assert!(!a.exists());
+        assert!(b.exists(), "other staged clips stay");
+        assert_eq!(p.staged.len(), 1);
+        let fb = crate::pose_feedback::load(&d.join(crate::pose_feedback::FILE_NAME));
+        assert_eq!(fb.get("pt_sit"), Some(&crate::pose_feedback::Choice::Rejected));
+        p.reject_staged(&b);
+        assert!(!staging.join("job-100-1").exists(), "empty job folder removed");
+    }
+
+    #[test]
+    fn liked_templates_sort_first_and_rejected_last_without_hiding() {
+        let d = tmp("rank");
+        std::fs::write(
+            d.join(crate::pose_feedback::FILE_NAME),
+            r#"{"version":1,"choices":{"pt_blow_kiss":"rejected"}}"#,
+        )
+        .unwrap();
+        let mut p = panel(&d);
+        p.reload();
+        let mut ids: Vec<String> = p.templates.iter().map(|t| t.id.clone()).collect();
+        let n = ids.len();
+        ids.sort_by_key(|id| crate::pose_feedback::rank(&p.feedback, id));
+        assert_eq!(ids.last().map(String::as_str), Some("pt_blow_kiss"));
+        assert_eq!(ids.len(), n);
+        let ctx = egui::Context::default();
+        lillith_theme::egui_theme::install(&ctx);
+        for _ in 0..2 {
+            frame(&ctx, &mut p, vec![]);
+        }
+        assert!(p.error.is_none(), "{:?}", p.error);
     }
 }

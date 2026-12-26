@@ -624,6 +624,15 @@ impl Engine {
         self.anim.has_clip(clip) && self.anim.react(clip, 60).is_ok()
     }
 
+    /// The clip on screen now and whether she is asleep: "<clip>\t0|1" (the oops performance).
+    pub fn current_clip(&self) -> String {
+        format!(
+            "{}\t{}",
+            self.anim.current().clip_name,
+            if self.brain.asleep() { 1 } else { 0 }
+        )
+    }
+
     /// Every clip she can play right now (installed ones only), sorted.
     pub fn clip_names(&self) -> Vec<String> {
         self.anim.clip_names().map(str::to_string).collect()

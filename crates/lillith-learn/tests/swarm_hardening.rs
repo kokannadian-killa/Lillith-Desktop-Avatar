@@ -617,10 +617,14 @@ fn p3_workers_no_direct_internet_and_tor_socks5h_fail_closed() {
     }
 
     // 3b. Closed local port (Tor down): must fail closed with TorUnavailable.
-    let closed_listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let closed_addr = closed_listener.local_addr().unwrap();
-    drop(closed_listener);
-    let down_fetcher = TorFetcher::new(&closed_addr.to_string());
+    // Port 1 is outside the ephemeral range, so no listener another test opens
+    // at the same time can land on it (a just-freed port can be reused).
+    let closed_addr = "127.0.0.1:1";
+    assert!(
+        std::net::TcpStream::connect(closed_addr).is_err(),
+        "P3: this test needs nothing listening on {closed_addr}"
+    );
+    let down_fetcher = TorFetcher::new(closed_addr);
     let err = down_fetcher
         .get(&url, "trip-down-1", 1024, &|| false)
         .expect_err("P3: Tor down must fail closed");

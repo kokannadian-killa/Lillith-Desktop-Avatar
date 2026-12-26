@@ -244,7 +244,7 @@ On an error exit, candidates already announced are kept; only the work dir and t
 <out>/user_<slug>_<NN>/
   user_<slug>_<NN>.json         same schema as shipped clips (frame_count, fps 12, anchor [200,392], baseline_y 392,
                                 cleavage_zoom block, video block, bbox_per_frame, …) plus a "user_import" block;
-                                loop: false; tags include baked_motion, user_import (+ cleavage_zoom when zoomed)
+                                loop: true when ends match (else false); tags include baked_motion, user_import (+ cleavage_zoom when zoomed)
   user_<slug>_<NN>.mp4          alpha-packed H.264, 800x400 (colour | alpha as grey), exactly like pack_mp4.py
   user_<slug>_<NN>_sheet.png    RGBA strip, 400 px per frame
   user_<slug>_<NN>_preview.png  one frame on grey, for the picker
@@ -367,8 +367,8 @@ tried.
 * Without the isnet model (a source checkout, or a damaged install), busy backgrounds give poor mattes. The installers ship it.
 * isnet is slow on a laptop i5 (about 1–3 s per frame at 720 px), so a 30 s video takes minutes. Progress keeps
   moving, and `--max-candidates` bounds the work.
-* There is no temporal median smoothing of the matte (skipped to keep memory flat), so mattes may flicker
-  slightly more than on hand-made clips.
+* There is no temporal median smoothing of the matte (skipped to keep memory flat); only single-frame matte
+  dropouts are filled afterwards (see below), so mattes may flicker slightly more than on hand-made clips.
 * The zoom aim is a shape heuristic (widest torso band upright, 30 % in from the head end lying), not a
   body-part detector. Unusual poses (handstand, curled up, two people) can aim off the chest.
 * One scale per movement, fitted to that movement: a wide (lying) movement is smaller on screen than a standing
@@ -378,7 +378,8 @@ tried.
   pixels are unchanged from the source (raw alpha 255), so a candidate can show `white_edge: FAIL` with a clean
   matte; check the frames it names before throwing it away.
 * Segmentation is motion-based. A long continuous dance becomes several `--max-seconds` pieces cut at the calmest frame.
-* Candidates are one-shot (`loop: false`). Loop closing is not attempted.
+* Candidates set `loop: true` when the first and last frames are near enough to crossfade-close: the mean difference over covered pixels is at most 18 and no 12x12 window differs strongly (so a moved hand keeps the clip one-shot). The last up-to-4 frames are then blended toward the first, with the first frame's weight growing toward the end (0.8 on the last frame); a tail frame that is not itself near the first (for example still cleavage-zoomed) is left unchanged. Otherwise they stay one-shot (`loop: false`).
+* After matte_clean/cellfix, a temporal pass fills single-frame matte dropouts: a pixel is restored from its two neighbours only when both neighbours are covered and agree with each other and the centre frame is clearly less covered. Moving edges and interior colour are untouched, and coverage is never reduced. A fully transparent pixel is filled only inside a small enclosed hole (at most 150 px); background that connects to the outside, and larger enclosed gaps such as the space between an arm and the body, are left alone so the outline does not grow.
 * Audio is ignored.
 
 ### Tests

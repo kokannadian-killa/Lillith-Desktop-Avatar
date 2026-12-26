@@ -245,8 +245,10 @@ endpoint is refused. No cloud, no telemetry, no hosted fallback.
   one JSON object holding the batch kind, a fresh nonce, the cwd, the timeout and the exact
   ordered command list. The binding and nonce are private fields, and the nonce is single-use.
   An edited, reordered, added or removed command, or a replayed click, runs nothing. Removal
-  commands (`rm` and friends) are refused in batches. Approved commands run through the
-  existing command runner (timeout, output cap, process-tree kill on stop). Swarm code never
+  commands (`rm` and friends) are refused in batches, though that check is best-effort: an
+  approved script or build step can still delete files inside the project's sandbox folder
+  (never outside it). Approved commands run inside the sandboxed command runner (no network,
+  scrubbed env, timeout, output cap, process-tree kill on stop). The sandbox hides `/sys` (including interface names and MAC addresses), `/var/log`, `/mnt`, `/media`, `/srv`, `/home`, `/root`, `/etc/NetworkManager`, `/etc/sudoers.d` and `/etc/ssh`, and shows neutral versions of `/etc/machine-id`, `/var/lib/dbus/machine-id`, `/etc/hostname`, `/etc/hosts` (always, when it exists), `/etc/passwd` and `/etc/group` (root, a `worker` entry for the current uid/gid, nobody). `/proc/sys/kernel/random/boot_id`, `/proc/sys/kernel/random/uuid` and `/proc/cmdline` are unreadable. `/etc/subuid`, `/etc/subgid`, `/etc/passwd-` and `/etc/group-` are unreadable when they exist. `PATH` entries inside a home folder (`/home/...`, `/root/...`) are dropped, so `/proc/1/environ` does not show the user name through `PATH`. The project folder stays visible even when it is under the home folder. Still visible: CPU model and kernel version (`/proc/cpuinfo`, `/proc/version`), the numeric uid/gid, and hardware details outside `/sys`. Also still visible inside the sandbox: `/proc/self/mountinfo`, `/proc/self/mounts` and `/etc/mtab`, which list host mount points (for example a `/home/<user>` mount) and the project folder's real source path, plus disk device names; and `/proc/1/cmdline`, which is bubblewrap's own command line and includes the project's real source path. Output returned to the model goes through `redact_text`, which removes `/home/<user>` paths and the user name, including a short user name used as a path component such as the mount root `/ko`; disk device names and UUIDs are not redacted. File names directly in `/etc` are not hidden. Other readable files in `/etc` and `/var` stay visible, such as `/etc/fstab` with disk UUIDs. Redaction only catches plain text, so a command that encodes its output (base64, hex, reversed text) gets past it. A short user name written on its own, as in `ls -l` owner columns without other context, is left alone so ordinary words are not changed. Swarm code never
   mints click tokens; only the UI's pointer handler does.
 - **web_fetch:** refused in slice 1, even for a bot that has it switched on.
 - **Model queue:** one request at a time (one llama-server), FIFO and cancellable. Chat goes
@@ -275,7 +277,7 @@ endpoint is refused. No cloud, no telemetry, no hosted fallback.
 | Command batches on Windows | **Not started** (refused with a message, nothing runs) |
 | Approval card surface (UI) | **Not started**: the default surface runs nothing gated (slice 2) |
 | Bots panel, task board, live logs | **Not started** (slice 2) |
-| Forge templates, building, packaging | **Not started** (slices 3 and 4) |
+| Forge templates, building, packaging | **Partly done, Linux only** (Settings > Forge): one template (Rust CLI); create or open a project, add or drop files (copied, originals kept; replacing an existing file asks on a plain-wording card), ask the local model for changes, see each changed file with its comment, Build / Test / Fix (each only after a mouse click on Approve on the card showing the exact command, in the bwrap sandbox with no network), Stop, helper tools written under `tools/`, and Package (copies the built binary, README and LICENSE into `package/<name>/` with `FILES.txt`). More templates and Windows are **not done**. |
 | web_fetch | **Not started**: refused |
 | Real Arch / Plasma or Windows desktop runs | **Untested** |
 

@@ -296,6 +296,19 @@ pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nClipNam
     })
 }
 
+/// The clip on screen now and whether she is asleep: "<clip>\t0|1" (UTF-8).
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_kokannadian_lillith_NativeEngine_nCurrentClip(
+    env: *mut JNIEnv,
+    _: jclass,
+    h: jlong,
+) -> jbyteArray {
+    crate::crash::guard(std::ptr::null_mut(), || match engine(h) {
+        Some(e) => byte_array(env, e.current_clip().as_bytes()),
+        None => std::ptr::null_mut(),
+    })
+}
+
 /// Installs the panic hook that appends to the app's shared crash log
 /// (`CrashLog.java`). Called once from `LillithApp.onCreate`.
 #[no_mangle]

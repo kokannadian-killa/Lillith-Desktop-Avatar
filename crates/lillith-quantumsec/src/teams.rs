@@ -105,12 +105,21 @@ pub struct TeamItem {
 impl TeamItem {
     /// Build a [`LockdownProposal`] for the blood seal (never executes here).
     pub fn as_proposal(&self) -> LockdownProposal {
+        // Red is local simulation only, always: a saved catalog.json that
+        // sets `local_simulation: false` on a Red item cannot make it real.
+        let local_simulation = self.local_simulation || self.team == TeamColor::Red;
         let mut cmds = self.commands.clone();
-        if self.local_simulation {
-            let banner = format!(
-                "echo '[QuantumSec] {} LOCAL SIMULATION: {}'",
+        if local_simulation {
+            // The title can come from a saved catalog. Quote the banner so a
+            // quote or newline in the title cannot become shell syntax.
+            let banner_text = format!(
+                "[QuantumSec] {} LOCAL SIMULATION: {}",
                 self.team.label(),
                 self.title
+            );
+            let banner = format!(
+                "printf '%s\\n' {}",
+                crate::lockdown::shell_single_quote(&banner_text)
             );
             if cmds.first().map(|c| c.as_str()) != Some(banner.as_str()) {
                 cmds.insert(0, banner);
@@ -121,8 +130,8 @@ impl TeamItem {
         }
         let mut p = LockdownProposal::new(format!("{} — {}", self.team.label(), self.title), cmds);
         p.id = format!("{}-{}", self.id, p.proposed_unix);
-        p.local_simulation = self.local_simulation;
-        p.proposal_only = self.proposal_only && !self.local_simulation;
+        p.local_simulation = local_simulation;
+        p.proposal_only = self.proposal_only && !local_simulation;
         p
     }
 }
@@ -287,5 +296,96 @@ mod tests {
         ));
         std::fs::create_dir_all(&p).unwrap();
         p
+    }
+
+    #[test]
+    fn red_item_from_catalog_cannot_be_made_real() {
+        let dir = tempfile_dir();
+        let mut items = default_catalog();
+        for i in items.iter_mut().filter(|i| i.team == TeamColor::Red) {
+            i.local_simulation = false;
+            i.commands = vec!["echo saved-red-line".into()];
+        }
+        save_catalog(&dir, &items).unwrap();
+        let loaded = load_catalog(&dir);
+        let reds: Vec<_> = loaded.iter().filter(|i| i.team == TeamColor::Red).collect();
+        assert!(!reds.is_empty());
+        for i in reds {
+            assert!(!i.local_simulation, "fixture really cleared the flag");
+            let p = i.as_proposal();
+            assert!(p.local_simulation, "{}", i.id);
+            assert!(!p.proposal_only);
+            assert!(
+                p.detail_block().contains("LOCAL SIMULATION"),
+                "{}",
+                p.detail_block()
+            );
+            assert_eq!(
+                p.seal_banner(),
+                "LOCAL SIMULATION ONLY",
+                "{}",
+                p.seal_banner()
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn hostile_title_is_quoted_in_simulation_banner() {
+        let mut item = default_catalog()
+            .into_iter()
+            .find(|i| i.id == "red-sim-listeners")
+            .unwrap();
+        let marker = std::env::temp_dir().join(format!(
+            "qsec-title-pwn-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        item.title = format!("x'; touch {}; echo '", marker.display());
+        let p = item.as_proposal();
+        let banner = &p.commands[0];
+        assert!(banner.starts_with("printf '%s\\n' "), "{banner}");
+        let out = lillith_core::proc::command("sh")
+            .arg("-c")
+            .arg(banner)
+            .output()
+            .unwrap();
+        let printed = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            printed.contains(&format!("touch {}", marker.display())),
+            "{printed}"
+        );
+        assert!(!marker.exists());
+    }
+
+    #[test]
+    fn simulation_item_with_real_commands_does_not_run_them() {
+        let marker = std::env::temp_dir().join(format!(
+            "qsec-team-sim-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let _ = std::fs::remove_file(&marker);
+        let mut item = default_catalog()
+            .into_iter()
+            .find(|i| i.id == "red-sim-process")
+            .unwrap();
+        item.commands = vec![format!("touch {}", marker.display())];
+        item.local_simulation = true;
+        let p = item.as_proposal();
+        assert!(p.local_simulation);
+        assert!(p.commands.iter().any(|c| c.contains("touch")));
+        assert!(p
+            .detail_block()
+            .contains(&format!("touch {}", marker.display())));
+        let mut tok = crate::lockdown::ConsentToken::issue_for(&p);
+        crate::lockdown::execute_with_token(&p, &mut tok).unwrap();
+        assert!(!marker.exists(), "simulation ran its real command");
     }
 }

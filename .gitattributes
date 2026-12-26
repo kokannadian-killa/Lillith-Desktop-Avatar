@@ -26,3 +26,7 @@ tools/lillith-py export-ignore
 assets/generated/**/*.png filter=lfs diff=lfs merge=lfs -text
 assets/generated/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/source/video/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+# New clip alternates stored as ordinary git blobs: Git LFS uploads are over the account budget.
+assets/generated/*_prepolish/** -filter -diff -merge -text
+assets/generated/*_alt/** -filter -diff -merge -text
+assets/generated/secret_oops_retie/** -filter -diff -merge -text

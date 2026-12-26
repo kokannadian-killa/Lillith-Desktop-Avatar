@@ -9,7 +9,7 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
 
-# Toolchain is pinned to 1.85 (same as the local gate); newer clippy adds a
+# Toolchain is pinned to 1.89 (same as the local gate); newer clippy adds a
 # float lint the codebase doesn't follow yet. System libraries and the
 # toolchain come from .github/actions/setup-lillith so every compiling job
 # gets the same setup.
@@ -124,7 +124,7 @@ jobs:
         run: |
           $bad = git ls-files '*.bat' '*.cmd' '*.ps1' | Where-Object { $b = [IO.File]::ReadAllBytes($_); $lf = ($b | Where-Object { $_ -eq 10 }).Count; $crlf = ([regex]::Matches([Text.Encoding]::ASCII.GetString($b), "`r`n")).Count; $lf -ne $crlf }
           if ($bad) { "LF-only lines in: $bad"; exit 1 }
-      - uses: dtolnay/rust-toolchain@1.85
+      - uses: dtolnay/rust-toolchain@1.89
       - uses: Swatinem/rust-cache@v2
         with:
           key: windows

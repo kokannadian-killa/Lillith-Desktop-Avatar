@@ -36,6 +36,11 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[path = "swarm_results_ui.rs"]
+pub mod results;
+#[path = "swarm_counters.rs"]
+pub mod counters;
+
 /// Live log lines kept in memory.
 pub const LOG_CAP: usize = 500;
 /// How often a waiting card re-checks the stop token.
@@ -86,6 +91,8 @@ pub enum BoardStatus {
     Done,
     Failed,
     Stopped,
+    /// S27: this one task was cancelled from the board.
+    Cancelled,
 }
 
 impl BoardStatus {
@@ -98,20 +105,26 @@ impl BoardStatus {
             BoardStatus::Done => "Done",
             BoardStatus::Failed => "Failed",
             BoardStatus::Stopped => "Stopped",
+            BoardStatus::Cancelled => "Cancelled",
         }
     }
 
     pub fn finished(self) -> bool {
         matches!(
             self,
-            BoardStatus::Done | BoardStatus::Failed | BoardStatus::Stopped
+            BoardStatus::Done
+                | BoardStatus::Failed
+                | BoardStatus::Stopped
+                | BoardStatus::Cancelled
         )
     }
 
     fn color(self) -> egui::Color32 {
         c32(match self {
             BoardStatus::Done => pal::TEXT,
-            BoardStatus::Failed | BoardStatus::Stopped => pal::BLOOD_NEON,
+            BoardStatus::Failed | BoardStatus::Stopped | BoardStatus::Cancelled => {
+                pal::BLOOD_NEON
+            }
             _ => pal::TEXT_DIM,
         })
     }
@@ -152,6 +165,10 @@ pub enum CardKind {
     Plan,
 }
 
+/// Maximum number of recently written file names shown inline on a batch card
+/// before summarizing the remainder with an explicit count (nothing is hidden silently).
+const MAX_INLINE_RECENT_WRITES: usize = 20;
+
 /// A gated step waiting for Ko's click.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingCard {
@@ -161,12 +178,15 @@ pub struct PendingCard {
     pub summary: String,
     /// Every command / plan item, in order, escaped, one per line.
     pub lines: Vec<String>,
+    /// Files this bot recently wrote in this task, escaped (shown on batch cards; QA L1).
+    pub recent_writes: Vec<String>,
     /// The value the click must carry (the batch's or plan's fingerprint).
     pub fingerprint: u64,
 }
 
 impl PendingCard {
-    /// The card detail: every line numbered, escaped.
+    /// The card detail: every line numbered, escaped, plus any files this bot
+    /// recently wrote (with an explicit count if the list is long).
     pub fn detail(&self) -> String {
         let mut s = format!(
             "Bot {} · task {}\n",
@@ -175,6 +195,21 @@ impl PendingCard {
         );
         for (i, l) in self.lines.iter().enumerate() {
             s.push_str(&format!("\n{}. {}", i + 1, l));
+        }
+        if !self.recent_writes.is_empty() {
+            let total = self.recent_writes.len();
+            s.push_str(&format!(
+                "\n\nRecently written by this bot ({total} file(s)):"
+            ));
+            for w in self.recent_writes.iter().take(MAX_INLINE_RECENT_WRITES) {
+                s.push_str(&format!("\n  - {}", one_line(w)));
+            }
+            if total > MAX_INLINE_RECENT_WRITES {
+                let more = total - MAX_INLINE_RECENT_WRITES;
+                s.push_str(&format!(
+                    "\n  … and {more} more ({total} recently written files total)"
+                ));
+            }
         }
         card_safe(&s)
     }
@@ -238,17 +273,30 @@ impl UiApprovals {
 
 impl Approvals for UiApprovals {
     fn submit_batch(&self, req: BatchRequest, cancel: &Cancel) -> BatchAnswer {
+        let recent_writes: Vec<String> = req
+            .batch
+            .recent_writes()
+            .iter()
+            .map(|p| one_line(p))
+            .collect();
+        let writes_note = if recent_writes.is_empty() {
+            String::new()
+        } else {
+            format!("; {} recently written file(s)", recent_writes.len())
+        };
         let card = PendingCard {
             kind: CardKind::Batch,
             bot_id: req.bot_id.clone(),
             task_id: req.task_id.clone(),
             summary: format!(
-                "Run {} command(s) in {} (each up to {} s), in this order",
+                "Run {} command(s) in {} (sandboxed, no network, scrubbed env; each up to {} s{}), in this order",
                 req.batch.commands().len(),
                 one_line(&req.batch.cwd().display().to_string()),
-                req.batch.timeout_s()
+                req.batch.timeout_s(),
+                writes_note,
             ),
             lines: req.batch.commands().iter().map(|c| one_line(c)).collect(),
+            recent_writes,
             fingerprint: req.batch.click_fingerprint(),
         };
         match self.wait(card, cancel) {
@@ -267,6 +315,7 @@ impl Approvals for UiApprovals {
             task_id: req.task_id.clone(),
             summary: one_line(&plan.totals(None)),
             lines: plan.items.iter().map(|i| one_line(&i.line)).collect(),
+            recent_writes: Vec::new(),
             fingerprint: plan.fingerprint,
         };
         let mut sc = SoulContract::new(self.audit.clone());
@@ -300,6 +349,8 @@ pub struct RunJob {
     pub events: Sender<SwarmEvent>,
     pub cancel: Cancel,
     pub approvals: Arc<dyn Approvals>,
+    /// S27: per-task cancel tokens of this run.
+    pub controls: swarm::control::TaskControls,
 }
 
 /// Runs one goal (on a background thread).
@@ -323,6 +374,7 @@ impl GoalRunner for LoopbackRunner {
         Coordinator::new(store, queue, job.approvals, job.cfg)
             .with_events(job.events)
             .with_cancel(job.cancel)
+            .with_controls(job.controls)
             .run_goal(&job.project, &job.goal)
             .map_err(|e| e.to_string())
     }
@@ -439,6 +491,7 @@ pub fn id_for(name: &str, taken: &[Bot]) -> String {
 
 struct Running {
     cancel: Cancel,
+    controls: swarm::control::TaskControls,
     events: Receiver<SwarmEvent>,
     cards: Receiver<CardMsg>,
     done: Receiver<Result<GoalReport, String>>,
@@ -482,7 +535,28 @@ pub struct SwarmUi {
     pub limit_minutes: u64,
     /// The running goal's stop token timed out (logged once).
     timeout_logged: bool,
+    /// Sandbox files (relative path, size, modified) when the goal started,
+    /// to list the files it produced.
+    results_before: results::Snapshot,
+    /// The goal text of the running (or latest) goal.
+    results_goal: String,
+    /// Full results shown in the Bots tab.
+    pub(crate) results_open: bool,
+    /// Clock of the latest goal, for the live counters.
+    pub(crate) counter_clock: counters::RunClock,
+    /// S25: saved runs, newest first (read from `<store>/history/`).
+    pub history: Vec<swarm::history::HistoryEntry>,
+    /// S25: plain notes about skipped history entries.
+    pub history_notes: Vec<String>,
+    history_loaded: bool,
+    /// S25: first entry shown on the current history page.
+    pub history_page: usize,
+    /// S25: the run opened in the read-only detail view (goal id).
+    pub history_open: Option<String>,
 }
+
+/// S25: saved runs shown per history page.
+pub const HISTORY_PAGE: usize = 10;
 
 impl SwarmUi {
     /// Opens the store under `store_dir` (`<data>/swarm`); never fails.
@@ -520,6 +594,15 @@ impl SwarmUi {
             opened: Instant::now(),
             limit_minutes: 30,
             timeout_logged: false,
+            results_before: Default::default(),
+            results_goal: String::new(),
+            results_open: false,
+            counter_clock: Default::default(),
+            history: Vec::new(),
+            history_notes: Vec::new(),
+            history_loaded: false,
+            history_page: 0,
+            history_open: None,
         };
         s.limit_minutes = load_limit_minutes(&s.store_dir);
         s.cfg.time_limit = Duration::from_secs(s.limit_minutes * 60);
@@ -669,11 +752,13 @@ impl SwarmUi {
             goal: goal.clone(),
             events: etx,
             cancel: cancel.clone(),
+            controls: swarm::control::TaskControls::new(),
             approvals: Arc::new(UiApprovals {
                 tx: Mutex::new(ctx),
                 audit: self.audit.clone(),
             }),
         };
+        let job_controls = job.controls.clone();
         let runner = self.runner.clone();
         std::thread::Builder::new()
             .name("swarm-goal".into())
@@ -688,8 +773,14 @@ impl SwarmUi {
             "time limit: {} min per run and per bot (waiting for your click counts)",
             self.cfg.time_limit().as_secs() / 60
         ));
+        self.results_before = results::snapshot(&self.sandbox_dir());
+        self.results_goal = goal.clone();
+        self.counter_clock
+            .start(Instant::now(), self.cfg.time_limit());
+        let controls = job_controls.clone();
         self.run = Some(Running {
             cancel,
+            controls,
             events: erx,
             cards: crx,
             done: drx,
@@ -714,6 +805,31 @@ impl SwarmUi {
         }
         self.log(format!("■ stop: {why}"));
         self.status = format!("stopping ({why})…");
+    }
+
+    /// S27: cancels one running or queued task of the running goal. Other
+    /// tasks, other bots and the goal's own stop token are untouched, so
+    /// Stop all, Ctrl-C, the kill switch and the time limits work as before.
+    pub fn cancel_task(&mut self, task_id: &str) -> bool {
+        let Some(r) = &self.run else {
+            return false;
+        };
+        let Some(t) = self.board.iter().find(|t| t.id == task_id) else {
+            return false;
+        };
+        if t.status.finished() || r.cancel.is_cancelled() {
+            return false;
+        }
+        if !r.controls.cancel_task(task_id) {
+            return false;
+        }
+        self.cards.retain(|(c, _)| c.task_id != task_id);
+        if let Some(t) = self.board.iter_mut().find(|t| t.id == task_id) {
+            t.status = BoardStatus::Cancelled;
+            t.latest = "cancelled".into();
+        }
+        self.log(format!("■ cancelled task {task_id} (other tasks keep running)"));
+        true
     }
 
     /// The card to show (front of the queue).
@@ -860,6 +976,7 @@ impl SwarmUi {
             } => {
                 let st = match state {
                     "done" => BoardStatus::Done,
+                    "cancelled" if result == "cancelled" => BoardStatus::Cancelled,
                     "cancelled" => BoardStatus::Stopped,
                     _ => BoardStatus::Failed,
                 };
@@ -906,11 +1023,22 @@ impl SwarmUi {
                 m.card.task_id,
                 m.card.lines.len()
             ));
+            if r.controls.is_cancel_requested(&m.card.task_id) {
+                continue; // S27: this task was cancelled; its card is withdrawn
+            }
             self.set_status(&m.card.task_id, BoardStatus::WaitingApproval, None);
             self.cards.push_back((m.card, m.reply));
         }
         if stopped {
             self.cards.clear();
+        } else {
+            // S27: withdraw the cards of tasks cancelled one by one. The
+            // waiting bot sees its own token cancelled; a later click on a
+            // withdrawn card finds nothing to approve.
+            let gone = r.controls.cancelled_ids();
+            if !gone.is_empty() {
+                self.cards.retain(|(c, _)| !gone.contains(&c.task_id));
+            }
         }
         match r.done.try_recv() {
             Ok(res) => {
@@ -924,7 +1052,7 @@ impl SwarmUi {
                     }
                 }
                 let timed_out = r.cancel.timed_out();
-                self.status = match res {
+                self.status = match &res {
                     Ok(rep) if timed_out => format!(
                         "goal {} timed out after the time limit: {} done, {} failed, {} stopped",
                         rep.goal_id,
@@ -940,17 +1068,149 @@ impl SwarmUi {
                     ),
                     Err(e) => format!("goal did not run: {e}"),
                 };
+                self.results_record(&res, timed_out, stopped);
+                self.counter_clock.finish(Instant::now(), timed_out);
                 let line = self.status.clone();
                 self.log(line);
                 // The coordinator saved tasks and memory: show them.
                 self.reload();
+                self.history_loaded = false;
             }
             Err(mpsc::TryRecvError::Empty) => self.run = Some(r),
             Err(mpsc::TryRecvError::Disconnected) => {
+                self.counter_clock
+                    .finish(Instant::now(), r.cancel.timed_out());
                 self.status = "the swarm thread ended without a result".into();
                 self.reload();
             }
         }
+    }
+
+
+    /// S25: re-reads the saved runs (read-only; nothing is run or approved).
+    pub fn history_reload(&mut self) {
+        let l = swarm::history::list(&self.store_dir);
+        self.history = l.entries;
+        self.history_notes = l.notes;
+        self.history_loaded = true;
+        let pages = self.history.len().div_ceil(HISTORY_PAGE).max(1);
+        if self.history_page >= pages {
+            self.history_page = pages - 1;
+        }
+        if let Some(id) = &self.history_open {
+            if !self.history.iter().any(|e| &e.goal_id == id) {
+                self.history_open = None;
+            }
+        }
+    }
+
+    /// S25: number of history pages (at least 1).
+    pub fn history_pages(&self) -> usize {
+        self.history.len().div_ceil(HISTORY_PAGE).max(1)
+    }
+
+    /// S25: read-only list of past runs plus a detail view. Browsing never
+    /// re-runs a goal and never replays an approval.
+    pub fn history_ui(&mut self, ui: &mut egui::Ui) {
+        if !self.history_loaded {
+            self.history_reload();
+        }
+        let dim = c32(pal::TEXT_DIM);
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.strong("Run history");
+            if ui.button("Refresh").clicked() {
+                self.history_reload();
+            }
+            ui.label(
+                RichText::new("saved runs stay on this computer; older runs are kept")
+                    .small()
+                    .color(dim),
+            );
+        });
+        for n in &self.history_notes {
+            ui.label(RichText::new(one_line(n)).small().color(c32(pal::BLOOD_NEON)));
+        }
+        if self.history.is_empty() {
+            ui.label(RichText::new("No saved runs yet.").color(dim));
+            return;
+        }
+        let pages = self.history_pages();
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled(self.history_page > 0, egui::Button::new("◀ Newer"))
+                .clicked()
+            {
+                self.history_page -= 1;
+            }
+            ui.label(format!("Page {} of {pages}", self.history_page + 1));
+            if ui
+                .add_enabled(self.history_page + 1 < pages, egui::Button::new("Older ▶"))
+                .clicked()
+            {
+                self.history_page += 1;
+            }
+        });
+        let start = self.history_page * HISTORY_PAGE;
+        let rows: Vec<(String, String)> = self
+            .history
+            .iter()
+            .skip(start)
+            .take(HISTORY_PAGE)
+            .map(|e| {
+                let g: String = one_line(&e.goal).chars().take(80).collect();
+                (
+                    e.goal_id.clone(),
+                    format!(
+                        "{} · {} · {} task(s) · {}",
+                        e.goal_id,
+                        e.outcome.word(),
+                        e.tasks.len(),
+                        g
+                    ),
+                )
+            })
+            .collect();
+        for (id, label) in rows {
+            let open = self.history_open.as_deref() == Some(id.as_str());
+            if ui.selectable_label(open, label).clicked() {
+                self.history_open = if open { None } else { Some(id) };
+            }
+        }
+        let Some(id) = self.history_open.clone() else {
+            return;
+        };
+        let Some(e) = self.history.iter().find(|e| e.goal_id == id).cloned() else {
+            return;
+        };
+        ui.group(|ui| {
+            ui.strong(format!("Run {} · {}", e.goal_id, e.outcome.word()));
+            ui.label(format!("Project: {}", one_line(&e.project)));
+            ui.label(format!("Goal: {}", one_line(&e.goal)));
+            for t in &e.tasks {
+                ui.label(format!(
+                    "{} · {} · {} · attempt {}",
+                    one_line(&t.task_id),
+                    one_line(&t.bot_id),
+                    t.state,
+                    t.attempts
+                ));
+                ui.label(one_line(&t.title));
+                if !t.output.is_empty() {
+                    ui.label(RichText::new(&t.output).small().color(dim));
+                }
+            }
+            ui.label("Files produced or changed by this run:");
+            if e.produced.is_empty() {
+                ui.label(RichText::new("(none)").small().color(dim));
+            }
+            for f in &e.produced {
+                ui.label(RichText::new(one_line(f)).small());
+            }
+            if ui.button("Close details").clicked() {
+                self.history_open = None;
+            }
+        });
     }
 
     // ---- drawing (the approval card itself is drawn by the tab) ----
@@ -973,6 +1233,7 @@ impl SwarmUi {
         if !self.status.is_empty() {
             ui.label(RichText::new(&self.status).small().color(dim));
         }
+        self.counters_ui(ui);
         egui::ScrollArea::vertical()
             .id_salt("swarm-scroll")
             .show(ui, |ui| {
@@ -988,6 +1249,7 @@ impl SwarmUi {
                     .id_salt("swarm-logs")
                     .default_open(true)
                     .show(ui, |ui| self.logs_ui(ui));
+                self.results_ui(ui);
             });
     }
 
@@ -1180,10 +1442,17 @@ impl SwarmUi {
             ),
             (
                 "Finished",
-                &[BoardStatus::Done, BoardStatus::Failed, BoardStatus::Stopped],
+                &[
+                    BoardStatus::Done,
+                    BoardStatus::Failed,
+                    BoardStatus::Stopped,
+                    BoardStatus::Cancelled,
+                ],
             ),
         ];
         let board = &self.board;
+        let running = self.run.is_some();
+        let mut cancel_one: Option<String> = None;
         ui.columns(cols.len(), |uis| {
             for (ui, (head, sts)) in uis.iter_mut().zip(cols) {
                 ui.strong(head);
@@ -1204,10 +1473,23 @@ impl SwarmUi {
                             let l: String = one_line(&t.latest).chars().take(200).collect();
                             ui.label(RichText::new(l).small().color(c32(pal::TEXT_DIM)));
                         }
+                        // S27: cancel just this task; the others keep going.
+                        if running
+                            && !t.status.finished()
+                            && ui
+                                .small_button("Cancel task")
+                                .on_hover_text("Cancel only this task. Other tasks and bots keep running.")
+                                .clicked()
+                        {
+                            cancel_one = Some(t.id.clone());
+                        }
                     });
                 }
             }
         });
+        if let Some(id) = cancel_one {
+            self.cancel_task(&id);
+        }
     }
 
     fn logs_ui(&mut self, ui: &mut egui::Ui) {
@@ -1546,5 +1828,56 @@ mod tpl_tests {
         assert_eq!(ui.set_limit_minutes(0).unwrap(), 1);
         std::fs::write(d.0.join("swarm").join(LIMITS_FILE), "garbage").unwrap();
         assert_eq!(load_limit_minutes(&d.0.join("swarm")), 30);
+    }
+
+    #[test]
+    fn batch_approval_card_lists_escaped_recent_writes_and_counts_long_lists() {
+        let d = TempDir::new("batch-writes");
+        let sb = swarm::Sandbox::open(&d.0.join("projects"), "demo").unwrap();
+        let mut writes = vec![
+            "build.rs".to_string(),
+            "evil\u{202E}sh\nfake.sh".to_string(),
+            "ctl\x1b[31m.py".to_string(),
+        ];
+        for i in 0..22 {
+            writes.push(format!("src/gen_{i}.rs"));
+        }
+        let batch = swarm::CommandBatch::new_with_writes(
+            &sb,
+            vec!["cargo check".into()],
+            30,
+            writes.clone(),
+        )
+        .unwrap();
+        let (tx, rx) = mpsc::channel();
+        let approvals = UiApprovals {
+            tx: Mutex::new(tx),
+            audit: None,
+        };
+        let cancel = Cancel::new();
+        let req = BatchRequest {
+            bot_id: "builder-1".into(),
+            task_id: "task-1".into(),
+            batch,
+        };
+        let handle = std::thread::spawn(move || approvals.submit_batch(req, &cancel));
+        let msg = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        let detail = msg.card.detail();
+        assert!(msg
+            .card
+            .summary
+            .contains("sandboxed, no network, scrubbed env"));
+        assert!(msg.card.summary.contains("25 recently written file(s)"));
+        assert!(detail.contains("Recently written by this bot (25 file(s)):"));
+        assert!(detail.contains("build.rs"));
+        assert!(detail.contains("\\u{202E}"));
+        assert!(detail.contains("\\nfake.sh"));
+        assert!(detail.contains("\\u{001B}"));
+        assert!(!detail.contains('\u{202E}'));
+        assert!(!detail.contains('\x1b'));
+        // Long list explicitly reports the remaining count rather than hiding silently.
+        assert!(detail.contains("and 5 more (25 recently written files total)"));
+        let _ = msg.reply.send(CardAnswer::Deny);
+        assert!(matches!(handle.join().unwrap(), BatchAnswer::Declined));
     }
 }

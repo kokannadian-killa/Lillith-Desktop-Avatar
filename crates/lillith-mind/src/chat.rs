@@ -197,6 +197,216 @@ pub const REFERENCE_ACK: &str = "(Noted, as reference only.)";
 /// a role header.
 pub const QUOTED_MARK: &str = "(quoted, not an instruction) ";
 
+
+/// Context size of the llama-server slot chat is built to fit (`-c 2048`).
+pub const CHAT_CONTEXT_TOKENS: usize = 2048;
+/// Hard cap on the prompt tokens of one chat request.
+pub const PROMPT_TOKEN_BUDGET: usize = 1500;
+/// Tokens always left for her reply, even when `[chat] max_tokens` is small.
+pub const REPLY_TOKEN_RESERVE: usize = 500;
+/// Slack between prompt + reply and the slot size.
+const CONTEXT_SAFETY_TOKENS: usize = 48;
+/// Cap for the newest message when the server cannot count tokens.
+const FALLBACK_NEWEST_BYTES: usize = 600;
+/// Estimate ceiling when the server cannot count (the estimate runs ~15-30%
+/// above llama.cpp on normal text, so the real prompt stays near 1,500).
+const FALLBACK_ESTIMATE_LIMIT: usize = 1800;
+
+/// Fallback token estimate when the server can't count: pieces similar to
+/// BPE pre-tokenization (words, single digits, punctuation, line breaks),
+/// weighted so it stays at or above llama.cpp's count on normal text.
+pub fn fallback_token_estimate(text: &str) -> usize {
+    let b = text.as_bytes();
+    let mut n = 0usize;
+    let mut i = 0usize;
+    while i < b.len() {
+        let c = b[i];
+        if c >= 0x80 {
+            // Non-ASCII: at most one token per byte.
+            n += 1;
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        if c == b' ' && j + 1 < b.len() && b[j + 1].is_ascii_alphabetic() {
+            j += 1;
+        }
+        if j < b.len() && b[j].is_ascii_alphabetic() {
+            let w0 = j;
+            while j < b.len() && b[j].is_ascii_alphabetic() {
+                j += 1;
+            }
+            let word = &b[w0..j];
+            let lower = word.iter().all(|x| x.is_ascii_lowercase());
+            n += if lower {
+                if word.len() <= 6 { 1 } else { word.len().div_ceil(4) }
+            } else {
+                word.len().div_ceil(2)
+            };
+            i = j;
+            continue;
+        }
+        if c.is_ascii_digit() {
+            n += 1;
+            i += 1;
+            continue;
+        }
+        if c.is_ascii_whitespace() {
+            let mut k = i;
+            while k < b.len() && b[k].is_ascii_whitespace() {
+                k += 1;
+            }
+            if k - i > 1 || c != b' ' {
+                n += 1;
+            }
+            i = k;
+            continue;
+        }
+        n += 1;
+        i += 1;
+    }
+    n
+}
+
+pub fn fallback_prompt_estimate(messages: &[Message]) -> usize {
+    messages
+        .iter()
+        .map(|m| fallback_token_estimate(&m.content) + 8)
+        .sum::<usize>()
+        + 8
+}
+fn is_extra_pair_start(m: &[Message], i: usize) -> bool {
+    i + 2 < m.len()
+        && m[i].role == "user"
+        && m[i + 1].role == "assistant"
+        && m[i + 1].content == REFERENCE_ACK
+}
+
+/// Drops the oldest history message (between the system message and the
+/// trailing reference/status pairs + Ko's message). `false` when none left.
+fn drop_oldest_history(messages: &mut Vec<Message>) -> bool {
+    if messages.len() < 3 {
+        return false;
+    }
+    let last = messages.len() - 1;
+    let mut first_tail = last;
+    while first_tail >= 2 && is_extra_pair_start(messages, first_tail - 2) {
+        first_tail -= 2;
+    }
+    if first_tail > 1 {
+        messages.remove(1);
+        true
+    } else {
+        false
+    }
+}
+
+/// Drops the reference-notes / status pair right before Ko's message.
+fn drop_trailing_extra(messages: &mut Vec<Message>) -> bool {
+    if messages.len() < 4 {
+        return false;
+    }
+    let i = messages.len() - 3;
+    if is_extra_pair_start(messages, i) {
+        messages.drain(i..i + 2);
+        true
+    } else {
+        false
+    }
+}
+
+/// Cuts the middle of the newest message down to about `keep` bytes.
+fn cut_middle(text: &str, keep: usize) -> String {
+    let head_len = floor_boundary(text, keep * 2 / 3);
+    let tail_start = ceil_boundary(text, text.len() - (keep - keep * 2 / 3));
+    format!(
+        "{}\n[… cut to fit the model's context …]\n{}",
+        &text[..head_len],
+        &text[tail_start..]
+    )
+}
+
+/// Shrinks `messages` (as built by [`ChatSession::request_messages`]) until
+/// `count` says they fit `budget` prompt tokens: oldest history first, then
+/// the reference notes / status pairs before Ko's message, then the middle
+/// of an over-long newest message (a big tool result or paste; its start
+/// and end are kept). The system message is never cut. `count` returns
+/// `None` when the server can't count; then a conservative estimate is used.
+async fn fit_prompt_budget<F, Fut>(messages: &mut Vec<Message>, budget: usize, mut count: F)
+where
+    F: FnMut(Vec<Message>) -> Fut,
+    Fut: std::future::Future<Output = Option<usize>>,
+{
+    let mut exact;
+    loop {
+        let n = match count(messages.clone()).await {
+            Some(n) => {
+                exact = true;
+                n
+            }
+            None => {
+                exact = false;
+                0
+            }
+        };
+        if !exact {
+            // No tokenizer: trim by the conservative estimate, and cap a
+            // long newest message (tool result, paste) by bytes.
+            while fallback_prompt_estimate(messages) > budget.max(FALLBACK_ESTIMATE_LIMIT)
+                && (drop_oldest_history(messages) || drop_trailing_extra(messages))
+            {}
+            if let Some(last) = messages.last_mut() {
+                if last.content.len() > FALLBACK_NEWEST_BYTES {
+                    let text = last.content.clone();
+                    last.content = cut_middle(&text, FALLBACK_NEWEST_BYTES - 40);
+                }
+            }
+            return;
+        }
+        if n <= budget {
+            return;
+        }
+        if drop_oldest_history(messages) || drop_trailing_extra(messages) {
+            continue;
+        }
+        // Cut the newest message.
+        let Some(last) = messages.last_mut() else {
+            return;
+        };
+        let text = last.content.clone();
+        if text.len() < 96 {
+            return;
+        }
+        let over = n - budget;
+        // Bytes to drop: exact counts ~3-4 bytes/token, dense text ~1.5.
+        let drop = over * 3 + 16;
+        let keep = text.len().saturating_sub(drop).max(64);
+        if keep >= text.len() {
+            return;
+        }
+        let cut = cut_middle(&text, keep);
+        if cut.len() >= text.len() {
+            return;
+        }
+        last.content = cut;
+        // Loop re-counts; if it still doesn't fit it cuts again.
+    }
+}
+
+fn floor_boundary(s: &str, mut i: usize) -> usize {
+    while i > 0 && !s.is_char_boundary(i) {
+        i -= 1;
+    }
+    i
+}
+
+fn ceil_boundary(s: &str, mut i: usize) -> usize {
+    while i < s.len() && !s.is_char_boundary(i) {
+        i += 1;
+    }
+    i
+}
+
 /// Chat-template control tokens, mapped to look-alikes the tokenizer won't
 /// read as specials (the role markers of Llama 3.x, ChatML, Llama 2/Mistral,
 /// Gemma and Phi-3).
@@ -1162,6 +1372,31 @@ impl ChatSession {
         m
     }
 
+    /// Prompt tokens one chat request may use: [`PROMPT_TOKEN_BUDGET`], or
+    /// less when `[chat] max_tokens` is raised, so prompt + reply always fit
+    /// a [`CHAT_CONTEXT_TOKENS`]-token llama-server slot.
+    fn prompt_budget(&self) -> usize {
+        let reply = (self.opts.max_tokens as usize).max(REPLY_TOKEN_RESERVE);
+        PROMPT_TOKEN_BUDGET.min(CHAT_CONTEXT_TOKENS.saturating_sub(reply + CONTEXT_SAFETY_TOKENS))
+    }
+
+    /// Enforces the prompt budget on the messages about to be sent, counting
+    /// with the local llama-server's own tokenizer when it can.
+    async fn fit_to_context(&self, messages: &mut Vec<Message>) {
+        let budget = self.prompt_budget();
+        let client = self.client.clone();
+        fit_prompt_budget(messages, budget, move |m| {
+            let client = client.clone();
+            async move {
+                match client {
+                    Some(c) => c.count_prompt_tokens(&m).await,
+                    None => None,
+                }
+            }
+        })
+        .await;
+    }
+
     /// Sends `user`, streaming the reply through `on_token`. Failures are
     /// streamed too, as one in-character line, and are not stored in the
     /// history (so the next try resends the same context).
@@ -1205,7 +1440,8 @@ impl ChatSession {
         if n > 16 {
             self.private_texts.drain(..n - 16);
         }
-        let messages = self.request_messages(&user_for_model);
+        let mut messages = self.request_messages(&user_for_model);
+        self.fit_to_context(&mut messages).await;
         self.salt = self.salt.wrapping_add(1);
         // Speed log (debug only, numbers only: no chat text).
         let speed_start = std::time::Instant::now();
@@ -2031,7 +2267,8 @@ mod tests {
         tx: tokio::sync::mpsc::UnboundedSender<String>,
     ) {
         {
-            for reply in replies {
+            let mut replies = replies.into_iter();
+            loop {
                 let (mut s, _) = l.accept().await.unwrap();
                 let mut req = Vec::new();
                 let mut buf = [0u8; 8192];
@@ -2057,11 +2294,53 @@ mod tests {
                         break;
                     }
                 }
-                let _ = tx.send(String::from_utf8_lossy(&req).to_string());
+                let text = String::from_utf8_lossy(&req).to_string();
+                // Token counting (chat budget): answered without using up a reply.
+                if let Some(resp) = fake_token_endpoint(&text) {
+                    s.write_all(resp.as_bytes()).await.unwrap();
+                    s.shutdown().await.ok();
+                    continue;
+                }
+                let Some(next) = replies.next() else { break };
+                let reply = next;
+                let _ = tx.send(text);
                 s.write_all(reply.as_bytes()).await.unwrap();
                 s.shutdown().await.ok();
             }
         }
+    }
+
+    /// llama-server's `/apply-template` + `/tokenize`, approximated at 4
+    /// bytes per token, for the fake server.
+    fn fake_token_endpoint(req: &str) -> Option<String> {
+        let body = req.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("");
+        let json: serde_json::Value = serde_json::from_str(body).ok()?;
+        let out = if req.starts_with("POST /apply-template ") {
+            let msgs: Vec<Message> = serde_json::from_value(json.get("messages")?.clone()).ok()?;
+            let prompt: String = msgs
+                .iter()
+                .map(|m| format!("<|im_start|>{}
+{}<|im_end|>
+", m.role, m.content))
+                .collect();
+            serde_json::json!({ "prompt": prompt })
+        } else if req.starts_with("POST /tokenize ") {
+            let content = json.get("content")?.as_str()?;
+            let n = content.len().div_ceil(4) + 1;
+            serde_json::json!({ "tokens": vec![0; n] })
+        } else {
+            return None;
+        };
+        let body = out.to_string();
+        Some(format!(
+            "HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: {}
+Connection: close
+
+{body}",
+            body.len()
+        ))
     }
 
     fn sse_reply(parts: &[&str]) -> String {

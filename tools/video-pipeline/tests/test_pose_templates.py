@@ -251,3 +251,25 @@ def test_save_staged_clip_as_template_then_listed(tmp_path):
                        capture_output=True, text=True, env=env, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
     assert tid in r.stdout
+
+
+def test_feedback_orders_plan_but_never_drops(tmp_path, monkeypatch):
+    user = tmp_path / "pose-templates"
+    user.mkdir()
+    monkeypatch.setenv("LILLITH_POSE_TEMPLATES", str(user))
+    ts = pt.all_templates(LIB, user)
+    base = pt.plan_from_templates(ts, "slow", [], 3, 7)["picked"]
+    fb = tmp_path / pt.FEEDBACK_FILE
+    # Corrupt feedback is ignored.
+    fb.write_text("{broken", encoding="utf-8")
+    assert pt.load_feedback() == {}
+    assert pt.plan_from_templates(ts, "slow", [], 3, 7)["picked"] == base
+    liked, rejected = base[-1], base[0]
+    fb.write_text(json.dumps({"version": 1, "choices": {liked: "liked", rejected: "rejected"}}),
+                  encoding="utf-8")
+    picked = pt.plan_from_templates(ts, "slow", [], 3, 7)["picked"]
+    assert picked[0] == liked
+    assert rejected not in picked or picked.index(rejected) > picked.index(liked)
+    # An explicitly chosen template is still used even if rejected.
+    plan = pt.plan_from_templates(ts, "slow", [rejected], 1, 7)
+    assert rejected in plan["picked"]
