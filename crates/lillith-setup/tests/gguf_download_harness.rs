@@ -27,7 +27,7 @@ use std::fs;
 use std::io::{Cursor, Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use support::gguf_server::*;
 use support::ref_client::{download, DlError, Policy};
 
@@ -734,4 +734,187 @@ fn download_never_starts_without_an_explicit_click() {
         let button = brain[..at].rfind(".clicked()").expect("a button click");
         assert!(at - button < 200, "`clicked` is only set by a button press");
     }
+}
+
+// ------------------------------------------- resume cases (real downloader)
+
+/// A server that ignores Range (200 + whole file) must not corrupt the
+/// download, neither from a fresh start nor when a `.part` is already there.
+#[test]
+fn real_downloader_server_ignoring_range_does_not_corrupt() {
+    let s = GgufServer::start(SIZE);
+    s.set_ranges(false);
+    let dir = tmp("real-norange");
+    let job = real_job(&s, PATH_GOOD, &dir, "m.gguf");
+    let out = run(&job, &real_opts(&s, 64 * 1024)).unwrap();
+    assert_eq!(fs::read(&out).unwrap(), s.file().bytes, "fresh start");
+    assert!(s.gets(PATH_GOOD).iter().all(|g| g.status == 200));
+
+    // Leftover .part from an earlier run: the 200 replies are refused
+    // (transient), the bytes on disk are kept, nothing is renamed.
+    let dir2 = tmp("real-norange-part");
+    let job2 = real_job(&s, PATH_GOOD, &dir2, "m.gguf");
+    fs::write(job2.part_path(), &s.file().bytes[..100_000]).unwrap();
+    let mut o = real_opts(&s, 64 * 1024);
+    o.max_failures = 2;
+    let e = run(&job2, &o).unwrap_err();
+    assert!(matches!(e, DownloadError::GaveUp { .. }), "{e}");
+    assert_eq!(job2.resume_offset(), 100_000, "part kept as it was");
+    assert_eq!(
+        fs::read(job2.part_path()).unwrap(),
+        s.file().bytes[..100_000]
+    );
+    assert!(!job2.dest.exists());
+
+    // The server supports Range again: continues from the .part.
+    s.set_ranges(true);
+    s.clear_log();
+    run(&job2, &real_opts(&s, 64 * 1024)).unwrap();
+    assert_eq!(fs::read(&job2.dest).unwrap(), s.file().bytes);
+    let r = s.gets(PATH_GOOD)[0].range.clone().unwrap_or_default();
+    assert!(r.starts_with("bytes=100000-"), "{r}");
+}
+
+/// Pause, then resume, continues from where it stopped.
+#[test]
+fn real_downloader_pause_then_resume() {
+    let s = GgufServer::start(SIZE);
+    let dir = tmp("real-pause");
+    let job = real_job(&s, PATH_GOOD, &dir, "m.gguf");
+    let ctl = DownloadControl::new();
+    let (j2, c2, o2) = (job.clone(), ctl.clone(), real_opts(&s, 32 * 1024));
+    let h = std::thread::spawn(move || real::download(&j2, &o2, &c2, &mut |_| {}));
+    let t = Instant::now();
+    while job.resume_offset() < 32 * 1024 {
+        assert!(t.elapsed() < Duration::from_secs(20), "no progress");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    ctl.pause();
+    std::thread::sleep(Duration::from_millis(300));
+    let held = job.resume_offset();
+    let reqs = s.gets(PATH_GOOD).len();
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(job.resume_offset(), held, "nothing arrives while paused");
+    assert!(held < SIZE as u64);
+    ctl.resume();
+    let out = h.join().unwrap().unwrap();
+    assert_eq!(fs::read(&out).unwrap(), s.file().bytes);
+    let after: Vec<String> = s.gets(PATH_GOOD)[reqs..]
+        .iter()
+        .filter_map(|g| g.range.clone())
+        .collect();
+    assert!(!after.is_empty());
+    // Resumed at a piece boundary at or before `held`, never from 0.
+    assert!(
+        after.iter().all(|r| !r.starts_with("bytes=0-")),
+        "{after:?}"
+    );
+}
+
+/// "App restart": a new download call for the same job continues from the
+/// `.part` left by the previous one.
+#[test]
+fn real_downloader_restart_resumes_from_part() {
+    let s = GgufServer::start(SIZE);
+    let dir = tmp("real-restart");
+    let job = real_job(&s, PATH_GOOD, &dir, "m.gguf");
+    // Previous run: dropped connection, then the process went away.
+    fs::write(job.part_path(), &s.file().bytes[..77_777]).unwrap();
+    assert_eq!(job.resume_offset(), 77_777);
+    run(&job, &real_opts(&s, 64 * 1024)).unwrap();
+    assert_eq!(fs::read(&job.dest).unwrap(), s.file().bytes);
+    let first = s.gets(PATH_GOOD)[0].range.clone().unwrap_or_default();
+    assert!(first.starts_with("bytes=77777-"), "{first}");
+    assert_eq!(
+        s.gets(PATH_GOOD).iter().map(|g| g.sent).sum::<u64>(),
+        SIZE as u64 - 77_777
+    );
+}
+
+/// Dropped connections are retried after a backoff wait, continuing from
+/// the bytes already in the `.part`.
+#[test]
+fn real_downloader_drop_retries_with_backoff_from_part() {
+    let s = GgufServer::start(SIZE);
+    s.drop_next(2, 20_000);
+    let dir = tmp("real-backoff");
+    let job = real_job(&s, PATH_GOOD, &dir, "m.gguf");
+    let mut phases = Vec::new();
+    let t = Instant::now();
+    real::download(
+        &job,
+        &real_opts(&s, 1 << 20),
+        &DownloadControl::new(),
+        &mut |p| phases.push(p.phase.clone()),
+    )
+    .unwrap();
+    assert!(
+        t.elapsed() >= Duration::from_millis(10),
+        "two backoff waits"
+    );
+    let waits: Vec<u32> = phases
+        .iter()
+        .filter_map(|p| match p {
+            real::Phase::Retrying { attempt, .. } => Some(*attempt),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(waits, vec![1, 2], "{phases:?}");
+    assert_eq!(fs::read(&job.dest).unwrap(), s.file().bytes);
+    let from: Vec<String> = s
+        .gets(PATH_GOOD)
+        .iter()
+        .filter_map(|g| g.range.clone())
+        .collect();
+    assert!(from[1].starts_with("bytes=20000-"), "{from:?}");
+    assert!(from[2].starts_with("bytes=40000-"), "{from:?}");
+}
+
+/// The sha256 is checked before the final rename: while verifying, the
+/// `.part` exists and the final name does not; a mismatch leaves neither.
+#[test]
+fn real_downloader_sha256_is_checked_before_the_rename() {
+    let s = GgufServer::start(SIZE);
+    let dir = tmp("real-verify-order");
+    let job = real_job(&s, PATH_GOOD, &dir, "m.gguf");
+    let mut checked = false;
+    real::download(
+        &job,
+        &real_opts(&s, 64 * 1024),
+        &DownloadControl::new(),
+        &mut |p| {
+            if p.phase == real::Phase::Verifying && !checked {
+                checked = true;
+                assert!(job.part_path().exists(), ".part present while verifying");
+                assert!(!job.dest.exists(), "not renamed before the sha256 check");
+            }
+        },
+    )
+    .unwrap();
+    assert!(checked, "Verifying phase reported");
+    assert!(job.dest.exists() && !job.part_path().exists());
+
+    let dir2 = tmp("real-verify-bad");
+    let bad = real_job(&s, PATH_CORRUPT, &dir2, "m.gguf");
+    let mut saw = false;
+    let e = real::download(
+        &bad,
+        &real_opts(&s, 64 * 1024),
+        &DownloadControl::new(),
+        &mut |p| {
+            if p.phase == real::Phase::Verifying {
+                saw = true;
+                assert!(!bad.dest.exists());
+            }
+            assert_ne!(
+                p.phase,
+                real::Phase::Done,
+                "corrupt file never reported done"
+            );
+        },
+    )
+    .unwrap_err();
+    assert!(saw);
+    assert!(matches!(e, DownloadError::ShaMismatch { .. }), "{e}");
+    assert!(!bad.dest.exists() && !bad.part_path().exists());
 }

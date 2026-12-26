@@ -1052,7 +1052,11 @@ impl BrainTab {
             } else {
                 let ram = scan::total_ram_bytes();
                 let mut clicked = None;
-                for m in catalog::CATALOG {
+                // Slower CPU-only PCs: the 3B; otherwise the abliterated 8B.
+                let recommended = catalog::recommended();
+                let mut models: Vec<CatalogModel> = vec![recommended];
+                models.extend(catalog::CATALOG.into_iter().filter(|m| *m != recommended));
+                for m in models {
                     let on_disk = dir
                         .as_ref()
                         .map(|d| download::Job::for_model(&m, d).resume_offset())
@@ -1072,6 +1076,9 @@ impl BrainTab {
                             clicked = Some(m);
                         }
                         let mut why = m.blurb.to_string();
+                        if m == recommended {
+                            why = format!("recommended for this computer · {why}");
+                        }
                         if !lillith_setup::pick::fits(m.size, ram) {
                             why.push_str(" · may not fit this computer's RAM");
                         }

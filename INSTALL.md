@@ -216,10 +216,16 @@ No model is included: drop your `.gguf` into `bundle/models/` or `~/AI/models/`.
 
    *One click:* in `./bin/lillith-settings` → **Brain** → **Pick model**,
    press **↓ Download Dolphin 3.0 Llama 3.1 8B abliterated (Q4_K_M) · 4.9 GB**
-   (recommended: Dolphin with its refusal direction ablated, so it never
+   (Dolphin with its refusal direction ablated, so it never
    breaks character), the standard **Dolphin 3.0 Llama 3.2 3B (Q4_K_M) ·
-   2.0 GB** (fastest; the pick for a 2-core laptop) or the optional
-   **Dolphin 3.0 Llama 3.1 8B (Q4_K_M) · 4.9 GB**. Both 8B files want ~8 GB
+   2.0 GB** (fastest) or the optional
+   **Dolphin 3.0 Llama 3.1 8B (Q4_K_M) · 4.9 GB**. The button marked
+   "recommended for this computer" is picked locally: on a slower CPU-only
+   PC (a low-power laptop CPU, 4 physical cores or fewer, 16 GB of RAM or
+   less, or hardware that can't be determined, and no discrete GPU) it is
+   the standard **Dolphin 3.0 Llama 3.2 3B (Q4_K_M)**; on other PCs
+   (a discrete GPU, or a CPU-only PC with more than 4 cores and more than
+   16 GB of RAM) it is the **abliterated 8B**. All three stay listed. Both 8B files want ~8 GB
    free RAM and are about 2.5× slower than the 3B on CPU. No ~3B abliterated
    Dolphin GGUF exists on Hugging Face (only 1B, 8B and 24B abliterations),
    hence the 8B.
@@ -433,8 +439,9 @@ portable zip and run `lillith.exe`. The installer can add a desktop shortcut
 and **Start Lillith when I sign in** (autostart).
 
 **Brain:** in the **Brain** tab press **↓ Download Dolphin 3.0 Llama 3.1 8B
-abliterated (Q4_K_M)** (recommended) or the faster **Dolphin 3.0 Llama 3.2 3B
-(Q4_K_M). The Modelfile editor pops up while it downloads and saves
+abliterated (Q4_K_M)** or the faster **Dolphin 3.0 Llama 3.2 3B
+(Q4_K_M)**; the one marked "recommended for this computer" is the 3B on a
+slower CPU-only PC and the abliterated 8B on other PCs. The Modelfile editor pops up while it downloads and saves
 to `%LOCALAPPDATA%\Lillith\models\active.modelfile`. It is saved to `%LOCALAPPDATA%\Lillith\models\`, resumable and
 sha256-checked, anonymous, and only on your click; then `llama-server.exe`
 starts on 127.0.0.1:8080. Or bring your own model: put it in
