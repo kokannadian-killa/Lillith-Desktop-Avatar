@@ -81,6 +81,7 @@ fn state_word(s: BoardStatus) -> &'static str {
         BoardStatus::Done => "done",
         BoardStatus::Failed => "failed",
         BoardStatus::Stopped => "stopped",
+        BoardStatus::Cancelled => "cancelled",
         _ => "not finished",
     }
 }

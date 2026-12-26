@@ -109,7 +109,7 @@ pub fn count(
             }
             BoardStatus::Done => c.tasks_done += 1,
             BoardStatus::Failed => c.tasks_failed += 1,
-            BoardStatus::Stopped => c.tasks_stopped += 1,
+            BoardStatus::Stopped | BoardStatus::Cancelled => c.tasks_stopped += 1,
         }
     }
     // A goal that is over has no bot working, whatever a stale row says.
