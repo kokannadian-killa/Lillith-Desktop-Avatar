@@ -53,3 +53,21 @@ Each template has `id`, `name`, `category`, `tags`, `facing`, `outfit`, `severit
 - `pt_knife_flick` is reference-only (raw video); make/combine refuse it.
 - Held templates' source art arrives when those art branches merge; their thumbnails work as references now.
 - Clips made from templates are remixes of existing art, labelled as such, not newly drawn art.
+
+## Approving staged clips
+**Use** and **Combine** write a clip into `<data>/lillith/import-staging/<job>/<clip>/`.
+Pose Builder lists every clip still waiting there under **Staged clips waiting for approval**
+(on the Templates screen and in Import Video / Create), also after Settings is closed and
+opened again. **Approve** raises the Soul Contract card; after a mouse-click **Yes** the clip
+is copied add-only into `<data>/lillith/user-clips` (a taken name gets a `_2` suffix) and its
+staged copy is removed. **Reject** removes only that staged copy. The overlay and the pose
+lists play approved clips after Lillith restarts.
+
+## Liked / rejected choices
+Approving a clip made from templates records those templates as *liked*; rejecting records
+them as *rejected*. The choices live in `<data>/lillith/pose-feedback.json`
+(`{"version":1,"choices":{"<template id>":"liked"|"rejected"}}`), written atomically.
+Only template ids and the choice are stored. A missing, oversized or corrupt file counts as
+no choices. The only effect is order: liked templates are listed first and rejected ones
+last in the Templates grid, and the template planner prefers liked ones and defers rejected
+ones among similar matches. Nothing is hidden or deleted.
