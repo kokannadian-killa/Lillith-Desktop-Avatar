@@ -206,18 +206,29 @@ fn perch_sit_is_a_seated_base_with_its_variants() {
         [
             "arch_trace",
             "chest_press_tease",
+            "chest_press_tease_prepolish",
             "cleavage_beckon",
+            "cleavage_beckon_prepolish",
             "lonely_perch_kick_feet_tease",
+            "lonely_perch_kick_feet_tease_prepolish",
             "lonely_perch_leg_cross_tease",
+            "lonely_perch_leg_cross_tease_prepolish",
             "lonely_perch_lie_along",
+            "lonely_perch_lie_along_prepolish",
             "lonely_perch_over_shoulder",
+            "lonely_perch_over_shoulder_prepolish",
             "lonely_perch_window_lean",
+            "lonely_perch_window_lean_prepolish",
             "lonely_perch_window_peek",
+            "lonely_perch_window_peek_prepolish",
             "lonely_sit_edge_lean_attention",
+            "lonely_sit_edge_lean_attention_prepolish",
             "oops_perch_slip",
+            "oops_perch_slip_alt",
             "perch_bounce_kick",
             "perch_lean_cleavage_bounce",
-            "perch_stretch_arch"
+            "perch_stretch_arch",
+            "perch_stretch_arch_prepolish"
         ]
     );
     for v in &variants["perch_sit"] {

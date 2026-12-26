@@ -1361,6 +1361,13 @@ impl Animator {
         let Some(target) = self.sexy_hold_s else {
             return;
         };
+        // Zoom-in / push-in clips keep their authored timing even when an
+        // older config still has "longer holds" turned on.
+        if self.manifest.clips.get(drawn).is_some_and(|c| {
+            is_zoom_speed_clip(drawn, c.tags.iter().map(String::as_str))
+        }) {
+            return;
+        }
         let Some(ranges) = self.peaks.get(drawn) else {
             return;
         };
