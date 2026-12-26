@@ -7,6 +7,9 @@ use crate::fall::{Fall, Step};
 use crate::pages::{Pages, DEFAULT_BUDGET};
 use lillith_anim::animator::{Animator, AnimatorConfig, Dir};
 use lillith_anim::atlas::{AtlasError, Manifest};
+use lillith_anim::chest_warp::{
+    apply_chest_warp_and_contour, FrameMotionTracker, DEFAULT_CONTOUR_STRENGTH,
+};
 use lillith_anim::render::{draw_cell, draw_cell_crossfade, draw_mouth};
 use lillith_anim::Canvas;
 use lillith_core::config::Config;
@@ -84,6 +87,7 @@ struct RenderKey {
     blend: Option<(usize, i32)>,
     mouth: bool,
     q: [i32; 6],
+    chest_jiggle: [i32; 4],
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -128,6 +132,8 @@ pub struct Engine {
     requests: u32,
     dirty: bool,
     placed: bool,
+    /// Tracks per-frame torso motion and smoothed chest geometry for local warp.
+    chest_tracker: FrameMotionTracker,
 }
 
 impl std::fmt::Debug for Engine {
@@ -273,6 +279,7 @@ impl Engine {
             requests: 0,
             dirty: true,
             placed: false,
+            chest_tracker: FrameMotionTracker::new(),
         };
         e.sync_walk_speed();
         Ok(e)
@@ -469,20 +476,43 @@ impl Engine {
                 (t.chest_offset / 0.5).round() as i32,
                 (t.pigtail_offset / 0.5).round() as i32,
             ],
+            chest_jiggle: [
+                (f.chest_jiggle.left.0 / 0.25).round() as i32,
+                (f.chest_jiggle.left.1 / 0.25).round() as i32,
+                (f.chest_jiggle.right.0 / 0.25).round() as i32,
+                (f.chest_jiggle.right.1 / 0.25).round() as i32,
+            ],
         };
         if !self.dirty && self.key.as_ref() == Some(&key) {
             return false;
         }
         self.canvas.fill(tiny_skia::Color::TRANSPARENT);
+        let mut pending_motion = None;
         let drawn: Result<(), AtlasError> = (|| {
-            let cell = self.pages.cell(f.clip, f.frame)?;
+            let cell_raw = self.pages.cell(f.clip, f.frame)?;
+            if let Some((_, dv, rel)) =
+                self.chest_tracker
+                    .observe(f.clip_name, f.frame, f.clip.fps, &cell_raw)
+            {
+                pending_motion = Some((dv, rel));
+            }
+            let reg = self.chest_tracker.region();
+            let warp = |src: &lillith_anim::Canvas| {
+                reg.and_then(|r| {
+                    apply_chest_warp_and_contour(src, &r, f.chest_jiggle, DEFAULT_CONTOUR_STRENGTH)
+                })
+            };
+            let cell_w = warp(&cell_raw);
+            let cell = cell_w.as_ref().unwrap_or(&cell_raw);
             if let Some((next, w)) = blend {
-                let nc = self.pages.cell(f.clip, next)?;
+                let nc_raw = self.pages.cell(f.clip, next)?;
+                let nc_w = warp(&nc_raw);
+                let nc = nc_w.as_ref().unwrap_or(&nc_raw);
                 let na = f.clip.frames[next.min(f.clip.frames.len() - 1)].anchor;
                 draw_cell_crossfade(
                     &mut self.canvas,
-                    (&cell, f.rect.anchor),
-                    (&nc, na),
+                    (cell, f.rect.anchor),
+                    (nc, na),
                     self.origin,
                     f.flip,
                     &t,
@@ -492,7 +522,7 @@ impl Engine {
             } else {
                 draw_cell(
                     &mut self.canvas,
-                    &cell,
+                    cell,
                     f.rect.anchor,
                     self.origin,
                     f.flip,
@@ -518,6 +548,9 @@ impl Engine {
         // A missing page must not kill the overlay; keeping the key means
         // it isn't retried every frame.
         let _ = drawn;
+        if let Some(((dvx, dvy), rel)) = pending_motion {
+            self.anim.push_frame_motion(dvx, dvy, rel);
+        }
         self.key = Some(key);
         self.dirty = false;
         true

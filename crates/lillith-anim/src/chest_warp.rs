@@ -168,7 +168,11 @@ pub fn detect_chest_region(cell: &Canvas) -> Option<ChestRegion> {
                     }
                 }
             }
-            if cnt == 0 { 0.0 } else { sum / cnt as f32 }
+            if cnt == 0 {
+                0.0
+            } else {
+                sum / cnt as f32
+            }
         };
 
         let mut best_y = cy_prior;
@@ -310,7 +314,9 @@ impl FrameMotionTracker {
         let mut dv = (0.0f32, 0.0f32);
         let mut baked_rel = 0.0f32;
 
-        if same_clip {
+        // Tiny cells (downsampled under 18x18) cannot hold the search patches:
+        // skip motion estimation instead of clamping past the frame.
+        if same_clip && sw >= 18 && sh >= 18 {
             if let Some(reg) = detected {
                 let dw = (reg.core_w - self.prev_core_w).abs();
                 // Smoothly attenuate during rapid camera zoom transitions
@@ -339,8 +345,8 @@ impl FrameMotionTracker {
                 let dy_px = tdy_s as f32 * STRIDE as f32;
 
                 // Measure chest patch shift to detect already-baked relative motion
-                let cy0 = ((reg.cy - reg.ry_up).max(4.0) as usize / STRIDE)
-                    .min(sh.saturating_sub(12));
+                let cy0 =
+                    ((reg.cy - reg.ry_up).max(4.0) as usize / STRIDE).min(sh.saturating_sub(12));
                 let cy1 = ((reg.cy + reg.ry_down) as usize / STRIDE)
                     .min(sh.saturating_sub(4))
                     .max(cy0 + 4);
@@ -410,8 +416,8 @@ fn downsample_luma(cell: &Canvas, sw: usize, sh: usize) -> Vec<u8> {
             let a = data[i + 3] as u32;
             if a > 32 {
                 // Premultiplied luma (already weighted by alpha)
-                let l = (77 * data[i] as u32 + 150 * data[i + 1] as u32 + 29 * data[i + 2] as u32)
-                    >> 8;
+                let l =
+                    (77 * data[i] as u32 + 150 * data[i + 1] as u32 + 29 * data[i + 2] as u32) >> 8;
                 out[sy * sw + sx] = l.min(255) as u8;
             }
         }
@@ -517,8 +523,8 @@ fn warp_chest_into(src: &Canvas, dst: &mut Canvas, region: &ChestRegion, off: Ch
 
     let x0 = ((region.cx_l.min(region.cx_r) - rx - 2.0).floor() as i32).clamp(1, (w - 2) as i32)
         as usize;
-    let x1 = ((region.cx_l.max(region.cx_r) + rx + 2.0).ceil() as i32).clamp(1, (w - 2) as i32)
-        as usize;
+    let x1 =
+        ((region.cx_l.max(region.cx_r) + rx + 2.0).ceil() as i32).clamp(1, (w - 2) as i32) as usize;
     let y0 = ((region.cy - ry_up - 2.0).floor() as i32).clamp(1, (h - 2) as i32) as usize;
     let y1 = ((region.cy + ry_down + 2.0).ceil() as i32).clamp(1, (h - 2) as i32) as usize;
 
@@ -614,10 +620,10 @@ fn apply_local_color_contour(canvas: &mut Canvas, region: &ChestRegion, strength
         return;
     }
 
-    let x0 = ((region.x_mid - 0.85 * region.core_w).floor() as i32).clamp(2, (w - 3) as i32)
-        as usize;
-    let x1 = ((region.x_mid + 0.85 * region.core_w).ceil() as i32).clamp(2, (w - 3) as i32)
-        as usize;
+    let x0 =
+        ((region.x_mid - 0.85 * region.core_w).floor() as i32).clamp(2, (w - 3) as i32) as usize;
+    let x1 =
+        ((region.x_mid + 0.85 * region.core_w).ceil() as i32).clamp(2, (w - 3) as i32) as usize;
     let y0 = ((region.cy - 1.10 * region.ry_up).floor() as i32).clamp(2, (h - 3) as i32) as usize;
     let y1 = ((region.cy + 3.60 * region.ry_down).ceil() as i32).clamp(2, (h - 3) as i32) as usize;
     if x1 <= x0 + 4 || y1 <= y0 + 4 {
@@ -791,8 +797,10 @@ mod tests {
         let flat = (185 * 400 + 140) * 4;
         assert_eq!(&out.data()[flat..flat + 4], &c.data()[flat..flat + 4]);
 
-        // On the cleavage crease (x=200, y=185): darkened in local color, hue preserved
-        let crease = (185 * 400 + 200) * 4;
+        // On the edge of the cleavage crease (x=198, y=185; the 5 px crease is
+        // flat in its middle, so the dark valley is its edge): darkened in local
+        // color, hue preserved
+        let crease = (185 * 400 + 198) * 4;
         let (r0, g0, b0) = (c.data()[crease], c.data()[crease + 1], c.data()[crease + 2]);
         let (r1, g1, b1) = (
             out.data()[crease],

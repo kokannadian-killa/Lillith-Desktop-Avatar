@@ -10,7 +10,13 @@ use crate::speech::{draw_speech, SpeechLayout, SpeechView};
 use lillith_anim::animator::{Animator, AnimatorConfig, Layer};
 use lillith_anim::atlas::Manifest;
 use lillith_anim::avatar::{draw_avatar, Avatar, AvatarMotion, AvatarPose, MotionInputs};
+use lillith_anim::chest_warp::{
+    apply_chest_warp_and_contour, FrameMotionTracker, DEFAULT_CONTOUR_STRENGTH,
+};
 use lillith_anim::layered_art::LayeredArt;
+
+/// Torso delta-v (px/s) and baked relative chest motion measured on a drawn frame.
+type FrameMotion = Option<((f32, f32), f32)>;
 use lillith_anim::render::{
     draw_cell, draw_cell_crossfade, draw_mouth, frame_transform, PageCache,
 };
@@ -63,6 +69,8 @@ struct Key {
     pose: [i32; 6],
     /// Layered jiggle region offsets, quantised (moves region layer art).
     jiggle: [i32; 4],
+    /// Dual-breast local chest warp offsets, quantised.
+    chest_jiggle: [i32; 4],
 }
 
 /// A custom avatar on stage, animated per render frame.
@@ -120,6 +128,8 @@ pub struct Stage {
     /// The canvas was just (re)allocated and is still empty: the next
     /// render must draw something rather than wait for a video frame.
     fresh: bool,
+    /// Tracks per-frame torso motion and smoothed chest geometry for local warp.
+    chest_tracker: FrameMotionTracker,
 }
 
 /// A canvas size held independently of her drawing scale, so a scale
@@ -219,6 +229,7 @@ impl Stage {
             pending_frames: 0,
             frame: None,
             fresh: true,
+            chest_tracker: FrameMotionTracker::new(),
         })
     }
 
@@ -561,6 +572,12 @@ impl Stage {
             pose: [0; 6],
             jiggle: lillith_core::jiggle::Region::ALL
                 .map(|r| (f.jiggle.get(r) / (2.0 * px)).round() as i32),
+            chest_jiggle: [
+                (f.chest_jiggle.left.0 / px).round() as i32,
+                (f.chest_jiggle.left.1 / px).round() as i32,
+                (f.chest_jiggle.right.0 / px).round() as i32,
+                (f.chest_jiggle.right.1 / px).round() as i32,
+            ],
             q: [
                 (t.x / px).round() as i32,
                 (t.y / px).round() as i32,
@@ -591,6 +608,7 @@ impl Stage {
             return Ok(Changed::default());
         }
         let started = std::time::Instant::now();
+        let mut pending_motion = None;
         let head = if let Some(r) = &self.avatar {
             self.canvas.fill(tiny_skia::Color::TRANSPARENT);
             draw_avatar(
@@ -626,7 +644,7 @@ impl Stage {
                 .layered
                 .get(f.clip_name)
                 .filter(|_| !self.layered_failed.contains(f.clip_name));
-            match Self::render_sprite(
+            let rendered = Self::render_sprite(
                 &mut self.pages,
                 &mut self.cell,
                 &mut self.cell_next,
@@ -637,9 +655,12 @@ impl Stage {
                 &t,
                 layers,
                 &mut self.layered_failed,
+                &mut self.chest_tracker,
                 self.fresh,
-            )? {
-                Some((head, exact)) => {
+            )?;
+            match rendered {
+                Some((head, exact, motion)) => {
+                    pending_motion = motion;
                     if !exact {
                         // Stand-in drawn: render the real frame next tick.
                         self.fresh = false;
@@ -666,6 +687,11 @@ impl Stage {
         let mut mkey = quant(1.0 / self.scale.max(0.1), 0.005, 0.005);
         if self.avatar.is_some() {
             mkey.pose = pose_q.map(|v| v / 8);
+        }
+        // Frame motion measured while drawing feeds the dual-breast springs
+        // (after the last use of the frame borrowed from the animator).
+        if let Some(((dvx, dvy), rel)) = pending_motion {
+            self.anim.push_frame_motion(dvx, dvy, rel);
         }
         let mut mask_changed = false;
         if self.mask_key.as_ref() != Some(&mkey) {
@@ -708,8 +734,9 @@ impl Stage {
         t: &lillith_core::spring::Transform,
         layers: Option<&LayeredArt>,
         layered_failed: &mut std::collections::HashSet<String>,
+        chest_tracker: &mut FrameMotionTracker,
         must_draw: bool,
-    ) -> Result<Option<(f32, bool)>, StageError> {
+    ) -> Result<Option<(f32, bool, FrameMotion)>, StageError> {
         let t = *t;
         let ck = (f.clip_name.to_string(), f.frame);
         // `false` while a stand-in (the previous cell) is drawn.
@@ -755,11 +782,28 @@ impl Stage {
             },
             _ => false,
         };
+        let mut motion = None;
+        if !layered_done && exact {
+            let cell = &cell_cache.as_ref().expect("cell cached").1;
+            if let Some((_, dv, rel)) =
+                chest_tracker.observe(f.clip_name, f.frame, f.clip.fps, cell)
+            {
+                motion = Some((dv, rel));
+            }
+        }
+        let warp_if_needed = |src: &Canvas| -> Option<Canvas> {
+            let reg = chest_tracker.region()?;
+            apply_chest_warp_and_contour(src, &reg, f.chest_jiggle, DEFAULT_CONTOUR_STRENGTH)
+        };
         if layered_done {
             // drawn from its layers (no cross-fade on layered clips)
         } else if let Some((next, w)) = blend {
-            let a = &cell_cache.as_ref().expect("cell cached").1;
-            let b = &cell_next.as_ref().expect("cell cached").1;
+            let a_raw = &cell_cache.as_ref().expect("cell cached").1;
+            let b_raw = &cell_next.as_ref().expect("cell cached").1;
+            let a_w = warp_if_needed(a_raw);
+            let b_w = warp_if_needed(b_raw);
+            let a = a_w.as_ref().unwrap_or(a_raw);
+            let b = b_w.as_ref().unwrap_or(b_raw);
             let anchor_b = f.clip.frames[next].anchor;
             draw_cell_crossfade(
                 canvas,
@@ -772,7 +816,9 @@ impl Stage {
                 w,
             );
         } else {
-            let cell = &cell_cache.as_ref().expect("cell cached").1;
+            let cell_raw = &cell_cache.as_ref().expect("cell cached").1;
+            let cell_w = warp_if_needed(cell_raw);
+            let cell = cell_w.as_ref().unwrap_or(cell_raw);
             draw_cell(canvas, cell, f.rect.anchor, origin, f.flip, &t, scale);
         }
         if let Some(m) = &f.mouth {
@@ -797,7 +843,7 @@ impl Stage {
             tf.map_points(std::slice::from_mut(&mut pt));
             pt.x
         };
-        Ok(Some((head, exact)))
+        Ok(Some((head, exact, motion)))
     }
 
     /// The bubble goes on after the mask scan: it never catches clicks.

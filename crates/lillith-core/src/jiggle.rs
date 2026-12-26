@@ -396,6 +396,15 @@ fn is_push_in(s: &str) -> bool {
 
 /// How a region's gain applies on a clip.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegionMode {
+    /// Clean art: the full gain.
+    Full,
+    /// The art bakes this region's bounce: only the gain above 100 %.
+    AboveBaked,
+    /// Baked-jiggle art owns the region: none.
+    Off,
+}
+
 /// Vertical soft-limit knee/cap for local dual-breast 2D jiggle (px at 1× zoom).
 pub const CHEST_2D_KNEE_Y: f32 = 2.6;
 pub const CHEST_2D_CAP_Y: f32 = 4.0;
@@ -448,15 +457,6 @@ fn chest_2d_springs() -> [Spring; 4] {
         mk(2.22, 0.33, CHEST_2D_CAP_X),
         mk(2.68, 0.26, CHEST_2D_CAP_Y),
     ]
-}
-
-pub enum RegionMode {
-    /// Clean art: the full gain.
-    Full,
-    /// The art bakes this region's bounce: only the gain above 100 %.
-    AboveBaked,
-    /// Baked-jiggle art owns the region: none.
-    Off,
 }
 
 /// Displayed region offsets (px at the given zoom).
@@ -831,7 +831,11 @@ impl LayeredJiggle {
         };
         let clean = |v: f32, knee: f32, cap: f32| {
             let s = soft_limit(v * g, knee, cap) * z;
-            if s.is_finite() { s } else { 0.0 }
+            if s.is_finite() {
+                s
+            } else {
+                0.0
+            }
         };
         let lx = clean(self.chest_2d[0].position, CHEST_2D_KNEE_X, CHEST_2D_CAP_X);
         let ly = clean(self.chest_2d[1].position, CHEST_2D_KNEE_Y, CHEST_2D_CAP_Y);
@@ -1216,8 +1220,14 @@ mod tests {
             assert!(o.left.1.abs() <= CHEST_2D_CAP_Y * 2.0 + 1e-3);
             assert!(o.left.0.abs() <= CHEST_2D_CAP_X * 2.0 + 1e-3);
         }
-        assert!(peak_y > peak_x, "vertical ({peak_y}) should exceed sideways ({peak_x})");
-        assert!(saw_phase_diff, "left and right should move slightly out of phase");
+        assert!(
+            peak_y > peak_x,
+            "vertical ({peak_y}) should exceed sideways ({peak_x})"
+        );
+        assert!(
+            saw_phase_diff,
+            "left and right should move slightly out of phase"
+        );
         // After 6s with no new drive, settles cleanly to rest
         assert!(j.at_rest(0.05), "chest 2D springs should settle");
     }

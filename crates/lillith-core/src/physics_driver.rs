@@ -546,6 +546,13 @@ impl PhysicsDriver {
     pub fn drive_jiggle(&mut self, drive: crate::jiggle::Drive) {
         self.jiggle.drive(drive, 1.0);
     }
+    /// Feeds video-frame torso acceleration into the dual-breast jiggle
+    /// springs (suppressed when jiggle / chest bounce is turned off).
+    pub fn push_frame_motion(&mut self, dv_x: f32, dv_y: f32, baked_rel: f32) {
+        if self.physics.jiggle_gain > 0.0 && self.physics.chest_bounce_gain > 0.0 {
+            self.jiggle.push_frame_motion(dv_x, dv_y, baked_rel);
+        }
+    }
 
     pub fn time(&self) -> f32 {
         self.time

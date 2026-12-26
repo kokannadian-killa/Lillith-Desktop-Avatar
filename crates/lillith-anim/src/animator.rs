@@ -32,7 +32,7 @@ use crate::atlas::{Clip, FrameRect, LoopMode, Manifest};
 use crate::player::ClipPlayer;
 use lillith_core::config::Springs;
 use lillith_core::idle::{IdleConfig, IdleCue, IdleLife};
-use lillith_core::jiggle::{framing_zoom, Drive, JiggleOffsets, Region, RegionMode};
+use lillith_core::jiggle::{framing_zoom, ChestOffsets, Drive, JiggleOffsets, Region, RegionMode};
 use lillith_core::mood::Mood;
 use lillith_core::physics_config::{PhysicsConfig, Recipe};
 use lillith_core::physics_driver::{Motion, Overlay as PhysicsOverlay, PhysicsDriver};
@@ -544,6 +544,8 @@ pub struct FrameRef<'a> {
     /// folded into `transform`; the renderer moves layered-art layers
     /// (`lillith.layered_art.v1`, [`crate::layered_art`]) by them.
     pub jiggle: JiggleOffsets,
+    /// Local 2D per-side chest warp offsets (left/right, sprite-native px).
+    pub chest_jiggle: ChestOffsets,
     /// Mouth patch to paste over the face (true lip-sync while talking).
     pub mouth: Option<MouthDraw<'a>>,
     /// Smooth mode: the next frame of the same clip and its cross-fade
@@ -1597,6 +1599,25 @@ impl Animator {
         }
     }
 
+    /// Local 2D dual-breast warp offsets for a frame of clip (name).
+    /// Off on clips that explicitly disable the chest spring (disable_springs),
+    /// when jiggle or chest bounce is turned off, or without the physics driver.
+    pub fn chest_jiggle_for(&self, name: &str, clip: &Clip) -> ChestOffsets {
+        match &self.driver {
+            Some(d) => {
+                if clip.spring_mask().contains(Channel::Chest)
+                    || d.physics().jiggle_gain <= 0.0
+                    || d.physics().chest_bounce_gain <= 0.0
+                {
+                    return ChestOffsets::default();
+                }
+                let zoom = framing_zoom(name, clip.tags.iter().map(String::as_str));
+                d.jiggle().chest_offsets(zoom)
+            }
+            None => ChestOffsets::default(),
+        }
+    }
+
     /// `true` if `clip` has region layer art moving region `r`
     /// ([`Self::set_layered_regions`]).
     pub fn has_layer_art(&self, clip: &str, r: Region) -> bool {
@@ -1638,6 +1659,14 @@ impl Animator {
     pub fn set_art_body_velocity(&mut self, v: (f32, f32)) {
         if let Some(d) = &mut self.driver {
             d.set_art_body_velocity(v);
+        }
+    }
+
+    /// Feeds video-frame torso delta-v (px/s) and baked relative chest motion
+    /// ratio into the dual-breast 2D jiggle springs.
+    pub fn push_frame_motion(&mut self, dv_x: f32, dv_y: f32, baked_rel: f32) {
+        if let Some(d) = &mut self.driver {
+            d.push_frame_motion(dv_x, dv_y, baked_rel);
         }
     }
 
@@ -2369,9 +2398,11 @@ impl Animator {
             let clip = &self.manifest.clips[name];
             let transform = self.transform_for(name, clip);
             let jiggle = self.jiggle_for(name, clip);
+            let chest_jiggle = self.chest_jiggle_for(name, clip);
             let frame = o.player.frame().min(clip.frames.len() - 1);
             return FrameRef {
                 jiggle,
+                chest_jiggle,
                 clip_name: name,
                 clip,
                 frame,
@@ -2400,8 +2431,10 @@ impl Animator {
             let frame = bl.frames[idx].min(clip.frames.len() - 1);
             let transform = self.transform_for(name, clip);
             let jiggle = self.jiggle_for(name, clip);
+            let chest_jiggle = self.chest_jiggle_for(name, clip);
             return FrameRef {
                 jiggle,
+                chest_jiggle,
                 clip_name: name,
                 clip,
                 frame,
@@ -2421,6 +2454,7 @@ impl Animator {
             .min(clip.frames.len() - 1);
         let transform = self.transform_for(name, clip);
         let jiggle = self.jiggle_for(name, clip);
+        let chest_jiggle = self.chest_jiggle_for(name, clip);
         let mouth = self.mouth.and_then(|m| {
             let clean = clip
                 .jiggle_of
@@ -2454,6 +2488,7 @@ impl Animator {
         };
         FrameRef {
             jiggle,
+            chest_jiggle,
             clip_name: name,
             clip,
             frame,
