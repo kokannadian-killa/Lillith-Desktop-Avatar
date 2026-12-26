@@ -2531,6 +2531,7 @@ dependencies = [
  "image",
  "lillith-anim",
  "lillith-core",
+ "lillith-learn",
  "lillith-mind",
  "lillith-theme",
  "lillith-voice",

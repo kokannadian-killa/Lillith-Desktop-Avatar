@@ -36,6 +36,8 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[path = "swarm_results_ui.rs"]
+pub mod results;
 #[path = "swarm_counters.rs"]
 pub mod counters;
 
@@ -521,6 +523,13 @@ pub struct SwarmUi {
     pub limit_minutes: u64,
     /// The running goal's stop token timed out (logged once).
     timeout_logged: bool,
+    /// Sandbox files (relative path, size, modified) when the goal started,
+    /// to list the files it produced.
+    results_before: results::Snapshot,
+    /// The goal text of the running (or latest) goal.
+    results_goal: String,
+    /// Full results shown in the Bots tab.
+    pub(crate) results_open: bool,
     /// Clock of the latest goal, for the live counters.
     pub(crate) counter_clock: counters::RunClock,
 }
@@ -561,6 +570,9 @@ impl SwarmUi {
             opened: Instant::now(),
             limit_minutes: 30,
             timeout_logged: false,
+            results_before: Default::default(),
+            results_goal: String::new(),
+            results_open: false,
             counter_clock: Default::default(),
         };
         s.limit_minutes = load_limit_minutes(&s.store_dir);
@@ -730,6 +742,8 @@ impl SwarmUi {
             "time limit: {} min per run and per bot (waiting for your click counts)",
             self.cfg.time_limit().as_secs() / 60
         ));
+        self.results_before = results::snapshot(&self.sandbox_dir());
+        self.results_goal = goal.clone();
         self.counter_clock
             .start(Instant::now(), self.cfg.time_limit());
         self.run = Some(Running {
@@ -968,7 +982,7 @@ impl SwarmUi {
                     }
                 }
                 let timed_out = r.cancel.timed_out();
-                self.status = match res {
+                self.status = match &res {
                     Ok(rep) if timed_out => format!(
                         "goal {} timed out after the time limit: {} done, {} failed, {} stopped",
                         rep.goal_id,
@@ -984,6 +998,7 @@ impl SwarmUi {
                     ),
                     Err(e) => format!("goal did not run: {e}"),
                 };
+                self.results_record(&res, timed_out, stopped);
                 self.counter_clock.finish(Instant::now(), timed_out);
                 let line = self.status.clone();
                 self.log(line);
@@ -1036,6 +1051,7 @@ impl SwarmUi {
                     .id_salt("swarm-logs")
                     .default_open(true)
                     .show(ui, |ui| self.logs_ui(ui));
+                self.results_ui(ui);
             });
     }
 
