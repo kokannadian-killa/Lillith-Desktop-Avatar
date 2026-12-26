@@ -230,6 +230,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
     }
 
     private void append(String who, String text) {
+        if ("lily".equals(who)) text = com.kokannadian.lillith.voice.VoiceSounds.forDisplay(text);
         dropPartial();
         msgs.addView(Ui.bubble(this, "user".equals(who), text, System.currentTimeMillis()).root);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
@@ -237,6 +238,7 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
 
     /** Shows the reply as it streams in (below the finished transcript). */
     private void showPartial(String p) {
+        p = com.kokannadian.lillith.voice.VoiceSounds.forDisplay(p);
         if (partialBody == null) {
             Ui.Bubble bb = Ui.bubble(this, false, p, System.currentTimeMillis());
             partialRoot = bb.root;

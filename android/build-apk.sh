@@ -219,6 +219,17 @@ local stt_flag=""; [ "$VOICE_STT" = 1 ] || stt_flag="--no-stt"
 LILLITH_VOICE_MODELS="$VOICE_MODELS" LINK_KOKORO="$VOICE_KOKORO" \
   bash "$LINK_ASSETS" "$STAGE/assets" "$VOICE_FLAVOR" $stt_flag
 [ "$VOICE_STT" = 1 ] || rmdir "$STAGE/assets/voice/stt" 2>/dev/null || true   # no empty stt/ in the APK
+# Extra voice embeddings from the repo kit (voices/*.npy): Candi (the default "lillith" voice) and the
+# other selectable voices. voices/lillith.npy (the previous Android voice) stays packed from the models.
+for v in candi bimbo_carolin bimbo_maya bimbo_valerie bimbo_eve carolin maya valerie eve alea; do
+  src="$REPO/tools/lillith-voice/voices/$v.npy"
+  [ -f "$src" ] || { echo "voice embedding missing: $src" >&2; exit 1; }
+  mkdir -p "$STAGE/assets/voice/pocket/voices"
+  cp "$src" "$STAGE/assets/voice/pocket/voices/$v.npy"
+done
+# Sound clips and performed scenes (IMA ADPCM, android/sfx-encode.py), installed with the voice files.
+mkdir -p "$STAGE/assets/voice/sfx"
+cp "$REPO"/android/app/assets/sfx/sfx_*.adpcm "$STAGE/assets/voice/sfx/"
 # link_assets.sh makes symlinks; turn them into hard links (no extra disk) or
 # copies, so aapt2 packages real files whatever it does with links.
 find "$STAGE/assets/voice" -type l | while read -r l; do
@@ -231,6 +242,9 @@ done
     case "$f" in pocket/*|stt/*) dst="$f";; *) dst="kokoro/$f";; esac
     printf '%s  %s\n' "$(grep "  $f\$" SHA256SUMS | cut -d' ' -f1)" "$dst"
   done ) > "$STAGE/assets/voice/SHA256SUMS"
+( cd "$STAGE/assets/voice" && find pocket/voices sfx -type f | sort | while read -r f; do
+    grep -q "  $f\$" SHA256SUMS || printf '%s  %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$f"
+  done ) >> "$STAGE/assets/voice/SHA256SUMS"
 cat > "$STAGE/assets/voice/voice.properties" <<EOF
 # written by android/build-apk.sh
 flavor=$VOICE_FLAVOR

@@ -207,6 +207,12 @@ public final class SetupActivity extends Activity {
         col.addView(button("Choose her outfit...", v -> OutfitPicker.show(this, this::updateOutfitStatus)));
         updateOutfitStatus();
 
+        col.addView(title("Voice", 18));
+        voiceStatus = text("");
+        col.addView(voiceStatus);
+        col.addView(button("Choose her voice...", v -> VoicePicker.show(this, this::updateVoiceStatus)));
+        updateVoiceStatus();
+
         col.addView(title("Offline & Entitlements", 18));
         col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
         col.addView(button("Offline & Entitlements...", v -> startActivity(new Intent(this, OfflineActivity.class))));
@@ -810,6 +816,11 @@ public final class SetupActivity extends Activity {
 
     private TextView pickStatus;
     private TextView outfitStatus;
+    private TextView voiceStatus;
+
+    private void updateVoiceStatus() {
+        voiceStatus.setText(VoicePicker.status(this));
+    }
 
     private void updateOutfitStatus() {
         outfitStatus.setText(OutfitChoice.status(Prefs.outfit(this), OutfitPicker.list(this)));
