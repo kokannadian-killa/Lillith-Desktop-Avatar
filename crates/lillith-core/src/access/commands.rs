@@ -2067,7 +2067,7 @@ mod tests {
         if mode.is_empty() {
             let exe = std::env::current_exe().unwrap();
             for m in ["overlap", "gaps", "evengaps", "execfail", "execlow"] {
-                let out = std::process::Command::new(&exe)
+                let out = crate::proc::command(&exe)
                     .args([
                         "--exact",
                         "access::commands::tests::sandbox_neutral_files_survive_low_numbered_pipe_descriptors",
@@ -2240,7 +2240,7 @@ mod tests {
         }
         if std::env::var_os("LILLITH_FD_SECRET_CHILD").is_none() {
             let exe = std::env::current_exe().unwrap();
-            let out = std::process::Command::new(exe)
+            let out = crate::proc::command(exe)
                 .args([
                     "--exact",
                     "access::commands::tests::sandbox_cannot_read_parent_inheritable_descriptor",
