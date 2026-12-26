@@ -425,6 +425,8 @@ public final class ChatActivity extends Activity implements ChatHistoryUi.Host {
                 }
                 prompt = prompt + DeviceAccessHost.promptNote(app); // how to ask for a device action (only while device access is on)
                 turns.add(0, new String[]{"system", prompt});
+                // Stay inside a 2,048-token context: <= 1,500 prompt tokens.
+                PromptBudget.fit(turns, PromptBudget.budget(cfg.maxTokens));
                 reply = llm.chat(turns, cfg, soFar -> {
                     long now = SystemClock.uptimeMillis();
                     if (now - lastUi[0] >= 60) { // ~16 UI updates a second at most

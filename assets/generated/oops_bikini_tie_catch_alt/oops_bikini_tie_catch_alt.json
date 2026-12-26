@@ -1,0 +1,79 @@
+{
+  "name": "oops_bikini_tie_catch_alt",
+  "placeholder": false,
+  "frame_count": 145,
+  "frame_width": 400,
+  "frame_height": 400,
+  "canvas_w": 400,
+  "canvas_h": 400,
+  "layout": "horizontal_strip",
+  "sheet": "oops_bikini_tie_catch_alt_sheet.png",
+  "frames_dir": "frames/",
+  "fps": 12,
+  "loop": true,
+  "baseline_y": 392,
+  "anchor": [
+    200,
+    392
+  ],
+  "style": "canonical_ko (thigh-highs + shorts)",
+  "source": "grok-imagine-video",
+  "scale": 0.54,
+  "body_anchor_x": 200,
+  "facing": "front",
+  "source_files": [
+    "../../source/video/oops_bikini_tie_catch/oops_bikini_tie_catch_v4_a.mp4"
+  ],
+  "source_frame_range": {
+    "first": 1,
+    "last": 289,
+    "step": 2,
+    "video_fps": 24,
+    "note": "1-based ffmpeg frame numbers"
+  },
+  "generator": "rejected 12s source take oops_bikini_tie_catch_v4_a, white-keyed with tools/video-pipeline/key_white.py, scaled 0.54, baseline snapped to 392",
+  "matte_version": "matte_v2.1 (full-res, single pass)",
+  "matte_tool": "tools/video-pipeline/zoom_tease.py (matte_v2 functions)",
+  "centering": "fixed",
+  "baseline_snap": "per-frame (smoothed)",
+  "baked_secondary_motion": [
+    "breathing",
+    "sway",
+    "pigtails",
+    "tail",
+    "chest_follow"
+  ],
+  "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
+  "tags": [
+    "allure",
+    "baked_motion",
+    "oops",
+    "alt_take",
+    "severity:4"
+  ],
+  "canvas_compliant": true,
+  "severity": 4,
+  "system": false,
+  "allure": true,
+  "dir": "oops_bikini_tie_catch_alt/",
+  "video": {
+    "file": "oops_bikini_tie_catch_alt.mp4",
+    "layout": "alpha_side_by_side",
+    "codec": "h264 high yuv420p full-range bt709",
+    "crf": 16,
+    "edge_bleed_px": 0,
+    "width": 800,
+    "height": 400,
+    "frame_count": 145,
+    "fps": 12.0,
+    "bytes": 1264797,
+    "quality": {
+      "edge_mae": 2.371,
+      "edge_p99": 16.0,
+      "halo_dark": 0.08,
+      "halo_light": -0.109,
+      "alpha_mae": 0.0532
+    },
+    "tool": "tools/video-pipeline/pack_mp4.py"
+  }
+}
