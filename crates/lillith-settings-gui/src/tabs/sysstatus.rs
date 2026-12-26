@@ -34,6 +34,16 @@ pub const TOGGLES: &[(&str, &str, &str)] = &[
         "Tell her my system status in chat",
         "Adds one line of readings to her prompt. Read on this machine only.",
     ),
+    (
+        "react_charging",
+        "Charger plugged-in reaction",
+        "Plays event_usb_added when the charger is plugged in.",
+    ),
+    (
+        "react_disk_full",
+        "Disk nearly full reaction",
+        "Plays event_recycle_bin at the threshold below.",
+    ),
 ];
 
 /// `(key, label, min, max, decimals, unit)` of the thresholds.
@@ -66,6 +76,22 @@ pub const SLIDERS: &[(&str, &str, f32, f32, u32, &str)] = &[
     ),
     ("cpu_high_percent", "CPU busy at", 30.0, 100.0, 0, "%"),
     ("ram_high_percent", "RAM high at", 50.0, 100.0, 0, "%"),
+    (
+        "disk_full_percent",
+        "Disk nearly full at",
+        50.0,
+        100.0,
+        0,
+        "%",
+    ),
+    (
+        "disk_full_rearm_percent",
+        "Disk re-arms below",
+        40.0,
+        99.0,
+        0,
+        "%",
+    ),
 ];
 
 fn toggle_default(key: &str) -> bool {
@@ -75,6 +101,8 @@ fn toggle_default(key: &str) -> bool {
         "react_battery_low" => d.react_battery_low,
         "react_diagnostics" => d.react_diagnostics,
         "chat_context" => d.chat_context,
+        "react_charging" => d.react_charging,
+        "react_disk_full" => d.react_disk_full,
         _ => true,
     }
 }
@@ -89,6 +117,8 @@ fn slider_default(key: &str) -> f32 {
         "battery_rearm_percent" => d.battery_rearm_percent,
         "cpu_high_percent" => d.cpu_high_percent,
         "ram_high_percent" => d.ram_high_percent,
+        "disk_full_percent" => d.disk_full_percent,
+        "disk_full_rearm_percent" => d.disk_full_rearm_percent,
         _ => 0.0,
     }
 }

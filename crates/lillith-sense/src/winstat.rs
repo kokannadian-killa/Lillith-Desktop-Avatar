@@ -1,5 +1,6 @@
 //! Windows system status for the monitor: CPU, RAM, battery / AC and the
-//! system drive's free space, read with plain Win32 calls (no WMI, no
+//! system drive's free space and network byte counters (`GetIfTable2`), read
+//! with plain Win32 calls (no WMI, no
 //! services, nothing leaves the machine). Linux reads the same readings from
 //! procfs / sysfs instead (see [`crate::sysfs`]).
 //!
@@ -11,7 +12,7 @@
 //! The converters below are pure so they are tested on every platform; only
 //! `overlay` (Windows only) touches the OS.
 
-use crate::procfs::CpuTimes;
+use crate::procfs::{CpuTimes, NetCounters};
 use crate::sysfs::{Battery, DiskUsage, PowerState};
 
 /// [`CpuTimes`] from `GetSystemTimes` (100 ns ticks). Kernel time already
@@ -88,8 +89,48 @@ pub fn disk_usage(total: u64, avail_to_caller: u64) -> Option<DiskUsage> {
     })
 }
 
+/// `IF_TYPE_SOFTWARE_LOOPBACK`.
+const IF_LOOPBACK: u32 = 24;
+/// `IF_TYPE_TUNNEL`.
+const IF_TUNNEL: u32 = 131;
+
+/// `InterfaceAndOperStatusFlags` bit 0: `HardwareInterface`.
+const FLAG_HARDWARE: u8 = 1 << 0;
+/// `InterfaceAndOperStatusFlags` bit 1: `FilterInterface` (an NDIS filter or
+/// lightweight-filter module, which repeats its lower adapter's counters).
+const FLAG_FILTER: u8 = 1 << 1;
+
+/// Whether a `MIB_IF_ROW2` counts toward the network totals: a hardware
+/// interface that is not loopback, not a tunnel (`Type` or `TunnelType`
+/// set) and not a filter module. Filter rows and virtual adapters (WAN
+/// miniports, VPN, Hyper-V, Wi-Fi Direct) repeat or mirror the bytes of the
+/// physical adapter under them, so counting them would double count; this
+/// matches Linux, which counts only physical interfaces. `flags` is the
+/// row's `InterfaceAndOperStatusFlags` bitfield.
+pub fn counts_iface(if_type: u32, tunnel_type: i32, flags: u8) -> bool {
+    if_type != IF_LOOPBACK
+        && if_type != IF_TUNNEL
+        && tunnel_type == 0
+        && flags & FLAG_FILTER == 0
+        && flags & FLAG_HARDWARE != 0
+}
+
+/// Sums `(Type, TunnelType, InterfaceAndOperStatusFlags, InOctets, OutOctets)`
+/// rows from `GetIfTable2`. Only totals are kept; interface names are never
+/// read into the sample.
+pub fn net_counters(rows: impl IntoIterator<Item = (u32, i32, u8, u64, u64)>) -> NetCounters {
+    let mut sum = NetCounters::default();
+    for (if_type, tunnel_type, flags, rx, tx) in rows {
+        if counts_iface(if_type, tunnel_type, flags) {
+            sum.rx_bytes = sum.rx_bytes.saturating_add(rx);
+            sum.tx_bytes = sum.tx_bytes.saturating_add(tx);
+        }
+    }
+    sum
+}
+
 /// Fills the Windows readings into `s` (each one stays as it was if its
-/// call fails). Network rates, load average and temperature stay `None`.
+/// call fails). Load average and temperature stay `None`.
 #[cfg(windows)]
 pub fn overlay(s: &mut crate::monitor::Sample) {
     if let Some(c) = os::cpu() {
@@ -103,6 +144,9 @@ pub fn overlay(s: &mut crate::monitor::Sample) {
     }
     if let Some(d) = os::system_drive() {
         s.disk_usage = Some(d);
+    }
+    if let Some(n) = os::net() {
+        s.net = Some(n);
     }
 }
 
@@ -173,6 +217,35 @@ mod os {
         }
         disk_usage(total, avail)
     }
+
+    /// Byte counters of every interface except loopback and tunnels.
+    pub fn net() -> Option<NetCounters> {
+        use windows_sys::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2};
+        let mut table = std::ptr::null_mut();
+        // SAFETY: `table` is a valid out-pointer; on success it receives a
+        // table allocated by the OS, freed below with FreeMibTable.
+        if unsafe { GetIfTable2(&mut table) } != 0 || table.is_null() {
+            return None;
+        }
+        // SAFETY: `table` points to a MIB_IF_TABLE2 whose `Table` holds
+        // `NumEntries` rows (the struct declares the first one inline).
+        let sum = unsafe {
+            let t = &*table;
+            let rows = std::slice::from_raw_parts(t.Table.as_ptr(), t.NumEntries as usize);
+            let sum = net_counters(rows.iter().map(|r| {
+                (
+                    r.Type,
+                    r.TunnelType,
+                    r.InterfaceAndOperStatusFlags._bitfield,
+                    r.InOctets,
+                    r.OutOctets,
+                )
+            }));
+            FreeMibTable(table.cast());
+            sum
+        };
+        Some(sum)
+    }
 }
 
 #[cfg(test)]
@@ -221,6 +294,25 @@ mod tests {
         assert_eq!(no_life.percent(), None);
         assert_eq!(no_life.batteries[0].status, "Unknown");
         assert!(!no_life.discharging());
+    }
+
+    #[test]
+    fn net_counters_skip_loopback_and_tunnels() {
+        let rows = [
+            (24, 0, 0b01, 500, 500),    // loopback
+            (6, 0, 0b01, 1000, 200),    // Ethernet, hardware
+            (71, 0, 0b01, 300, 50),     // Wi-Fi, hardware
+            (131, 0, 0b01, 9000, 9000), // tunnel
+            (6, 3, 0b01, 7000, 7000),   // tunnel type set
+            (6, 0, 0b11, 1000, 200),    // filter module over the Ethernet
+            (71, 0, 0b10, 300, 50),     // lightweight filter over the Wi-Fi
+            (6, 0, 0b00, 1000, 200),    // virtual adapter (not hardware)
+        ];
+        let c = net_counters(rows);
+        assert_eq!((c.rx_bytes, c.tx_bytes), (1300, 250));
+        assert!(!counts_iface(6, 0, 0b11), "filter interface skipped");
+        assert!(counts_iface(6, 0, 0b01), "hardware interface counted");
+        assert_eq!(net_counters([]), NetCounters::default());
     }
 
     #[test]

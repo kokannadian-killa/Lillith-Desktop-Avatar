@@ -92,6 +92,29 @@ const USER_POSE_HOLD_S: f32 = 8.0;
 /// No avatar cues for this long after a safeword hush, seconds.
 const CUE_HUSH_S: f32 = 30.0;
 
+/// Events the system monitor raises on its own (old and new status
+/// reactions). `system.status` is not one: Ko asks for it in chat.
+const STATUS_REACTIONS: &[&str] = &[
+    "cpu.high",
+    "ram.high",
+    "cpu.hot",
+    "battery.low",
+    "battery.charging",
+    "disk.full",
+    "net.lost",
+    "net.restored",
+    "vpn.up",
+    "brightness.changed",
+    "usb.added",
+    "usb.removed",
+];
+
+/// Whether bus event `name` is a system-status reaction that must be
+/// dropped because the safeword hush (`cue_hush_until`) is still running.
+fn status_reaction_hushed(name: &str, clock: f32, cue_hush_until: f32) -> bool {
+    clock < cue_hush_until && STATUS_REACTIONS.contains(&name)
+}
+
 /// What the voice gets when a clip with `oops` in its name (her top slips)
 /// starts: a sound tag, so only the cloned voice performs it.
 pub const OOPS_LINE: &str = "[her top slips, oops]";
@@ -2286,6 +2309,13 @@ impl Controller {
             return;
         }
         tracing::debug!(event = %ev.name, detail = ?ev.detail, "event");
+        // After the safeword, system-status reactions stay quiet for the same
+        // time as avatar cues (`cue_hush_until`). Dropped, never queued.
+        self.note_cue_hush();
+        if status_reaction_hushed(&ev.name, self.clock, self.cue_hush_until) {
+            tracing::debug!(event = %ev.name, "dropped: status reaction during the safeword hush");
+            return;
+        }
         let a = self.brain.event(ev);
         self.apply(a);
     }
@@ -2928,6 +2958,26 @@ pub fn period(hz: f32) -> Duration {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn status_reactions_are_dropped_during_the_safeword_hush() {
+        for ev in STATUS_REACTIONS {
+            assert!(status_reaction_hushed(ev, 10.0, 40.0), "{ev} during hush");
+            assert!(!status_reaction_hushed(ev, 40.0, 40.0), "{ev} after hush");
+            assert!(!status_reaction_hushed(ev, 10.0, 0.0), "{ev} no hush");
+        }
+        assert!(status_reaction_hushed("battery.charging", 1.0, 31.0));
+        assert!(status_reaction_hushed("disk.full", 1.0, 31.0));
+        // Ko's own asks and picks, and other events, are untouched.
+        for ev in [
+            "system.status",
+            "input.click.left",
+            "notify.received",
+            "chat.safeword",
+        ] {
+            assert!(!status_reaction_hushed(ev, 10.0, 40.0), "{ev}");
+        }
+    }
     use crate::stage::tests::fixture;
     use lillith_anim::render::PageCache;
     use lillith_core::config::Config;

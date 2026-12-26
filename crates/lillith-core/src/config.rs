@@ -174,6 +174,17 @@ pub struct MonitorConfig {
     pub battery_low_percent: f32,
     /// Re-arms at or above this, or as soon as AC is plugged in.
     pub battery_rearm_percent: f32,
+    /// `disk.full` when the root / system drive is ≥ this % used (like `df`)
+    /// for `disk_full_sustain_s`.
+    pub disk_full_percent: f32,
+    pub disk_full_sustain_s: f32,
+    /// Re-arms once disk usage stayed below this % for `disk_full_sustain_s`.
+    pub disk_full_rearm_percent: f32,
+    /// Charger plugged in (discharging → AC / charging) → `battery.charging`
+    /// (`event_usb_added`).
+    pub react_charging: bool,
+    /// Disk nearly full → `event_recycle_bin` (`disk.full`).
+    pub react_disk_full: bool,
     /// `cpu.hot` (overheat reaction) when the CPU temperature is ≥ this (°C)
     /// for `cpu_hot_sustain_s`.
     pub cpu_hot_c: f32,
@@ -231,6 +242,11 @@ impl Default for MonitorConfig {
             ram_rearm_percent: 80.0,
             battery_low_percent: 15.0,
             battery_rearm_percent: 20.0,
+            disk_full_percent: 90.0,
+            disk_full_sustain_s: 10.0,
+            disk_full_rearm_percent: 85.0,
+            react_charging: true,
+            react_disk_full: true,
             cpu_hot_c: 85.0,
             cpu_hot_sustain_s: 10.0,
             cpu_hot_rearm_c: 75.0,

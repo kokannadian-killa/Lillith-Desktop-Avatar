@@ -544,6 +544,11 @@ recipe = "low"
 recipe = "alert_jolt"
 scale = 0.8
 mood = "Alert"
+[events."battery.charging"]
+recipe = "low"
+[events."disk.full"]
+recipe = "medium"
+mood = "Alert"
 [events."brightness.changed"]
 recipe = "low"
 [events."net.lost"]
