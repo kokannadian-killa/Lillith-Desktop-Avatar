@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# lillith-update: check GitHub Releases for the newest Lillith Arch release and
+# install it in resumable pieces after your confirmation.
+#
+# Usage:
+#   lillith-update [--check] [--yes] [--tag TAG] [--no-lean] [--keep-download]
+#
+# Preserves ~/.config/lillith/config.toml and all downloaded GGUF models.
+# Nothing is downloaded or installed without an explicit Yes (or --yes).
+
+set -euo pipefail
+
+REPO="${LILLITH_REPO:-kokannadian-killa/Lillith-Desktop-Avatar}"
+API="${LILLITH_GH_API:-https://api.github.com}"
+CHECK_ONLY=0
+YES=0
+WANT_TAG=""
+EXTRA_ARGS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --check) CHECK_ONLY=1 ;;
+    -y|--yes) YES=1; EXTRA_ARGS+=(--yes) ;;
+    --tag) WANT_TAG="${2:?--tag needs a release tag}"; shift ;;
+    --tag=*) WANT_TAG="${1#*=}" ;;
+    --no-lean) EXTRA_ARGS+=(--no-lean) ;;
+    --keep-download) EXTRA_ARGS+=(--keep-download) ;;
+    -h|--help)
+      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+command -v curl >/dev/null 2>&1 || { echo "curl is required for lillith-update" >&2; exit 1; }
+
+cur_ver=""
+cur_sha=""
+if command -v pacman >/dev/null 2>&1; then
+  cur_ver="$(pacman -Q lillith-bin 2>/dev/null | awk '{print $2}' || true)"
+  cur_sha="$(printf '%s' "$cur_ver" | sed -n 's/^0\.0\.1\.\([0-9a-fA-F]\{7,\}\).*/\1/p')"
+fi
+echo "Current installed build: ${cur_ver:-not installed via lillith-bin}"
+
+if [[ -z "$WANT_TAG" ]]; then
+  json="$(curl -fsSL --connect-timeout 10 --max-time 20 \
+    -H 'Accept: application/vnd.github+json' \
+    -H 'User-Agent: Lillith-Updater' \
+    "$API/repos/$REPO/releases?per_page=20")" || {
+      echo "Could not reach GitHub Releases (offline or rate-limited). Try again later." >&2
+      exit 1
+    }
+  WANT_TAG="$(python3 -c '
+import json, sys
+rels = json.load(sys.stdin)
+arch = [r for r in rels if not r.get("draft") and str(r.get("tag_name", "")).endswith("-arch")]
+arch.sort(key=lambda r: str(r.get("published_at") or ""), reverse=True)
+print(arch[0]["tag_name"] if arch else "")
+' <<<"$json")"
+  if [[ -z "$WANT_TAG" ]]; then
+    echo "No matching *-arch release found on GitHub." >&2
+    exit 1
+  fi
+fi
+
+new_sha="$(printf '%s' "$WANT_TAG" | sed -n 's/^test-build-\([0-9a-fA-F]\{7,\}\)-arch$/\1/p')"
+echo "Newest Arch release:     $WANT_TAG"
+
+if [[ -n "$cur_sha" && -n "$new_sha" && "${cur_sha,,}" == "${new_sha,,}"* ]]; then
+  echo "Already up to date ($WANT_TAG)."
+  exit 0
+fi
+
+if [[ "$CHECK_ONLY" == 1 ]]; then
+  echo "Update available: $WANT_TAG"
+  exit 10
+fi
+
+if [[ "$YES" != 1 ]]; then
+  printf 'Download and install %s in resumable pieces? (Config and models are kept) [y/N] ' "$WANT_TAG"
+  read -r ans || ans=""
+  case "${ans,,}" in
+    y|yes) ;;
+    *) echo "Update cancelled."; exit 0 ;;
+  esac
+fi
+
+WORK="${XDG_CACHE_HOME:-$HOME/.cache}/lillith-install/update"
+mkdir -p "$WORK"
+INST="$WORK/Lillith-Install.sh"
+URL="https://github.com/$REPO/releases/download/$WANT_TAG/Lillith-Install.sh"
+echo "Downloading installer from $URL ..."
+curl -fL -C - --retry 10 --connect-timeout 15 -o "$INST" "$URL"
+chmod +x "$INST"
+exec bash "$INST" "${EXTRA_ARGS[@]}"

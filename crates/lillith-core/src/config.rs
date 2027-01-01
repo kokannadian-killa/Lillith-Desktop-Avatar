@@ -1205,6 +1205,25 @@ impl OfflineConfig {
     }
 }
 
+/// System maintenance and update-check preferences (`[maintenance]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MaintenanceConfig {
+    /// Check GitHub Releases at most once a day on launch (offline-safe; never auto-installs).
+    pub auto_check_updates: bool,
+    /// Linux: keep pacman cache, journald logs, snapper snapshots, and PATH shadows tidy.
+    pub keep_system_lean: bool,
+}
+
+impl Default for MaintenanceConfig {
+    fn default() -> Self {
+        Self {
+            auto_check_updates: true,
+            keep_system_lean: true,
+        }
+    }
+}
+
 /// Top-level config.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1270,6 +1289,8 @@ pub struct Config {
     pub learn: LearnConfig,
     /// Offline & Entitlements (`[offline]`).
     pub offline: OfflineConfig,
+    /// Updates & lean-system maintenance (`[maintenance]`).
+    pub maintenance: MaintenanceConfig,
 }
 
 impl Default for Config {
@@ -1310,6 +1331,7 @@ impl Default for Config {
             memory: MemoryConfig::default(),
             learn: LearnConfig::default(),
             offline: OfflineConfig::default(),
+            maintenance: MaintenanceConfig::default(),
         }
     }
 }

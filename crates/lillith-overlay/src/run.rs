@@ -2941,6 +2941,7 @@ impl Controller {
             }
             MenuEffect::OpenQuantumSec => self.open_settings_tab(Some("quantumsec")),
             MenuEffect::OpenOfflineEntitlements => self.open_settings_tab(Some("offline")),
+            MenuEffect::OpenUpdates => self.open_settings_tab(Some("about")),
         }
     }
 

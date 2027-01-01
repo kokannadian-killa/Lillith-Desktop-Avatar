@@ -63,6 +63,7 @@ pub mod proc;
 pub mod scan;
 pub mod template;
 pub mod validate;
+pub mod update;
 pub mod wizard;
 
 /// Alias of [`check`] (`lillith_setup::test::ping_server`, `test::test_chat`).
