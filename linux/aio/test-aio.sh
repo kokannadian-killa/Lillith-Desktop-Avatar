@@ -107,3 +107,39 @@ mkdir -p "$W/opt/lillith/models/rembg"; : > "$W/opt/lillith/models/rembg/isnet-a
 [[ $(U2NET_HOME=/mine "$W/lillith") == "U2=/mine" ]] || fail "wrapper overrode the user's U2NET_HOME"
 ok "wrapper: U2NET_HOME = the bundled models/rembg (yours wins); firstrun verifies the model"
 echo "# $pass passed"
+
+
+# ── lillith-lean.sh tests (fake tools + fake /etc, no root) ─────────
+FAKEBIN="$T/fakebin"; FAKEETC="$T/fakeetc"; FAKEDL="$T/fakedl"; FAKECACHE="$T/fakecache"; LOG="$T/lean.log"
+mkdir -p "$FAKEBIN" "$FAKEETC/snapper/configs" "$FAKEDL" "$FAKECACHE/oldsha" "$FAKECACHE/cursha"
+touch "$FAKEETC/snapper/configs/root"
+touch "$FAKEDL/lillith-bin-0.0.1.old-1-x86_64.pkg.tar.zst" "$FAKEDL/Lillith-Install.p001" "$FAKEDL/keep-me.txt"
+: > "$LOG"
+for tool in pacman paccache systemctl journalctl snapper; do
+  printf '#!/bin/sh\necho "%s $*" >> "%s"\nexit 0\n' "$tool" "$LOG" > "$FAKEBIN/$tool"
+  chmod +x "$FAKEBIN/$tool"
+done
+
+# --no-lean skips everything
+out="$(LILLITH_ETC="$FAKEETC" LILLITH_SUDO="" LILLITH_DL_DIR="$FAKEDL" LILLITH_CACHE_ROOT="$FAKECACHE" LILLITH_CURRENT_BUILD=cursha PATH="$FAKEBIN:$PATH" bash "$HERE/lillith-lean.sh" --no-lean)"
+[[ -e "$FAKEDL/Lillith-Install.p001" ]] || fail "--no-lean should not remove files"
+[[ ! -s "$LOG" ]] || fail "--no-lean should not invoke system tools"
+ok "lillith-lean.sh --no-lean skips all actions"
+
+# Full run configures paccache, journald, snapper, cleans old pieces & cache, keeps current build + unrelated files
+out="$(LILLITH_ETC="$FAKEETC" LILLITH_SUDO="" LILLITH_DL_DIR="$FAKEDL" LILLITH_CACHE_ROOT="$FAKECACHE" LILLITH_CURRENT_BUILD=cursha PATH="$FAKEBIN:$PATH" bash "$HERE/lillith-lean.sh")"
+grep -qx 'ExecStart=/usr/bin/paccache -rk1' "$FAKEETC/systemd/system/paccache.service.d/keep1.conf" || fail "keep1.conf missing"
+grep -qx 'SystemMaxUse=200M' "$FAKEETC/systemd/journald.conf.d/size.conf" || fail "size.conf missing"
+grep -q 'systemctl enable --now paccache.timer' "$LOG" || fail "paccache.timer not enabled"
+grep -q 'journalctl --vacuum-size=200M' "$LOG" || fail "journalctl vacuum not run"
+grep -q 'snapper -c root set-config NUMBER_LIMIT=3 NUMBER_LIMIT_IMPORTANT=2 TIMELINE_CREATE=no' "$LOG" || fail "snapper not configured"
+grep -q 'paccache -rk1 lillith-bin' "$LOG" || fail "paccache -rk1 lillith-bin not run"
+[[ ! -e "$FAKEDL/Lillith-Install.p001" && ! -e "$FAKEDL/lillith-bin-0.0.1.old-1-x86_64.pkg.tar.zst" ]] || fail "old pieces not cleaned"
+[[ -e "$FAKEDL/keep-me.txt" ]] || fail "unrelated file deleted"
+[[ ! -d "$FAKECACHE/oldsha" && -d "$FAKECACHE/cursha" ]] || fail "cache cleanup wrong"
+ok "lillith-lean.sh full run configures paccache/journald/snapper and cleans leftovers"
+
+# Idempotent second run reports already configured
+out2="$(LILLITH_ETC="$FAKEETC" LILLITH_SUDO="" LILLITH_DL_DIR="$FAKEDL" LILLITH_CACHE_ROOT="$FAKECACHE" LILLITH_CURRENT_BUILD=cursha PATH="$FAKEBIN:$PATH" bash "$HERE/lillith-lean.sh")"
+grep -q 'already configured' <<<"$out2" || fail "second run not idempotent: $out2"
+ok "lillith-lean.sh is idempotent on second run"

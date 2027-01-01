@@ -82,6 +82,7 @@ Usage: ./linux/install.sh [options]
       --autostart / --no-autostart          start with the desktop session (default: no)
       --desktop-shortcut / --no-desktop-shortcut   icon on the desktop (default: yes)
       --no-kwin          don't install/enable the KWin bridge script
+      --no-lean          skip lean-system setup (paccache, journald 200M, snapper, shadow check)
       --icon ID          app icon (menu entry, desktop shortcut); saved as
                          icon = "ID" in config.toml. Default: the configured
                          one, else neon-sign. --list-icons shows the ids.
@@ -117,6 +118,7 @@ while [[ $# -gt 0 ]]; do
     --desktop-shortcut) DESKTOP_SHORTCUT=1 ;;
     --no-desktop-shortcut) DESKTOP_SHORTCUT=0 ;;
     --no-kwin) KWIN=0 ;;
+    --no-lean) LEAN=0 ;;
     --icon) ICON="${2:?--icon needs an id (see --list-icons)}"; shift ;;
     --icon=*) ICON="${1#*=}" ;;
     --list-icons) LIST_ICONS=1 ;;
@@ -875,6 +877,11 @@ if [[ $START == 1 ]]; then
     (cd "$DATA_DIR" && nohup "$LILLITH" >/dev/null 2>&1 &)
     ok "started. Right-click her for the menu; drag to move her."
   fi
+fi
+
+if [[ ${LEAN:-1} == 1 && -r "$HERE/aio/lillith-lean.sh" ]]; then
+  step "8b/8 Lean-system setup (pass --no-lean to skip)"
+  bash "$HERE/aio/lillith-lean.sh" || warn "lean-system step reported a warning (continuing)"
 fi
 
 step "Done."
