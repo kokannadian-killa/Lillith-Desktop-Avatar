@@ -122,6 +122,26 @@ pub const OOPS_LINE: &str = "[her top slips, oops]";
 /// clip Ko picks himself always gets it).
 const OOPS_EVERY_S: f32 = 600.0;
 
+/// What the voice gets when a clip whose name starts with
+/// [\`SQUEEZE_CLIP_PREFIX\`] starts (a held close-up while she grabs her top
+/// and squeezes): a sound tag, so only the cloned voice performs it.
+pub const SQUEEZE_LINE: &str = "[squeezes her chest]";
+/// Clips that get the squeeze performance.
+pub const SQUEEZE_CLIP_PREFIX: &str = "squeeze_zoom_";
+/// How long the squeeze performance runs, seconds (the 24 s clip).
+const SQUEEZE_LEN_S: f32 = 24.0;
+/// The squeeze performance comes at most this often on its own, seconds.
+const SQUEEZE_EVERY_S: f32 = 600.0;
+/// A clip Ko picks himself always gets it, but not twice within this, seconds.
+const SQUEEZE_PICK_REPEAT_S: f32 = 90.0;
+/// The clip whose first and last 8 frames are the zoom-in from `idle_a`
+/// and the zoom-out back to it (304 frames at 12 fps).
+pub const SQUEEZE_ZOOM_CLIP: &str = "squeeze_zoom_shirt_grab";
+/// Frames of zoom-in before the held close-up starts: the `squeeze_1`
+/// performance waits this many frames (8 / 12 fps = 0.667 s) so it stays
+/// on the squeeze beats instead of starting during the zoom-in.
+pub const SQUEEZE_CUE_DELAY_FRAMES: usize = 8;
+
 /// Parses a [`LONELY_PRESENCE`] detail.
 pub fn parse_presence(detail: Option<&str>) -> Option<[f32; 8]> {
     let mut out = [0.0f32; 8];
@@ -536,6 +556,15 @@ pub struct Controller {
     oops_on: bool,
     /// No oops performance on her own before this clock time.
     oops_next: f32,
+    /// A squeeze clip is on screen: its name and the frame drawn last tick.
+    squeeze_on: Option<(String, usize)>,
+    /// The squeeze performance is playing, until this clock time.
+    squeeze_audio_until: f32,
+    /// When the squeeze performance last started (clock), if ever.
+    squeeze_last: Option<f32>,
+    /// A squeeze clip started inside its zoom-in: the performance is owed
+    /// once the close-up starts, and whether Ko picked the clip.
+    squeeze_cue_pending: Option<bool>,
 }
 
 /// How often (s) the overlay re-checks today's date for `auto` outfits.
@@ -691,6 +720,10 @@ impl Controller {
             cue_hush_until: 0.0,
             oops_on: false,
             oops_next: 0.0,
+            squeeze_on: None,
+            squeeze_audio_until: 0.0,
+            squeeze_last: None,
+            squeeze_cue_pending: None,
         }
         .with_click_through(opts.click_through)
         .with_outfit_for(lillith_core::seasons::today())
@@ -1013,6 +1046,97 @@ impl Controller {
         if let Some(sink) = &self.sink {
             if let Ok(mut s) = sink.0.lock() {
                 s.on_actions(&[Action::Say(OOPS_LINE.into())]);
+            }
+        }
+    }
+
+    /// She grabs her top and squeezes: when a [\`SQUEEZE_CLIP_PREFIX\`] clip
+    /// starts or restarts, the voice performs [\`SQUEEZE_LINE\`] from its
+    /// start. Always when Ko picked the clip (at most once per
+    /// [\`SQUEEZE_PICK_REPEAT_S\`]), at most every [\`SQUEEZE_EVERY_S\`] on her
+    /// own; never after the safeword, while she talks or sleeps, or when
+    /// sound or the speakers are off. When the clip ends or changes early,
+    /// the performance stops. A missing clip simply never starts.
+    fn poll_squeeze(&mut self) {
+        let cur = self.stage.animator().current();
+        let now = cur
+            .clip_name
+            .starts_with(SQUEEZE_CLIP_PREFIX)
+            .then(|| (cur.clip_name.to_string(), cur.frame));
+        let prev = self.squeeze_on.take();
+        let started = match (&now, &prev) {
+            (Some(_), None) => true,
+            // The same clip drawn from an earlier frame again: it restarted.
+            (Some((n, f)), Some((pn, pf))) => n != pn || f < pf,
+            (None, _) => false,
+        };
+        let ended = prev.is_some() && now.is_none();
+        self.squeeze_on = now.clone();
+        let playing = self.squeeze_audio_until > 0.0 && self.clock < self.squeeze_audio_until;
+        if !playing {
+            self.squeeze_audio_until = 0.0;
+        }
+        if (ended || started) && playing {
+            // Early end, change, or restart: the old performance stops.
+            self.squeeze_audio_until = 0.0;
+            if !self.talk.active() {
+                if let Some(sink) = &self.sink {
+                    if let Ok(mut s) = sink.0.lock() {
+                        s.interrupt("squeeze_clip_end");
+                    }
+                }
+            }
+        }
+        if started {
+            self.squeeze_cue_pending = None;
+        }
+        let due = match &now {
+            None => {
+                self.squeeze_cue_pending = None;
+                false
+            }
+            Some((n, f)) => {
+                let delay = if n == SQUEEZE_ZOOM_CLIP {
+                    SQUEEZE_CUE_DELAY_FRAMES
+                } else {
+                    0
+                };
+                if started && *f < delay {
+                    // Still zooming in: hold the cue until the close-up.
+                    self.squeeze_cue_pending = Some(self.clock < self.user_pose_until);
+                    false
+                } else {
+                    started || (self.squeeze_cue_pending.is_some() && *f >= delay)
+                }
+            }
+        };
+        if !due {
+            return;
+        }
+        let pending_picked = self.squeeze_cue_pending.take();
+        self.note_cue_hush();
+        let picked = pending_picked.unwrap_or(self.clock < self.user_pose_until);
+        let since = self.squeeze_last.map_or(f32::INFINITY, |t| self.clock - t);
+        if self.clock < self.cue_hush_until
+            || self.chat_stopped
+            || self.brain.asleep()
+            || self.talk.active()
+            || self.brain.muted()
+            || self.speaker() == Some(false)
+            || since
+                < if picked {
+                    SQUEEZE_PICK_REPEAT_S
+                } else {
+                    SQUEEZE_EVERY_S
+                }
+        {
+            return;
+        }
+        self.squeeze_last = Some(self.clock);
+        self.squeeze_audio_until = self.clock + SQUEEZE_LEN_S;
+        if let Some(sink) = &self.sink {
+            if let Ok(mut s) = sink.0.lock() {
+                s.on_actions(&[Action::Say(SQUEEZE_LINE.into())]);
             }
         }
     }
@@ -1805,8 +1929,11 @@ impl Controller {
         self.apply(actions);
         self.pump_lipsync();
         // An oops clip plays to its end under the oops performance.
-        self.talk.body_free =
-            !self.drag.active() && !self.tease.active() && !self.gravity.sitting() && !self.oops_on;
+        self.talk.body_free = !self.drag.active()
+            && !self.tease.active()
+            && !self.gravity.sitting()
+            && !self.oops_on
+            && self.squeeze_on.is_none();
         self.talk.tick(dt, self.stage.animator_mut());
         self.pump_showoff();
         self.cue_poll_s += dt;
@@ -1828,6 +1955,7 @@ impl Controller {
         }
         let changed = self.stage.tick(dt)?;
         self.poll_oops();
+        self.poll_squeeze();
         // Walks with root motion move the window by exactly what the drawn
         // frames stepped, so the planted foot stays put on the desktop.
         let dx = self.stage.take_root_motion_px();
@@ -4752,6 +4880,118 @@ frames = [ { x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] } ]
         assert_eq!(play(&mut c, true), 2, "silent after the safeword");
         c.cue_hush_until = 0.0;
         assert_eq!(play(&mut c, false), 3);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn squeeze_clip_names_match_the_prefix() {
+        for n in ["squeeze_zoom_shirt_grab", "squeeze_zoom_2", "squeeze_zoom_"] {
+            assert!(n.starts_with(SQUEEZE_CLIP_PREFIX), "{n}");
+        }
+        for n in [
+            "idle",
+            "oops_drop_bend",
+            "zoom_squeeze",
+            "shirt_squeeze_zoom_grab",
+            "Squeeze_zoom_x",
+        ] {
+            assert!(!n.starts_with(SQUEEZE_CLIP_PREFIX), "{n}");
+        }
+        assert_eq!(SQUEEZE_LINE, "[squeezes her chest]");
+    }
+
+    #[test]
+    fn squeeze_clips_get_the_squeeze_performance() {
+        #[derive(Default, Clone)]
+        struct Heard {
+            says: Arc<Mutex<Vec<String>>>,
+            stops: Arc<Mutex<Vec<String>>>,
+            speakers: Option<bool>,
+        }
+        impl ActionSink for Heard {
+            fn on_actions(&mut self, a: &[Action]) {
+                for x in a {
+                    if let Action::Say(l) = x {
+                        if l == SQUEEZE_LINE {
+                            self.says.lock().unwrap().push(l.clone());
+                        }
+                    }
+                }
+            }
+            fn interrupt(&mut self, reason: &str) {
+                self.stops.lock().unwrap().push(reason.to_string());
+            }
+            fn speaker(&self) -> Option<bool> {
+                self.speakers
+            }
+        }
+        let frame = "{ x = 0, y = 0, w = 40, h = 40, anchor = [20, 38] }";
+        let frames = [frame; 6].join(", ");
+        // squeeze_zoom_shirt_grab: 20 frames at 10 fps (2.0 s), its first 8
+        // frames the zoom-in, so the cue waits for frame 8 (0.8 s).
+        let long_frames = [frame; 20].join(", ");
+        // squeeze_zoom_other: 6 frames at 10 fps: 0.6 s, so an early change cuts the 24 s performance.
+        let extra = format!(
+            "[clips.squeeze_zoom_shirt_grab]\npage = \"idle.png\"\nfps = 10.0\nframes = [{long_frames}]\n\
+             [clips.squeeze_zoom_other]\npage = \"idle.png\"\nfps = 10.0\nframes = [{frames}]\n"
+        );
+        let (dir, mut c) = m3_controller_with("squeezevoice", MoveMode::Stay, &extra);
+        let heard = Heard::default();
+        c.sink = Some(SinkHandle::new(heard.clone()));
+        let says = || heard.says.lock().unwrap().len();
+        let stops = || heard.stops.lock().unwrap().len();
+        let play = |c: &mut Controller, clip: &str, picked: bool, ticks: usize| {
+            c.user_pose_until = if picked { c.clock + 5.0 } else { 0.0 };
+            c.apply(vec![Action::React {
+                clip: clip.into(),
+                priority: 95,
+            }]);
+            for _ in 0..ticks {
+                c.tick(0.05).unwrap();
+            }
+        };
+        let full = 30;
+        let full_long = 50;
+        // Missing art is harmless: nothing plays, nothing is said.
+        play(&mut c, "squeeze_zoom_missing", true, 5);
+        assert_eq!(says(), 0, "missing clip");
+        // The cue waits out the 8-frame zoom-in.
+        play(&mut c, "squeeze_zoom_shirt_grab", false, 10);
+        assert_eq!(says(), 0, "silent during the zoom-in");
+        assert_eq!(c.squeeze_cue_pending, Some(false));
+        for _ in 0..(full_long - 10) {
+            c.tick(0.05).unwrap();
+        }
+        assert_eq!(says(), 1, "once per clip, after the zoom-in");
+        assert_eq!(c.squeeze_cue_pending, None);
+        assert!(c.squeeze_on.is_none(), "the clip ended");
+        assert_eq!(
+            stops(),
+            1,
+            "the clip ended before the performance: audio stopped"
+        );
+        play(&mut c, "squeeze_zoom_shirt_grab", false, full_long);
+        assert_eq!(says(), 1, "not again so soon by herself");
+        // Picked clips still wait out the 90 s repeat gate.
+        c.clock += SQUEEZE_PICK_REPEAT_S;
+        play(&mut c, "squeeze_zoom_other", true, full);
+        assert_eq!(says(), 2, "when Ko picks it, after the repeat gate");
+        play(&mut c, "squeeze_zoom_shirt_grab", true, full_long);
+        assert_eq!(says(), 2, "picked again within the 90 s repeat gate");
+        c.clock += SQUEEZE_PICK_REPEAT_S;
+        play(&mut c, "squeeze_zoom_shirt_grab", true, full_long);
+        assert_eq!(says(), 3, "picked again after the repeat gate");
+        c.clock += SQUEEZE_EVERY_S;
+        c.cue_hush_until = c.clock + 60.0;
+        play(&mut c, "squeeze_zoom_shirt_grab", true, full_long);
+        assert_eq!(says(), 3, "silent after the safeword");
+        c.cue_hush_until = 0.0;
+        c.brain.set_muted(true);
+        play(&mut c, "squeeze_zoom_shirt_grab", true, full);
+        assert_eq!(says(), 3, "silent when sound is off");
+        c.brain.set_muted(false);
+        play(&mut c, "squeeze_zoom_shirt_grab", false, full_long);
+        assert_eq!(says(), 4, "on her own after 10 minutes");
         let _ = std::fs::remove_dir_all(dir);
     }
 

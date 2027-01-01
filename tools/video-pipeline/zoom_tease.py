@@ -34,19 +34,24 @@ ap.add_argument('--start', type=int, default=1); ap.add_argument('--stop', type=
 ap.add_argument('--step', type=int, default=2); ap.add_argument('--fps', type=float, default=12)
 ap.add_argument('--scale', type=float, default=0.54); ap.add_argument('--anchor-x', type=int, default=200)
 ap.add_argument('--zmax', type=float, default=1.8)
-ap.add_argument('--focus-src', required=True, help='chest X,Y in source video px'); ap.add_argument('--target', default='200,195')
-ap.add_argument('--zoom', required=True, help='K0,K1,K2,K3 output-frame indices')
+ap.add_argument('--held-zoom', action='store_true', help='source is already a held close-up; fit into 400x393 with no zoom in/out')
+ap.add_argument('--focus-src', help='chest X,Y in source video px (required unless --held-zoom)'); ap.add_argument('--target', default='200,195')
+ap.add_argument('--zoom', help='K0,K1,K2,K3 output-frame indices (required unless --held-zoom)')
 ap.add_argument('--snap', action='store_true', help='per-frame baseline snap (feet planted)')
 ap.add_argument('--facing', default='front'); ap.add_argument('--threads', type=int, default=2)
 ap.add_argument('--tspan', type=int, default=2)
 ap.add_argument('--center-bbox', action='store_true', help='x: centre of the frame-0 alpha bbox (lying poses) instead of body_x')
 a = ap.parse_args()
 c = a.clip; S = a.scale
-Csrc = np.array([float(v) for v in a.focus_src.split(',')]); T = np.array([float(v) for v in a.target.split(',')])
-KS = [int(v) for v in a.zoom.split(',')]
-assert len(KS) % 4 == 0 and KS == sorted(KS), '--zoom needs groups of 4 ascending keyframes (one group per zoom cycle)'
-CYCLES = [KS[j:j + 4] for j in range(0, len(KS), 4)]
-K0, K1, K2, K3 = CYCLES[0]
+if a.held_zoom:
+    Csrc = np.array([0.0, 0.0]); T = np.array([200.0, 195.0]); CYCLES = []
+else:
+    assert a.focus_src and a.zoom, '--focus-src and --zoom are required unless --held-zoom is set'
+    Csrc = np.array([float(v) for v in a.focus_src.split(',')]); T = np.array([float(v) for v in a.target.split(',')])
+    KS = [int(v) for v in a.zoom.split(',')]
+    assert len(KS) % 4 == 0 and KS == sorted(KS), '--zoom needs groups of 4 ascending keyframes (one group per zoom cycle)'
+    CYCLES = [KS[j:j + 4] for j in range(0, len(KS), 4)]
+    K0, K1, K2, K3 = CYCLES[0]
 
 fd = f'/tmp/zoom_tease_cache/{c}_{a.take}'
 if not glob.glob(f'{fd}/f_*.png'):
@@ -98,39 +103,57 @@ for k, i in enumerate(idx):
     print(f'  {c} matte {k + 1}/{N} (video {i})', flush=True)
 
 H, W = full[0].shape[:2]
-if a.center_bbox:
-    xs = np.where((full[0][..., 3] > 128).any(0))[0]; cx_src = (xs.min() + xs.max()) / 2
+if a.held_zoom:
+    S = 393.0 / max(W, H)
+    nw, nh = int(round(W * S)), int(round(H * S))
+    tx = (400 - nw) // 2
+    tys = [393 - nh] * N
+    C = np.array([200.0, 195.0], float)
+    out = []; zs = [1.0] * N
+    for f in full:
+        pm = f.astype(np.float32) / 255.0; pm[..., :3] *= pm[..., 3:]
+        r = cv2.resize(pm, (nw, nh), interpolation=cv2.INTER_AREA)
+        q = np.zeros((400, 400, 4), np.float32)
+        q[tys[0]:tys[0] + nh, tx:tx + nw] = r
+        al = q[..., 3:]
+        col = np.where(al > 1e-4, q[..., :3] / np.maximum(al, 1e-4), 0)
+        u8 = np.clip(np.round(np.dstack([col, al]) * 255), 0, 255).astype(np.uint8)
+        u8[u8[..., 3] == 0] = 0; u8[393:] = 0
+        out.append(u8)
 else:
-    cx_src = body_x(full[0][..., 3])
-tx = int(round(a.anchor_x - cx_src * S))
-def low(f):
-    ys = np.where((f[..., 3] > 128).any(1))[0]; return int(ys.max())
-lows = np.array([low(f) for f in full], float)
-if a.snap:
-    lp = np.r_[lows[-1], lows, lows[0]]; lows = (lp[:-2] + 2 * lp[1:-1] + lp[2:]) / 4
-else:
-    lows[:] = lows[0]
-tys = [int(np.floor(392 - (l + 1) * S + 1)) for l in lows]
-C = S * Csrc + np.array([tx, tys[0]], float)  # chest in normal-framing canvas px
+    if a.center_bbox:
+        xs = np.where((full[0][..., 3] > 128).any(0))[0]; cx_src = (xs.min() + xs.max()) / 2
+    else:
+        cx_src = body_x(full[0][..., 3])
+    tx = int(round(a.anchor_x - cx_src * S))
+    def low(f):
+        ys = np.where((f[..., 3] > 128).any(1))[0]; return int(ys.max())
+    lows = np.array([low(f) for f in full], float)
+    if a.snap:
+        lp = np.r_[lows[-1], lows, lows[0]]; lows = (lp[:-2] + 2 * lp[1:-1] + lp[2:]) / 4
+    else:
+        lows[:] = lows[0]
+    tys = [int(np.floor(392 - (l + 1) * S + 1)) for l in lows]
+    C = S * Csrc + np.array([tx, tys[0]], float)  # chest in normal-framing canvas px
 
-out = []; zs = []
-for k, f in enumerate(full):
-    z, e = zoom_of(k); zs.append(round(z, 4))
-    s = S * z
-    pm = f.astype(np.float32) / 255.0; pm[..., :3] *= pm[..., 3:]
-    nw, nh = int(round(W * s)), int(round(H * s))
-    r = cv2.resize(pm, (nw, nh), interpolation=cv2.INTER_AREA)
-    t = np.array([tx, tys[k]], float)
-    o = z * t + C * (1 - z) + e * (T - C)
-    if z == 1.0: o = np.round(o)
-    M = np.float32([[1, 0, o[0]], [0, 1, o[1]]])
-    q = cv2.warpAffine(r, M, (400, 400), flags=cv2.INTER_NEAREST if z == 1.0 else cv2.INTER_LINEAR,
-                       borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-    al = q[..., 3:]
-    col = np.where(al > 1e-4, q[..., :3] / np.maximum(al, 1e-4), 0)
-    u8 = np.clip(np.round(np.dstack([col, al]) * 255), 0, 255).astype(np.uint8)
-    u8[u8[..., 3] == 0] = 0; u8[393:] = 0
-    out.append(u8)
+    out = []; zs = []
+    for k, f in enumerate(full):
+        z, e = zoom_of(k); zs.append(round(z, 4))
+        s = S * z
+        pm = f.astype(np.float32) / 255.0; pm[..., :3] *= pm[..., 3:]
+        nw, nh = int(round(W * s)), int(round(H * s))
+        r = cv2.resize(pm, (nw, nh), interpolation=cv2.INTER_AREA)
+        t = np.array([tx, tys[k]], float)
+        o = z * t + C * (1 - z) + e * (T - C)
+        if z == 1.0: o = np.round(o)
+        M = np.float32([[1, 0, o[0]], [0, 1, o[1]]])
+        q = cv2.warpAffine(r, M, (400, 400), flags=cv2.INTER_NEAREST if z == 1.0 else cv2.INTER_LINEAR,
+                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        al = q[..., 3:]
+        col = np.where(al > 1e-4, q[..., :3] / np.maximum(al, 1e-4), 0)
+        u8 = np.clip(np.round(np.dstack([col, al]) * 255), 0, 255).astype(np.uint8)
+        u8[u8[..., 3] == 0] = 0; u8[393:] = 0
+        out.append(u8)
 
 rel = os.path.relpath(os.path.abspath(a.video), os.path.join(paths.V2, c))
 js = {'name': c, 'placeholder': False, 'frame_count': N, 'frame_width': 400, 'frame_height': 400,
@@ -142,10 +165,15 @@ js = {'name': c, 'placeholder': False, 'frame_count': N, 'frame_width': 400, 'fr
       'generator': 'Grok Imagine image-to-video (GenerateVideo, 720p, first=last frame = pose still) + tools/video-pipeline/zoom_tease.py',
       'matte_version': mv.VERSION + ' (full-res, single pass)', 'matte_tool': 'tools/video-pipeline/zoom_tease.py (matte_v2 functions)',
       'centering': 'fixed', 'baseline_snap': 'per-frame (smoothed)' if a.snap else 'fixed (frame 0)',
-      'cleavage_zoom': {'zmax': a.zmax, 'focus_canvas_xy': C.tolist(), 'target_canvas_xy': T.tolist(),
+      'cleavage_zoom': ({'held_zoom': True, 'zmax': 1.0, 'focus_canvas_xy': C.tolist(), 'target_canvas_xy': T.tolist(),
+                        'keyframes_ease_in_hold_out': [], 'cycles': 0, 'easing': 'none',
+                        'source_px_per_canvas_px_at_zmax': round(1 / S, 3), 'zoom_per_frame': zs,
+                        'note': 'held close-up framing from first frame to last (no zoom in/out)'}
+                       if a.held_zoom else
+                       {'zmax': a.zmax, 'focus_canvas_xy': C.tolist(), 'target_canvas_xy': T.tolist(),
                         'keyframes_ease_in_hold_out': CYCLES, 'cycles': len(CYCLES), 'easing': 'smoothstep',
                         'source_px_per_canvas_px_at_zmax': round(1 / (S * a.zmax), 3), 'zoom_per_frame': zs,
-                        'note': 'baked progressive crop+scale from the full-res matte; first/last frames at normal framing'},
+                        'note': 'baked progressive crop+scale from the full-res matte; first/last frames at normal framing'}),
       'baked_secondary_motion': ['breathing', 'sway', 'pigtails', 'tail', 'chest_follow'],
       'engine_note': 'v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.',
       'tags': ['baked_motion']}

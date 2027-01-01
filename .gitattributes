@@ -30,3 +30,6 @@ assets/source/video/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 assets/generated/*_prepolish/** -filter -diff -merge -text
 assets/generated/*_alt/** -filter -diff -merge -text
 assets/generated/secret_oops_retie/** -filter -diff -merge -text
+assets/generated/squeeze_zoom_shirt_grab/** -filter -diff -merge -text
+assets/generated/oops_top_drop_catch_retie/** -filter -diff -merge -text
+assets/source/video/oops_top_drop_catch_retie/** -filter -diff -merge -text
