@@ -141,8 +141,8 @@ public final class SetupActivity extends Activity {
         col.addView(title("3. Local chat model", 18));
         col.addView(text("Lily chats with a GGUF model that runs with llama.cpp right here on the phone, "
                 + "fully offline: nothing you say leaves the phone. Tap Download a model to get "
-                + ModelDownload.ABLITERATED.name + " (4.9 GB, recommended on phones with 8 GB+ RAM such as "
-                + "the S23 Ultra), the standard Dolphin 8B, or the 3B (2.0 GB, any phone); it only downloads "
+                + ModelDownload.SMALL.name + " (2.0 GB, recommended fast uncensored default), "
+                + ModelDownload.ABLITERATED.name + " (4.9 GB), or Dolphin 8B Q4_0 (4.7 GB); it only downloads "
                 + "when you tap, and you can edit her model file while it downloads. "
                 + "Or pick a .gguf you already copied onto the phone."));
         modelStatus = text("");
