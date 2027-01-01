@@ -821,4 +821,47 @@ mod tests {
         let (_, dv, _) = t.observe("clip_a", 1, 12.0, &c).expect("new frame");
         assert_eq!(dv, (0.0, 0.0));
     }
+
+    #[test]
+    fn flipped_offsets_swap_lobes_and_negate_x() {
+        let off = ChestOffsets {
+            left: (1.2, 3.0),
+            right: (-0.5, -1.5),
+        };
+        assert_eq!(off.for_flip(false), off);
+        let flipped = off.for_flip(true);
+        assert_eq!(flipped.left, (0.5, -1.5));
+        assert_eq!(flipped.right, (-1.2, 3.0));
+        assert_eq!(flipped.for_flip(true), off);
+
+        // Build a symmetric torso with a vertical stripe on both lobes so we can
+        // verify that a left-only offset warps the cell's right lobe when flipped
+        // (which lands on the viewer's left after horizontal mirror).
+        let mut c = synthetic_torso(400, 400, 0);
+        let reg = detect_chest_region(&c).expect("region");
+        let cy = reg.cy.round() as usize;
+        let xl = reg.cx_l.round() as usize;
+        let xr = reg.cx_r.round() as usize;
+        {
+            let data = c.data_mut();
+            for y in (cy - 6)..=(cy + 6) {
+                for &cx in &[xl, xr] {
+                    let i = (y * 400 + cx) * 4;
+                    data[i] = 20;
+                    data[i + 1] = 20;
+                    data[i + 2] = 20;
+                }
+            }
+        }
+        let left_only = ChestOffsets {
+            left: (0.0, 3.5),
+            right: (0.0, 0.0),
+        };
+        let warped_flipped =
+            apply_chest_warp_and_contour(&c, &reg, left_only.for_flip(true), 0.0).expect("warped");
+        // Unflipped left lobe in cell (cx_l) should be unchanged; right lobe (cx_r) should have moved.
+        let px = |canvas: &Canvas, x: usize, y: usize| -> u8 { canvas.data()[(y * 400 + x) * 4] };
+        assert_eq!(px(&warped_flipped, xl, cy + 7), px(&c, xl, cy + 7));
+        assert_ne!(px(&warped_flipped, xr, cy + 7), px(&c, xr, cy + 7));
+    }
 }

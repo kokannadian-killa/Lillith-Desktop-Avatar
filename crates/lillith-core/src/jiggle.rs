@@ -432,6 +432,21 @@ impl ChestOffsets {
             && self.right.0.abs() < eps
             && self.right.1.abs() < eps
     }
+
+    /// Maps screen-space left/right chest offsets into unflipped cell space
+    /// when the rendered frame will be horizontally mirrored (`flip = true`).
+    /// Swaps left and right lobes and negates horizontal displacement so the
+    /// viewer-left/right jiggle stays on the correct side after flipping.
+    pub fn for_flip(self, flip: bool) -> Self {
+        if flip {
+            Self {
+                left: (-self.right.0, self.right.1),
+                right: (-self.left.0, self.left.1),
+            }
+        } else {
+            self
+        }
+    }
 }
 
 fn chest_2d_springs() -> [Spring; 4] {

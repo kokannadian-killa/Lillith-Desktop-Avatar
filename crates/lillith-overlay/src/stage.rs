@@ -793,7 +793,7 @@ impl Stage {
         }
         let warp_if_needed = |src: &Canvas| -> Option<Canvas> {
             let reg = chest_tracker.region()?;
-            apply_chest_warp_and_contour(src, &reg, f.chest_jiggle, DEFAULT_CONTOUR_STRENGTH)
+            apply_chest_warp_and_contour(src, &reg, f.chest_jiggle.for_flip(f.flip), DEFAULT_CONTOUR_STRENGTH)
         };
         if layered_done {
             // drawn from its layers (no cross-fade on layered clips)

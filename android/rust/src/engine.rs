@@ -499,7 +499,7 @@ impl Engine {
             let reg = self.chest_tracker.region();
             let warp = |src: &lillith_anim::Canvas| {
                 reg.and_then(|r| {
-                    apply_chest_warp_and_contour(src, &r, f.chest_jiggle, DEFAULT_CONTOUR_STRENGTH)
+                    apply_chest_warp_and_contour(src, &r, f.chest_jiggle.for_flip(f.flip), DEFAULT_CONTOUR_STRENGTH)
                 })
             };
             let cell_w = warp(&cell_raw);
