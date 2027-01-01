@@ -881,7 +881,7 @@ fi
 
 if [[ ${LEAN:-1} == 1 && -r "$HERE/aio/lillith-lean.sh" ]]; then
   step "8b/8 Lean-system setup (pass --no-lean to skip)"
-  bash "$HERE/aio/lillith-lean.sh" || warn "lean-system step reported a warning (continuing)"
+  LILLITH_KEEP_BIN_DIR="$BIN_DIR" bash "$HERE/aio/lillith-lean.sh" || warn "lean-system step reported a warning (continuing)"
 fi
 
 step "Done."

@@ -271,6 +271,9 @@ pub struct MenuExtras {
     /// `Some(false)` = idle ("Dream learning…"), `Some(true)` = a session is
     /// running ("End dream early" too).
     pub dream: Option<bool>,
+    /// Release tag the daily update check found, if newer than this build.
+    /// The menu label becomes "Update available: <tag>".
+    pub update_tag: Option<String>,
 }
 
 impl MenuExtras {
@@ -704,8 +707,12 @@ pub fn build_menu(s: &MenuState) -> Menu {
         MenuAction::OpenOfflineEntitlements,
         Check::None,
     ));
+    let update_label = match s.extras.update_tag.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+        Some(tag) => format!("Update available: {tag}"),
+        None => "Check for updates…".to_string(),
+    };
     items.push(MenuItem::leaf(
-        "Check for updates…",
+        &update_label,
         MenuAction::CheckUpdates,
         Check::None,
     ));
@@ -1464,6 +1471,22 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn update_menu_label_shows_available_tag() {
+        let b = brain();
+        let mut s = state(&b);
+        let labels_of = |s: &MenuState| {
+            build_menu(s)
+                .items
+                .iter()
+                .filter_map(|i| i.label().map(str::to_string))
+                .collect::<Vec<_>>()
+        };
+        assert!(labels_of(&s).iter().any(|l| l == "Check for updates…"));
+        s.extras.update_tag = Some("test-build-abcdef1-arch".into());
+        assert!(labels_of(&s).iter().any(|l| l == "Update available: test-build-abcdef1-arch"));
+    }
+
     fn extras() -> MenuExtras {
         MenuExtras {
             poses: vec![
@@ -1485,6 +1508,7 @@ mod tests {
             speaker: Some(true),
             lonely: None,
             dream: None,
+            update_tag: None,
             outfits: vec![
                 OutfitChoice {
                     id: "halloween".into(),
@@ -2082,6 +2106,7 @@ mod tests {
         // Idle: "Dream learning…" right after Chat, top level.
         let idle = labels(MenuExtras {
             dream: Some(false),
+            update_tag: None,
             ..Default::default()
         });
         let i = idle.iter().position(|(l, _)| l == "Chat").unwrap();
@@ -2090,6 +2115,7 @@ mod tests {
         // Running: Dream learning… disabled, End dream early offered.
         let run = labels(MenuExtras {
             dream: Some(true),
+            update_tag: None,
             ..Default::default()
         });
         assert!(run.contains(&(DREAM_LABEL.to_string(), false)));

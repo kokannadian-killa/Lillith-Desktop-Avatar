@@ -89,9 +89,27 @@ fi
 
 WORK="${XDG_CACHE_HOME:-$HOME/.cache}/lillith-install/update"
 mkdir -p "$WORK"
-INST="$WORK/Lillith-Install.sh"
+# One file per release tag, so curl -C - can resume a partial download of
+# this release but can never append onto an older installer.
+safe_tag="$(printf '%s' "$WANT_TAG" | tr -c 'A-Za-z0-9._-' '_')"
+INST="$WORK/Lillith-Install-$safe_tag.sh"
 URL="https://github.com/$REPO/releases/download/$WANT_TAG/Lillith-Install.sh"
+SUMS_URL="https://github.com/$REPO/releases/download/$WANT_TAG/SHA256SUMS"
 echo "Downloading installer from $URL ..."
 curl -fL -C - --retry 10 --connect-timeout 15 -o "$INST" "$URL"
+SUMS="$WORK/SHA256SUMS-$safe_tag"
+curl -fsSL --retry 5 --connect-timeout 15 -o "$SUMS" "$SUMS_URL"
+want="$(awk '$2 == "Lillith-Install.sh" || $2 == "*Lillith-Install.sh" { print $1; exit }' "$SUMS")"
+if [[ -z $want ]]; then
+  echo "SHA256SUMS for $WANT_TAG has no Lillith-Install.sh entry; not running the installer." >&2
+  exit 1
+fi
+got="$(sha256sum "$INST" | awk '{print $1}')"
+if [[ "${got,,}" != "${want,,}" ]]; then
+  echo "Checksum mismatch for $INST (got $got, expected $want). Removing the download." >&2
+  rm -f -- "$INST"
+  exit 1
+fi
+echo "Checksum OK for Lillith-Install.sh ($WANT_TAG)."
 chmod +x "$INST"
 exec bash "$INST" "${EXTRA_ARGS[@]}"

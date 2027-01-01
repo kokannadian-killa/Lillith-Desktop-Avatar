@@ -2790,6 +2790,19 @@ impl Controller {
             outfit_active: active.map(|o| o.label().to_string()),
             outfit_page: self.menu_outfit_page,
             dream: lillith_core::dream::menu_state(),
+            update_tag: (|| {
+                let base = std::env::var_os("XDG_CACHE_HOME")
+                    .filter(|s| !s.is_empty())
+                    .map(std::path::PathBuf::from)
+                    .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".cache")))?;
+                let text = std::fs::read_to_string(base.join("lillith").join("update-check.json")).ok()?;
+                let avail = text.split("available").nth(1)?;
+                let tag_key = avail.split("tag_name").nth(1)?;
+                let after = tag_key.split_once(':')?.1;
+                let q = char::from(34);
+                let tag = after.split(q).nth(1)?.trim();
+                if tag.is_empty() { None } else { Some(tag.to_string()) }
+            })(),
         })
     }
 

@@ -1382,12 +1382,16 @@ impl Config {
     /// Parses a config file; missing keys fall back to defaults.
     pub fn from_toml_str(s: &str) -> Result<Self, toml::de::Error> {
         let mut cfg: Self = toml::from_str(s)?;
-        // Yesterday's build wrote the old defaults (`playback_speed = 0.7`,
-        // `longer_holds = true`). Treat that pair as untouched defaults so an
-        // update plays clips, including zoom-ins, at the authored speed.
-        if (cfg.anim.playback_speed - 0.7).abs() < 1e-6 && cfg.anim.longer_holds {
+        // Older builds wrote the old default `playback_speed = 0.7`, sometimes
+        // together with `longer_holds = true`. Treat 0.7 as that untouched
+        // default even when longer holds is already off, so an update plays
+        // clips at the authored speed. Zoom-in clips also ignore any speed
+        // below 1.0 at playback time.
+        if (cfg.anim.playback_speed - 0.7).abs() < 1e-6 {
             cfg.anim.playback_speed = 1.0;
-            cfg.anim.longer_holds = false;
+            if cfg.anim.longer_holds {
+                cfg.anim.longer_holds = false;
+            }
         }
         Ok(cfg)
     }
@@ -2161,6 +2165,18 @@ mode = \"auto\"\n";
         assert_eq!(c.monitor.cpu_high_percent, 90.0);
         assert_eq!(c.monitor.battery_low_percent, 15.0);
         assert!(c.monitor.cpu_rearm_percent < MonitorConfig::default().cpu_high_percent);
+    }
+
+    #[test]
+    fn old_playback_speed_default_migrates_even_if_holds_are_off() {
+        let c = Config::from_toml_str("[anim]\nplayback_speed = 0.7\nlonger_holds = false\n").unwrap();
+        assert_eq!(c.anim.playback_speed, 1.0);
+        assert!(!c.anim.longer_holds);
+        let c = Config::from_toml_str("[anim]\nplayback_speed = 0.7\nlonger_holds = true\n").unwrap();
+        assert_eq!(c.anim.playback_speed, 1.0);
+        assert!(!c.anim.longer_holds);
+        let c = Config::from_toml_str("[anim]\nplayback_speed = 0.5\n").unwrap();
+        assert!((c.anim.playback_speed - 0.5).abs() < 1e-6, "a chosen speed other than the old default stays");
     }
 
     #[test]

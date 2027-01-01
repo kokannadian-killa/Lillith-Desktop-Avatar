@@ -417,7 +417,12 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
             .unwrap_or_else(|| Path::new("/tmp"))
             .join("update");
         let _ = std::fs::create_dir_all(&dir);
-        let script = dir.join("Lillith-Install.sh");
+        let safe_tag: String = candidate
+            .tag_name
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') { c } else { '_' })
+            .collect();
+        let script = dir.join(format!("Lillith-Install-{safe_tag}.sh"));
         let dl = Command::new("curl")
             .args([
                 "-fL",
@@ -433,6 +438,46 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
             .map_err(|e| UpdateError::Install(e.to_string()))?;
         if !dl.success() {
             return Err(UpdateError::Install(format!("curl exited with {dl}")));
+        }
+        let sums = dir.join(format!("SHA256SUMS-{safe_tag}"));
+        let sums_url = format!(
+            "https://github.com/{DEFAULT_REPO}/releases/download/{}/SHA256SUMS",
+            candidate.tag_name
+        );
+        let sd = Command::new("curl")
+            .args(["-fsSL", "--retry", "5", "-o", &sums.to_string_lossy(), &sums_url])
+            .status()
+            .map_err(|e| UpdateError::Install(e.to_string()))?;
+        if !sd.success() {
+            return Err(UpdateError::Install(format!("checksum download exited with {sd}")));
+        }
+        let sums_text = std::fs::read_to_string(&sums).unwrap_or_default();
+        let want = sums_text.lines().find_map(|line| {
+            let mut it = line.split_whitespace();
+            let hash = it.next()?;
+            let name = it.next()?.trim_start_matches('*');
+            (name == "Lillith-Install.sh").then(|| hash.to_ascii_lowercase())
+        });
+        let Some(want) = want else {
+            return Err(UpdateError::Install("SHA256SUMS has no Lillith-Install.sh entry".into()));
+        };
+        let sum_out = Command::new("sha256sum")
+            .arg(&script)
+            .output()
+            .map_err(|e| UpdateError::Install(e.to_string()))?;
+        if !sum_out.status.success() {
+            return Err(UpdateError::Install("sha256sum failed".into()));
+        }
+        let got = String::from_utf8_lossy(&sum_out.stdout)
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if got != want {
+            let _ = std::fs::remove_file(&script);
+            return Err(UpdateError::Install(format!(
+                "checksum mismatch for installer (got {got}, expected {want})"
+            )));
         }
         let run = Command::new("bash")
             .arg(&script)
