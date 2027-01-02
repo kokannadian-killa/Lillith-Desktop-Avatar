@@ -50,6 +50,44 @@ pub const SCRIPT_REL: &str = "tools/video-pipeline/user_import.py";
 pub const PLANNER_SCRIPT_REL: &str = "tools/video-pipeline/clip_planner.py";
 /// Default loopback LLM URL for clip planning (127.0.0.1 only).
 pub const DEFAULT_LLM_URL: &str = "http://127.0.0.1:8080";
+/// Default wait for the local LLM while planning clips (slow CPU-only machines).
+pub const DEFAULT_LLM_TIMEOUT_S: f64 = 300.0;
+/// Longest configurable wait for the local LLM while planning clips.
+pub const MAX_LLM_TIMEOUT_S: f64 = 3600.0;
+/// Optional environment override for the clip planner's LLM timeout.
+pub const LLM_TIMEOUT_ENV: &str = "LILLITH_CLIP_LLM_TIMEOUT";
+/// Start of the planner's progress message when the local LLM times out.
+pub const LLM_TIMEOUT_PREFIX: &str = "Local LLM timed out after ";
+
+/// Parses a clip-planning timeout in seconds (greater than 0, at most one hour).
+pub fn parse_llm_timeout(raw: Option<&str>) -> Option<f64> {
+    let raw = raw.map(str::trim).unwrap_or("");
+    if raw.is_empty() {
+        return Some(DEFAULT_LLM_TIMEOUT_S);
+    }
+    raw.parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && *v > 0.0 && *v <= MAX_LLM_TIMEOUT_S)
+}
+
+/// Initial GUI timeout and a warning if the environment override is invalid.
+pub fn initial_llm_timeout() -> (f64, Option<String>) {
+    let parsed = match std::env::var(LLM_TIMEOUT_ENV) {
+        Ok(v) => parse_llm_timeout(Some(&v)),
+        Err(std::env::VarError::NotPresent) => Some(DEFAULT_LLM_TIMEOUT_S),
+        Err(std::env::VarError::NotUnicode(_)) => None,
+    };
+    match parsed {
+        Some(v) => (v, None),
+        None => (
+            DEFAULT_LLM_TIMEOUT_S,
+            Some(format!(
+                "{LLM_TIMEOUT_ENV} is invalid (use more than 0 and at most 3600 seconds); using {DEFAULT_LLM_TIMEOUT_S} seconds."
+            )),
+        ),
+    }
+}
+
 /// Default optional loopback generation backend URL (off by default).
 pub const DEFAULT_GEN_BACKEND_URL: &str = "http://127.0.0.1:8188";
 /// Longest stdout line kept (a broken script can't eat memory).
@@ -730,6 +768,8 @@ pub struct CreateCmd {
     pub batch: u32,
     pub seed: u32,
     pub llm_url: String,
+    /// Seconds to wait for the local LLM, captured before the approval card.
+    pub llm_timeout_s: f64,
     pub use_llm: bool,
     pub enable_gen_backend: bool,
     pub gen_backend_url: String,
@@ -777,6 +817,7 @@ impl CreateCmd {
         }
         if self.use_llm {
             v.extend(["--llm-url".into(), self.llm_url.clone()]);
+            v.extend(["--llm-timeout".into(), self.llm_timeout_s.to_string()]);
         } else {
             v.push("--no-llm".into());
         }
@@ -1622,6 +1663,7 @@ echo '{"event":"done","candidates":0}'"#,
             batch: 3,
             seed: 77,
             llm_url: DEFAULT_LLM_URL.into(),
+            llm_timeout_s: DEFAULT_LLM_TIMEOUT_S,
             use_llm: true,
             enable_gen_backend: false,
             gen_backend_url: DEFAULT_GEN_BACKEND_URL.into(),
@@ -1640,5 +1682,31 @@ echo '{"event":"done","candidates":0}'"#,
         assert!(argv.contains(&"--llm-url".to_string()));
         assert!(!argv.contains(&"--enable-gen-backend".to_string()));
         assert!(!argv.contains(&"--keep-audio".to_string()));
+        assert!(argv
+            .windows(2)
+            .any(|w| w[0] == "--llm-timeout" && w[1] == "300"));
+
+        let mut custom = cmd.clone();
+        custom.llm_timeout_s = 900.5;
+        assert!(custom
+            .argv()
+            .windows(2)
+            .any(|w| w[0] == "--llm-timeout" && w[1] == "900.5"));
+        assert!(custom.display().contains("--llm-timeout 900.5"));
+        custom.use_llm = false;
+        assert!(!custom.argv().contains(&"--llm-timeout".to_string()));
+        assert!(custom.argv().contains(&"--no-llm".to_string()));
+    }
+
+    #[test]
+    fn llm_timeout_setting_accepts_only_positive_bounded_seconds() {
+        assert_eq!(parse_llm_timeout(None), Some(300.0));
+        assert_eq!(parse_llm_timeout(Some("  ")), Some(300.0));
+        assert_eq!(parse_llm_timeout(Some(" 600 ")), Some(600.0));
+        assert_eq!(parse_llm_timeout(Some("0.5")), Some(0.5));
+        assert_eq!(parse_llm_timeout(Some("3600")), Some(3600.0));
+        for bad in ["0", "-1", "3601", "nan", "inf", "soon"] {
+            assert_eq!(parse_llm_timeout(Some(bad)), None, "{bad}");
+        }
     }
 }
