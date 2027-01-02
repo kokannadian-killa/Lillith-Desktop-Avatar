@@ -1263,7 +1263,10 @@ mod tests {
             format!("Project folder: {}", project_root.display())
         );
         assert!(card.argv.iter().any(|a| a == "Will be replaced: notes.txt"));
-        assert!(card.argv.iter().any(|a| a.contains("originals") && a.contains("kept")));
+        assert!(card
+            .argv
+            .iter()
+            .any(|a| a.contains("originals") && a.contains("kept")));
         // Nothing was replaced before a click, and the original is kept.
         assert_eq!(
             std::fs::read_to_string(project_root.join("notes.txt")).unwrap(),

@@ -441,13 +441,13 @@
     "height": 400,
     "frame_count": 47,
     "fps": 12.0,
-    "bytes": 467546,
+    "bytes": 468315,
     "quality": {
-      "edge_mae": 2.375,
-      "edge_p99": 19.04,
-      "halo_dark": 0.036,
-      "halo_light": -0.138,
-      "alpha_mae": 0.0543
+      "edge_mae": 2.386,
+      "edge_p99": 19.64,
+      "halo_dark": 0.045,
+      "halo_light": -0.134,
+      "alpha_mae": 0.0535
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
@@ -465,7 +465,7 @@
   "matte_clean": {
     "version": 6,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "fbc3b969adf7eb32f10b3a2ea37da25f20895c60083cfe334122b61bb20ec52c",
+    "sheet_sha256": "6a137ed2a9e85f36e12cf251815adff0a7ff2b53e1a3267c2018814b1272a8da",
     "source_sha256": "50cd84ab03ca7d118b2fd90bedc1129db8976865abb5342d5fa418ddf882db83",
     "polish": "polish/chest-bounce-3: dropout fill + mfix/edge2 (keep bounce; no retime; gentle on look_away; keep holefill on lean_doorframe_smolder; pig/hip/tail untouched on pigtail_twirl)"
   },

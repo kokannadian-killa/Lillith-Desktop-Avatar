@@ -763,20 +763,20 @@
     "height": 400,
     "frame_count": 94,
     "fps": 12.0,
-    "bytes": 1599996,
+    "bytes": 1597479,
     "quality": {
-      "edge_mae": 2.27,
-      "edge_p99": 24.0,
-      "halo_dark": 0.025,
-      "halo_light": -0.077,
-      "alpha_mae": 0.0669
+      "edge_mae": 2.278,
+      "edge_p99": 23.0,
+      "halo_dark": 0.029,
+      "halo_light": -0.07,
+      "alpha_mae": 0.067
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 6,
     "tool": "clean_cell + pocket_despill/clear + drool_restore + nw_tint (polish/lonely-perch-sev5 pass4, no loop_blend)",
-    "sheet_sha256": "5a3e8c7c77342322c6e1dc853c21e14ce6a55ab3162aee62405fc35ea69390a1",
+    "sheet_sha256": "b910af23c30b3d6df13b5c867683088ef76a252ffbfd65ee3b78b1dd3193f8ce",
     "source_sha256": "3857d9a39aa7032043f4d52b65aeaa4cd1e7398c3601916a8ebce1ef22ddc4d7",
     "drool_px_restored": 318,
     "pocket_despill_px": 107,

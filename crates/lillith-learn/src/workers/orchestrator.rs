@@ -1076,7 +1076,14 @@ impl DreamSink for NoteSink {
             quiz_passed: 0,
             links: Vec::new(),
             origin: "learned".into(),
-            body: format!("{body}\n\n(dreamed about: {topic})"),
+            body: if matches!(c.backend, super::external::Backend::External { .. }) {
+                format!(
+                    "{body}\n\n(dreamed about: {topic})\nbackend=external: {}",
+                    super::external::EXTERNAL_LABEL
+                )
+            } else {
+                format!("{body}\n\n(dreamed about: {topic})")
+            },
             web: Some(WebSource {
                 url: c.url.clone(),
                 trip_id: session.to_string(),
@@ -1224,6 +1231,8 @@ pub struct DreamRun<'a, 'f> {
     limits: DreamLimits,
     conditions: Box<dyn Fn() -> Option<StopReason> + 'a>,
     tick: Duration,
+    /// The optional external backend (§11.1); None = local only.
+    external: Option<&'a super::external_send::ExternalRunner>,
 }
 
 impl<'a, 'f> DreamRun<'a, 'f> {
@@ -1245,7 +1254,16 @@ impl<'a, 'f> DreamRun<'a, 'f> {
             limits: DreamLimits::from_config(cfg),
             conditions: Box::new(|| None),
             tick: Duration::from_millis(100),
+            external: None,
         }
+    }
+
+    /// Offers the optional external backend (§11.1). It still sends
+    /// nothing unless [learn.dream] external_bots is on, Ko ticked it on
+    /// this session's card, and it is configured (endpoint, token, bot id).
+    pub fn with_external(mut self, e: &'a super::external_send::ExternalRunner) -> Self {
+        self.external = Some(e);
+        self
     }
 
     /// Where the `DREAM` lines go (the session's own log).
@@ -1331,21 +1349,62 @@ impl<'a, 'f> DreamRun<'a, 'f> {
                 continue;
             };
             let topic = task.topic.clone();
-            if !self.audit(
-                &session,
-                "going",
-                &format!("topic={topic} urls={}", task.urls.join(",")),
-            ) {
+            let ext_try = self.external.is_some_and(|e| e.would_send(&session));
+            let going = format!("topic={topic} urls={}", task.urls.join(","));
+            let going = if ext_try {
+                format!("{}: {going}", super::external::EXTERNAL_LABEL)
+            } else {
+                going
+            };
+            if !self.audit(&session, "going", &going) {
                 continue;
             }
             self.control.update(|s| {
                 s.where_now = Some(format!("{topic} — {}", hosts_of(&task.urls).join(", ")))
             });
             self.say(DreamEvent::Going {
-                topic: topic.clone(),
+                topic: if ext_try {
+                    format!("{topic} [{}]", super::external::EXTERNAL_LABEL)
+                } else {
+                    topic.clone()
+                },
                 urls: task.urls.clone(),
             });
-            let rep = self.sup.run(&task, &session);
+            let ext_label = super::external::EXTERNAL_LABEL;
+            let mut rep = None;
+            if let Some(ext) = self.external {
+                let cond = &self.conditions;
+                match ext.run(&task, &session, &|| cond()) {
+                    super::external_send::ExternalStep::Ran(r) => {
+                        rep = Some(r);
+                    }
+                    super::external_send::ExternalStep::Refused(r) => {
+                        tracing::info!("dream: {}", r.reason.clone().unwrap_or_default());
+                        rep = Some(r);
+                    }
+                    super::external_send::ExternalStep::Fallback(why) => {
+                        if session.external_allowed() {
+                            tracing::info!(
+                                "dream: external backend not used: {why}; local workers"
+                            );
+                            self.audit(
+                                &session,
+                                "external",
+                                &format!("{ext_label}: not used ({why}); local workers"),
+                            );
+                        }
+                    }
+                }
+            }
+            let rep = rep.unwrap_or_else(|| self.sup.run(&task, &session));
+            let external = matches!(rep.backend, super::external::Backend::External { .. });
+            let tag = |s: String| {
+                if external {
+                    format!("{ext_label}: {s}")
+                } else {
+                    s
+                }
+            };
             jobs += 1;
             pids.extend(rep.pids.iter().copied());
             for _ in 0..rep.pages {
@@ -1353,7 +1412,7 @@ impl<'a, 'f> DreamRun<'a, 'f> {
             }
             bytes = bytes.saturating_add(rep.bytes);
             for u in &rep.fetched {
-                if !self.audit(&session, "visited", &format!("url={u}")) {
+                if !self.audit(&session, "visited", &tag(format!("url={u}"))) {
                     break;
                 }
                 visited.push(u.clone());
@@ -1363,7 +1422,9 @@ impl<'a, 'f> DreamRun<'a, 'f> {
                         s.visited.remove(0);
                     }
                 });
-                self.say(DreamEvent::Visited { url: u.clone() });
+                self.say(DreamEvent::Visited {
+                    url: tag(u.clone()),
+                });
             }
             if !rep.quarantined.is_empty() {
                 quarantined += rep.quarantined.len();
@@ -1374,13 +1435,13 @@ impl<'a, 'f> DreamRun<'a, 'f> {
                 self.audit(
                     &session,
                     "quarantined",
-                    &format!("count={} why={why}", rep.quarantined.len()),
+                    &tag(format!("count={} why={why}", rep.quarantined.len())),
                 );
                 self.control
                     .update(|s| s.quarantined_count += rep.quarantined.len());
                 self.say(DreamEvent::Quarantined {
                     count: rep.quarantined.len(),
-                    why,
+                    why: tag(why),
                 });
             }
             for c in &rep.accepted {
@@ -1395,12 +1456,16 @@ impl<'a, 'f> DreamRun<'a, 'f> {
                 match self.sink.save(&topic, c, session.id()) {
                     Ok(f) => {
                         disk = disk.saturating_add(f.bytes);
-                        if !self.audit(&session, "saved", &format!("note={} url={}", f.id, f.url)) {
+                        if !self.audit(
+                            &session,
+                            "saved",
+                            &tag(format!("note={} url={}", f.id, f.url)),
+                        ) {
                             break;
                         }
                         let item = DreamItem {
                             id: f.id.clone(),
-                            title: f.title.clone(),
+                            title: tag(f.title.clone()),
                             host: hosts_of(std::slice::from_ref(&f.url))
                                 .pop()
                                 .unwrap_or_default(),
@@ -1415,7 +1480,7 @@ impl<'a, 'f> DreamRun<'a, 'f> {
                         });
                         self.say(DreamEvent::Saved {
                             id: f.id.clone(),
-                            title: f.title.clone(),
+                            title: tag(f.title.clone()),
                             url: f.url.clone(),
                         });
                         saved.push(f);

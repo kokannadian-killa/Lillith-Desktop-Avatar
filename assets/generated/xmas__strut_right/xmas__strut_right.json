@@ -221,20 +221,20 @@
     "height": 400,
     "frame_count": 9,
     "fps": 12.0,
-    "bytes": 138698,
+    "bytes": 138261,
     "quality": {
-      "edge_mae": 2.471,
-      "edge_p99": 22.61,
-      "halo_dark": 0.024,
-      "halo_light": -0.071,
-      "alpha_mae": 0.0978
+      "edge_mae": 2.472,
+      "edge_p99": 22.0,
+      "halo_dark": 0.014,
+      "halo_light": -0.086,
+      "alpha_mae": 0.0967
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 6,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "55a4aab37f32136bd39f646e738123f2fd60788d4e5dfe12b2cbfa1f84ee2529",
+    "sheet_sha256": "21159af3ef33f82871826cce509a3a37bceab300ee71f7f9968c8a19a25430ca",
     "source_sha256": "e87b1cb74f05792a9842d357538b864b812ba2e90a9b837372739c792acb5db2"
   },
   "season": "xmas",

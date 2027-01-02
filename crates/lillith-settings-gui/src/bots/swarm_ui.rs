@@ -36,10 +36,10 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-#[path = "swarm_results_ui.rs"]
-pub mod results;
 #[path = "swarm_counters.rs"]
 pub mod counters;
+#[path = "swarm_results_ui.rs"]
+pub mod results;
 
 /// Live log lines kept in memory.
 pub const LOG_CAP: usize = 500;
@@ -112,19 +112,14 @@ impl BoardStatus {
     pub fn finished(self) -> bool {
         matches!(
             self,
-            BoardStatus::Done
-                | BoardStatus::Failed
-                | BoardStatus::Stopped
-                | BoardStatus::Cancelled
+            BoardStatus::Done | BoardStatus::Failed | BoardStatus::Stopped | BoardStatus::Cancelled
         )
     }
 
     fn color(self) -> egui::Color32 {
         c32(match self {
             BoardStatus::Done => pal::TEXT,
-            BoardStatus::Failed | BoardStatus::Stopped | BoardStatus::Cancelled => {
-                pal::BLOOD_NEON
-            }
+            BoardStatus::Failed | BoardStatus::Stopped | BoardStatus::Cancelled => pal::BLOOD_NEON,
             _ => pal::TEXT_DIM,
         })
     }
@@ -828,7 +823,9 @@ impl SwarmUi {
             t.status = BoardStatus::Cancelled;
             t.latest = "cancelled".into();
         }
-        self.log(format!("■ cancelled task {task_id} (other tasks keep running)"));
+        self.log(format!(
+            "■ cancelled task {task_id} (other tasks keep running)"
+        ));
         true
     }
 
@@ -1086,7 +1083,6 @@ impl SwarmUi {
         }
     }
 
-
     /// S25: re-reads the saved runs (read-only; nothing is run or approved).
     pub fn history_reload(&mut self) {
         let l = swarm::history::list(&self.store_dir);
@@ -1129,7 +1125,11 @@ impl SwarmUi {
             );
         });
         for n in &self.history_notes {
-            ui.label(RichText::new(one_line(n)).small().color(c32(pal::BLOOD_NEON)));
+            ui.label(
+                RichText::new(one_line(n))
+                    .small()
+                    .color(c32(pal::BLOOD_NEON)),
+            );
         }
         if self.history.is_empty() {
             ui.label(RichText::new("No saved runs yet.").color(dim));
@@ -1478,7 +1478,9 @@ impl SwarmUi {
                             && !t.status.finished()
                             && ui
                                 .small_button("Cancel task")
-                                .on_hover_text("Cancel only this task. Other tasks and bots keep running.")
+                                .on_hover_text(
+                                    "Cancel only this task. Other tasks and bots keep running.",
+                                )
                                 .clicked()
                         {
                             cancel_one = Some(t.id.clone());
