@@ -13,6 +13,25 @@ pub fn redact_text(input: &str) -> String {
     redact_with_hints(input, &host_hints())
 }
 
+/// Like [`redact_text`], and also replaces the host's real project folder path
+/// (and its canonicalized form, when different) with `/sandbox`. Used for
+/// sandboxed command output so kernel-generated mount tables cannot leak a
+/// project path outside `/home/<user>`.
+pub fn redact_text_with_project_root(input: &str, project_root: &std::path::Path) -> String {
+    let mut hints = host_hints();
+    let mut add_path = |p: &std::path::Path| {
+        let s = p.to_string_lossy().into_owned();
+        if s.len() > 1 && !hints.home_paths.contains(&s) {
+            hints.home_paths.push(s);
+        }
+    };
+    add_path(project_root);
+    if let Ok(canon) = project_root.canonicalize() {
+        add_path(&canon);
+    }
+    redact_with_hints(input, &hints)
+}
+
 /// Host identity hints collected from the local OS environment.
 #[derive(Debug, Clone, Default)]
 pub struct HostHints {
@@ -179,8 +198,14 @@ fn host_machine_id() -> Option<String> {
 
 /// Short usernames (2 characters) are redacted only where the text clearly
 /// uses them as a username: `user=`/`USER=`/`username:`/`logname=` values,
-/// `user@host`, passwd-style lines (`ko:x:1000:`), and `/home/ko`, `/Users/ko`
-/// paths. Ordinary words such as "ko", "Tokyo" or "ko-fi" stay unchanged.
+/// `user@host`, passwd-style lines (`ko:x:1000:`), absolute filesystem path
+/// components (`/var/lib/AccountsService/icons/ko`, `/home/ko`), tar-style
+/// `ko/ko` owner/group pairs, and `sudo -u` / `chown` / `~ko` forms.
+/// Ordinary words such as "ko", "Tokyo", "kotlin", "book" or "ko-fi" stay
+/// unchanged.
+///
+/// Runs in O(N) time by checking word boundaries first, tracking the current
+/// line start incrementally, and bounding all look-back/look-ahead windows.
 fn redact_short_username(s: &str, user: &str) -> String {
     if user.len() != 2 || !s.to_ascii_lowercase().contains(&user.to_ascii_lowercase()) {
         return s.to_string();
@@ -191,113 +216,227 @@ fn redact_short_username(s: &str, user: &str) -> String {
         |i: usize| i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_' || b[i] == b'-');
     let mut out = String::with_capacity(s.len());
     let mut i = 0;
+    let mut line_start = 0usize;
+    let mut line_is_chown = line_starts_with_chown(&s[line_start..]);
+    let mut line_is_tar_mode = line_starts_with_unix_mode(&s[line_start..]);
+
     while i < b.len() {
-        if s.is_char_boundary(i)
+        if i + n <= b.len()
+            && s.is_char_boundary(i)
             && s.is_char_boundary(i + n)
-            && s[i..].len() >= n
             && s[i..i + n].eq_ignore_ascii_case(user)
         {
+            // Fast boundary check before any context inspection.
             let left_ok = i == 0 || !ident(i - 1);
             let right_ok = i + n >= b.len() || !ident(i + n);
-            let before = &s[..i];
-            let after = &s[i + n..];
-            let keyed = keyed_value_before(before);
-            let path = [
-                "/home/",
-                "/Users/",
-                "C:\\Users\\",
-                "c:\\users\\",
-                "/@home/",
-                "/media/",
-                "/run/media/",
-                "/var/run/media/",
-                "/var/media/",
-                "/var/mail/",
-                "/var/spool/mail/",
-                "/var/spool/cron/",
-                "/var/spool/cron/crontabs/",
-                "/var/lib/AccountsService/users/",
-            ]
-            .iter()
-            .any(|p| before.ends_with(p));
-            let at_host = after.starts_with('@')
-                && after[1..]
-                    .chars()
-                    .next()
-                    .is_some_and(|c| c.is_ascii_alphanumeric() || c == '[');
-            // A path component named after the user, e.g. the mount root
-            // "/ko /home/ko" in /proc/self/mountinfo.
-            let component = before.ends_with('/')
-                && before[..before.len() - 1]
-                    .chars()
-                    .next_back()
-                    .is_none_or(char::is_whitespace)
-                && (after.is_empty()
-                    || after.starts_with('/')
-                    || after.starts_with(char::is_whitespace));
-            let passwd = after.starts_with(':')
-                && (i == 0 || b[i - 1] == b'\n')
-                && after[1..]
-                    .split(':')
-                    .nth(1)
-                    .is_some_and(|uid| !uid.is_empty() && uid.bytes().all(|c| c.is_ascii_digit()));
-            // `uid=1000(ko)` / `gid=1000(ko)` from `id`.
-            let id_name = before.ends_with('(')
-                && after.starts_with(')')
-                && before[..before.len() - 1]
-                    .chars()
-                    .next_back()
-                    .is_some_and(|c| c.is_ascii_digit());
-            // The comment (GECOS) field of a passwd-style line.
-            let gecos = in_passwd_comment(before);
-            // `sudo -u ko`, `chown ko:ko`, `~ko/file`.
-            let trimmed = before.trim_end_matches([' ', '\t']);
-            let dash_u = trimmed.len() < before.len()
-                && trimmed.ends_with("-u")
-                && (trimmed.len() == 2
-                    || trimmed[..trimmed.len() - 2]
+            let next_is_at = i + n < b.len() && b[i + n] == b'@';
+            if left_ok && (right_ok || next_is_at) {
+                let before = &s[..i];
+                let after = &s[i + n..];
+                let at_host = next_is_at
+                    && after[1..]
                         .chars()
-                        .next_back()
-                        .is_some_and(char::is_whitespace));
-            let line_start = before.rsplit('\n').next().unwrap_or(before).trim_start();
-            let chown = (line_start.starts_with("chown ") || line_start.starts_with("chgrp "))
-                && (before.ends_with(' ') || before.ends_with(':'));
-            let tilde = before.ends_with('~')
-                && (after.starts_with('/')
-                    || after.is_empty()
-                    || after.starts_with(char::is_whitespace));
-            if left_ok
-                && (right_ok || at_host)
-                && (keyed
-                    || path
-                    || at_host
-                    || passwd
-                    || component
-                    || id_name
-                    || gecos
-                    || dash_u
-                    || chown
-                    || tilde)
-            {
-                out.push_str("[redacted-user]");
-                i += n;
-                continue;
+                        .next()
+                        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '[');
+                let matched = at_host
+                    || (right_ok && {
+                        let keyed = keyed_value_before(before);
+                        let path_comp = is_abs_path_component(before, after);
+                        let tar_pair = is_tar_owner_group(before, after, user, line_is_tar_mode);
+                        let passwd = i == line_start
+                            && after.starts_with(':')
+                            && is_passwd_after_name(&after[1..]);
+                        // `uid=1000(ko)` / `gid=1000(ko)` from `id`.
+                        let id_name = before.ends_with('(')
+                            && after.starts_with(')')
+                            && before[..before.len() - 1]
+                                .chars()
+                                .next_back()
+                                .is_some_and(|c| c.is_ascii_digit());
+                        // The comment (GECOS) field of a passwd-style line.
+                        let gecos = i - line_start <= 128 && in_passwd_comment(&s[line_start..i]);
+                        // `sudo -u ko`, `chown ko:ko`, `~ko/file`.
+                        let dash_u_win = tail_window(before, 16);
+                        let trimmed = dash_u_win.trim_end_matches([' ', '\t']);
+                        let dash_u = trimmed.len() < dash_u_win.len()
+                            && trimmed.ends_with("-u")
+                            && (trimmed.len() == 2
+                                || trimmed[..trimmed.len() - 2]
+                                    .chars()
+                                    .next_back()
+                                    .is_some_and(char::is_whitespace));
+                        let chown =
+                            line_is_chown && (before.ends_with(' ') || before.ends_with(':'));
+                        let tilde = before.ends_with('~')
+                            && (after.starts_with('/')
+                                || after.is_empty()
+                                || after.starts_with(char::is_whitespace));
+                        keyed
+                            || path_comp
+                            || tar_pair
+                            || passwd
+                            || id_name
+                            || gecos
+                            || dash_u
+                            || chown
+                            || tilde
+                    });
+                if matched {
+                    out.push_str("[redacted-user]");
+                    i += n;
+                    continue;
+                }
             }
         }
         let ch = s[i..].chars().next().unwrap();
         out.push(ch);
         i += ch.len_utf8();
+        if ch == '\n' {
+            line_start = i;
+            line_is_chown = line_starts_with_chown(&s[line_start..]);
+            line_is_tar_mode = line_starts_with_unix_mode(&s[line_start..]);
+        }
     }
     out
 }
+
+/// Returns a suffix of `s` of at most `max_bytes`, aligned to a UTF-8 char boundary.
+fn tail_window(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut start = s.len() - max_bytes;
+    while start < s.len() && !s.is_char_boundary(start) {
+        start += 1;
+    }
+    &s[start..]
+}
+
+/// Returns a prefix of `s` of at most `max_bytes`, aligned to a UTF-8 char boundary.
+fn head_window(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut end = max_bytes;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
+}
+
+fn line_starts_with_chown(line_rest: &str) -> bool {
+    let trimmed = line_rest.trim_start_matches([' ', '\t']);
+    trimmed.starts_with("chown ") || trimmed.starts_with("chgrp ")
+}
+
+/// True when a line begins with a 10-character Unix permission string like
+/// `-rw-r--r-- ` or `drwxr-xr-x ` (as in `tar -tvf` or `ls -l`).
+fn line_starts_with_unix_mode(line_rest: &str) -> bool {
+    let b = line_rest.as_bytes();
+    if b.len() < 11 || b[10] != b' ' {
+        return false;
+    }
+    matches!(b[0], b'-' | b'd' | b'l' | b'c' | b'b' | b'p' | b's')
+        && b[1..10]
+            .iter()
+            .all(|c| matches!(c, b'r' | b'w' | b'x' | b'-' | b's' | b'S' | b't' | b'T'))
+}
+
+/// True when `after_colon` starts with `x:<digits>:` (or any password field
+/// followed by a numeric UID) within a bounded window on the same line.
+fn is_passwd_after_name(after_colon: &str) -> bool {
+    let win = head_window(after_colon, 64);
+    let line = win.split('\n').next().unwrap_or(win);
+    line.split(':')
+        .nth(1)
+        .is_some_and(|uid| !uid.is_empty() && uid.bytes().all(|c| c.is_ascii_digit()))
+}
+
+/// True when the matched token is a whole path component inside an absolute
+/// filesystem path (Unix `/.../ko` or Windows `C:\...\ko`), excluding URLs
+/// with `://` (such as `https://example.com/ko/page`).
+fn is_abs_path_component(before: &str, after: &str) -> bool {
+    if !before.ends_with(['/', '\\']) {
+        return false;
+    }
+    let after_ok = after.is_empty()
+        || after.starts_with(['/', '\\', ':', ',', ';', ')', ']', '}', '"', '\'', '>'])
+        || after.starts_with(char::is_whitespace);
+    if !after_ok {
+        return false;
+    }
+    let win = tail_window(before, 256);
+    let tok_start = win
+        .char_indices()
+        .rev()
+        .find(|(_, c)| {
+            c.is_whitespace() || matches!(c, '"' | '\'' | '(' | '[' | '{' | '<' | '=' | ',' | ';')
+        })
+        .map(|(idx, c)| idx + c.len_utf8())
+        .unwrap_or(0);
+    let tok = &win[tok_start..];
+    if tok.contains("://") {
+        return false;
+    }
+    let tb = tok.as_bytes();
+    tok.starts_with('/')
+        || tok.starts_with('\\')
+        || (tb.len() >= 3
+            && tb[0].is_ascii_alphabetic()
+            && tb[1] == b':'
+            && (tb[2] == b'\\' || tb[2] == b'/'))
+}
+
+/// True when the matched token is part of a tar-style `owner/group` field such
+/// as `ko/ko`, or `ko/<group>` on a line beginning with Unix mode bits.
+fn is_tar_owner_group(before: &str, after: &str, user: &str, line_is_tar_mode: bool) -> bool {
+    let n = user.len();
+    let ws_before = before.is_empty() || before.ends_with(char::is_whitespace);
+    let ws_after = after.is_empty() || after.starts_with(char::is_whitespace);
+    // First half of `ko/ko` (anywhere) or `ko/<group>` on a tar/ls mode line.
+    if ws_before && after.starts_with('/') {
+        let rest = &after[1..];
+        if rest.len() >= n
+            && rest.is_char_boundary(n)
+            && rest[..n].eq_ignore_ascii_case(user)
+            && (rest.len() == n || rest[n..].starts_with(char::is_whitespace))
+        {
+            return true;
+        }
+        if line_is_tar_mode
+            && rest
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        {
+            return true;
+        }
+    }
+    // Second half of `ko/ko`: `before` ends with `<ws><user>/` (or `^<user>/`).
+    if ws_after && before.ends_with('/') {
+        let pre = &before[..before.len() - 1];
+        if pre.len() >= n {
+            let start = pre.len() - n;
+            if pre.is_char_boundary(start)
+                && pre[start..].eq_ignore_ascii_case(user)
+                && (start == 0 || pre[..start].ends_with(char::is_whitespace))
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// True when the text before a value ends with a `user`/`username`/`login`/
 /// `logname`/`owner`/`account` key followed by `=` or `:` (JSON, YAML, TOML,
 /// ini; any case; optional quotes and spaces). A line break between the key
 /// and the value does not count.
 fn keyed_value_before(before: &str) -> bool {
+    let win = tail_window(before, 64);
     let is_space = |c: char| c == ' ' || c == '\t';
     let is_quote = |c: char| c == '"' || c == '\'';
-    let mut t = before.trim_end_matches(is_space);
+    let mut t = win.trim_end_matches(is_space);
     t = t
         .strip_suffix(is_quote)
         .unwrap_or(t)
@@ -320,11 +459,10 @@ fn keyed_value_before(before: &str) -> bool {
     )
 }
 
-/// True when `before` is the start of a passwd-style line up to its comment
+/// True when `line_prefix` is the start of a passwd-style line up to its comment
 /// (GECOS) field: `name:x:1000:1000:`.
-fn in_passwd_comment(before: &str) -> bool {
-    let line = before.rsplit('\n').next().unwrap_or(before);
-    let fields: Vec<&str> = line.split(':').collect();
+fn in_passwd_comment(line_prefix: &str) -> bool {
+    let fields: Vec<&str> = line_prefix.split(':').collect();
     fields.len() == 5
         && fields[4].is_empty()
         && !fields[0].is_empty()
@@ -698,5 +836,66 @@ ko",
             redact_with_hints("xDemonOS-PhantomCore", &both),
             "xDemonOS-PhantomCore"
         );
+    }
+
+    #[test]
+    fn short_username_catches_path_components_and_tar_listings_without_over_redacting() {
+        let h = hints(&["ko"]);
+        for (input, want) in [
+            (
+                "/var/lib/AccountsService/icons/ko",
+                "/var/lib/AccountsService/icons/[redacted-user]",
+            ),
+            (
+                "/srv/custom/ko/notes.txt",
+                "/srv/custom/[redacted-user]/notes.txt",
+            ),
+            (
+                "-rw-r--r-- ko/ko 1234 2026-12-24 10:00 file.txt",
+                "-rw-r--r-- [redacted-user]/[redacted-user] 1234 2026-12-24 10:00 file.txt",
+            ),
+            (
+                "drwxr-xr-x ko/wheel 0 2026-12-24 10:00 dir/",
+                "drwxr-xr-x [redacted-user]/wheel 0 2026-12-24 10:00 dir/",
+            ),
+        ] {
+            assert_eq!(redact_with_hints(input, &h), want, "{input}");
+        }
+        for plain in [
+            "kotlin compiler",
+            "read a book",
+            "book/kotlin",
+            "https://example.com/ko/docs",
+            "ko-fi support",
+        ] {
+            assert_eq!(redact_with_hints(plain, &h), plain, "{plain}");
+        }
+    }
+
+    #[test]
+    fn short_username_redaction_is_linear_on_large_single_line() {
+        let h = hints(&["ko"]);
+        // 256 KiB single line with ~87,000 "ko" occurrences and no newlines.
+        let big = "ko ".repeat(90_000);
+        assert!(big.len() >= 256 * 1024);
+        let started = std::time::Instant::now();
+        let out = redact_with_hints(&big, &h);
+        let elapsed = started.elapsed();
+        assert_eq!(out.len(), big.len());
+        // Quadratic version took ~35 s at 256 KiB; linear version finishes in < 100 ms.
+        assert!(
+            elapsed < std::time::Duration::from_secs(2),
+            "redact_short_username took {:?} on 256 KiB line (expected linear time)",
+            elapsed
+        );
+    }
+
+    #[test]
+    fn project_root_redaction_hides_non_home_host_project_paths() {
+        let root = std::path::Path::new("/var/tmp/qa-synthetic-root/my-project");
+        let input = "313 311 254:32 /var/tmp/qa-synthetic-root/my-project /tmp/sandbox rw";
+        let out = redact_text_with_project_root(input, root);
+        assert!(!out.contains("/var/tmp/qa-synthetic-root/my-project"));
+        assert!(out.contains("/sandbox /tmp/sandbox"));
     }
 }

@@ -569,20 +569,43 @@ fn pipe_with(content: &[u8]) -> std::io::Result<std::os::fd::OwnedFd> {
     Ok(r)
 }
 
+/// Neutral numeric user and group ID mapped inside the sandbox user namespace
+/// (`--unshare-user --uid 1000 --gid 1000`) so the host's real numeric UID/GID
+/// is never exposed to sandboxed workers.
+#[cfg(target_os = "linux")]
+const SANDBOX_UID: u32 = 1000;
+#[cfg(target_os = "linux")]
+const SANDBOX_GID: u32 = 1000;
+
 /// The folder to cover with an empty tmpfs for `path`: the path itself, or
 /// the folder a symlink resolves to (for example `/home` -> `/var/home`).
-/// `Ok(None)` when the path does not exist. Errors (refuse to run) when a
-/// symlink cannot be resolved or the target would hide `/` or a system
-/// folder needed to run commands.
+/// `Ok(None)` when the path does not exist or is a dangling symlink (nothing
+/// exists to hide). Still fails closed (returns `Err`) on other errors such as
+/// symlink loops, permission errors, or targets that would hide `/` or a
+/// system folder needed to run commands.
 #[cfg(target_os = "linux")]
 fn hidden_dir_target(path: &Path) -> std::io::Result<Option<PathBuf>> {
-    let Ok(meta) = std::fs::symlink_metadata(path) else {
-        return Ok(None);
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => {
+            return Err(std::io::Error::new(
+                e.kind(),
+                format!("cannot inspect {} ({e})", path.display()),
+            ));
+        }
     };
     let target = if meta.file_type().is_symlink() {
-        std::fs::canonicalize(path).map_err(|e| {
-            std::io::Error::new(e.kind(), format!("cannot resolve {} ({e})", path.display()))
-        })?
+        match std::fs::canonicalize(path) {
+            Ok(p) => p,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => {
+                return Err(std::io::Error::new(
+                    e.kind(),
+                    format!("cannot resolve {} ({e})", path.display()),
+                ));
+            }
+        }
     } else if meta.is_dir() {
         path.to_path_buf()
     } else {
@@ -651,28 +674,14 @@ fn identity_mask() -> std::io::Result<IdentityMask> {
             .into(),
         );
     }
-    // SAFETY: getuid/getgid have no preconditions.
-    let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
     if let Some(t) = bind_target(Path::new("/etc/passwd")) {
-        let mut s = String::from("root:x:0:0:root:/root:/bin/sh\n");
-        if uid != 0 {
-            s.push_str(&format!(
-                "worker:x:{uid}:{gid}:worker:/tmp/sandbox:/bin/sh\n"
-            ));
-        }
-        if uid != 65534 {
-            s.push_str("nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n");
-        }
+        let s = format!(
+            "root:x:0:0:root:/root:/bin/sh\nworker:x:{SANDBOX_UID}:{SANDBOX_GID}:worker:/tmp/sandbox:/bin/sh\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n"
+        );
         add(t, s);
     }
     if let Some(t) = bind_target(Path::new("/etc/group")) {
-        let mut s = String::from("root:x:0:\n");
-        if gid != 0 {
-            s.push_str(&format!("worker:x:{gid}:\n"));
-        }
-        if gid != 65534 {
-            s.push_str("nogroup:x:65534:\n");
-        }
+        let s = format!("root:x:0:\nworker:x:{SANDBOX_GID}:\nnogroup:x:65534:\n");
         add(t, s);
     }
     for (dest, content) in pending {
@@ -707,6 +716,15 @@ fn identity_mask() -> std::io::Result<IdentityMask> {
         "/etc/sudoers.d",
         // Host keys and their comments (often user@host); no network in here.
         "/etc/ssh",
+        // Per-user account metadata, avatars, mailboxes, crontabs and backups.
+        "/var/lib/AccountsService",
+        "/var/mail",
+        "/var/spool/mail",
+        "/var/spool/cron",
+        "/var/backups",
+        // VPN configurations (no network inside sandbox).
+        "/etc/wireguard",
+        "/etc/openvpn",
     ] {
         if let Some(t) = hidden_dir_target(Path::new(d))? {
             if !m.hidden_dirs.contains(&t) {
@@ -723,10 +741,25 @@ fn identity_mask() -> std::io::Result<IdentityMask> {
             m.nulled_files.push(PathBuf::from(f));
         }
     }
-    // Backup account files and subordinate-id files list the real user names.
-    for f in ["/etc/subuid", "/etc/subgid", "/etc/passwd-", "/etc/group-"] {
+    // Backup account files, subordinate-id files, disk/LUKS UUID tables,
+    // DNS search domains and host metadata files workers do not need offline.
+    for f in [
+        "/etc/subuid",
+        "/etc/subgid",
+        "/etc/passwd-",
+        "/etc/group-",
+        "/etc/shadow-",
+        "/etc/gshadow-",
+        "/etc/fstab",
+        "/etc/crypttab",
+        "/etc/resolv.conf",
+        "/etc/mailname",
+        "/etc/machine-info",
+    ] {
         if let Some(t) = bind_target(Path::new(f)) {
-            m.nulled_files.push(t);
+            if !m.nulled_files.contains(&t) {
+                m.nulled_files.push(t);
+            }
         }
     }
     Ok(m)
@@ -867,9 +900,18 @@ pub fn run_captured_sandboxed_with_bwrap(
         .arg(&sb)
         .arg("/tmp/sandbox")
         .arg("--unshare-user")
+        .args([
+            "--uid",
+            &SANDBOX_UID.to_string(),
+            "--gid",
+            &SANDBOX_GID.to_string(),
+        ])
         .arg("--unshare-uts")
-        // Own process list: a command can't see or signal the user's programs.
+        // Own process list with the shell as PID 1: commands cannot see or
+        // signal host programs, and /proc/1/cmdline does not expose bwrap's
+        // argv (which contains the host's real project path).
         .arg("--unshare-pid")
+        .arg("--as-pid-1")
         .arg("--unshare-ipc")
         .args(["--hostname", "worker"])
         .arg("--unshare-net")
@@ -2051,10 +2093,12 @@ mod tests {
         std::fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
     }
 
-    /// Descriptor clobbering: when Lillith already has descriptors open, the
-    /// neutral-file pipe read ends can be numbered inside the 10.. target range.
-    /// Runs in a child copy of this test binary so the opened descriptors do not
-    /// disturb tests running in parallel threads.
+    /// Descriptor clobbering: neutral-file pipes are duplicated to descriptor
+    /// 64 or higher with `F_DUPFD_CLOEXEC` and passed directly without `dup2`.
+    /// This verifies that when Lillith already has low descriptors open (with
+    /// overlaps or gaps), neutral files still arrive intact and std's
+    /// exec-error pipe is never overwritten. Runs in a child copy of this test
+    /// binary so the opened descriptors do not disturb parallel test threads.
     #[cfg(target_os = "linux")]
     #[test]
     fn sandbox_neutral_files_survive_low_numbered_pipe_descriptors() {
@@ -2292,5 +2336,141 @@ mod tests {
             "secret: parent descriptor visible in sandbox"
         );
         assert!(out.contains("FD-ABSENT"), "secret: unexpected output");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn hidden_dir_target_skips_missing_and_dangling_symlinks_but_fails_closed_on_loops_and_system_dirs(
+    ) {
+        use std::os::unix::fs::symlink;
+        let base = std::env::temp_dir().join(format!(
+            "lillith-hidden-dir-test-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+
+        // Missing path -> Ok(None)
+        assert_eq!(hidden_dir_target(&base.join("missing")).unwrap(), None);
+
+        // Dangling symlink (e.g. /media -> missing /run/media) -> Ok(None)
+        let dangling = base.join("dangling");
+        symlink(base.join("does-not-exist"), &dangling).unwrap();
+        assert_eq!(hidden_dir_target(&dangling).unwrap(), None);
+
+        // Valid symlink to directory -> Ok(Some(canonical))
+        let real_dir = base.join("real");
+        std::fs::create_dir_all(&real_dir).unwrap();
+        let good_link = base.join("good_link");
+        symlink(&real_dir, &good_link).unwrap();
+        assert_eq!(
+            hidden_dir_target(&good_link).unwrap(),
+            Some(real_dir.canonicalize().unwrap())
+        );
+
+        // Symlink loop -> Err (fail closed)
+        let loop_a = base.join("loop_a");
+        let loop_b = base.join("loop_b");
+        symlink(&loop_b, &loop_a).unwrap();
+        symlink(&loop_a, &loop_b).unwrap();
+        assert!(
+            hidden_dir_target(&loop_a).is_err(),
+            "symlink loop must fail closed"
+        );
+
+        // Symlink to needed system dir -> Err (fail closed)
+        let sys_link = base.join("sys_link");
+        symlink("/etc", &sys_link).unwrap();
+        assert!(
+            hidden_dir_target(&sys_link).is_err(),
+            "symlink to /etc must fail closed"
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sandbox_hides_proc1_cmdline_host_uid_and_identifying_etc_files_and_supports_offline_cargo() {
+        if !Path::new("/usr/bin/bwrap").is_file() {
+            eprintln!("bwrap not installed; sandbox hardening test skipped");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!(
+            "lillith-sbx-hardening-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let canon = dir.canonicalize().unwrap();
+        let canon_str = canon.to_string_lossy().into_owned();
+
+        let script = "echo UID=$(id -u); echo GID=$(id -g); echo UNAME=$(id -un); echo P1=$(tr '\\0' ' ' < /proc/1/cmdline 2>/dev/null); echo FSTAB_LEN=$(wc -c < /etc/fstab 2>/dev/null || echo 0); echo RESOLV_LEN=$(wc -c < /etc/resolv.conf 2>/dev/null || echo 0)";
+        let out = run_captured_sandboxed(script, &dir, Duration::from_secs(20), 64 * 1024, None)
+            .expect("sandboxed probe runs");
+
+        assert!(out.contains("UID=1000"), "expected neutral uid 1000: {out}");
+        assert!(out.contains("GID=1000"), "expected neutral gid 1000: {out}");
+        assert!(
+            out.contains("UNAME=worker"),
+            "expected neutral username worker: {out}"
+        );
+        let p1_line = out.lines().find(|l| l.starts_with("P1=")).unwrap_or("");
+        assert!(
+            !p1_line.contains("bwrap"),
+            "/proc/1/cmdline must not expose bwrap argv: {p1_line}"
+        );
+        assert!(
+            !p1_line.contains(&canon_str),
+            "/proc/1/cmdline must not expose host project path: {p1_line}"
+        );
+        if Path::new("/etc/fstab").is_file() {
+            assert!(
+                out.contains("FSTAB_LEN=0"),
+                "/etc/fstab should be masked empty: {out}"
+            );
+        }
+        if Path::new("/etc/resolv.conf").is_file() {
+            assert!(
+                out.contains("RESOLV_LEN=0"),
+                "/etc/resolv.conf should be masked empty: {out}"
+            );
+        }
+
+        // Offline cargo build of a tiny dependency-free crate inside the sandbox
+        // must still succeed with --as-pid-1 and --uid/--gid 1000.
+        if Path::new("/usr/bin/cargo").is_file()
+            || Path::new("/home/box/.cargo/bin/cargo").is_file()
+        {
+            std::fs::create_dir_all(dir.join("mini/src")).unwrap();
+            std::fs::write(
+                dir.join("mini/Cargo.toml"),
+                "[package]\nname = \"mini\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+            )
+            .unwrap();
+            std::fs::write(
+                dir.join("mini/src/main.rs"),
+                "fn main() { println!(\"mini-ok\"); }\n",
+            )
+            .unwrap();
+            let build_cmd = "cd mini && CARGO_TARGET_DIR=/tmp/mini-target cargo build --offline --quiet && /tmp/mini-target/debug/mini";
+            let build_out =
+                run_captured_sandboxed(build_cmd, &dir, Duration::from_secs(60), 64 * 1024, None)
+                    .expect("offline cargo build runs");
+            if build_out.contains("cargo: not found")
+                || build_out.contains("rustc") && build_out.contains("not found")
+            {
+                eprintln!("cargo/rustc not on sandbox PATH; offline cargo assertion skipped");
+            } else {
+                assert!(
+                    build_out.contains("mini-ok") && build_out.contains("[exit 0]"),
+                    "offline cargo build failed inside sandbox: {build_out}"
+                );
+            }
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -634,7 +634,9 @@ pub fn run_batch(
             break;
         }
     }
-    Ok(super::redact::redact_text(&out))
+    Ok(super::redact::redact_text_with_project_root(
+        &out, &batch.cwd,
+    ))
 }
 
 // ---- approval surfaces ----
