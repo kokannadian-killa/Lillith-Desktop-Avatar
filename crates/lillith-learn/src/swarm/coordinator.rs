@@ -227,6 +227,13 @@ pub struct Coordinator {
     controls: super::control::TaskControls,
 }
 
+/// Information from earlier phases of the same goal.
+#[derive(Clone, Copy)]
+struct TaskContext<'a> {
+    findings: &'a [String],
+    earlier: &'a [TaskReport],
+}
+
 impl Coordinator {
     pub fn new(
         store: BotStore,
@@ -461,8 +468,10 @@ impl Coordinator {
                             task.clone(),
                             &bots,
                             &sandbox,
-                            &seen,
-                            &earlier,
+                            TaskContext {
+                                findings: &seen,
+                                earlier: &earlier,
+                            },
                         );
                         if ph == 0 && r.state == TaskState::Done {
                             findings
@@ -546,9 +555,9 @@ impl Coordinator {
         mut task: Task,
         bots: &[Bot],
         sandbox: &Sandbox,
-        findings: &[String],
-        earlier: &[TaskReport],
+        context: TaskContext<'_>,
     ) -> TaskReport {
+        let TaskContext { findings, earlier } = context;
         let finish = |task: &Task| {
             self.set_task(bot_id, task);
             let _ = self.audit(
