@@ -266,29 +266,27 @@ impl SettingsTab for AboutTab {
                     let mut out_msg = String::from(
                         "lillith-lean script not found on PATH or /opt/lillith/launch/",
                     );
-                    match lean_cleanup_candidates(update::current_user_install_dir().as_deref())
-                        .into_iter()
-                        .find(|cand| cand.is_file())
+                    if let Some(cand) =
+                        lean_cleanup_candidates(update::current_user_install_dir().as_deref())
+                            .into_iter()
+                            .find(|cand| cand.is_file())
                     {
-                        Some(cand) => {
-                            match lean_cleanup_command(
-                                &cand,
-                                update::current_user_install_dir().as_deref(),
-                            )
-                            .output()
-                            {
-                                Ok(o) => {
-                                    let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
-                                    out_msg = if s.is_empty() {
-                                        "Cleanup finished.".into()
-                                    } else {
-                                        s
-                                    };
-                                }
-                                Err(e) => out_msg = format!("Cleanup failed: {e}"),
+                        match lean_cleanup_command(
+                            &cand,
+                            update::current_user_install_dir().as_deref(),
+                        )
+                        .output()
+                        {
+                            Ok(o) => {
+                                let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                                out_msg = if s.is_empty() {
+                                    "Cleanup finished.".into()
+                                } else {
+                                    s
+                                };
                             }
+                            Err(e) => out_msg = format!("Cleanup failed: {e}"),
                         }
-                        None => {}
                     }
                     let _ = tx.send(out_msg);
                 });
