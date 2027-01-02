@@ -65,6 +65,10 @@ const ALLOWED: &[(&str, &str)] = &[
         "Ko-approved dream learning, only through a local Tor SOCKS proxy, consent-gated",
     ),
     (
+        "crates/lillith-learn/src/workers/external_send.rs",
+        "Ko-approved (2027-01-01) optional TaskCompletion backend: off by default, needs [learn.dream] external_bots and the tick on that session's card; direct https to Ko's configured endpoint, not anonymous",
+    ),
+    (
         "crates/lillith-learn/src/workers/static_check.rs",
         "a checker that REJECTS generated code using sockets (string fixtures)",
     ),

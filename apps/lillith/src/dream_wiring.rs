@@ -21,7 +21,7 @@
 use lillith_core::config::Config;
 use lillith_core::dream::{self as hooks, Dispatch, Hooks};
 use lillith_learn::online::{CardProcessConsent, TorFetcher};
-use lillith_learn::workers::dream::{duration_range, ClickSessionCard};
+use lillith_learn::workers::dream::{duration_range, CardProcessSessionCard};
 use lillith_learn::workers::orchestrator::{global, power_probe, Announce};
 use lillith_learn::workers::process::WorkerCommand;
 use lillith_learn::workers::{
@@ -128,7 +128,15 @@ pub fn run_session(
         return refuse("no card program".into());
     };
     let audit = cfg.mind.audit_log_path();
-    let approval = match propose_session(cfg, minutes, &ClickSessionCard(&card), audit.clone()) {
+    let approval = match propose_session(
+        cfg,
+        minutes,
+        &CardProcessSessionCard {
+            exe: card.exe.clone(),
+            timeout: card.timeout,
+        },
+        audit.clone(),
+    ) {
         Ok(a) => a,
         Err(e) => return refuse(e.to_string()),
     };
@@ -151,7 +159,11 @@ pub fn run_session(
     let kdir = cfg.mind.resolved_knowledge_dir();
     let mut sink = NoteSink::new(cfg, kdir.as_deref(), brain, audit.clone());
     hooks::set_active(true);
+    // §11.1: offered only when configured; it sends nothing unless
+    // external_bots is on and Ko ticked it on this session's card.
+    let external = lillith_learn::workers::ExternalRunner::from_config(cfg, &names);
     let report = DreamRun::new(cfg, &mut sup, &mut planner, &mut sink, control, announce)
+        .with_external(&external)
         .with_audit_log(audit)
         .with_conditions(power_probe(cfg))
         .run(session);

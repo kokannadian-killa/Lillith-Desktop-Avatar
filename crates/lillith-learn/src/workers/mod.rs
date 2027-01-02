@@ -50,6 +50,7 @@ pub mod curiosity;
 pub mod digest;
 pub mod dream;
 pub mod external;
+pub mod external_send;
 pub mod joblog;
 pub mod orchestrator;
 pub mod policy;
@@ -78,6 +79,7 @@ pub use dream::{
     SessionConsent,
 };
 pub use external::{Backend, ExternalBudget, ExternalRequest};
+pub use external_send::{ExternalRunner, ExternalStep};
 pub use joblog::{JobEntry, JobLog, JobStatus};
 pub use orchestrator::{
     dream_status, end_dream_early, forget_dream_item, read_status_file, read_status_file_at,

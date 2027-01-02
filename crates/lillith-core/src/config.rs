@@ -1051,6 +1051,20 @@ pub struct LearnDreamConfig {
     pub max_minutes: u32,
     pub max_workers: u32,
     pub external_bots: bool,
+    /// §11.1 transport: the HTTPS JSON endpoint Ko's TaskCompletion side
+    /// listens on. No default (empty = not configured = local only).
+    pub external_endpoint: String,
+    /// §11.1: path of a private file holding the endpoint's bearer token
+    /// (the token itself never goes in config.toml).
+    pub external_token_file: String,
+    /// §11.1: name of an environment variable holding the token, used
+    /// when the token file is empty.
+    pub external_token_env: String,
+    /// §11.1: which TaskCompletion bot (D8 bot = taskcompletion:<id>).
+    pub external_bot_id: String,
+    /// §11.1: whole-request timeout in seconds (also capped by the
+    /// worker wall clock and the session deadline).
+    pub external_timeout_s: u32,
     pub fetch_interval_s: u32,
     pub max_pages_per_hour: u32,
     pub max_bytes_per_session: u64,
@@ -1103,6 +1117,11 @@ impl Default for LearnDreamConfig {
             max_minutes: 480,
             max_workers: 2,
             external_bots: false,
+            external_endpoint: String::new(),
+            external_token_file: String::new(),
+            external_token_env: String::new(),
+            external_bot_id: String::new(),
+            external_timeout_s: 120,
             fetch_interval_s: 20,
             max_pages_per_hour: 60,
             max_bytes_per_session: 52_428_800,

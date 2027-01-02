@@ -15,7 +15,8 @@
 use eframe::egui;
 use lillith_core::card_process::{CardAnswer, CardText};
 use lillith_theme::egui_contract::{
-    soul_contract_popup, ContractChoice, ContractView, DETAIL_LINES,
+    card_option_ticked, offer_card_option, soul_contract_popup, ContractChoice, ContractView,
+    DETAIL_LINES,
 };
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -32,6 +33,9 @@ struct Card {
     timeout: Duration,
     out: Arc<Mutex<Option<CardAnswer>>>,
     closing: bool,
+    /// Show the unticked "also use my TaskCompletion bots" box (§11.1).
+    external_option: bool,
+    ticked: Arc<Mutex<bool>>,
 }
 
 impl Card {
@@ -97,10 +101,15 @@ impl eframe::App for Card {
             detail: (!detail.is_empty()).then_some(detail.as_str()),
             ..Default::default()
         };
-        if let Some(choice) =
-            soul_contract_popup(ctx, egui::Id::new("lillith-contract-card"), &view)
-        {
+        let id = egui::Id::new("lillith-contract-card");
+        if self.external_option {
+            offer_card_option(ctx, id, EXTERNAL_OPTION_LABEL);
+        }
+        if let Some(choice) = soul_contract_popup(ctx, id, &view) {
             let a = if choice == ContractChoice::Yes {
+                if self.external_option && card_option_ticked(ctx, id) {
+                    *self.ticked.lock().unwrap_or_else(|e| e.into_inner()) = true;
+                }
                 CardAnswer::Yes
             } else {
                 CardAnswer::No
@@ -119,8 +128,26 @@ impl eframe::App for Card {
 
 /// Shows the card until it is answered, closed or times out. `Err` when
 /// no window could be opened (no display).
+/// The label of the dream card's separate external option (§11.1).
+pub const EXTERNAL_OPTION_LABEL: &str =
+    "Also use my TaskCompletion bots (leaves this laptop, not anonymous)";
+
+/// Shows the card until it is answered, closed or times out. Err when
+/// no window could be opened (no display).
 pub fn run_contract_card(text: CardText, timeout: Duration) -> eframe::Result<CardAnswer> {
+    run_contract_card_with_option(text, timeout, false).map(|(a, _)| a)
+}
+
+/// Like run_contract_card; with external_option the card shows the
+/// separate, unticked TaskCompletion box, and the second value says
+/// whether it was ticked when Yes was clicked (false otherwise).
+pub fn run_contract_card_with_option(
+    text: CardText,
+    timeout: Duration,
+    external_option: bool,
+) -> eframe::Result<(CardAnswer, bool)> {
     let out = Arc::new(Mutex::new(None));
+    let ticked = Arc::new(Mutex::new(false));
     let viewport = egui::ViewportBuilder::default()
         .with_title("Lillith — Soul Contract")
         .with_app_id("lillith-soul-contract")
@@ -131,6 +158,7 @@ pub fn run_contract_card(text: CardText, timeout: Duration) -> eframe::Result<Ca
         ..Default::default()
     };
     let o = out.clone();
+    let tk = ticked.clone();
     let full_page = needs_full_page(&text.detail);
     eframe::run_native(
         "lillith-contract-card",
@@ -145,11 +173,15 @@ pub fn run_contract_card(text: CardText, timeout: Duration) -> eframe::Result<Ca
                 timeout,
                 out: o,
                 closing: false,
+                external_option,
+                ticked: tk,
             }))
         }),
     )?;
     let c = *out.lock().unwrap_or_else(|e| e.into_inner());
-    Ok(c.unwrap_or(CardAnswer::Cancelled))
+    let t = *ticked.lock().unwrap_or_else(|e| e.into_inner());
+    let c = c.unwrap_or(CardAnswer::Cancelled);
+    Ok((c, t && c == CardAnswer::Yes))
 }
 
 #[cfg(test)]
