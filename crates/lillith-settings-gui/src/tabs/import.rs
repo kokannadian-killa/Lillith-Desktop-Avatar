@@ -233,7 +233,16 @@ pub struct ImportTab {
     self_serve_script_override: Option<PathBuf>,
     /// Last time the proposal folder was checked.
     self_serve_checked: Option<std::time::Instant>,
+    /// Idle "make something new": when Settings opened (her own start waits a little).
+    self_serve_opened: std::time::Instant,
+    /// Idle "make something new": she already started one herself this session.
+    self_serve_auto_started: bool,
+    /// Test hook: allow the idle self-start (off in tests unless set).
+    self_serve_auto_in_tests: bool,
 }
+
+/// How long after Settings opens Lillith waits before making a clip herself.
+const SELF_SERVE_IDLE_DELAY: std::time::Duration = std::time::Duration::from_secs(20);
 
 fn file_name(p: &Path) -> String {
     p.file_name()
@@ -284,6 +293,9 @@ impl ImportTab {
             self_serve_shown: None,
             self_serve_script_override: None,
             self_serve_checked: None,
+            self_serve_opened: std::time::Instant::now(),
+            self_serve_auto_started: false,
+            self_serve_auto_in_tests: false,
             builtin_clips_dir: Some(
                 Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/generated"),
             ),
@@ -759,6 +771,56 @@ impl ImportTab {
                 }
             }
         }
+        self.maybe_start_self_serve_idle();
+    }
+
+    /// Idle "make something new": once per Settings session, when nothing is
+    /// waiting for Ko and no proposal is waiting or was already offered this
+    /// session, Lillith starts clip_self_serve.py herself. It only writes a
+    /// proposal from her own clips; the proposal then comes up on the existing
+    /// Soul Contract card, and nothing renders or is saved without Ko's clicks.
+    fn maybe_start_self_serve_idle(&mut self) {
+        if cfg!(test) && !self.self_serve_auto_in_tests {
+            return;
+        }
+        if self.self_serve_auto_started
+            || self.self_serve_rx.is_some()
+            || self.pending.is_some()
+            || self.job.is_some()
+            || self.self_serve_shown.is_some()
+        {
+            return;
+        }
+        if self.self_serve_opened.elapsed() < SELF_SERVE_IDLE_DELAY {
+            return;
+        }
+        let Some(root) = self.staging_root.clone() else {
+            return;
+        };
+        let dir = root.join(vi::SELF_SERVE_DIR);
+        let any_proposal = std::fs::read_dir(&dir)
+            .map(|rd| {
+                rd.flatten().any(|e| {
+                    e.file_name()
+                        .to_str()
+                        .is_some_and(|n| n.starts_with("proposal-"))
+                })
+            })
+            .unwrap_or(false);
+        if any_proposal {
+            return;
+        }
+        let script_found = self
+            .self_serve_script_override
+            .clone()
+            .or_else(vi::find_self_serve_script)
+            .is_some();
+        if !script_found || self.tools().is_err() {
+            return;
+        }
+        self.self_serve_auto_started = true;
+        self.log_line("✦ Lillith is making something new from her own clips (proposal only)");
+        self.start_self_serve();
     }
 
     /// Raises the existing create card for a proposal Lillith made herself.

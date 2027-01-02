@@ -102,6 +102,9 @@ def _meta_marks_upload(meta: Any) -> bool:
         return True
     if str(meta.get("made_from") or "").strip().lower() == "uploaded video":
         return True
+    # Desktop Pose Builder imports of a user's video are saved with this source.
+    if str(meta.get("source") or "").strip().lower() == "user-video":
+        return True
     prov = meta.get("provenance")
     if isinstance(prov, dict):
         if prov.get("from_upload") is True:

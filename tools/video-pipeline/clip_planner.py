@@ -517,6 +517,24 @@ def sources_from_upload(catalog: dict[str, dict[str, Any]], names: list[str]) ->
     return False
 
 
+def mark_clip_from_upload(out_dir: Path, clip_id: str) -> None:
+    """Mark a rendered candidate <out_dir>/<clip_id>/<clip_id>.json as made from uploaded footage."""
+    if not clip_id or "/" in clip_id or "\\" in clip_id or clip_id.startswith("."):
+        return
+    js = Path(out_dir) / clip_id / f"{clip_id}.json"
+    try:
+        meta = json.loads(js.read_text(encoding="utf-8"))
+        if not isinstance(meta, dict):
+            return
+        meta["from_upload"] = True
+        prov = meta.get("provenance")
+        if isinstance(prov, dict):
+            prov["from_upload"] = True
+        js.write_text(json.dumps(meta, indent=2) + chr(10), encoding="utf-8")
+    except (OSError, ValueError):
+        pass
+
+
 def recipe_texts(recipes: list[Any]) -> list[str]:
     """Names and descriptions of planned recipes, checked like the request."""
     out: list[str] = []
@@ -815,6 +833,10 @@ def main(argv: list[str] | None = None) -> int:
                 progress_cb=emitter.progress,
                 pct_range=(p0, p1),
             )
+            if uploaded_sources:
+                # Keep the real-person limit with the clip: a saved remix made
+                # from uploaded footage is itself marked from_upload.
+                mark_clip_from_upload(out_dir, str(cand.get("id") or ""))
             emitter.emit(cand)
             made += 1
         except Exception as exc:  # noqa: BLE001

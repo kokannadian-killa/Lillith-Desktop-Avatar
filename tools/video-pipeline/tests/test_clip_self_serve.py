@@ -188,3 +188,52 @@ def test_self_serve_uses_fake_loopback_model(tmp_path: Path, library: Path):
     assert ev["recipes"][0]["name"] == "explicit_tease"
     sysmsg = _Fake.seen[0]["messages"][0]["content"].lower()
     assert "explicit adult" in sysmsg
+
+
+def test_desktop_user_video_import_counts_as_upload(tmp_path: Path, library: Path):
+    user = tmp_path / "user"
+    _clip(user, "my_import", {"source": "user-video"})
+    assert clip_schema.clip_from_upload(user / "my_import", "my_import")
+    p = _serve(tmp_path, library, "--no-llm", "--sources", "my_import", user=user)
+    assert p.returncode == 2 and "real-person" in p.stdout
+    p = _serve(tmp_path, library, "--no-llm", "--request", "explicit nude remix", user=user)
+    assert p.returncode == 0, p.stdout + p.stderr
+    ev = json.loads(p.stdout.strip().splitlines()[-1])
+    assert "my_import" not in ev["sources"]
+    assert ev["skipped_from_upload"] == ["my_import"]
+
+
+def test_remix_made_from_upload_is_marked_and_then_treated_as_upload(tmp_path: Path, library: Path):
+    out = tmp_path / "stage" / "remix_one"
+    out.mkdir(parents=True)
+    (out / "remix_one.json").write_text(json.dumps({"name": "remix_one", "provenance": {"kind": "cpu_remix"}}))
+    clip_planner.mark_clip_from_upload(tmp_path / "stage", "remix_one")
+    meta = json.loads((out / "remix_one.json").read_text())
+    assert meta["from_upload"] is True and meta["provenance"]["from_upload"] is True
+    assert clip_schema.clip_from_upload(out, "remix_one")
+    # path tricks are ignored
+    clip_planner.mark_clip_from_upload(tmp_path / "stage", "../remix_one")
+    clip_planner.mark_clip_from_upload(tmp_path / "stage", "missing")
+
+
+def test_upload_remix_render_marks_candidate(tmp_path: Path):
+    import shutil
+    sys.path.insert(0, str(PIPE / "tests"))
+    import synth  # noqa: E402
+    if not shutil.which("ffmpeg"):
+        pytest.skip("no ffmpeg")
+    up = tmp_path / "uploaded_sample.mp4"
+    synth.make(up, w=160, h=120)
+    out = tmp_path / "o"
+    p = subprocess.run([sys.executable, str(PIPE / "clip_planner.py"), "--no-llm", "--batch", "1", "--seed", "99",
+                        "--clips-dir", str(tmp_path / "empty"), "--upload", str(up), "--matte", "key",
+                        "--work-height", "160", "--json-progress",
+                        "--request", "smooth ping-pong loop with warm tint", "--out", str(out)],
+                       capture_output=True, text=True, timeout=600)
+    assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
+    events = [json.loads(l) for l in p.stdout.splitlines() if l.strip().startswith("{")]
+    cands = [e for e in events if e.get("event") == "candidate"]
+    assert cands, p.stdout[-2000:]
+    for c in cands:
+        mp4 = Path(c["mp4"])
+        assert clip_schema.clip_from_upload(mp4.parent, mp4.parent.name), mp4
