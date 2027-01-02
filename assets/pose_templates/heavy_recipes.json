@@ -1,0 +1,2485 @@
+{
+ "schema": "lillith-pose-template-recipes",
+ "version": 1,
+ "note": "Multi-step remix recipes for the templates in heavy_templates.json. Steps name existing templates; every step plays at speed 1.0.",
+ "recipes": {
+  "pt_heavy_sit_down_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_sit_down",
+   "steps": [
+    {
+     "template": "pt_sit_down",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_down",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_stand_up_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_stand_up",
+   "steps": [
+    {
+     "template": "pt_stand_up",
+     "reverse": false
+    },
+    {
+     "template": "pt_stand_up",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_sit_stretch_yawn_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_sit_stretch_yawn",
+   "steps": [
+    {
+     "template": "pt_sit_stretch_yawn",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_stretch_yawn",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 94
+  },
+  "pt_heavy_sit_heel_kick_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_sit_heel_kick",
+   "steps": [
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 94
+  },
+  "pt_heavy_leg_cross_slow_sit_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_leg_cross_slow_sit",
+   "steps": [
+    {
+     "template": "pt_leg_cross_slow_sit",
+     "reverse": false
+    },
+    {
+     "template": "pt_leg_cross_slow_sit",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_sit_bored_chin_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_sit_bored_chin",
+   "steps": [
+    {
+     "template": "pt_sit_bored_chin",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_bored_chin",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 118
+  },
+  "pt_heavy_chin_rest_slow_wink_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_chin_rest_slow_wink",
+   "steps": [
+    {
+     "template": "pt_chin_rest_slow_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_chin_rest_slow_wink",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_dom_throne_lean_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_dom_throne_lean",
+   "steps": [
+    {
+     "template": "pt_dom_throne_lean",
+     "reverse": false
+    },
+    {
+     "template": "pt_dom_throne_lean",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_lean_forward_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_lean_forward",
+   "steps": [
+    {
+     "template": "pt_lean_forward",
+     "reverse": false
+    },
+    {
+     "template": "pt_lean_forward",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 46
+  },
+  "pt_heavy_lean_tease_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_lean_tease",
+   "steps": [
+    {
+     "template": "pt_lean_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_lean_tease",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_lean_doorframe_smolder_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_lean_doorframe_smolder",
+   "steps": [
+    {
+     "template": "pt_lean_doorframe_smolder",
+     "reverse": false
+    },
+    {
+     "template": "pt_lean_doorframe_smolder",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_predator_lean_in_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_predator_lean_in",
+   "steps": [
+    {
+     "template": "pt_predator_lean_in",
+     "reverse": false
+    },
+    {
+     "template": "pt_predator_lean_in",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_wall_lean_invisible_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_wall_lean_invisible",
+   "steps": [
+    {
+     "template": "pt_wall_lean_invisible",
+     "reverse": false
+    },
+    {
+     "template": "pt_wall_lean_invisible",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_stretch_arch_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_stretch_arch",
+   "steps": [
+    {
+     "template": "pt_stretch_arch",
+     "reverse": false
+    },
+    {
+     "template": "pt_stretch_arch",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_hair_lift_stretch_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hair_lift_stretch",
+   "steps": [
+    {
+     "template": "pt_hair_lift_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_hair_lift_stretch",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_idle_flirt_stretch_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_idle_flirt_stretch",
+   "steps": [
+    {
+     "template": "pt_idle_flirt_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_stretch",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 94
+  },
+  "pt_heavy_idle_yawn_stretch_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_idle_yawn_stretch",
+   "steps": [
+    {
+     "template": "pt_idle_yawn_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_yawn_stretch",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 94
+  },
+  "pt_heavy_perch_stretch_arch_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_perch_stretch_arch",
+   "steps": [
+    {
+     "template": "pt_perch_stretch_arch",
+     "reverse": false
+    },
+    {
+     "template": "pt_perch_stretch_arch",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 166
+  },
+  "pt_heavy_arch_back_over_shoulder_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_arch_back_over_shoulder",
+   "steps": [
+    {
+     "template": "pt_arch_back_over_shoulder",
+     "reverse": false
+    },
+    {
+     "template": "pt_arch_back_over_shoulder",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_arch_trace_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_arch_trace",
+   "steps": [
+    {
+     "template": "pt_arch_trace",
+     "reverse": false
+    },
+    {
+     "template": "pt_arch_trace",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 168
+  },
+  "pt_heavy_bend_forward_wink_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_bend_forward_wink",
+   "steps": [
+    {
+     "template": "pt_bend_forward_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_bend_forward_wink",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_body_roll_slow_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_body_roll_slow",
+   "steps": [
+    {
+     "template": "pt_body_roll_slow",
+     "reverse": false
+    },
+    {
+     "template": "pt_body_roll_slow",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_body_roll_to_viewer_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_body_roll_to_viewer",
+   "steps": [
+    {
+     "template": "pt_body_roll_to_viewer",
+     "reverse": false
+    },
+    {
+     "template": "pt_body_roll_to_viewer",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_hip_sway_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hip_sway",
+   "steps": [
+    {
+     "template": "pt_hip_sway",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_sway",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 46
+  },
+  "pt_heavy_hip_sway_slow_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hip_sway_slow",
+   "steps": [
+    {
+     "template": "pt_hip_sway_slow",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_sway_slow",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_idle_flirt_hands_behind_sway_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_idle_flirt_hands_behind_sway",
+   "steps": [
+    {
+     "template": "pt_idle_flirt_hands_behind_sway",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_hands_behind_sway",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 108
+  },
+  "pt_heavy_shoulder_roll_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_shoulder_roll",
+   "steps": [
+    {
+     "template": "pt_shoulder_roll",
+     "reverse": false
+    },
+    {
+     "template": "pt_shoulder_roll",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 46
+  },
+  "pt_heavy_shoulder_shimmy_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_shoulder_shimmy",
+   "steps": [
+    {
+     "template": "pt_shoulder_shimmy",
+     "reverse": false
+    },
+    {
+     "template": "pt_shoulder_shimmy",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 46
+  },
+  "pt_heavy_slow_turn_spin_tease_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_slow_turn_spin_tease",
+   "steps": [
+    {
+     "template": "pt_slow_turn_spin_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_slow_turn_spin_tease",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_hair_twirl_lip_bite_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hair_twirl_lip_bite",
+   "steps": [
+    {
+     "template": "pt_hair_twirl_lip_bite",
+     "reverse": false
+    },
+    {
+     "template": "pt_hair_twirl_lip_bite",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_idle_flirt_lip_bite_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_idle_flirt_lip_bite",
+   "steps": [
+    {
+     "template": "pt_idle_flirt_lip_bite",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_lip_bite",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 94
+  },
+  "pt_heavy_seduce_lip_bite_glance_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_seduce_lip_bite_glance",
+   "steps": [
+    {
+     "template": "pt_seduce_lip_bite_glance",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_lip_bite_glance",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_blow_kiss_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_blow_kiss",
+   "steps": [
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_blow_kiss_hip_pop_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_blow_kiss_hip_pop",
+   "steps": [
+    {
+     "template": "pt_blow_kiss_hip_pop",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss_hip_pop",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_seduce_blow_kiss_screen_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_seduce_blow_kiss_screen",
+   "steps": [
+    {
+     "template": "pt_seduce_blow_kiss_screen",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_blow_kiss_screen",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_kiss_then_come_here_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_kiss_then_come_here",
+   "steps": [
+    {
+     "template": "pt_kiss_then_come_here",
+     "reverse": false
+    },
+    {
+     "template": "pt_kiss_then_come_here",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_hip_pop_wink_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hip_pop_wink",
+   "steps": [
+    {
+     "template": "pt_hip_pop_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_pop_wink",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_hip_pop_beckon_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hip_pop_beckon",
+   "steps": [
+    {
+     "template": "pt_hip_pop_beckon",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_pop_beckon",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_seduce_beckon_finger_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_seduce_beckon_finger",
+   "steps": [
+    {
+     "template": "pt_seduce_beckon_finger",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_beckon_finger",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_cleavage_beckon_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_cleavage_beckon",
+   "steps": [
+    {
+     "template": "pt_cleavage_beckon",
+     "reverse": false
+    },
+    {
+     "template": "pt_cleavage_beckon",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 168
+  },
+  "pt_heavy_perch_bounce_kick_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_perch_bounce_kick",
+   "steps": [
+    {
+     "template": "pt_perch_bounce_kick",
+     "reverse": false
+    },
+    {
+     "template": "pt_perch_bounce_kick",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 166
+  },
+  "pt_heavy_perch_lean_cleavage_bounce_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_perch_lean_cleavage_bounce",
+   "steps": [
+    {
+     "template": "pt_perch_lean_cleavage_bounce",
+     "reverse": false
+    },
+    {
+     "template": "pt_perch_lean_cleavage_bounce",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 166
+  },
+  "pt_heavy_lonely_perch_window_lean_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_lonely_perch_window_lean",
+   "steps": [
+    {
+     "template": "pt_lonely_perch_window_lean",
+     "reverse": false
+    },
+    {
+     "template": "pt_lonely_perch_window_lean",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 188
+  },
+  "pt_heavy_lonely_perch_kick_feet_tease_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_lonely_perch_kick_feet_tease",
+   "steps": [
+    {
+     "template": "pt_lonely_perch_kick_feet_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_lonely_perch_kick_feet_tease",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 188
+  },
+  "pt_heavy_lonely_perch_leg_cross_tease_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_lonely_perch_leg_cross_tease",
+   "steps": [
+    {
+     "template": "pt_lonely_perch_leg_cross_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_lonely_perch_leg_cross_tease",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 188
+  },
+  "pt_heavy_hang_from_window_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hang_from_window",
+   "steps": [
+    {
+     "template": "pt_hang_from_window",
+     "reverse": false
+    },
+    {
+     "template": "pt_hang_from_window",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 192
+  },
+  "pt_heavy_drag_held_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_drag_held",
+   "steps": [
+    {
+     "template": "pt_drag_held",
+     "reverse": false
+    },
+    {
+     "template": "pt_drag_held",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 38
+  },
+  "pt_heavy_over_shoulder_look_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_over_shoulder_look",
+   "steps": [
+    {
+     "template": "pt_over_shoulder_look",
+     "reverse": false
+    },
+    {
+     "template": "pt_over_shoulder_look",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_hair_flip_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hair_flip",
+   "steps": [
+    {
+     "template": "pt_hair_flip",
+     "reverse": false
+    },
+    {
+     "template": "pt_hair_flip",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_cheeky_tongue_wink_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_cheeky_tongue_wink",
+   "steps": [
+    {
+     "template": "pt_cheeky_tongue_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_cheeky_tongue_wink",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 102
+  },
+  "pt_heavy_hungry_lip_lick_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_hungry_lip_lick",
+   "steps": [
+    {
+     "template": "pt_hungry_lip_lick",
+     "reverse": false
+    },
+    {
+     "template": "pt_hungry_lip_lick",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_tail_heart_wink_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_tail_heart_wink",
+   "steps": [
+    {
+     "template": "pt_tail_heart_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_tail_heart_wink",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_heavy_kneel_sit_back_beckon_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_kneel_sit_back_beckon",
+   "steps": [
+    {
+     "template": "pt_kneel_sit_back_beckon",
+     "reverse": false
+    },
+    {
+     "template": "pt_kneel_sit_back_beckon",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 144
+  },
+  "pt_heavy_lonely_sit_edge_lean_attention_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_lonely_sit_edge_lean_attention",
+   "steps": [
+    {
+     "template": "pt_lonely_sit_edge_lean_attention",
+     "reverse": false
+    },
+    {
+     "template": "pt_lonely_sit_edge_lean_attention",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 188
+  },
+  "pt_heavy_idle_flirt_hip_lean_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_idle_flirt_hip_lean",
+   "steps": [
+    {
+     "template": "pt_idle_flirt_hip_lean",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_hip_lean",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 94
+  },
+  "pt_heavy_wave_there_and_back": {
+   "kind": "heavy",
+   "base": "pt_wave",
+   "steps": [
+    {
+     "template": "pt_wave",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": true
+    }
+   ],
+   "frames_estimate": 34
+  },
+  "pt_heavy_hip_sway_double_beat": {
+   "kind": "heavy",
+   "base": "pt_hip_sway",
+   "steps": [
+    {
+     "template": "pt_hip_sway",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_sway",
+     "reverse": true
+    },
+    {
+     "template": "pt_hip_sway",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 69
+  },
+  "pt_heavy_lean_forward_double_beat": {
+   "kind": "heavy",
+   "base": "pt_lean_forward",
+   "steps": [
+    {
+     "template": "pt_lean_forward",
+     "reverse": false
+    },
+    {
+     "template": "pt_lean_forward",
+     "reverse": true
+    },
+    {
+     "template": "pt_lean_forward",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 69
+  },
+  "pt_heavy_blow_kiss_double_beat": {
+   "kind": "heavy",
+   "base": "pt_blow_kiss",
+   "steps": [
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": true
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_stretch_arch_double_beat": {
+   "kind": "heavy",
+   "base": "pt_stretch_arch",
+   "steps": [
+    {
+     "template": "pt_stretch_arch",
+     "reverse": false
+    },
+    {
+     "template": "pt_stretch_arch",
+     "reverse": true
+    },
+    {
+     "template": "pt_stretch_arch",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_sit_heel_kick_double_beat": {
+   "kind": "heavy",
+   "base": "pt_sit_heel_kick",
+   "steps": [
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": true
+    },
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 141
+  },
+  "pt_heavy_shoulder_shimmy_double_beat": {
+   "kind": "heavy",
+   "base": "pt_shoulder_shimmy",
+   "steps": [
+    {
+     "template": "pt_shoulder_shimmy",
+     "reverse": false
+    },
+    {
+     "template": "pt_shoulder_shimmy",
+     "reverse": true
+    },
+    {
+     "template": "pt_shoulder_shimmy",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 69
+  },
+  "pt_heavy_hip_pop_wink_double_beat": {
+   "kind": "heavy",
+   "base": "pt_hip_pop_wink",
+   "steps": [
+    {
+     "template": "pt_hip_pop_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_pop_wink",
+     "reverse": true
+    },
+    {
+     "template": "pt_hip_pop_wink",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_hair_flip_double_beat": {
+   "kind": "heavy",
+   "base": "pt_hair_flip",
+   "steps": [
+    {
+     "template": "pt_hair_flip",
+     "reverse": false
+    },
+    {
+     "template": "pt_hair_flip",
+     "reverse": true
+    },
+    {
+     "template": "pt_hair_flip",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_over_shoulder_look_double_beat": {
+   "kind": "heavy",
+   "base": "pt_over_shoulder_look",
+   "steps": [
+    {
+     "template": "pt_over_shoulder_look",
+     "reverse": false
+    },
+    {
+     "template": "pt_over_shoulder_look",
+     "reverse": true
+    },
+    {
+     "template": "pt_over_shoulder_look",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_perch_bounce_kick_double_beat": {
+   "kind": "heavy",
+   "base": "pt_perch_bounce_kick",
+   "steps": [
+    {
+     "template": "pt_perch_bounce_kick",
+     "reverse": false,
+     "start_frac": 0.0181,
+     "end_frac": 0.9819
+    },
+    {
+     "template": "pt_perch_bounce_kick",
+     "reverse": true,
+     "start_frac": 0.0181,
+     "end_frac": 0.9819
+    },
+    {
+     "template": "pt_perch_bounce_kick",
+     "reverse": false,
+     "start_frac": 0.0181,
+     "end_frac": 0.9819
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_heavy_wave_double_beat": {
+   "kind": "heavy",
+   "base": "pt_wave",
+   "steps": [
+    {
+     "template": "pt_wave",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": true
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 51
+  },
+  "pt_heavy_tail_wag_double_beat": {
+   "kind": "heavy",
+   "base": "pt_tail_wag",
+   "steps": [
+    {
+     "template": "pt_tail_wag",
+     "reverse": false
+    },
+    {
+     "template": "pt_tail_wag",
+     "reverse": true
+    },
+    {
+     "template": "pt_tail_wag",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 48
+  },
+  "pt_heavy_twirl_double_beat": {
+   "kind": "heavy",
+   "base": "pt_twirl",
+   "steps": [
+    {
+     "template": "pt_twirl",
+     "reverse": false
+    },
+    {
+     "template": "pt_twirl",
+     "reverse": true
+    },
+    {
+     "template": "pt_twirl",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_victory_jump_double_beat": {
+   "kind": "heavy",
+   "base": "pt_victory_jump",
+   "steps": [
+    {
+     "template": "pt_victory_jump",
+     "reverse": false
+    },
+    {
+     "template": "pt_victory_jump",
+     "reverse": true
+    },
+    {
+     "template": "pt_victory_jump",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_heavy_tiptoe_bounce_double_beat": {
+   "kind": "heavy",
+   "base": "pt_tiptoe_bounce",
+   "steps": [
+    {
+     "template": "pt_tiptoe_bounce",
+     "reverse": false
+    },
+    {
+     "template": "pt_tiptoe_bounce",
+     "reverse": true
+    },
+    {
+     "template": "pt_tiptoe_bounce",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 27
+  },
+  "pt_heavy_sit_swing_double_beat": {
+   "kind": "heavy",
+   "base": "pt_sit_swing",
+   "steps": [
+    {
+     "template": "pt_sit_swing",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_swing",
+     "reverse": true
+    },
+    {
+     "template": "pt_sit_swing",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 36
+  },
+  "pt_heavy_blink_wink_double_beat": {
+   "kind": "heavy",
+   "base": "pt_blink_wink",
+   "steps": [
+    {
+     "template": "pt_blink_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_blink_wink",
+     "reverse": true
+    },
+    {
+     "template": "pt_blink_wink",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 144
+  },
+  "pt_heavy_nod_double_beat": {
+   "kind": "heavy",
+   "base": "pt_nod",
+   "steps": [
+    {
+     "template": "pt_nod",
+     "reverse": false
+    },
+    {
+     "template": "pt_nod",
+     "reverse": true
+    },
+    {
+     "template": "pt_nod",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 72
+  },
+  "pt_sit_down_lean_stretch": {
+   "kind": "heavy",
+   "base": "pt_sit_down",
+   "steps": [
+    {
+     "template": "pt_sit_down",
+     "reverse": false
+    },
+    {
+     "template": "pt_lean_forward",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_stretch_yawn",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 94
+  },
+  "pt_sit_stretch_heel_kick_bob": {
+   "kind": "heavy",
+   "base": "pt_sit_stretch_yawn",
+   "steps": [
+    {
+     "template": "pt_sit_stretch_yawn",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_cross_legged_bob",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 153
+  },
+  "pt_sit_swing_heel_kick_wave": {
+   "kind": "heavy",
+   "base": "pt_sit_swing",
+   "steps": [
+    {
+     "template": "pt_blend_idle_to_sit_swing",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_swing",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_sit_swing_to_idle",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_idle_to_wave",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 92
+  },
+  "pt_sit_leg_cross_chin_rest_wink": {
+   "kind": "heavy",
+   "base": "pt_leg_cross_slow_sit",
+   "steps": [
+    {
+     "template": "pt_leg_cross_slow_sit",
+     "reverse": false
+    },
+    {
+     "template": "pt_chin_rest_slow_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_blink_wink",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 168
+  },
+  "pt_sit_edge_lean_lip_bite": {
+   "kind": "heavy",
+   "base": "pt_lonely_sit_edge_lean_attention",
+   "steps": [
+    {
+     "template": "pt_sit_down",
+     "reverse": false
+    },
+    {
+     "template": "pt_lonely_sit_edge_lean_attention",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_lip_bite",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 165
+  },
+  "pt_sit_throne_lean_demand": {
+   "kind": "heavy",
+   "base": "pt_dom_throne_lean",
+   "steps": [
+    {
+     "template": "pt_dom_throne_lean",
+     "reverse": false
+    },
+    {
+     "template": "pt_dom_arms_crossed_demand",
+     "reverse": false
+    },
+    {
+     "template": "pt_dom_beckon_finger",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 180
+  },
+  "pt_sit_bored_chin_yawn_stretch": {
+   "kind": "heavy",
+   "base": "pt_sit_bored_chin",
+   "steps": [
+    {
+     "template": "pt_sit_bored_chin",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_stretch_yawn",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 153
+  },
+  "pt_stand_up_stretch_arch_sway": {
+   "kind": "heavy",
+   "base": "pt_stand_up",
+   "steps": [
+    {
+     "template": "pt_stand_up",
+     "reverse": false
+    },
+    {
+     "template": "pt_stretch_arch",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_sway",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 71
+  },
+  "pt_stand_lean_forward_lip_bite_kiss": {
+   "kind": "heavy",
+   "base": "pt_lean_forward",
+   "steps": [
+    {
+     "template": "pt_lean_forward",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_lip_bite_glance",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 107
+  },
+  "pt_stand_doorframe_smolder_beckon": {
+   "kind": "heavy",
+   "base": "pt_lean_doorframe_smolder",
+   "steps": [
+    {
+     "template": "pt_lean_doorframe_smolder",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_beckon_finger",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_pop_wink",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 144
+  },
+  "pt_stand_predator_lean_whisper": {
+   "kind": "heavy",
+   "base": "pt_predator_lean_in",
+   "steps": [
+    {
+     "template": "pt_predator_lean_in",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_lean_to_screen_whisper",
+     "reverse": false
+    },
+    {
+     "template": "pt_smug_smirk",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 180
+  },
+  "pt_stand_drool_lean_lip_bite": {
+   "kind": "heavy",
+   "base": "pt_thirsty_pant_drool_lean",
+   "steps": [
+    {
+     "template": "pt_thirsty_pant_drool_lean",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_lip_bite",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 239
+  },
+  "pt_stand_wall_lean_hair_flip_sway": {
+   "kind": "heavy",
+   "base": "pt_wall_lean_invisible",
+   "steps": [
+    {
+     "template": "pt_wall_lean_invisible",
+     "reverse": false
+    },
+    {
+     "template": "pt_hair_flip",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_sway_slow",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 120
+  },
+  "pt_stand_kneel_beckon_pout": {
+   "kind": "heavy",
+   "base": "pt_kneel_sit_back_beckon",
+   "steps": [
+    {
+     "template": "pt_kneel_sit_back_beckon",
+     "reverse": false
+    },
+    {
+     "template": "pt_kneel_pout_beg",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_beckon_finger",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 204
+  },
+  "pt_perch_sit_stretch_bounce": {
+   "kind": "heavy",
+   "base": "pt_perch_sit",
+   "steps": [
+    {
+     "template": "pt_perch_sit",
+     "reverse": false,
+     "start_frac": 0.1078,
+     "end_frac": 0.8922
+    },
+    {
+     "template": "pt_perch_stretch_arch",
+     "reverse": false,
+     "start_frac": 0.0181,
+     "end_frac": 0.9819
+    },
+    {
+     "template": "pt_perch_bounce_kick",
+     "reverse": false,
+     "start_frac": 0.0181,
+     "end_frac": 0.9819
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_perch_window_lean_peek_kiss": {
+   "kind": "heavy",
+   "base": "pt_lonely_perch_window_lean",
+   "steps": [
+    {
+     "template": "pt_lonely_perch_window_lean",
+     "reverse": false,
+     "start_frac": 0.0213,
+     "end_frac": 0.9787
+    },
+    {
+     "template": "pt_lonely_perch_window_peek",
+     "reverse": false,
+     "start_frac": 0.0213,
+     "end_frac": 0.9787
+    },
+    {
+     "template": "pt_kiss_mark_on_glass",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_perch_cleavage_bounce_lip_bite": {
+   "kind": "heavy",
+   "base": "pt_perch_lean_cleavage_bounce",
+   "steps": [
+    {
+     "template": "pt_perch_lean_cleavage_bounce",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_lip_bite_glance",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_blow_kiss_screen",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 203
+  },
+  "pt_perch_slip_recover_giggle": {
+   "kind": "heavy",
+   "base": "pt_oops_perch_slip",
+   "steps": [
+    {
+     "template": "pt_oops_perch_slip",
+     "reverse": false
+    },
+    {
+     "template": "pt_perch_stretch_arch",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_shy_giggle",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 213
+  },
+  "pt_perch_lounge_leg_cross_over_shoulder": {
+   "kind": "heavy",
+   "base": "pt_perch_lounge",
+   "steps": [
+    {
+     "template": "pt_perch_lounge",
+     "reverse": false,
+     "start_frac": 0.0238,
+     "end_frac": 0.9762
+    },
+    {
+     "template": "pt_lonely_perch_leg_cross_tease",
+     "reverse": false,
+     "start_frac": 0.0745,
+     "end_frac": 0.9255
+    },
+    {
+     "template": "pt_lonely_perch_over_shoulder",
+     "reverse": false,
+     "start_frac": 0.0745,
+     "end_frac": 0.9255
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_perch_drag_to_sit_kick_feet": {
+   "kind": "heavy",
+   "base": "pt_blend_drag_held_to_perch_sit",
+   "steps": [
+    {
+     "template": "pt_blend_drag_held_to_perch_sit",
+     "reverse": false
+    },
+    {
+     "template": "pt_lonely_perch_kick_feet_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 181
+  },
+  "pt_hang_window_swing_idle_stretch": {
+   "kind": "heavy",
+   "base": "pt_hang_from_window",
+   "steps": [
+    {
+     "template": "pt_blend_idle_to_hang_from_window",
+     "reverse": false
+    },
+    {
+     "template": "pt_hang_from_window",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_hang_from_window_to_idle",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_stretch",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 210
+  },
+  "pt_hang_held_swing_drag_perch": {
+   "kind": "heavy",
+   "base": "pt_drag_held",
+   "steps": [
+    {
+     "template": "pt_drag_held",
+     "reverse": false
+    },
+    {
+     "template": "pt_hang_from_window",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_drag_held_to_perch_sit",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 185
+  },
+  "pt_hang_window_wave_back": {
+   "kind": "heavy",
+   "base": "pt_hang_from_window",
+   "steps": [
+    {
+     "template": "pt_hang_from_window",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_hang_from_window_to_idle",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_idle_to_wave",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 147
+  },
+  "pt_stretch_arch_hair_lift_body_roll": {
+   "kind": "heavy",
+   "base": "pt_stretch_arch",
+   "steps": [
+    {
+     "template": "pt_stretch_arch",
+     "reverse": false
+    },
+    {
+     "template": "pt_hair_lift_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_body_roll_slow",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 96
+  },
+  "pt_stretch_yawn_arms_lift_arch": {
+   "kind": "heavy",
+   "base": "pt_idle_yawn_stretch",
+   "steps": [
+    {
+     "template": "pt_idle_yawn_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_stretch_arch",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 118
+  },
+  "pt_sway_hip_body_roll_shimmy": {
+   "kind": "heavy",
+   "base": "pt_hip_sway",
+   "steps": [
+    {
+     "template": "pt_hip_sway",
+     "reverse": false
+    },
+    {
+     "template": "pt_body_roll_to_viewer",
+     "reverse": false
+    },
+    {
+     "template": "pt_shoulder_shimmy",
+     "reverse": false
+    },
+    {
+     "template": "pt_sway_dance",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 194
+  },
+  "pt_sway_dance_hip_pop_kiss": {
+   "kind": "heavy",
+   "base": "pt_sway_dance",
+   "steps": [
+    {
+     "template": "pt_sway_dance",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_pop_beckon",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss_hip_pop",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 184
+  },
+  "pt_sway_hands_behind_look_away": {
+   "kind": "heavy",
+   "base": "pt_idle_flirt_hands_behind_sway",
+   "steps": [
+    {
+     "template": "pt_idle_flirt_hands_behind_sway",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_look_away",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_shy_giggle",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 148
+  },
+  "pt_lip_bite_hair_twirl_kiss": {
+   "kind": "heavy",
+   "base": "pt_hair_twirl_lip_bite",
+   "steps": [
+    {
+     "template": "pt_hair_twirl_lip_bite",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_lip_bite_glance",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 144
+  },
+  "pt_lip_bite_fingertip_drag_hungry": {
+   "kind": "heavy",
+   "base": "pt_thirsty_fingertip_lip_drag",
+   "steps": [
+    {
+     "template": "pt_thirsty_fingertip_lip_drag",
+     "reverse": false,
+     "start_frac": 0.0312,
+     "end_frac": 0.9688
+    },
+    {
+     "template": "pt_hungry_lip_lick",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_kiss_blow_come_here_wink": {
+   "kind": "heavy",
+   "base": "pt_blow_kiss",
+   "steps": [
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    },
+    {
+     "template": "pt_kiss_then_come_here",
+     "reverse": false
+    },
+    {
+     "template": "pt_cheeky_tongue_wink",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 135
+  },
+  "pt_kiss_screen_heart_hands_tail": {
+   "kind": "heavy",
+   "base": "pt_seduce_blow_kiss_screen",
+   "steps": [
+    {
+     "template": "pt_seduce_blow_kiss_screen",
+     "reverse": false
+    },
+    {
+     "template": "pt_heart_hands",
+     "reverse": false
+    },
+    {
+     "template": "pt_tail_heart_wink",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 144
+  },
+  "pt_kiss_hip_pop_spin_tease": {
+   "kind": "heavy",
+   "base": "pt_blow_kiss_hip_pop",
+   "steps": [
+    {
+     "template": "pt_blow_kiss_hip_pop",
+     "reverse": false
+    },
+    {
+     "template": "pt_slow_turn_spin_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_over_shoulder_look",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 96
+  },
+  "pt_bounce_tiptoe_victory_tada": {
+   "kind": "heavy",
+   "base": "pt_tiptoe_bounce",
+   "steps": [
+    {
+     "template": "pt_tiptoe_bounce",
+     "reverse": false
+    },
+    {
+     "template": "pt_tiptoe_bounce",
+     "reverse": false
+    },
+    {
+     "template": "pt_victory_jump",
+     "reverse": false
+    },
+    {
+     "template": "pt_tada_celebrate",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 79
+  },
+  "pt_bounce_perch_kick_cleavage": {
+   "kind": "heavy",
+   "base": "pt_perch_bounce_kick",
+   "steps": [
+    {
+     "template": "pt_perch_bounce_kick",
+     "reverse": false,
+     "start_frac": 0.0181,
+     "end_frac": 0.9819
+    },
+    {
+     "template": "pt_perch_lean_cleavage_bounce",
+     "reverse": false,
+     "start_frac": 0.0181,
+     "end_frac": 0.9819
+    },
+    {
+     "template": "pt_lonely_perch_kick_feet_tease",
+     "reverse": false,
+     "start_frac": 0.0745,
+     "end_frac": 0.9255
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_bounce_jog_heels_click_wink": {
+   "kind": "heavy",
+   "base": "pt_idle_tease_jog_in_place",
+   "steps": [
+    {
+     "template": "pt_idle_tease_jog_in_place",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_sway",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 215
+  },
+  "pt_flirty_lean_hip_lean_lip_bite": {
+   "kind": "heavy",
+   "base": "pt_idle_flirt_hip_lean",
+   "steps": [
+    {
+     "template": "pt_idle_flirt_hip_lean",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_lip_bite",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_pigtail_twirl",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 153
+  },
+  "pt_flirty_desk_chin_lean_fan": {
+   "kind": "heavy",
+   "base": "pt_idle_tease_desk_chin_lean",
+   "steps": [
+    {
+     "template": "pt_idle_tease_desk_chin_lean",
+     "reverse": false,
+     "start_frac": 0.1875,
+     "end_frac": 0.8125
+    },
+    {
+     "template": "pt_idle_tease_wrist_tap_pout",
+     "reverse": false,
+     "start_frac": 0.1875,
+     "end_frac": 0.8125
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_flirty_beckon_cleavage_come_here": {
+   "kind": "heavy",
+   "base": "pt_cleavage_beckon",
+   "steps": [
+    {
+     "template": "pt_cleavage_beckon",
+     "reverse": false
+    },
+    {
+     "template": "pt_kiss_then_come_here",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 144
+  },
+  "pt_turn_spin_hair_flip_pose": {
+   "kind": "heavy",
+   "base": "pt_slow_turn_spin_tease",
+   "steps": [
+    {
+     "template": "pt_slow_turn_spin_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_hair_flip",
+     "reverse": false
+    },
+    {
+     "template": "pt_twirl",
+     "reverse": false
+    },
+    {
+     "template": "pt_pose_present",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 108
+  },
+  "pt_wave_hello_blow_kiss_heart": {
+   "kind": "heavy",
+   "base": "pt_wave",
+   "steps": [
+    {
+     "template": "pt_blend_idle_to_wave",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    },
+    {
+     "template": "pt_heart_hands",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_wave_to_idle",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 73
+  },
+  "pt_drool_lean_bedroom_stare_beckon": {
+   "kind": "heavy",
+   "base": "pt_thirsty_pant_drool_lean",
+   "steps": [
+    {
+     "template": "pt_thirsty_pant_drool_lean",
+     "reverse": false,
+     "start_frac": 0.0312,
+     "end_frac": 0.9688
+    },
+    {
+     "template": "pt_hip_pop_beckon",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_set_sit_lean_stretch_stand": {
+   "kind": "clip_set",
+   "base": "pt_sit_down",
+   "steps": [
+    {
+     "template": "pt_sit_down",
+     "reverse": false
+    },
+    {
+     "template": "pt_lean_forward",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_stretch_yawn",
+     "reverse": false
+    },
+    {
+     "template": "pt_stand_up",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 118
+  },
+  "pt_set_window_perch_slip_recover_wave": {
+   "kind": "clip_set",
+   "base": "pt_perch_sit",
+   "steps": [
+    {
+     "template": "pt_perch_sit",
+     "reverse": false,
+     "start_frac": 0.1373,
+     "end_frac": 0.8627
+    },
+    {
+     "template": "pt_oops_perch_slip",
+     "reverse": false,
+     "start_frac": 0.0542,
+     "end_frac": 0.9458
+    },
+    {
+     "template": "pt_perch_stretch_arch",
+     "reverse": false,
+     "start_frac": 0.0482,
+     "end_frac": 0.9518
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_set_idle_sit_swing_heel_kick_idle": {
+   "kind": "clip_set",
+   "base": "pt_sit_swing",
+   "steps": [
+    {
+     "template": "pt_blend_idle_to_sit_swing",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_swing",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_heel_kick",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_sit_swing_to_idle",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 71
+  },
+  "pt_set_hang_window_drop_stretch_wave": {
+   "kind": "clip_set",
+   "base": "pt_hang_from_window",
+   "steps": [
+    {
+     "template": "pt_blend_idle_to_hang_from_window",
+     "reverse": false
+    },
+    {
+     "template": "pt_hang_from_window",
+     "reverse": false
+    },
+    {
+     "template": "pt_blend_hang_from_window_to_idle",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 227
+  },
+  "pt_set_perch_lounge_stretch_bounce_kiss": {
+   "kind": "clip_set",
+   "base": "pt_perch_lounge",
+   "steps": [
+    {
+     "template": "pt_perch_lounge",
+     "reverse": false,
+     "start_frac": 0.0714,
+     "end_frac": 0.9286
+    },
+    {
+     "template": "pt_perch_stretch_arch",
+     "reverse": false,
+     "start_frac": 0.0663,
+     "end_frac": 0.9337
+    },
+    {
+     "template": "pt_perch_bounce_kick",
+     "reverse": false,
+     "start_frac": 0.0663,
+     "end_frac": 0.9337
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_set_stand_lean_lip_bite_kiss_wave": {
+   "kind": "clip_set",
+   "base": "pt_lean_forward",
+   "steps": [
+    {
+     "template": "pt_lean_forward",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_lip_bite",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 111
+  },
+  "pt_set_sit_down_leg_cross_chin_stand": {
+   "kind": "clip_set",
+   "base": "pt_sit_down",
+   "steps": [
+    {
+     "template": "pt_sit_down",
+     "reverse": false
+    },
+    {
+     "template": "pt_leg_cross_slow_sit",
+     "reverse": false
+    },
+    {
+     "template": "pt_chin_rest_slow_wink",
+     "reverse": false
+    },
+    {
+     "template": "pt_stand_up",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 168
+  },
+  "pt_set_sway_body_roll_shimmy_spin_kiss": {
+   "kind": "clip_set",
+   "base": "pt_hip_sway",
+   "steps": [
+    {
+     "template": "pt_hip_sway",
+     "reverse": false
+    },
+    {
+     "template": "pt_body_roll_slow",
+     "reverse": false
+    },
+    {
+     "template": "pt_shoulder_shimmy",
+     "reverse": false
+    },
+    {
+     "template": "pt_slow_turn_spin_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 142
+  },
+  "pt_set_drool_lean_kiss_wave": {
+   "kind": "clip_set",
+   "base": "pt_thirsty_pant_drool_lean",
+   "steps": [
+    {
+     "template": "pt_thirsty_pant_drool_lean",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 233
+  },
+  "pt_set_window_peek_lean_glass_kiss_wave": {
+   "kind": "clip_set",
+   "base": "pt_lonely_perch_window_peek",
+   "steps": [
+    {
+     "template": "pt_lonely_perch_window_peek",
+     "reverse": false,
+     "start_frac": 0.0691,
+     "end_frac": 0.9309
+    },
+    {
+     "template": "pt_lonely_perch_window_lean",
+     "reverse": false,
+     "start_frac": 0.0638,
+     "end_frac": 0.9362
+    },
+    {
+     "template": "pt_kiss_mark_on_glass",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_set_stretch_yawn_arch_hair_lift_sway": {
+   "kind": "clip_set",
+   "base": "pt_idle_yawn_stretch",
+   "steps": [
+    {
+     "template": "pt_idle_yawn_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_stretch_arch",
+     "reverse": false
+    },
+    {
+     "template": "pt_hair_lift_stretch",
+     "reverse": false
+    },
+    {
+     "template": "pt_hip_sway_slow",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 167
+  },
+  "pt_set_drag_perch_kick_feet_slip_recover": {
+   "kind": "clip_set",
+   "base": "pt_blend_drag_held_to_perch_sit",
+   "steps": [
+    {
+     "template": "pt_blend_drag_held_to_perch_sit",
+     "reverse": false,
+     "start_frac": 0.0714,
+     "end_frac": 0.9286
+    },
+    {
+     "template": "pt_lonely_perch_kick_feet_tease",
+     "reverse": false,
+     "start_frac": 0.1809,
+     "end_frac": 0.8191
+    },
+    {
+     "template": "pt_oops_perch_slip",
+     "reverse": false,
+     "start_frac": 0.1386,
+     "end_frac": 0.8614
+    },
+    {
+     "template": "pt_perch_sit",
+     "reverse": false,
+     "start_frac": 0.2059,
+     "end_frac": 0.7941
+    }
+   ],
+   "frames_estimate": 240
+  },
+  "pt_set_flirty_idle_look_away_giggle_hip_lean_kiss": {
+   "kind": "clip_set",
+   "base": "pt_idle_flirt_look_away",
+   "steps": [
+    {
+     "template": "pt_idle_flirt_look_away",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_shy_giggle",
+     "reverse": false
+    },
+    {
+     "template": "pt_idle_flirt_hip_lean",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_blow_kiss_screen",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 201
+  },
+  "pt_set_kneel_beckon_pout_sit_back_stand": {
+   "kind": "clip_set",
+   "base": "pt_kneel_hands_on_thighs",
+   "steps": [
+    {
+     "template": "pt_kneel_hands_on_thighs",
+     "reverse": false
+    },
+    {
+     "template": "pt_kneel_pout_beg",
+     "reverse": false
+    },
+    {
+     "template": "pt_kneel_sit_back_beckon",
+     "reverse": false
+    },
+    {
+     "template": "pt_stand_up",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 204
+  },
+  "pt_set_walk_in_strut_lean_kiss_wave_out": {
+   "kind": "clip_set",
+   "base": "pt_walk_sassy_left",
+   "steps": [
+    {
+     "template": "pt_walk_sassy_left",
+     "reverse": false
+    },
+    {
+     "template": "pt_lean_tease",
+     "reverse": false
+    },
+    {
+     "template": "pt_blow_kiss",
+     "reverse": false
+    },
+    {
+     "template": "pt_wave",
+     "reverse": false
+    },
+    {
+     "template": "pt_walk_sassy_right",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 91
+  },
+  "pt_set_sleep_wake_stretch_sit_stand": {
+   "kind": "clip_set",
+   "base": "pt_wake",
+   "steps": [
+    {
+     "template": "pt_blend_sleep_to_wake",
+     "reverse": false
+    },
+    {
+     "template": "pt_wake",
+     "reverse": false
+    },
+    {
+     "template": "pt_sit_stretch_yawn",
+     "reverse": false
+    },
+    {
+     "template": "pt_stand_up",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 97
+  },
+  "pt_set_bounce_tiptoe_jump_dance_celebrate": {
+   "kind": "clip_set",
+   "base": "pt_tiptoe_bounce",
+   "steps": [
+    {
+     "template": "pt_tiptoe_bounce",
+     "reverse": false
+    },
+    {
+     "template": "pt_victory_jump",
+     "reverse": false
+    },
+    {
+     "template": "pt_sway_dance",
+     "reverse": false
+    },
+    {
+     "template": "pt_tada_celebrate",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 158
+  },
+  "pt_set_doorframe_smolder_whisper_lip_bite_kiss": {
+   "kind": "clip_set",
+   "base": "pt_lean_doorframe_smolder",
+   "steps": [
+    {
+     "template": "pt_lean_doorframe_smolder",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_lean_to_screen_whisper",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_lip_bite_glance",
+     "reverse": false
+    },
+    {
+     "template": "pt_seduce_blow_kiss_screen",
+     "reverse": false
+    }
+   ],
+   "frames_estimate": 240
+  }
+ }
+}

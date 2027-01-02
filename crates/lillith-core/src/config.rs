@@ -174,6 +174,17 @@ pub struct MonitorConfig {
     pub battery_low_percent: f32,
     /// Re-arms at or above this, or as soon as AC is plugged in.
     pub battery_rearm_percent: f32,
+    /// `disk.full` when the root / system drive is ≥ this % used (like `df`)
+    /// for `disk_full_sustain_s`.
+    pub disk_full_percent: f32,
+    pub disk_full_sustain_s: f32,
+    /// Re-arms once disk usage stayed below this % for `disk_full_sustain_s`.
+    pub disk_full_rearm_percent: f32,
+    /// Charger plugged in (discharging → AC / charging) → `battery.charging`
+    /// (`event_usb_added`).
+    pub react_charging: bool,
+    /// Disk nearly full → `event_recycle_bin` (`disk.full`).
+    pub react_disk_full: bool,
     /// `cpu.hot` (overheat reaction) when the CPU temperature is ≥ this (°C)
     /// for `cpu_hot_sustain_s`.
     pub cpu_hot_c: f32,
@@ -231,6 +242,11 @@ impl Default for MonitorConfig {
             ram_rearm_percent: 80.0,
             battery_low_percent: 15.0,
             battery_rearm_percent: 20.0,
+            disk_full_percent: 90.0,
+            disk_full_sustain_s: 10.0,
+            disk_full_rearm_percent: 85.0,
+            react_charging: true,
+            react_disk_full: true,
             cpu_hot_c: 85.0,
             cpu_hot_sustain_s: 10.0,
             cpu_hot_rearm_c: 75.0,
@@ -383,7 +399,7 @@ pub struct AnimConfig {
     /// Poses ▸ "Zoom-in clips …" in the right-click menu (default on).
     pub zoom_menu: bool,
     /// "Longer holds on sexy clips": sexy clips stay at their peak for
-    /// about [`Self::sexy_hold_s`] seconds (default on).
+    /// about [`Self::sexy_hold_s`] seconds (default off: normal speed).
     pub longer_holds: bool,
     /// Target peak hold of a sexy clip in seconds, 10..=20 (default 15).
     pub sexy_hold_s: f32,
@@ -392,13 +408,13 @@ pub struct AnimConfig {
 impl Default for AnimConfig {
     fn default() -> Self {
         Self {
-            playback_speed: 0.7,
+            playback_speed: 1.0,
             talk_speed: 0.62,
             smooth_frames: true,
             crossfade: 0.5,
             kept_pose: None,
             zoom_menu: true,
-            longer_holds: true,
+            longer_holds: false,
             sexy_hold_s: DEFAULT_SEXY_HOLD_S,
         }
     }
@@ -1189,6 +1205,27 @@ impl OfflineConfig {
     }
 }
 
+/// System maintenance and update-check preferences (`[maintenance]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MaintenanceConfig {
+    /// Check GitHub Releases at most once a day on launch. Enabled by default (offline-safe).
+    /// Checking never downloads or installs an update; installing always requires the user's Yes.
+    pub auto_check_updates: bool,
+    /// Linux: keep pacman cache, journald logs, snapper snapshots, and PATH shadows tidy.
+    /// When false, installers and the updater skip the lean-system step.
+    pub keep_system_lean: bool,
+}
+
+impl Default for MaintenanceConfig {
+    fn default() -> Self {
+        Self {
+            auto_check_updates: true,
+            keep_system_lean: true,
+        }
+    }
+}
+
 /// Top-level config.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1254,6 +1291,8 @@ pub struct Config {
     pub learn: LearnConfig,
     /// Offline & Entitlements (`[offline]`).
     pub offline: OfflineConfig,
+    /// Updates & lean-system maintenance (`[maintenance]`).
+    pub maintenance: MaintenanceConfig,
 }
 
 impl Default for Config {
@@ -1294,6 +1333,7 @@ impl Default for Config {
             memory: MemoryConfig::default(),
             learn: LearnConfig::default(),
             offline: OfflineConfig::default(),
+            maintenance: MaintenanceConfig::default(),
         }
     }
 }
@@ -1343,7 +1383,19 @@ impl Config {
 
     /// Parses a config file; missing keys fall back to defaults.
     pub fn from_toml_str(s: &str) -> Result<Self, toml::de::Error> {
-        toml::from_str(s)
+        let mut cfg: Self = toml::from_str(s)?;
+        // Older builds wrote the old default `playback_speed = 0.7`, sometimes
+        // together with `longer_holds = true`. Treat 0.7 as that untouched
+        // default even when longer holds is already off, so an update plays
+        // clips at the authored speed. Zoom-in clips also ignore any speed
+        // below 1.0 at playback time.
+        if (cfg.anim.playback_speed - 0.7).abs() < 1e-6 {
+            cfg.anim.playback_speed = 1.0;
+            if cfg.anim.longer_holds {
+                cfg.anim.longer_holds = false;
+            }
+        }
+        Ok(cfg)
     }
 
     /// `$XDG_CONFIG_HOME/lillith/config.toml`, else `~/.config/lillith/config.toml`
@@ -2118,6 +2170,18 @@ mode = \"auto\"\n";
     }
 
     #[test]
+    fn old_playback_speed_default_migrates_even_if_holds_are_off() {
+        let c = Config::from_toml_str("[anim]\nplayback_speed = 0.7\nlonger_holds = false\n").unwrap();
+        assert_eq!(c.anim.playback_speed, 1.0);
+        assert!(!c.anim.longer_holds);
+        let c = Config::from_toml_str("[anim]\nplayback_speed = 0.7\nlonger_holds = true\n").unwrap();
+        assert_eq!(c.anim.playback_speed, 1.0);
+        assert!(!c.anim.longer_holds);
+        let c = Config::from_toml_str("[anim]\nplayback_speed = 0.5\n").unwrap();
+        assert!((c.anim.playback_speed - 0.5).abs() < 1e-6, "a chosen speed other than the old default stays");
+    }
+
+    #[test]
     fn chat_table() {
         let c = Config::from_toml_str(
             "[chat]\nendpoint = \"http://127.0.0.1:9090\"\ntemperature = 0.5\n\
@@ -2132,7 +2196,8 @@ mode = \"auto\"\n";
         let a = Config::from_toml_str("[anim]\ntalk_speed = 1.0\n")
             .unwrap()
             .anim;
-        assert_eq!((a.talk_speed, a.playback_speed), (1.0, 0.7));
+        assert_eq!((a.talk_speed, a.playback_speed), (1.0, 1.0));
+        assert!(!a.longer_holds, "longer holds off by default: sexy clips play at normal speed");
         let d = ChatConfig::default();
         assert!(d.overlay_speech && d.talk_jiggle);
         let c = Config::from_toml_str("[chat]\noverlay_speech = false\ntalk_jiggle = false\n")

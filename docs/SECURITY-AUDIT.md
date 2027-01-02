@@ -18,15 +18,15 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A3 | MEDIUM | Secrets at rest | `crates/lillith-mind/src/chat.rs:1566` | fixed at `15ff22ac` |
 | A4 | MEDIUM | IPC (voice socket) | `crates/lillith-voice/src/daemon.rs:470`, `tools/lillith-voice/lillith_voice/core.py:59-60` | fixed on `fix/security-a2-a4` |
 | A5 | MEDIUM | Dependencies (TLS trust) | `Cargo.lock`: rustls-webpki 0.103.15, webpki-roots 1.0.9 | fixed on `fix/security-a5-a6` (rustls-webpki 0.103.17, webpki-roots 1.0.12) |
-| A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | open, blocked by MSRV (see A6) |
-| A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | open, fix on #19 branch |
-| A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | open |
-| A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | open |
-| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | open |
-| A11 | LOW | Build supply chain | `android/build-apk.sh:264` | open |
-| A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | open |
-| A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | open |
-| A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | open |
+| A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | fixed on `fix/security-a6-rust189` (rusqlite 0.41.1, libsqlite3-sys 0.39.1, SQLite 3.54.1, MSRV 1.89) |
+| A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | fixed (PR #19, merged to main) |
+| A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | fixed (PR #19, merged to main) |
+| A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | fixed on `fix/security-lows-r2` |
+| A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | partly fixed on `fix/security-a6-rust189` (time 0.3.55, url 2.5.9, rustix 1.1.7, serde_json 1.0.157; memmap2 0.8.0 remains, affected functions not used) |
+| A11 | LOW | Build supply chain | `android/build-apk.sh:264` | fixed on `fix/security-android-build` |
+| A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | fixed on `fix/security-lows-r2` |
+| A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | guard added on `fix/security-lows-r2` (no launcher exists yet) |
+| A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | fixed on `fix/security-android-build` |
 | A14 | INFO | Unmaintained crates | paste, rustybuzz, ttf-parser, zbus_names, zvariant(_derive) | watch |
 | A15 | INFO | Android permissions | `android/app/AndroidManifest.xml` | OK |
 | A17 | MEDIUM | Library telemetry (Pose Builder cut-outs) | `tools/video-pipeline/{matte_model,matte_v2,user_import}.py` | fixed |
@@ -164,19 +164,19 @@ local and Lillith-written, so the exploit needs a crafted DB or query.
 **Fix:** bump `rusqlite` in the workspace `Cargo.toml` to the release that pins
 libsqlite3-sys ≥0.39, then run the full gate.
 
-**Status: open, blocked by the Rust 1.85 MSRV** (checked on
-`fix/security-a5-a6`, 2026-12-12). RUSTSEC-2026-0459 lists patched
-libsqlite3-sys `>= 0.39.0`. libsqlite3-sys 0.39.0 / 0.39.1 bundle SQLite
-3.54.0 / 3.54.1 and declare Rust 1.88; rusqlite 0.41 (which brings them in)
-declares Rust 1.89 and uses edition 2024. The newest rusqlite that stays on
-the 0.3x line, 0.40.2, pulls libsqlite3-sys 0.38.2 with SQLite 3.53.2, which
-is still affected, and its release notes say MSRV 1.88. So no patched
-version builds on Rust 1.85, and rusqlite / libsqlite3-sys are left at
-0.32.1 / 0.30.1. Exposure stays as described above: local, Lillith-written
-databases, needing a crafted DB + `-wal` pair. Options for Ko: raise the
-MSRV to 1.89 and bump to rusqlite 0.41+, or keep 1.85 and accept / mitigate
-(for example, keep the DB folders 0700 so no other local user can plant a
-file).
+**Status: fixed on `fix/security-a6-rust189`** (Ko approved raising the MSRV
+to Rust 1.89 on 2026-12-12). `rusqlite` 0.32.1 → 0.41.1 and `libsqlite3-sys`
+0.30.1 → 0.39.1 (patched `>= 0.39.0`), which bundles SQLite 3.54.1 (the
+CVE is fixed in SQLite 3.54.0). `Cargo.lock` has one `rusqlite` and one
+`libsqlite3-sys`; in the A6 commit, the only other lock changes are rusqlite's own dependencies
+(`hashlink` 0.9.1 → 0.12.3, `hashbrown` 0.14.5 removed, `foldhash` 0.2.0,
+`sqlite-wasm-rs` 0.6.3 and `rsqlite-vfs` 0.2.0, the last two only for wasm
+targets). The later A10 commit on this branch also updates time, url and
+rustix, and moves libc 0.2.191 → 0.2.192 (see A10). The workspace `rust-version` is now 1.89 (workspace `Cargo.toml`, CI
+toolchain pin, install scripts and docs). rusqlite 0.41 needed no source
+changes in the workspace. Rust 1.89 clippy added a few lints, fixed in
+place (`io::Error::other`, `std::slice::from_ref`, `repeat_n`, `div_ceil`,
+`contains`).
 
 ### A7 MEDIUM (#19): the root "turn off accessibility service" fix writes a value computed at scan time
 `Detector.java:246` builds `settings put secure enabled_accessibility_services
@@ -186,11 +186,15 @@ since then (or turns back on removed ones). **Fix:** before running, re-read
 the live value and refuse ("things changed, rescan") when it differs from the
 value the plan was built from. The plan's backup already records that value.
 
+**Status: fixed (PR #19, merged to main as `767297ba`).** Checked in the code on main `3f66e65b`: the accessibility "Turn off (root)" fix no longer writes the scan-time list. `Detector.java` builds `settings put secure enabled_accessibility_services {minus:<service>}`, and `RootRemedy.apply` re-reads the live list at Run (`readLive`) and resolves `{minus:…}` from that live value, removing only that one service. A list fix without a live read is refused. The backup records the live value, so undo restores it.
+
 ### A8 LOW (#19): `ConfirmToken.fromTap` can be called from anywhere
 `RootRemedy.java:97` is public, like `ClickConfirm::pointer_clicked` on the
 desktop, so the guarantee comes from the code convention, not the type. **Fix:** make it
 package-private and create it only inside the dialog helper in the same
 package (SecurityActivity already is), plus a test that nothing else calls it.
+
+**Status: fixed (PR #19, merged to main as `767297ba`).** `RootRemedy.ConfirmToken.fromTap` is package-private (no `public`), and `SecurityActivity.onCredentialConfirmed` is documented as the only place a consent token is minted. `QsecTests` checks with reflection that `fromTap` is package-private.
 
 ### A9 LOW: settings "▶ Start llama-server" launches without a Soul Contract card
 `brain.rs:1193-1194` starts the server on a single click. The exact command
@@ -200,6 +204,8 @@ args allowlisted), so the impact is low, but it's the one launch path that isn't
 a dialog. **Fix:** route it through the blood-seal / contract popup (same text),
 keeping the audit tag.
 
+**Status: fixed on `fix/security-lows-r2`.** "▶ Start llama-server" now stores the exact `LaunchCommand` and opens the blood-seal card with the same `$ …` line as the LAUNCH_COMMAND block. The server starts only on YES (a click); NO or Esc drops it. Each answer writes one `SETTINGS_START_CARD` audit line (`approved` or `declined`, api key masked) in place of the old card-less `SETTINGS_UNGATED` line. Also on this branch: the download option "when done: … start llama-server" and the restart after saving a profile now open the same card with the exact start command. Neither parent action had a consent dialog of its own that could show it. A llama-server this tab already runs is stopped only after YES, and keeps running if the card is declined. A second start asked for while a card is open waits for its own card, and that card stops a server the first one started before starting its own.
+
 ### A10 LOW: DoS and unsound advisories
 time 0.3.45 (RUSTSEC-2026-0009, stack exhaustion; fixed ≥0.3.47), url 2.5.8
 (RUSTSEC-2026-0592; fixed ≥2.5.9), memmap2 0.8.0 (RUSTSEC-2026-0186 unsound;
@@ -207,10 +213,19 @@ fixed ≥0.9.11, comes in through font crates), rustix 1.1.5 (RUSTSEC-2026-0486
 unsound; fixed ≥1.1.6). **Fix:** `cargo update -p time -p url -p rustix`;
 memmap2 follows its parent crates.
 
+
+**Status: partly fixed on `fix/security-a6-rust189`.** With the MSRV at Rust 1.89, `Cargo.lock` now has time 0.3.45 → 0.3.55 (plus time-core 0.1.9, time-macros 0.2.32, num-conv 0.2.2), url 2.5.8 → 2.5.9 (plus form_urlencoded 1.2.3) and rustix 1.1.5 → 1.1.7. `cargo update -p url` alone left url at 2.5.8, so url was updated with `--precise 2.5.9`. memmap2 0.8.0 is still in the lock: it is required by xkbcommon 0.7.0, which smithay-client-toolkit 0.19.2 pins with `^0.7`. Moving it needs xkbcommon 0.8+ and a smithay-client-toolkit bump, which was not done here. The lock update also re-recorded some existing `windows-sys` dependency edges (0.61.2 → 0.45.0 / 0.52.0 / 0.59.0 / 0.60.2) and dropped a `powerfmt` edge from deranged. Across the whole branch, `hashbrown` 0.14.5 was removed from the lock (rusqlite 0.41 moved `hashlink` to 0.12.3), and libc moved 0.2.191 → 0.2.192.
+
+**serde_json: fixed.** `serde_json` moved 1.0.154 → 1.0.157, which patches RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659. Nothing else in the lock changed with it.
+
+**memmap2 0.8.0: open, not reachable.** RUSTSEC-2026-0186 covers only `advise_range`, `unchecked_advise_range`, `flush_range` and `flush_async_range`. The only crate here that uses 0.8.0 is xkbcommon 0.7.0, whose one call is `MmapOptions::map_copy_read_only` (`src/xkb/mod.rs:737-740`), so Lillith never runs the affected code. The other memmap2 in the lock is 0.9.11, the fixed version. The bump waits for a smithay-client-toolkit / winit upgrade. An OSV check of all registry crates in `Cargo.lock` on 2026-12-24 found no other advisory except the unmaintained-crate notices in A14.
+
 ### A11 LOW: the Android build clones llama.cpp by tag
 `build-apk.sh:264` runs `git clone --branch $LLAMA_CPP_TAG` (b11829). Tags can be
 moved. The ORT AAR is sha256-pinned (`:286`), but llama.cpp isn't. **Fix:** pin
 the commit sha for b11829 and check `git rev-parse HEAD` after the clone.
+
+**Status: fixed on `fix/security-android-build`.** `LLAMA_CPP_COMMIT` is `184f6536024668e8908ab8c86033d56708e62b40`, the commit tag b11829 points at (checked with `git ls-remote`). After the clone, or when an existing `LLAMA_CPP_DIR` is reused, the build runs `git rev-parse HEAD` and stops if it is not that commit. A `LLAMA_CPP_DIR` that is not a git checkout is also refused. Not tested with a full APK build.
 
 ### A12 LOW: the Windows admin pipe is created without FILE_FLAG_FIRST_PIPE_INSTANCE
 `admin_broker.rs:355-364`. It's mitigated by a random 16-byte name, max 1
@@ -218,16 +233,30 @@ instance, an owner-only SDDL, `PIPE_REJECT_REMOTE_CLIENTS` and the
 per-session token checked on every frame (`admin_proto.rs`). **Fix:** add
 `FILE_FLAG_FIRST_PIPE_INSTANCE` so a pre-created pipe makes the launch fail.
 
+**Status: fixed on `fix/security-lows-r2`.** `CreateNamedPipeW` now passes `PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE`, so creation fails if a pipe of that name already exists. Checked with a Windows GNU cross clippy/check only; not run on Windows.
+
 ### A13 LOW: the upstream Biotek Engine WebSocket binds 0.0.0.0
 `biotek.rs:214` documents that upstream port 8765 binds every interface.
 Lillith doesn't start the engine today. **Fix:** any launcher added later must
 bind it to 127.0.0.1 (or firewall it), with a test like `iso/guest-check.py:181`.
+
+**Status: guard added on `fix/security-lows-r2`.** There is still no Biotek Engine launcher in the tree. `lillith_setup::biotek::ENGINE_WS_BIND` is `127.0.0.1`, and a unit test checks that it is a loopback address. A launcher added later must use that constant (or firewall port 8765).
+
+### QuantumSec proposal quoting and local simulation (`fix/security-lows-r2`)
+
+Not numbered in the 2026-12-04 audit; found later by Swarm Privacy & QA.
+
+- `registry.rs` deploy proposals and `report.rs` Fish proposals put a bot's deploy command, the registry path, or a Fish helper line inside `echo '...'` without quoting. `teams.rs` did the same with a catalog title in the LOCAL SIMULATION banner. A single quote in those values could end the quoted string and run the rest as shell. Those lines are now `printf '%s\n'` with the whole line as one POSIX single-quoted word (`lockdown::shell_single_quote`). Single quotes are escaped, and newlines and control characters are shown as visible escapes.
+- A team item marked `local_simulation` kept its real commands beside the LOCAL SIMULATION banner, and `execute_with_token` ran every command of a sealed proposal with `sh -c` unless it was `proposal_only`. Now, when `local_simulation` is true, `execute_with_token` never passes the stored commands to the shell. It runs `printf` with each stored line as a quoted argument, labeled `LOCAL SIMULATION (not run)`. The blood-seal card still shows the exact command text, plus the quoted form. Non-simulation proposals run as before, still only with a matching consent token.
+
 
 ### A16 LOW: the APK's "network code only in ClipPack" check doesn't look in sub-packages
 `build-apk.sh:331-332` greps `app/src/com/kokannadian/lillith/*.java` only, so
 files under `qsec/` (PR #19) or any later sub-package aren't checked.
 **Fix:** use `grep -rlE ... --include='*.java' app/src` and keep the ClipPack
 exemption by path.
+
+**Status: fixed on `fix/security-android-build`.** The clip-pack check now runs `grep -rlE ... --include='*.java' app/src`, so sub-packages are included, and only `app/src/com/kokannadian/lillith/ClipPack.java` is exempt. On the current sources it reports nothing. With a probe file `qsec/Probe.java` containing `java.net.Socket`, it reports that file, while the old check missed it.
 
 ### A14 INFO: unmaintained crates
 paste 1.0.15, rustybuzz 0.14.1, ttf-parser 0.20/0.21/0.25, zbus_names 4.3.1,
@@ -279,6 +308,54 @@ items with the same name are refused instead of the first being used, Yes ignore
 taps while another app covers it, and file work left the UI thread. Accepted for
 now: Stop all is forgotten when the app restarts (cards don't survive either), and
 an accessibility service the user enabled could press Yes. Not tried on a phone.
+
+### A20 INFO: Android device-action proposals, Termux output and saved Stop all (2026-12-24)
+
+Lillith and her swarm bots can now ask for a device action (open an app, list
+apps, list/read/create/overwrite/delete a file in a picked folder, a Termux
+command). Their reply text is untrusted and is only read by
+`DeviceAccess.offerModelReply`, and only when the caller marks it as
+`LILLITH_REPLY` (chat, `ChatActivity.finishReply`) or `SWARM_REPLY` (swarm,
+`SwarmHost` proposal sink). Text passed as file, web page, command output,
+Termux output, user text or other is ignored. The reply is parsed strictly by
+`ActionProposals.parse`: exact `=== PROPOSE <type>` / `=== END PROPOSE` lines, an
+allowlist of types, only each type's own keys and each key once, closed blocks
+only, at most 3 blocks per reply, replies over 64 KB ignored, control and bidi
+characters refused in fields. A proposal never runs: it waits in a queue of at
+most 5, expires after 10 minutes, and becomes the normal single-use approval
+card (bound to the exact action) only when no card is open. The card says who
+asked and exactly what will run. Only the user's tap on Yes on that card,
+through `DeviceAccess.approve`, runs it. Deletes always get their own card.
+Stop all and the typed safeword drop queued proposals and open cards; a reply
+that finished after a safeword is not read for proposals. Unanswered cards now
+also close when they expire.
+
+Termux output: an approved Termux command carries a PendingIntent to the
+non-exported `TermuxResultReceiver`, with a random token per command; a result
+is kept only for a waiting command id with the matching token, once. Exit code,
+stdout and stderr are shown on the Device access screen as display-only text:
+each stream cut at 8 KB (never inside a surrogate pair), control and bidi
+characters shown as '?'. Output is never parsed for proposals, never approves
+and is not sent to the model.
+
+Stop all is now saved (`device_access_stopped`) and stays on after the app or
+phone restarts until "Allow actions again". This replaces the A19 note that
+Stop all is forgotten on restart.
+
+Display: proposal blocks are hidden from chat, speech, the speech bubble, saved
+history and memory by `ProposalDisplay`; the proposal check still reads the
+original reply. The "Review request" buttons in chat and on the swarm screen
+only open the Device access screen and never approve. The swarm bots are told
+the format only while device access is on and not stopped. Proposed file content
+is kept exactly as written, including leading blank lines.
+
+Remaining risks: a model can repeat a proposal it read in a file, web page or
+command output inside its own reply; that can only create a card, never run
+anything, but the card text is the only thing that tells the user what will
+run, so users must read it. An accessibility service the user enabled could
+still press Yes. Stop all does not kill a Termux command already sent. Termux
+output waiting when the app is killed is lost. Not tried on a phone or with a
+real Termux.
 
 ## Checked and OK
 

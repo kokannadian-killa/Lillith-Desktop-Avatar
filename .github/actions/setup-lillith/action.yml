@@ -1,7 +1,7 @@
 name: Set up Lillith build
 description: >
   System libraries (Wayland, xkbcommon, D-Bus, PulseAudio, ALSA, systemd)
-  plus the pinned Rust 1.85 toolchain and cargo cache. Shared by every CI job
+  plus the pinned Rust 1.89 toolchain and cargo cache. Shared by every CI job
   that compiles, so the jobs can't drift apart again.
 inputs:
   cache-key:
@@ -30,7 +30,7 @@ runs:
           xvfb xdotool x11-utils ffmpeg python3 python3-pil \
           libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libxrandr2 \
           libgl1 libegl1 libgl1-mesa-dri
-    - uses: dtolnay/rust-toolchain@1.85
+    - uses: dtolnay/rust-toolchain@1.89
       with:
         components: rustfmt, clippy
     - uses: Swatinem/rust-cache@v2

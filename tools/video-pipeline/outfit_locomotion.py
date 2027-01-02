@@ -176,8 +176,8 @@ def cmd_build(a):
     d = scratch(a); c = a.clip; take = f'{a.outfit}__{c}'; raw = f'{d}/raw/{take}_a.mp4'
     sj = src_json(c); st = CLIPS[c][0]
     pk = pick_frames(c, raw); json.dump(pk, open(f'{d}/pick_{c}.json', 'w')); print(take, 'pick', pk)
-    snap = str(sj.get('baseline_snap', '')); args = ['--build-arg=--snap'] if ('per_frame' in snap or 'within' in snap) else []
-    if 'within' in snap:
+    snap = str(sj.get('baseline_snap', '')); args = ['--build-arg=--snap'] if 'per_frame' in snap else []
+    if 'within' in snap:   # e.g. run: only near-ground frames snap, real flight frames stay airborne
         args.append('--build-arg=--snap-thresh=' + str(int(float(snap.split('within')[1].split('px')[0]))))
     scale = round(sj['scale'] / json.load(open(f'{d}/pad/{st}_pad.json'))['K'], 4)
     cmd = (['flock', LOCK, 'nice', 'python3', 'tools/video-pipeline/new_pose.py', take, '--video', raw, '--start', '1', '--stop', '2',

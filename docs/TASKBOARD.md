@@ -64,8 +64,8 @@ ready, the next ready one goes in.
 - Only the lead pushes `main` and `scaffold/rust-workspace`. Everyone else
   hands the lead a SHA (on a feature branch or a local worktree).
 - One merge at a time. No force-pushes.
-- Every merge needs both the local Rust 1.85 gate
-  (`cargo +1.85 fmt --all --check`, `clippy --workspace --all-targets -D warnings`,
+- Every merge needs both the local Rust 1.89 gate
+  (`cargo +1.89 fmt --all --check`, `clippy --workspace --all-targets -D warnings`,
   `build`, `test`) **and** GitHub CI green.
 - At most 2 cargo builds running on the box at once; use your own
   `CARGO_TARGET_DIR` and delete it when your branch is merged.

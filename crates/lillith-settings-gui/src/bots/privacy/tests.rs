@@ -816,4 +816,548 @@ mod suite {
             "Guaranteed 100% anonymous browsing."
         ));
     }
+
+    #[test]
+    fn mac_fixed_old_address_preserved_in_private_journal_redacted_in_ui_and_logs() {
+        let root = temp_dir("mac-fixed-undo");
+        let journals = root.join("journals");
+        let raw_old_mac = "02:11:22:33:44:55";
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "RUNNING", "general"],
+            Ok(CommandOutput::ok("running\n")),
+        );
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "NAME,UUID,TYPE,DEVICE", "connection", "show"],
+            Ok(CommandOutput::ok(
+                "FixedWifi:aaaa-bbbb:802-11-wireless:--\n",
+            )),
+        );
+        runner.push_response(
+            "nmcli",
+            &[
+                "-g",
+                "802-11-wireless.cloned-mac-address,ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy",
+                "connection",
+                "show",
+                "aaaa-bbbb",
+            ],
+            // Real `nmcli -g` escapes each colon in a fixed MAC as backslash-colon.
+            Ok(CommandOutput::ok(
+                "02\\:11\\:22\\:33\\:44\\:55\nno\nno\n2\n",
+            )),
+        );
+
+        let audit = inspect_network(&runner, Some(&root.join("missing.conf")));
+        assert_eq!(audit.connections.len(), 1);
+        // Display field is redacted so UI/status never show the raw MAC.
+        assert_eq!(audit.connections[0].cloned_mac_mode, "[MAC:REDACTED]");
+        assert!(!contains_mac(&audit.connections[0].cloned_mac_mode));
+        assert_eq!(audit.connections[0].raw_cloned_mac, raw_old_mac);
+        let escaped_old_mac = raw_old_mac.replace(':', "\\:");
+        let no_mac_form = |text: &str| {
+            !text.contains(raw_old_mac) && !text.contains(&escaped_old_mac) && !contains_mac(text)
+        };
+        assert!(no_mac_form(&audit.connections[0].cloned_mac_mode));
+
+        let mut opts = MacPlanOptions::recommended("aaaa-bbbb");
+        opts.enable_scan_randomization = false;
+        opts.suppress_dhcp_hostname = false;
+        opts.enable_ipv6_privacy = false;
+        let plan = plan_mac_changes(&audit, &opts).unwrap();
+        // Preview card keeps the old value redacted.
+        assert_eq!(plan.changes[0].old_value, "[MAC:REDACTED]");
+        assert!(!contains_mac(&plan.changes[0].old_value));
+        assert!(no_mac_form(&plan.changes[0].old_value), "card leaked MAC");
+        assert!(no_mac_form(&plan.changes[0].format_line()));
+        assert_eq!(
+            plan.nm_modifications[0].1, raw_old_mac,
+            "journal old value must be the plain MAC"
+        );
+
+        runner.push_response(
+            "nmcli",
+            &[
+                "connection",
+                "modify",
+                "aaaa-bbbb",
+                "802-11-wireless.cloned-mac-address",
+                "stable",
+            ],
+            Ok(CommandOutput::ok("")),
+        );
+
+        let click = fake_click();
+        let outcome =
+            apply_mac_plan(&plan, Some(&click), &journals, "mac-fixed-1", &runner).unwrap();
+        let MacApplyOutcome::Applied { logs, .. } = outcome else {
+            panic!("expected Applied");
+        };
+        for l in &logs {
+            assert!(no_mac_form(l), "log leaked raw MAC: {l}");
+        }
+
+        // Journal file is 0600 inside a 0700 dir on Unix and holds the raw old MAC for undo.
+        let jpath = journals.join("mac-fixed-1.json");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let dmode = std::fs::metadata(&journals).unwrap().permissions().mode() & 0o777;
+            let fmode = std::fs::metadata(&jpath).unwrap().permissions().mode() & 0o777;
+            assert_eq!(dmode, 0o700);
+            assert_eq!(fmode, 0o600);
+        }
+
+        runner.push_response(
+            "nmcli",
+            &[
+                "connection",
+                "modify",
+                "aaaa-bbbb",
+                "802-11-wireless.cloned-mac-address",
+                raw_old_mac,
+            ],
+            Ok(CommandOutput::ok("")),
+        );
+
+        let mut loaded = BackupJournal::load(&jpath).unwrap();
+        let rep = loaded.restore(&journals, &runner).unwrap();
+        // Undo report text still redacts the MAC.
+        for item in &rep.restored_items {
+            assert!(no_mac_form(item), "undo report leaked raw MAC: {item}");
+        }
+        let journal_text = std::fs::read_to_string(&jpath).unwrap();
+        assert!(journal_text.contains(raw_old_mac));
+        assert!(!journal_text.contains(&escaped_old_mac));
+        // The exact raw MAC was passed to nmcli for restore.
+        let calls = runner.calls();
+        assert!(calls.iter().any(|c| {
+            c.program == "nmcli"
+                && c.args
+                    == vec![
+                        "connection",
+                        "modify",
+                        "aaaa-bbbb",
+                        "802-11-wireless.cloned-mac-address",
+                        raw_old_mac,
+                    ]
+        }));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_undo_normalizes_legacy_escaped_mac_and_refuses_invalid_values() {
+        let root = temp_dir("mac-legacy-escaped");
+        let journals = root.join("journals");
+        let plain = "02:11:22:33:44:55";
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        let mut legacy = BackupJournal::new(
+            "legacy-escaped",
+            "Legacy escaped MAC backup",
+            vec![BackupEntry::NmProperty {
+                uuid: "aaaa-bbbb".into(),
+                key: "802-11-wireless.cloned-mac-address".into(),
+                old_value: "02\\:11\\:22\\:33\\:44\\:55".into(),
+                requires_admin: false,
+            }],
+        );
+        legacy.state = JournalState::Applied;
+        let jpath = legacy.save(&journals).unwrap();
+        runner.push_response(
+            "nmcli",
+            &[
+                "connection",
+                "modify",
+                "aaaa-bbbb",
+                "802-11-wireless.cloned-mac-address",
+                plain,
+            ],
+            Ok(CommandOutput::ok("")),
+        );
+        let mut loaded = BackupJournal::load(&jpath).unwrap();
+        let rep = loaded.restore(&journals, &runner).unwrap();
+        for item in &rep.restored_items {
+            assert!(!item.contains(plain) && !item.contains("\\:"), "{item}");
+        }
+        let calls = runner.calls();
+        assert!(calls.iter().any(|c| {
+            c.args
+                == vec![
+                    "connection",
+                    "modify",
+                    "aaaa-bbbb",
+                    "802-11-wireless.cloned-mac-address",
+                    plain,
+                ]
+        }));
+        assert!(!calls
+            .iter()
+            .any(|c| c.args.iter().any(|a| a.contains("\\:"))));
+
+        // A journal value that is neither a MAC nor a keyword is refused before nmcli runs.
+        let runner2 = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        let mut bad = BackupJournal::new(
+            "legacy-bad",
+            "Bad MAC backup",
+            vec![BackupEntry::NmProperty {
+                uuid: "aaaa-bbbb".into(),
+                key: "802-11-wireless.cloned-mac-address".into(),
+                old_value: "stable; rm -rf".into(),
+                requires_admin: false,
+            }],
+        );
+        bad.state = JournalState::Applied;
+        let bp = bad.save(&journals).unwrap();
+        let mut loaded = BackupJournal::load(&bp).unwrap();
+        assert!(loaded.restore(&journals, &runner2).is_err());
+        assert!(runner2.calls().is_empty());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_undo_refuses_legacy_journal_with_redacted_placeholder() {
+        let root = temp_dir("mac-legacy-redacted");
+        let journals = root.join("journals");
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        let mut legacy = BackupJournal::new(
+            "legacy-redacted",
+            "Legacy MAC backup",
+            vec![BackupEntry::NmProperty {
+                uuid: "aaaa-bbbb".into(),
+                key: "802-11-wireless.cloned-mac-address".into(),
+                old_value: "[MAC:REDACTED]".into(),
+                requires_admin: false,
+            }],
+        );
+        legacy.state = JournalState::Applied;
+        let jpath = legacy.save(&journals).unwrap();
+
+        let mut loaded = BackupJournal::load(&jpath).unwrap();
+        let err = loaded.restore(&journals, &runner).unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.contains("redacted"),
+            "expected clear message about redacted placeholder, got: {msg}"
+        );
+        assert!(
+            runner.calls().is_empty(),
+            "nmcli must not be called with [MAC:REDACTED]"
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mac_inspect_parses_escaped_colons_in_nmcli_connection_names() {
+        let root = temp_dir("mac-escaped-colon");
+        let runner = FakeRunner::new(Platform::Linux, &["nmcli"]);
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "RUNNING", "general"],
+            Ok(CommandOutput::ok("running\n")),
+        );
+        runner.push_response(
+            "nmcli",
+            &["-t", "-f", "NAME,UUID,TYPE,DEVICE", "connection", "show"],
+            Ok(CommandOutput::ok(
+                "Cafe\\:Guest\\:5G:5555-6666:802-11-wireless:wlan0\nBack\\\\Slash:7777-8888:802-3-ethernet:--\n",
+            )),
+        );
+        runner.push_response(
+            "nmcli",
+            &[
+                "-g",
+                "802-11-wireless.cloned-mac-address,ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy",
+                "connection",
+                "show",
+                "5555-6666",
+            ],
+            Ok(CommandOutput::ok("permanent\nyes\nyes\n0\n")),
+        );
+        runner.push_response(
+            "nmcli",
+            &[
+                "-g",
+                "802-3-ethernet.cloned-mac-address,ipv4.dhcp-send-hostname,ipv6.dhcp-send-hostname,ipv6.ip6-privacy",
+                "connection",
+                "show",
+                "7777-8888",
+            ],
+            Ok(CommandOutput::ok("\nyes\nyes\n2\n")),
+        );
+
+        let audit = inspect_network(&runner, Some(&root.join("missing.conf")));
+        assert_eq!(audit.connections.len(), 2);
+        assert_eq!(audit.connections[0].name, "Cafe:Guest:5G");
+        assert_eq!(audit.connections[0].uuid, "5555-6666");
+        assert!(audit.connections[0].active);
+        assert_eq!(audit.connections[1].name, "Back\\Slash");
+        assert_eq!(audit.connections[1].uuid, "7777-8888");
+        assert!(!audit.connections[1].active);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn footprint_refuses_symlinked_parent_into_protected_documents_at_scan_plan_and_exec() {
+        let root = temp_dir("fp-symlink-docs");
+        let home = root.join("home");
+        let docs_thumbs = home.join("Documents/thumbnails");
+        std::fs::create_dir_all(&docs_thumbs).unwrap();
+        let secret = docs_thumbs.join("keep.txt");
+        std::fs::write(&secret, b"important document").unwrap();
+
+        // Symlink ~/.cache -> ~/Documents
+        std::os::unix::fs::symlink(home.join("Documents"), home.join(".cache")).unwrap();
+
+        let env = FootprintEnv::for_home(Platform::Linux, home.clone(), None);
+        // 1. Scan must not surface ~/.cache/thumbnails when ~/.cache is a symlink.
+        let scanned = scan_footprint(&env);
+        assert!(
+            !scanned.iter().any(|i| i.id == "thumbnails"),
+            "symlinked ~/.cache/thumbnails must be skipped by scan"
+        );
+
+        // 2. Plan must refuse even if an item pointing through the symlink is supplied directly.
+        let injected = FootprintItem {
+            id: "thumbnails".into(),
+            category: FootprintCategory::Thumbnails,
+            label: "Thumbnail cache".into(),
+            path: home.join(".cache/thumbnails"),
+            size_bytes: 18,
+            file_count: 1,
+            permanent_history: false,
+            available_on_platform: true,
+            note: None,
+        };
+        assert!(
+            protected_privacy_reason(&injected.path, &env).is_some(),
+            "protected_privacy_reason must refuse symlinked parent"
+        );
+        let plan_err = plan_footprint_cleanup(&env, &[injected]).unwrap_err();
+        assert!(
+            matches!(plan_err, FootprintError::ProtectedPath(_)),
+            "expected ProtectedPath, got: {plan_err}"
+        );
+        assert!(secret.exists(), "protected document must remain untouched");
+
+        // 3. TOCTOU: real ~/.cache/tmp planned, then swapped to symlink before execute -> refused.
+        let real_tmp_dir = root.join("home2");
+        let cache_tmp = real_tmp_dir.join(".cache/tmp");
+        let docs2 = real_tmp_dir.join("Documents");
+        std::fs::create_dir_all(&cache_tmp).unwrap();
+        std::fs::create_dir_all(&docs2).unwrap();
+        std::fs::write(cache_tmp.join("a.tmp"), b"temp").unwrap();
+        let docs_keep = docs2.join("stay.txt");
+        std::fs::write(&docs_keep, b"stay").unwrap();
+
+        let env2 = FootprintEnv::for_home(Platform::Linux, real_tmp_dir.clone(), None);
+        let items2 = scan_footprint(&env2);
+        let tmp_item = items2.into_iter().find(|i| i.id == "user-tmp").unwrap();
+        let plan2 = plan_footprint_cleanup(&env2, &[tmp_item]).unwrap();
+
+        // Swap ~/.cache/tmp to a symlink to ~/Documents after planning, before execute.
+        std::fs::remove_dir_all(&cache_tmp).unwrap();
+        std::os::unix::fs::symlink(&docs2, &cache_tmp).unwrap();
+
+        let mut contract = SoulContract::new(None);
+        let exec_err = execute_footprint_cleanup(
+            &env2,
+            &plan2,
+            DeleteMode::Trash,
+            None,
+            Some(click_for(&plan2)),
+            &mut contract,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(exec_err, FootprintError::ProtectedPath(_)),
+            "expected ProtectedPath on post-plan symlink swap, got: {exec_err}"
+        );
+        assert!(docs_keep.exists(), "Documents file must not be deleted");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn footprint_permanent_phrase_matches_card_normalization_without_loosening() {
+        let root = temp_dir("fp-phrase-norm");
+        let home = root.join("home");
+        let bash_hist = home.join(".bash_history");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(&bash_hist, "ls\npwd\n").unwrap();
+
+        let env = FootprintEnv::for_home(Platform::Linux, home.clone(), None);
+        let items = scan_footprint(&env);
+        let hist = items
+            .into_iter()
+            .find(|i| i.id == "bash-history")
+            .expect("bash-history should be scanned");
+        let plan = plan_footprint_cleanup(&env, &[hist]).unwrap();
+        assert!(plan.requires_permanent_phrase);
+
+        let mut contract = SoulContract::new(None);
+        // Wrong phrase is still refused.
+        let bad = execute_footprint_cleanup(
+            &env,
+            &plan,
+            DeleteMode::Permanent,
+            Some("delete 99 items"),
+            Some(click_for(&plan)),
+            &mut contract,
+        );
+        assert!(matches!(
+            bad,
+            Err(FootprintError::PermanentPhraseRequired { .. })
+        ));
+        assert!(bash_hist.exists());
+
+        // Lowercase + extra spaces matches egui_deletion::phrase_matches and DeletionSignature::sign.
+        let lower_spaced = format!(
+            "  {}  ",
+            plan.required_phrase.to_lowercase().replace(' ', "   ")
+        );
+        let ok = execute_footprint_cleanup(
+            &env,
+            &plan,
+            DeleteMode::Permanent,
+            Some(&lower_spaced),
+            Some(click_for(&plan)),
+            &mut contract,
+        );
+        assert!(ok.is_ok(), "normalized phrase should succeed: {ok:?}");
+        assert!(!bash_hist.exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn metadata_cleaner_refuses_existing_destination_hard_link_and_race_overwrite() {
+        let root = temp_dir("meta-no-overwrite");
+        let runner = FakeRunner::new(Platform::Linux, &[]);
+        let jpg_src = root.join("photo.jpg");
+        let orig_bytes = make_synthetic_jpeg_with_exif();
+        std::fs::write(&jpg_src, &orig_bytes).unwrap();
+
+        // 1. Existing distinct destination is refused at inspect time.
+        let existing_dst = root.join("already.jpg");
+        std::fs::write(&existing_dst, b"do not clobber").unwrap();
+        let err = inspect_metadata(&jpg_src, Some(&existing_dst), &runner).unwrap_err();
+        assert!(
+            matches!(err, MetadataError::DestinationExists(_)),
+            "expected DestinationExists, got: {err}"
+        );
+        assert_eq!(std::fs::read(&existing_dst).unwrap(), b"do not clobber");
+
+        // 2. Hard-linked destination pointing at the original is refused as WouldOverwriteOriginal.
+        let hardlink_dst = root.join("photo.clean.jpg");
+        std::fs::hard_link(&jpg_src, &hardlink_dst).unwrap();
+        let err = inspect_metadata(&jpg_src, Some(&hardlink_dst), &runner).unwrap_err();
+        #[cfg(unix)]
+        assert!(
+            matches!(err, MetadataError::WouldOverwriteOriginal),
+            "expected WouldOverwriteOriginal for hard link, got: {err}"
+        );
+        #[cfg(not(unix))]
+        assert!(matches!(
+            err,
+            MetadataError::WouldOverwriteOriginal | MetadataError::DestinationExists(_)
+        ));
+        assert_eq!(std::fs::read(&jpg_src).unwrap(), orig_bytes);
+        std::fs::remove_file(&hardlink_dst).unwrap();
+
+        // 3. Post-plan race: destination appears after plan, before apply -> refused, untouched.
+        let race_dst = root.join("race.clean.jpg");
+        let report = inspect_metadata(&jpg_src, Some(&race_dst), &runner).unwrap();
+        let plan = plan_metadata_clean(report).unwrap();
+        std::fs::write(&race_dst, b"appeared after plan").unwrap();
+
+        let click = fake_click();
+        let err = apply_metadata_clean(&plan, Some(&click)).unwrap_err();
+        assert!(
+            matches!(err, MetadataError::DestinationExists(_)),
+            "expected DestinationExists on race, got: {err}"
+        );
+        assert_eq!(std::fs::read(&race_dst).unwrap(), b"appeared after plan");
+        assert_eq!(std::fs::read(&jpg_src).unwrap(), orig_bytes);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn fingerprint_and_undo_refuse_symlinked_profiles_targets_and_temp_files() {
+        let root = temp_dir("fp-undo-symlinks");
+        let home = root.join("home");
+        let journals = root.join("journals");
+        let outside = root.join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        let outside_victim = outside.join("victim.txt");
+        std::fs::write(&outside_victim, b"outside original").unwrap();
+
+        let ff_root = home.join(".mozilla/firefox");
+        std::fs::create_dir_all(&ff_root).unwrap();
+
+        // 1. Symlinked profile directory in profiles.ini is skipped by inspect_fingerprinting.
+        let sym_prof = ff_root.join("sym.default");
+        std::os::unix::fs::symlink(&outside, &sym_prof).unwrap();
+        // Also an IsRelative=0 absolute path outside ff_root is skipped.
+        let real_prof = ff_root.join("real.default");
+        std::fs::create_dir_all(&real_prof).unwrap();
+        std::fs::write(
+            ff_root.join("profiles.ini"),
+            format!(
+                "[Profile0]\nName=sym\nIsRelative=1\nPath=sym.default\n[Profile1]\nName=abs\nIsRelative=0\nPath={}\n[Profile2]\nName=real\nIsRelative=1\nPath=real.default\n",
+                outside.display()
+            ),
+        )
+        .unwrap();
+
+        let audit = inspect_fingerprinting(Platform::Linux, &home);
+        assert_eq!(audit.browsers.len(), 1);
+        assert_eq!(audit.browsers[0].profile_name, "real");
+
+        // 2. Plan on real profile, then plant a symlink at legacy temp path and at user.js.
+        let opts = FingerprintOptions::strict_all(Some(real_prof.clone()), false);
+        let plan = plan_fingerprint_changes(&audit, &opts).unwrap();
+        // Plant symlink at legacy predictable temp path; exclusive unique temp must not touch victim.
+        let legacy_tmp = real_prof.join("user.lillith-privacy.tmp");
+        std::os::unix::fs::symlink(&outside_victim, &legacy_tmp).unwrap();
+
+        // Apply succeeds without clobbering outside_victim through legacy_tmp.
+        let click = fake_click();
+        let jid = apply_fingerprint_plan(&plan, Some(&click), &journals, "fp-sym-1").unwrap();
+        assert_eq!(std::fs::read(&outside_victim).unwrap(), b"outside original");
+
+        // 3. Swap user.js to a symlink before apply -> refused before writing.
+        let user_js = real_prof.join("user.js");
+        std::fs::remove_file(&user_js).unwrap();
+        std::os::unix::fs::symlink(&outside_victim, &user_js).unwrap();
+        let err = apply_fingerprint_plan(&plan, Some(&click), &journals, "fp-sym-2");
+        assert!(err.is_err(), "symlinked user.js must be refused");
+        assert_eq!(std::fs::read(&outside_victim).unwrap(), b"outside original");
+
+        // 4. Undo with symlinked user.js or symlinked profile dir -> refused, victim untouched.
+        let runner = FakeRunner::new(Platform::Linux, &[]);
+        let mut loaded = BackupJournal::load(&journals.join(format!("{jid}.json"))).unwrap();
+        let undo_err = loaded.restore(&journals, &runner);
+        assert!(undo_err.is_err(), "undo must refuse symlinked target");
+        assert_eq!(std::fs::read(&outside_victim).unwrap(), b"outside original");
+
+        // Remove symlinked user.js, replace profile dir itself with symlink -> undo refuses.
+        std::fs::remove_dir_all(&real_prof).unwrap();
+        std::os::unix::fs::symlink(&outside, &real_prof).unwrap();
+        let undo_parent_err = loaded.restore(&journals, &runner);
+        assert!(
+            undo_parent_err.is_err(),
+            "undo must refuse symlinked profile folder"
+        );
+        assert_eq!(std::fs::read(&outside_victim).unwrap(), b"outside original");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

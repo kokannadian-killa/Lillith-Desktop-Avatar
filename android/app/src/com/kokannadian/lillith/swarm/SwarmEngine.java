@@ -468,6 +468,40 @@ public final class SwarmEngine {
     /** Set by the Android glue: cancels the swarm's own model call (never chat's). */
     volatile Runnable modelCancel;
 
+    /** Gets each swarm bot's model reply, so device-action proposals in it can be offered for approval. */
+    public interface ProposalSink {
+        void swarmReply(String bot, String reply);
+        /** True while device access is on (and not stopped), so bots may be told the proposal format. */
+        default boolean proposalsOn() { return false; }
+    }
+
+    private volatile ProposalSink proposalSink;
+
+    public void setProposalSink(ProposalSink s) {
+        proposalSink = s;
+    }
+
+    /** Proposal format for bots, only when a sink is set. */
+    private String proposalNote() {
+        ProposalSink s = proposalSink;
+        if (s == null) return "";
+        try {
+            if (!s.proposalsOn()) return "";
+        } catch (RuntimeException e) {
+            return "";
+        }
+        return "\n\n" + ActionProposals.instructions();
+    }
+
+    private void offerProposals(String bot, String reply) {
+        ProposalSink s = proposalSink;
+        if (s == null || reply == null || stopAsked) return;
+        try {
+            s.swarmReply(bot, reply);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     public void setModelCancel(Runnable r) {
         modelCancel = r;
     }
@@ -713,7 +747,7 @@ public final class SwarmEngine {
                 String reply;
                 try {
                     reply = ask("You are " + t.bot + ", one of Lillith's helper bots. You write plain text files.",
-                            SwarmOps.workPrompt(goal, t.bot, t.title), WORK_TOKENS);
+                            SwarmOps.workPrompt(goal, t.bot, t.title) + proposalNote(), WORK_TOKENS);
                 } catch (Stopped s) {
                     throw s;
                 } catch (Exception e) {
@@ -733,8 +767,10 @@ public final class SwarmEngine {
                     fire();
                     continue;
                 }
+                offerProposals(t.bot, reply);
                 SwarmOps.Parsed parsed = SwarmOps.parse(reply);
-                StringBuilder res = new StringBuilder(parsed.text);
+                // Proposal blocks are not shown on the task board.
+                StringBuilder res = new StringBuilder(ProposalDisplay.visible(parsed.text, false));
                 for (String n : parsed.notes) addLog(t.bot + ": " + n);
                 boolean anyDenied = false;
                 for (SwarmOps.Op op : parsed.ops) {

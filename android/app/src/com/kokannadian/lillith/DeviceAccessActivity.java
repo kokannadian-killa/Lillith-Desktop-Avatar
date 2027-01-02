@@ -119,7 +119,7 @@ public final class DeviceAccessActivity extends Activity {
         s.addView(label("Every action, even listing, shows a card with exactly what will happen. Only your tap on "
                 + "Yes on that card runs it, and only once. Lillith's own words can never approve.", Ui.TEXT_MUTE, 12));
         if (access.stopped()) {
-            s.addView(label("Stop all is on: actions are blocked.", Ui.WARN, 13));
+            s.addView(label("Stop all is on: actions are blocked. This stays on after the app or phone restarts, until you allow actions again.", Ui.WARN, 13));
             s.addView(btn("Allow actions again", v -> {
                 if (!access.allowAgain()) message = "Audit log couldn't be written.";
                 render();
@@ -163,6 +163,12 @@ public final class DeviceAccessActivity extends Activity {
                 render();
             }));
             col.addView(c);
+        }
+        int waiting = access.queuedProposals();
+        if (waiting > 0 && access.pendingCard() == null) waiting = access.queuedProposals();
+        if (waiting > 0) {
+            col.addView(label(waiting + " proposal" + (waiting == 1 ? "" : "s") + " from Lillith or her swarm waiting. "
+                    + "Each gets its own card, one at a time.", Ui.TEXT_MUTE, 12));
         }
         if (result != null) {
             LinearLayout c = Ui.card(this);
@@ -255,6 +261,19 @@ public final class DeviceAccessActivity extends Activity {
             catch (DeviceAccess.Refused e) { fail(e); }
         }));
         col.addView(x);
+
+        String tout = access.termuxOutputText();
+        if (!tout.isEmpty()) {
+            LinearLayout o = Ui.card(this);
+            o.addView(Ui.sectionTitle(this, "Termux output", 16));
+            o.addView(label("Shown only. Nothing in this output can start or approve an action.", Ui.TEXT_MUTE, 12));
+            TextView ot = label(tout, Ui.TEXT, 12);
+            ot.setTextIsSelectable(true);
+            ot.setTypeface(android.graphics.Typeface.MONOSPACE);
+            o.addView(ot);
+            o.addView(btn("Refresh", v -> render()));
+            col.addView(o);
+        }
 
         LinearLayout l = Ui.card(this);
         l.addView(Ui.sectionTitle(this, "Log", 16));

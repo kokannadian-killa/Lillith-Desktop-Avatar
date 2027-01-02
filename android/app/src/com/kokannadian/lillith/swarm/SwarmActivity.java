@@ -1,6 +1,7 @@
 package com.kokannadian.lillith.swarm;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -98,6 +99,20 @@ public final class SwarmActivity extends Activity implements SwarmEngine.Listene
         int pad = Ui.dp(this, 14);
         col.setPadding(pad, pad, pad, pad);
         col.addView(Ui.header(this, "Swarm", "Local helper bots, on this phone only", null));
+        int waiting = com.kokannadian.lillith.DeviceAccessHost.waitingRequests(this);
+        if (waiting > 0) {
+            // Says a card is waiting. The button only opens Device access; it never approves.
+            LinearLayout w = Ui.card(this);
+            w.addView(label(waiting == 1 ? "A bot asked to do something on your phone. Nothing happens until you say yes on its card."
+                    : waiting + " requests from the bots or Lillith are waiting. Nothing happens until you say yes on each card.", Ui.TEXT, 13));
+            w.addView(btn("Review request", true, v -> {
+                try {
+                    startActivity(new Intent(this, com.kokannadian.lillith.DeviceAccessActivity.class));
+                } catch (RuntimeException ignored) {
+                }
+            }));
+            col.addView(w);
+        }
 
         if (!SwarmHost.botsOn(this)) {
             LinearLayout c = Ui.card(this);

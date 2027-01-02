@@ -2,7 +2,7 @@
 //!
 //! Choose among the voices the local voice kit already offers on the
 //! command line (`lillith-say --voices`, `lillith-say --list` / `-p`):
-//! the 5 selectable voices and the similar presets, plus a pitch shift
+//! the selectable voices (the default `lillith` is Candi) and the similar presets, plus a pitch shift
 //! (`lillith-say --pitch`). Saved as `[voice] preset` and
 //! `[voice] pitch`. Preview speaks one line with the existing local
 //! `lillith-say` (offline); if the voice kit is not installed it says
@@ -25,7 +25,12 @@ pub const PREVIEW_LINE: &str = "Hi, it's Lillith. This is how I sound.";
 
 /// `(preset key, friendly name)`, as `lillith-say` names them.
 pub const VOICES: &[(&str, &str)] = &[
-    ("lillith", "Carolin (default)"),
+    ("lillith", "Candi (default)"),
+    ("bimbo_carolin", "Bimbo (Carolin)"),
+    ("bimbo_maya", "Bimbo (Maya)"),
+    ("bimbo_valerie", "Bimbo (Valerie)"),
+    ("bimbo_eve", "Bimbo (Eve)"),
+    ("lillith_deep", "Carolin (deep)"),
     ("maya", "Maya"),
     ("valerie", "Valerie"),
     ("eve", "Eve"),
@@ -60,7 +65,7 @@ pub fn name_of(key: &str) -> String {
         .unwrap_or_else(|| key.to_string())
 }
 
-/// The chosen preset (`[voice] preset`; empty = the default, Carolin).
+/// The chosen preset (`[voice] preset`; empty = the default, Candi).
 pub fn chosen(shared: &Shared) -> String {
     shared
         .store
@@ -319,6 +324,12 @@ mod tests {
         assert_eq!(chosen(&shared), "maya");
         assert_eq!(pitch(&shared), -2.5);
         assert_eq!(name_of("maya"), "Maya");
+        assert_eq!(name_of("lillith"), "Candi (default)");
+        assert_eq!(name_of("bimbo_carolin"), "Bimbo (Carolin)");
+        assert_eq!(name_of("bimbo_maya"), "Bimbo (Maya)");
+        assert_eq!(name_of("bimbo_valerie"), "Bimbo (Valerie)");
+        assert_eq!(name_of("bimbo_eve"), "Bimbo (Eve)");
+        assert_eq!(name_of("lillith_deep"), "Carolin (deep)");
         std::fs::remove_dir_all(&dir).ok();
     }
 

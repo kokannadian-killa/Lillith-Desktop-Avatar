@@ -2,13 +2,16 @@ package com.kokannadian.lillith;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
+import android.view.View;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -64,6 +67,20 @@ public final class ClipCreatorActivity extends Activity {
     private int madeSeverity;
     private String madeTags = "";
     private int frame;
+    private boolean madeFromUpload;
+    static final String UPLOAD_SOURCE = "uploaded video";
+
+    // Video upload (added): frames from a video picked with the system file picker.
+    private static final int REQ_PICK_VIDEO = 41;
+    private List<Bitmap> uploaded;
+    private String uploadedBackground = "";
+    private boolean useUploaded;
+    private volatile boolean importCancel;
+    private volatile boolean importing;
+    private volatile boolean modelBusy;
+    private Button cancelImport;
+    private Button planModel;
+    private CheckBox useUploadBox;
 
     private final Runnable anim = new Runnable() {
         @Override public void run() {
@@ -77,6 +94,7 @@ public final class ClipCreatorActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ClipCreatorVideo.cleanTemp(this);
         setTitle("Clip creator");
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -105,6 +123,8 @@ public final class ClipCreatorActivity extends Activity {
         col.addView(zoom);
         join = new CheckBox(this); join.setText("Join: play the second clip after the first"); col.addView(join);
 
+        addUploadUi(col);
+
         col.addView(label("Or type a short request (slow, fast, reverse, ping-pong, loop, zoom, join)"));
         request = new EditText(this);
         request.setSingleLine(true);
@@ -113,6 +133,10 @@ public final class ClipCreatorActivity extends Activity {
         apply.setText("Use request");
         apply.setOnClickListener(v -> applyRequest());
         col.addView(apply);
+        planModel = new Button(this);
+        planModel.setText("Plan request with the phone's local model");
+        planModel.setOnClickListener(v -> planWithModel());
+        col.addView(planModel);
 
         Button prev = new Button(this);
         prev.setText("Preview");
@@ -136,7 +160,14 @@ public final class ClipCreatorActivity extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(anim); }
-    @Override protected void onDestroy() { super.onDestroy(); ui.removeCallbacks(anim); freeMade(); }
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        ui.removeCallbacks(anim);
+        importCancel = true;
+        freeMade();
+        freeUploaded();
+        ClipCreatorVideo.cleanTemp(this);
+    }
 
     private TextView label(String s) { TextView t = new TextView(this); t.setText(s); t.setPadding(0, 12, 0, 4); return t; }
 
@@ -171,6 +202,8 @@ public final class ClipCreatorActivity extends Activity {
 
     private void applyRequest() {
         ClipCreatorPlan.Recipe base = uiRecipe();
+        String why = ClipCreatorUpload.refusal(request.getText().toString(), footageInUse());
+        if (why != null) { status.setText(why); return; }
         ClipCreatorPlan.Recipe r = ClipCreatorPlan.fromRequest(request.getText().toString(), base);
         if (r == null) { status.setText("Refused: only adult characters. Requests involving minors or young-looking characters aren't made."); return; }
         speed.setSelection(r.speed < 1f ? 1 : r.speed > 1f ? 2 : 0);
@@ -229,19 +262,22 @@ public final class ClipCreatorActivity extends Activity {
     }
 
     private void makePreview() {
-        if (names.isEmpty()) return;
-        String a = names.get(first.getSelectedItemPosition());
+        boolean up = useUploaded && uploaded != null && !uploaded.isEmpty();
+        if (names.isEmpty() && !up) return;
+        String a = up ? UPLOAD_SOURCE : names.isEmpty() ? null : names.get(Math.max(0, first.getSelectedItemPosition()));
+        if (a == null) return;
         int sp = second.getSelectedItemPosition();
-        String bName = sp > 0 ? names.get(sp - 1) : null;
+        String bName = sp > 0 && sp - 1 < names.size() ? names.get(sp - 1) : null;
         ClipCreatorPlan.Recipe r = uiRecipe();
         String typed = request.getText().toString().trim();
-        if (!typed.isEmpty() && ClipCreatorPlan.mentionsMinor(typed)) {
-            status.setText("Refused: only adult characters. Requests involving minors or young-looking characters aren't made.");
-            return;
+        boolean footage = up || isUploadedClip(a) || (r.join && bName != null && isUploadedClip(bName));
+        if (!typed.isEmpty()) {
+            String why = ClipCreatorUpload.refusal(typed, footage);
+            if (why != null) { status.setText(why); return; }
         }
         if (r.join && bName == null) { status.setText("Pick a second clip to join."); return; }
         try {
-            Src A = load(a);
+            Src A = up ? uploadedSrc() : load(a);
             List<Bitmap> out = new ArrayList<>();
             int[] order = ClipCreatorPlan.order(A.frames.size(), r);
             for (int i : order) out.add(zoomFrame(A.frames.get(i), r.zoom));
@@ -251,6 +287,7 @@ public final class ClipCreatorActivity extends Activity {
             String[] rules = artRules(a);
             madeSeverity = Integer.parseInt(rules[0]);
             madeTags = rules[1];
+            madeFromUpload = footage;
             if (r.join) {
                 Src B = load(bName);
                 madeSeverity = Math.max(madeSeverity, Integer.parseInt(artRules(bName)[0]));
@@ -314,7 +351,8 @@ public final class ClipCreatorActivity extends Activity {
         final List<Bitmap> frames = made;
         String msg = "Save a new clip named \"" + name + "\"?\n\nFrom: " + madeSources
                 + "\nChanges: " + madeDesc + "\nFrames: " + frames.size()
-                + "\n\nIt is added to \"Pick a clip\". Her existing clips stay as they are.";
+                + "\n\nIt is added to \"Pick a clip\". Her existing clips stay as they are."
+                + (madeFromUpload ? "\n\nThis clip uses your uploaded video. Only save it if everyone shown is an adult and you have the right to use the video." : "");
         new AlertDialog.Builder(this)
                 .setTitle("Approve new clip")
                 .setMessage(msg)
@@ -349,6 +387,7 @@ public final class ClipCreatorActivity extends Activity {
             meta.put("loop", true);
             if (madeBaseline != null) meta.put("baseline_y", madeBaseline.intValue());
             meta.put("made_from", madeSources);
+            if (madeFromUpload) meta.put("from_upload", true);
             meta.put("changes", madeDesc);
             writeText(new File(dir, name + ".json"), meta.toString(2));
             File mf = new File(root, USER_MANIFEST);
@@ -412,5 +451,253 @@ public final class ClipCreatorActivity extends Activity {
         File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
         try (FileOutputStream fo = new FileOutputStream(tmp)) { fo.write(s.getBytes(StandardCharsets.UTF_8)); }
         if (!tmp.renameTo(f)) throw new IOException("can't write " + f.getName());
+    }
+
+    // ---------------- video upload (added) ----------------
+
+    private void addUploadUi(LinearLayout col) {
+        col.addView(label("Or make a clip from a video on this phone"));
+        col.addView(label("Pick a video with the phone's file picker. It is read on this phone only, and its location, "
+                + "device details and file name are not kept. Limits: up to " + (ClipCreatorUpload.MAX_BYTES / (1024 * 1024))
+                + " MB, " + (ClipCreatorUpload.MAX_DURATION_MS / 1000) + " seconds, " + ClipCreatorUpload.MAX_SIDE
+                + " pixels a side, " + ClipCreatorUpload.MAX_FRAMES + " frames."));
+        col.addView(label(ClipCreatorUpload.BG_NOTE));
+        col.addView(label("Only use videos where everyone shown is an adult, and that you have the right to use. "
+                + "Videos of minors or anyone young-looking, and sexual videos of real people, must not be used. "
+                + "The phone does not check this automatically; you confirm it with a tap."));
+        Button pick = new Button(this);
+        pick.setText("Pick a video…");
+        pick.setOnClickListener(v -> confirmThenPick());
+        col.addView(pick);
+        cancelImport = new Button(this);
+        cancelImport.setText("Cancel video import");
+        cancelImport.setVisibility(View.GONE);
+        cancelImport.setOnClickListener(v -> { importCancel = true; status.setText("Cancelling video import…"); });
+        col.addView(cancelImport);
+        useUploadBox = new CheckBox(this);
+        useUploadBox.setText("Use the uploaded video as the first clip");
+        useUploadBox.setEnabled(false);
+        useUploadBox.setOnCheckedChangeListener((b, on) -> useUploaded = on);
+        col.addView(useUploadBox);
+    }
+
+    /** Desktop rule: a tap confirms everyone shown is an adult and the user has the right to use the video. */
+    private void confirmThenPick() {
+        if (importing) { status.setText("A video import is already running."); return; }
+        final Spinner bg = spinner(Arrays.asList("Keep the background", "Plain background: make it transparent",
+                "Green screen: make it transparent", "Keep transparency if the video has it"));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, 0);
+        box.addView(label("Background"));
+        box.addView(bg);
+        box.addView(label(ClipCreatorUpload.BG_NOTE));
+        new AlertDialog.Builder(this)
+                .setTitle("Before picking a video")
+                .setMessage("Confirm that everyone shown in the video is an adult, and that you have the right to use it.\n\n"
+                        + "Don't use videos of minors or anyone young-looking, or sexual videos of real people. "
+                        + "The phone can't check this for you.")
+                .setView(box)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Everyone is an adult and I have the right", (d, w) -> openPicker(bg.getSelectedItemPosition()))
+                .show();
+    }
+
+    private int pendingBg = ClipCreatorUpload.BG_KEEP;
+
+    private void openPicker(int bgMode) {
+        pendingBg = bgMode;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("video/*");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(i, REQ_PICK_VIDEO);
+        } catch (RuntimeException e) {
+            status.setText("No file picker is available on this phone.");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_PICK_VIDEO) return;
+        if (res != RESULT_OK || data == null || data.getData() == null) { status.setText("No video picked."); return; }
+        importVideo(data.getData(), pendingBg);
+    }
+
+    private void importVideo(final Uri uri, final int bgMode) {
+        if (importing) return;
+        long size = ClipCreatorVideo.reportedSize(getContentResolver(), uri);
+        if (size > ClipCreatorUpload.MAX_BYTES) {
+            status.setText("That video is larger than " + (ClipCreatorUpload.MAX_BYTES / (1024 * 1024)) + " MB.");
+            return;
+        }
+        importing = true;
+        importCancel = false;
+        cancelImport.setVisibility(View.VISIBLE);
+        status.setText("Reading the video…");
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            File tmp = null;
+            ClipCreatorVideo.Result result = null;
+            String error = null;
+            boolean cancelled = false;
+            ClipCreatorVideo.Cancel cancel = new ClipCreatorVideo.Cancel() {
+                @Override public boolean cancelled() { return importCancel; }
+                @Override public void progress(int done, int total) {
+                    ui.post(() -> { if (importing) status.setText("Reading the video… frame " + done + " of " + total); });
+                }
+            };
+            try {
+                tmp = ClipCreatorVideo.copyToTemp(app, uri, cancel);
+                result = ClipCreatorVideo.decode(tmp, bgMode, cancel);
+            } catch (ClipCreatorVideo.Cancelled c) {
+                cancelled = true;
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
+                error = e instanceof OutOfMemoryError ? "not enough memory for that video" : e.getMessage();
+            } finally {
+                if (tmp != null && !tmp.delete() && tmp.exists()) tmp.deleteOnExit();
+            }
+            final ClipCreatorVideo.Result fr = result;
+            final String ferr = error;
+            final boolean fcancel = cancelled;
+            ui.post(() -> finishImport(fr, ferr, fcancel));
+        }, "clip-creator-video").start();
+    }
+
+    private void finishImport(ClipCreatorVideo.Result r, String error, boolean cancelled) {
+        importing = false;
+        cancelImport.setVisibility(View.GONE);
+        if (cancelled || importCancel) {
+            if (r != null) ClipCreatorVideo.recycle(r.frames);
+            status.setText("Video import cancelled. Nothing was kept.");
+            return;
+        }
+        if (r == null) {
+            status.setText("Couldn't use that video: " + (error == null ? "unknown error" : error));
+            return;
+        }
+        freeUploaded();
+        uploaded = new ArrayList<>(r.frames);
+        uploadedBackground = r.background;
+        useUploadBox.setEnabled(true);
+        useUploadBox.setChecked(true);
+        useUploaded = true;
+        String bg;
+        switch (uploadedBackground) {
+            case "plain": bg = "The plain background was made transparent."; break;
+            case "green": bg = "The green background was made transparent."; break;
+            case "alpha": bg = "The video's transparency was kept."; break;
+            case "not plain": bg = "The background isn't plain, so it was kept. The phone can't cut a person out of a busy background."; break;
+            case "not green": bg = "The background isn't a plain green screen, so it was kept."; break;
+            case "no transparency": bg = "The phone's decoder gave no transparency for this video, so the background was kept."; break;
+            case "partly": bg = "The background could only be made transparent on some frames."; break;
+            default: bg = "The background was kept.";
+        }
+        status.setText("Video read: " + uploaded.size() + " frames. " + bg + " Tap Preview.");
+    }
+
+    private void freeUploaded() {
+        if (uploaded != null) ClipCreatorVideo.recycle(uploaded);
+        uploaded = null;
+    }
+
+    private Src uploadedSrc() {
+        Src s = new Src();
+        s.w = ClipCreatorUpload.CANVAS;
+        s.h = ClipCreatorUpload.CANVAS;
+        s.fps = ClipCreatorUpload.FPS;
+        s.baseline = ClipCreatorUpload.BASELINE;
+        // Copies: the preview recycles its frames, and the uploaded frames must stay usable.
+        for (Bitmap b : uploaded) s.frames.add(b.copy(Bitmap.Config.ARGB_8888, false));
+        return s;
+    }
+
+    /** True when a saved clip was made from an uploaded video (marked in its own json). */
+    private boolean isUploadedClip(String n) {
+        File js = new File(new File(userDir(), n), n + ".json");
+        if (!js.isFile()) return false;
+        try { return new JSONObject(readText(js)).optBoolean("from_upload", false); } catch (Exception e) { return false; }
+    }
+
+    private boolean footageInUse() {
+        if (useUploaded && uploaded != null && !uploaded.isEmpty()) return true;
+        if (names.isEmpty()) return false;
+        String a = names.get(Math.max(0, Math.min(names.size() - 1, first.getSelectedItemPosition())));
+        if (isUploadedClip(a)) return true;
+        int sp = second.getSelectedItemPosition();
+        return join.isChecked() && sp > 0 && sp - 1 < names.size() && isUploadedClip(names.get(sp - 1));
+    }
+
+    // ---------------- planning with the phone's local model (added) ----------------
+
+    /**
+     * Asks the model the app already has loaded (LocalLlm, in-process, no network) for a plan,
+     * reads it strictly, and falls back to the keyword reading when the model is missing, busy
+     * with chat, or answers with anything but a valid plan. Never loads or downloads a model.
+     */
+    private void planWithModel() {
+        final String typed = request.getText().toString().trim();
+        if (typed.isEmpty()) { status.setText("Type a request first."); return; }
+        String why = ClipCreatorUpload.refusal(typed, footageInUse());
+        if (why != null) { status.setText(why); return; }
+        if (modelBusy) return;
+        final ClipCreatorPlan.Recipe base = uiRecipe();
+        String path = Prefs.modelPath(this);
+        if (path == null || !new File(path).isFile() || !LocalLlm.loaded(path) || ChatActivity.generating()) {
+            fallbackPlan(base, path == null || !LocalLlm.loaded(path) ? "no local model is loaded" : "chat is using the model");
+            return;
+        }
+        modelBusy = true;
+        planModel.setEnabled(false);
+        status.setText("Asking the local model…");
+        final String p = path;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            String reply = null, problem = null;
+            try {
+                LocalLlm llm = LocalLlm.get(app, p, ModelConfig.active(app));
+                ModelConfig cfg = ModelConfig.active(app).copy();
+                cfg.maxTokens = 80;
+                cfg.temperature = 0.2f;
+                List<String[]> turns = new ArrayList<>();
+                turns.add(new String[] {"system", ClipCreatorUpload.MODEL_SYSTEM});
+                turns.add(new String[] {"user", typed.length() > ClipCreatorPlan.MAX_REQUEST ? typed.substring(0, ClipCreatorPlan.MAX_REQUEST) : typed});
+                LocalLlm.Reply rr = llm.chat(turns, cfg, soFar -> !ChatActivity.generating());
+                if (rr.stopped) problem = "chat needed the model";
+                else if (rr.failed) problem = "the model failed";
+                else reply = rr.text;
+            } catch (Exception | LinkageError e) {
+                problem = "the model isn't available";
+            }
+            final String fr = reply, fp = problem;
+            ui.post(() -> {
+                modelBusy = false;
+                planModel.setEnabled(true);
+                ClipCreatorPlan.Recipe plan = fp == null ? ClipCreatorUpload.parseModelPlan(fr, base) : null;
+                if (plan == null) { fallbackPlan(base, fp != null ? fp : "the model's answer wasn't a valid plan"); return; }
+                String again = ClipCreatorUpload.refusal(request.getText().toString(), footageInUse());
+                if (again != null) { status.setText(again); return; }
+                showRecipe(plan);
+                status.setText("Local model planned: " + plan.describe() + ". Tap Preview.");
+            });
+        }, "clip-creator-plan").start();
+    }
+
+    private void fallbackPlan(ClipCreatorPlan.Recipe base, String why) {
+        ClipCreatorPlan.Recipe r = ClipCreatorPlan.fromRequest(request.getText().toString(), base);
+        if (r == null) { status.setText("Refused: only adult characters. Requests involving minors or young-looking characters aren't made."); return; }
+        showRecipe(r);
+        status.setText("Used the keyword reading (" + why + "): " + r.describe() + ". Tap Preview.");
+    }
+
+    private void showRecipe(ClipCreatorPlan.Recipe r) {
+        speed.setSelection(r.speed < 1f ? 1 : r.speed > 1f ? 2 : 0);
+        reverse.setChecked(r.reverse);
+        pingPong.setChecked(r.pingPong);
+        zoom.setSelection(r.zoom >= 2f ? 3 : r.zoom >= 1.5f ? 2 : r.zoom > 1f ? 1 : 0);
+        join.setChecked(r.join);
     }
 }

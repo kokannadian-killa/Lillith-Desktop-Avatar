@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# lillith-update: check GitHub Releases for the newest Lillith Arch release and
+# install it in resumable pieces after your confirmation.
+#
+# Usage:
+#   lillith-update [--check] [--yes] [--tag TAG] [--lean|--no-lean] [--keep-download]
+#
+# Preserves ~/.config/lillith/config.toml and all downloaded GGUF models.
+# Nothing is downloaded or installed without an explicit Yes (or --yes).
+
+set -euo pipefail
+
+REPO="${LILLITH_REPO:-kokannadian-killa/Lillith-Desktop-Avatar}"
+API="${LILLITH_GH_API:-https://api.github.com}"
+CHECK_ONLY=0
+YES=0
+WANT_TAG=""
+EXTRA_ARGS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --check) CHECK_ONLY=1 ;;
+    -y|--yes) YES=1; EXTRA_ARGS+=(--yes) ;;
+    --tag) WANT_TAG="${2:?--tag needs a release tag}"; shift ;;
+    --tag=*) WANT_TAG="${1#*=}" ;;
+    --no-lean) EXTRA_ARGS+=(--no-lean) ;;
+    --lean) EXTRA_ARGS+=(--lean) ;;
+    --keep-download) EXTRA_ARGS+=(--keep-download) ;;
+    -h|--help)
+      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+command -v curl >/dev/null 2>&1 || { echo "curl is required for lillith-update" >&2; exit 1; }
+
+cur_ver=""
+cur_sha=""
+if command -v pacman >/dev/null 2>&1; then
+  cur_ver="$(pacman -Q lillith-bin 2>/dev/null | awk '{print $2}' || true)"
+  cur_sha="$(printf '%s' "$cur_ver" | sed -n 's/^0\.0\.1\.\([0-9a-fA-F]\{7,\}\).*/\1/p')"
+fi
+echo "Current installed build: ${cur_ver:-not installed via lillith-bin}"
+
+if [[ -z "$WANT_TAG" ]]; then
+  json="$(curl -fsSL --connect-timeout 10 --max-time 20 \
+    -H 'Accept: application/vnd.github+json' \
+    -H 'User-Agent: Lillith-Updater' \
+    "$API/repos/$REPO/releases?per_page=20")" || {
+      echo "Could not reach GitHub Releases (offline or rate-limited). Try again later." >&2
+      exit 1
+    }
+  WANT_TAG="$(python3 -c '
+import json, sys
+rels = json.load(sys.stdin)
+arch = [r for r in rels if not r.get("draft") and str(r.get("tag_name", "")).endswith("-arch")]
+arch.sort(key=lambda r: str(r.get("published_at") or ""), reverse=True)
+print(arch[0]["tag_name"] if arch else "")
+' <<<"$json")"
+  if [[ -z "$WANT_TAG" ]]; then
+    echo "No matching *-arch release found on GitHub." >&2
+    exit 1
+  fi
+fi
+
+new_sha="$(printf '%s' "$WANT_TAG" | sed -n 's/^test-build-\([0-9a-fA-F]\{7,\}\)-arch$/\1/p')"
+echo "Newest Arch release:     $WANT_TAG"
+
+if [[ -n "$cur_sha" && -n "$new_sha" && "${cur_sha,,}" == "${new_sha,,}"* ]]; then
+  echo "Already up to date ($WANT_TAG)."
+  exit 0
+fi
+
+if [[ "$CHECK_ONLY" == 1 ]]; then
+  echo "Update available: $WANT_TAG"
+  exit 10
+fi
+
+if [[ "$YES" != 1 ]]; then
+  printf 'Download and install %s in resumable pieces? (Config and models are kept) [y/N] ' "$WANT_TAG"
+  read -r ans || ans=""
+  case "${ans,,}" in
+    y|yes) ;;
+    *) echo "Update cancelled."; exit 0 ;;
+  esac
+fi
+
+WORK="${XDG_CACHE_HOME:-$HOME/.cache}/lillith-install/update"
+mkdir -p "$WORK"
+# One file per release tag, so curl -C - can resume a partial download of
+# this release but can never append onto an older installer.
+safe_tag="$(printf '%s' "$WANT_TAG" | tr -c 'A-Za-z0-9._-' '_')"
+INST="$WORK/Lillith-Install-$safe_tag.sh"
+URL="https://github.com/$REPO/releases/download/$WANT_TAG/Lillith-Install.sh"
+SUMS_URL="https://github.com/$REPO/releases/download/$WANT_TAG/SHA256SUMS"
+
+allowed_download_url() {
+  local url="$1" rest host
+  [[ $url == https://* ]] || return 1
+  [[ $url != *[[:space:][:cntrl:]\\]* ]] || return 1
+  rest="${url#https://}"
+  host="${rest%%[/?#]*}"
+  case "$host" in
+    github.com|objects.githubusercontent.com|release-assets.githubusercontent.com) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Follow redirects manually, validating each destination before contacting it.
+download_validated() {
+  local current="$1" dest="$2" retry="$3" resume="$4" hop code rc headers location before host
+  headers="$dest.headers"
+  for hop in 0 1 2 3 4 5; do
+    if ! allowed_download_url "$current"; then
+      echo "Refusing disallowed download URL." >&2
+      return 1
+    fi
+    before=""
+    if [[ -f $dest ]]; then before="$(wc -c < "$dest" | tr -d ' ')"; fi
+    rm -f -- "$headers"
+    local -a opts=(-fsS --globoff --proto =https --retry "$retry" --connect-timeout 15)
+    [[ $resume != 1 ]] || opts+=(-C -)
+    rc=0
+    code="$(curl "${opts[@]}" -D "$headers" -o "$dest" -w '%{http_code}' --url "$current" 2>"$headers.err")" || rc=$?
+    location=""
+    if [[ -f $headers ]]; then
+      location="$(awk 'tolower($1) == "location:" { sub(/^[^:]*:[ \t]*/, ""); sub(/\r$/, ""); v=$0 } END { print v }' "$headers")"
+    fi
+    rm -f -- "$headers"
+    if [[ $rc == 33 ]] && [[ $code == 301 || $code == 302 || $code == 303 || $code == 307 || $code == 308 ]]; then
+      : # A resumed download reports 33 when the release URL redirects.
+    elif [[ -f $headers.err ]]; then
+      cat -- "$headers.err" >&2
+    fi
+    rm -f -- "$headers.err"
+    case "$code" in
+      301|302|303|307|308)
+        if [[ -n $before ]]; then truncate -s "$before" "$dest"; else rm -f -- "$dest"; fi
+        [[ -n $location ]] || { echo "Download redirect has no location." >&2; return 1; }
+        if [[ $location == /* && $location != //* ]]; then
+          host="${current#https://}"
+          location="https://${host%%[/?#]*}$location"
+        fi
+        current="$location"
+        continue
+        ;;
+    esac
+    [[ $rc == 0 ]] || return "$rc"
+    [[ $code == 2?? ]] || { echo "Download returned HTTP $code." >&2; return 1; }
+    return 0
+  done
+  echo "Too many download redirects." >&2
+  return 1
+}
+
+if ! allowed_download_url "$URL" || ! allowed_download_url "$SUMS_URL"; then
+  echo "Refusing disallowed download URL." >&2
+  exit 1
+fi
+echo "Downloading installer from $URL ..."
+download_validated "$URL" "$INST" 10 1
+SUMS="$WORK/SHA256SUMS-$safe_tag"
+download_validated "$SUMS_URL" "$SUMS" 5 0
+want="$(awk '$2 == "Lillith-Install.sh" || $2 == "*Lillith-Install.sh" { print $1; exit }' "$SUMS")"
+if [[ -z $want ]]; then
+  echo "SHA256SUMS for $WANT_TAG has no Lillith-Install.sh entry; not running the installer." >&2
+  exit 1
+fi
+got="$(sha256sum "$INST" | awk '{print $1}')"
+if [[ "${got,,}" != "${want,,}" ]]; then
+  echo "Checksum mismatch for $INST (got $got, expected $want). Removing the download." >&2
+  rm -f -- "$INST"
+  exit 1
+fi
+echo "Checksum OK for Lillith-Install.sh ($WANT_TAG)."
+
+# Respect Settings > About > Keep my system lean. The helper itself also reads
+# this setting when an update uses the fallback installer.
+UPDATE_HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+for lean_helper in "$UPDATE_HERE/lillith-lean.sh" /opt/lillith/launch/lillith-lean.sh; do
+  if [[ -r $lean_helper ]]; then
+    # shellcheck source=/dev/null
+    . "$lean_helper"
+    if lillith_lean_disabled_by_config; then EXTRA_ARGS+=(--no-lean); fi
+    break
+  fi
+done
+[[ -z $new_sha ]] || export LILLITH_CURRENT_BUILD="$new_sha"
+chmod +x "$INST"
+bash "$INST" "${EXTRA_ARGS[@]}"
+
+# The update succeeded: remove the saved notice shown by the right-click menu.
+CHECK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/lillith/update-check.json"
+if [[ -f $CHECK_CACHE ]] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$CHECK_CACHE" "$WANT_TAG" <<'PY' || true
+import json, os, sys, tempfile
+path, tag = sys.argv[1:]
+with open(path) as f:
+    data = json.load(f)
+available = data.get("available")
+if isinstance(available, dict) and available.get("tag_name") == tag:
+    data["available"] = None
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".update-check-")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+PY
+fi

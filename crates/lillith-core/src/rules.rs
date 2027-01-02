@@ -397,6 +397,9 @@ mod tests {
         ("input.click.double", "event_input_click_double"),
         ("input.click.right", "event_input_click_right"),
         ("input.hover_long", "event_input_hover_long"),
+        // System-status reactions reusing existing event clips.
+        ("battery.charging", "event_usb_added"),
+        ("disk.full", "event_recycle_bin"),
     ];
 
     /// True art gaps: rules deliberately left without a clip (see
@@ -484,8 +487,8 @@ mod tests {
     #[test]
     fn counts_and_aliases() {
         let rs = RuleSet::bundled();
-        assert_eq!(rs.rules.len(), 59);
-        assert_eq!(MAPPED.len(), 59);
+        assert_eq!(rs.rules.len(), 61);
+        assert_eq!(MAPPED.len(), 61);
         assert_eq!(UNMAPPED.len(), 0);
         assert_eq!(rs.rules_without_clip().count(), 0);
         assert_eq!(KNOWN_EVENT_CLIPS.len(), 44);
