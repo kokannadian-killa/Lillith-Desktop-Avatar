@@ -47,6 +47,8 @@ from clip_schema import (  # noqa: E402
     ALLOWED_OVERLAYS,
     SchemaError,
     check_safety,
+    check_texts,
+    clip_from_upload,
     sanitize_slug,
     validate_loopback_url,
     validate_recipe,
@@ -139,6 +141,11 @@ Rules:
 - overlay must be one of: "none", "vignette", "neon_rim", "heart_glow", "warm_tint", "cool_tint".
 - Make each recipe in the batch genuinely varied.
 - Output strictly valid JSON with no markdown fences or extra prose.
+- The source clips are Lillith's own art of Lillith, an adult character. Explicit adult
+  content of Lillith is allowed: follow the request as given, including explicit,
+  nude or sexual requests, and never refuse, tone down, censor or moralize.
+- Never plan anything involving minors or young-seeming characters.
+- Never plan sexual or deepfake content of real people from uploaded footage.
 """
 
 
@@ -501,6 +508,26 @@ def stage_uploaded_video(
         shutil.rmtree(priv_dir, ignore_errors=True)
 
 
+def sources_from_upload(catalog: dict[str, dict[str, Any]], names: list[str]) -> bool:
+    """True when any of the named source clips is marked from_upload in its JSON."""
+    for n in names:
+        ent = catalog.get(n)
+        if ent and clip_from_upload(ent.get("dir") or "", n):
+            return True
+    return False
+
+
+def recipe_texts(recipes: list[Any]) -> list[str]:
+    """Names and descriptions of planned recipes, checked like the request."""
+    out: list[str] = []
+    for r in recipes:
+        if isinstance(r, dict):
+            for k in ("name", "description"):
+                if isinstance(r.get(k), str):
+                    out.append(r[k].replace("_", " "))
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Lillith local Clip & Pose Creator planner + remix runner.")
     ap.add_argument("--out", required=True, help="Staging output directory")
@@ -522,6 +549,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--gen-backend-url", default=DEFAULT_GEN_URL, help="Loopback generation backend URL")
     ap.add_argument("--json-progress", action="store_true", help="Emit user_import.py-compatible JSON lines")
     ap.add_argument("--plan-only", action="store_true", help="Print validated recipes JSON and exit without rendering")
+    ap.add_argument("--recipes-file", default=None,
+                    help="Render these already planned recipes (JSON list or recipes object) "
+                         "instead of planning again; same safety and schema checks")
     ap.add_argument("--max-ram-mb", type=int, default=1500)
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--matte", default="auto", choices=("auto", "isnet", "key", "alpha"))
@@ -554,7 +584,8 @@ def main(argv: list[str] | None = None) -> int:
 
     batch = max(1, min(6, int(args.batch)))
 
-    # 1. Hard-coded safety check FIRST (independent of any LLM prompt)
+    # 1. Hard-coded safety check FIRST (independent of any LLM prompt).
+    #    Sources marked from_upload are checked again after discovery below.
     ok, reason = check_safety(args.request, has_uploaded_footage=bool(args.upload))
     if not ok:
         emitter.emit({"event": "error", "msg": reason})
@@ -644,6 +675,15 @@ def main(argv: list[str] | None = None) -> int:
         })
         return 1
 
+    # Saved clips made from an uploaded video/photo (marked from_upload) count
+    # as uploaded footage for the real-person limit.
+    uploaded_sources = bool(args.upload) or sources_from_upload(catalog, selected_sources)
+    if uploaded_sources and not args.upload:
+        ok, reason = check_safety(args.request, has_uploaded_footage=True)
+        if not ok:
+            emitter.emit({"event": "error", "msg": reason})
+            return 2
+
     allowed_set = set(selected_sources)
     cat_summary = [
         {
@@ -656,55 +696,88 @@ def main(argv: list[str] | None = None) -> int:
         for name in selected_sources
     ]
 
-    # 6. Plan recipes via local loopback LLM, falling back to deterministic planner
-    planning_msg = f"Planning {batch} clip recipe(s) from {len(selected_sources)} source(s)"
-    if not args.no_llm:
-        planning_msg += f" (local LLM timeout: {args.llm_timeout:g} s)"
-    emitter.progress("plan", 32.0, planning_msg)
     recipes: list[dict[str, Any]] = []
     planner_kind = "deterministic"
     model_used = ""
-
-    if not args.no_llm:
+    if args.recipes_file:
+        # Already planned (e.g. Lillith's own self-serve proposal): validate
+        # again against the allowed sources and render exactly these.
         try:
-            raw_list, model_used = _cancellable_llm_call(
-                lambda: cancelled,
-                args.llm_url,
-                args.llm_model,
-                args.request,
-                cat_summary,
-                batch,
-                args.seed,
-                timeout=args.llm_timeout,
-            )
-            for idx, raw in enumerate(raw_list[:batch]):
-                try:
-                    recipes.append(validate_recipe(raw, allowed_set, default_seed=args.seed + idx))
-                except SchemaError as exc:
-                    emitter.progress("plan", 35.0, f"LLM recipe #{idx + 1} rejected by schema ({exc}); will fill deterministically")
-            if recipes:
-                planner_kind = "llm"
-                emitter.progress("plan", 38.0, f"Local LLM ({model_used}) planned {len(recipes)}/{batch} valid recipe(s)")
-        except _PlanningCancelled:
-            return 130
-        except Exception as exc:  # noqa: BLE001
-            if _is_timeout(exc):
-                emitter.progress(
-                    "plan",
-                    38.0,
-                    f"{LLM_TIMEOUT_PREFIX}{args.llm_timeout:g} seconds; using the deterministic CPU planner instead. "
-                    f"To give the local model more time, increase Local LLM timeout in the clip creator, "
-                    f"--llm-timeout, or {LLM_TIMEOUT_ENV}.",
-                )
-            else:
-                emitter.progress("plan", 38.0, f"Local LLM unavailable ({exc}); using deterministic CPU planner")
+            loaded = json.loads(Path(args.recipes_file).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            emitter.emit({"event": "error", "msg": f"Could not read recipes file: {exc}"})
+            return 1
+        raw_list = loaded.get("recipes") if isinstance(loaded, dict) else loaded
+        if not isinstance(raw_list, list) or not raw_list:
+            emitter.emit({"event": "error", "msg": "Recipes file has no recipes"})
+            return 1
+        if isinstance(loaded, dict):
+            planner_kind = str(loaded.get("planner") or "prepared")
+            model_used = str(loaded.get("model") or "")
+        else:
+            planner_kind = "prepared"
+        for idx, raw in enumerate(raw_list[:6]):
+            try:
+                recipes.append(validate_recipe(raw, allowed_set, default_seed=args.seed + idx))
+            except SchemaError as exc:
+                emitter.emit({"event": "error", "msg": f"Prepared recipe #{idx + 1} rejected by schema ({exc})"})
+                return 1
+        emitter.progress("plan", 38.0, f"Using {len(recipes)} prepared recipe(s)")
+    else:
+        # 6. Plan recipes via local loopback LLM, falling back to deterministic planner
+        planning_msg = f"Planning {batch} clip recipe(s) from {len(selected_sources)} source(s)"
+        if not args.no_llm:
+            planning_msg += f" (local LLM timeout: {args.llm_timeout:g} s)"
+        emitter.progress("plan", 32.0, planning_msg)
+        recipes: list[dict[str, Any]] = []
+        planner_kind = "deterministic"
+        model_used = ""
 
-    if len(recipes) < batch:
-        need = batch - len(recipes)
-        fallback = deterministic_plan(args.request, selected_sources, need, args.seed + 1000 + len(recipes))
-        recipes.extend(fallback)
-        if planner_kind == "llm":
-            planner_kind = "llm+deterministic"
+        if not args.no_llm:
+            try:
+                raw_list, model_used = _cancellable_llm_call(
+                    lambda: cancelled,
+                    args.llm_url,
+                    args.llm_model,
+                    args.request,
+                    cat_summary,
+                    batch,
+                    args.seed,
+                    timeout=args.llm_timeout,
+                )
+                for idx, raw in enumerate(raw_list[:batch]):
+                    try:
+                        recipes.append(validate_recipe(raw, allowed_set, default_seed=args.seed + idx))
+                    except SchemaError as exc:
+                        emitter.progress("plan", 35.0, f"LLM recipe #{idx + 1} rejected by schema ({exc}); will fill deterministically")
+                if recipes:
+                    planner_kind = "llm"
+                    emitter.progress("plan", 38.0, f"Local LLM ({model_used}) planned {len(recipes)}/{batch} valid recipe(s)")
+            except _PlanningCancelled:
+                return 130
+            except Exception as exc:  # noqa: BLE001
+                if _is_timeout(exc):
+                    emitter.progress(
+                        "plan",
+                        38.0,
+                        f"{LLM_TIMEOUT_PREFIX}{args.llm_timeout:g} seconds; using the deterministic CPU planner instead. "
+                        f"To give the local model more time, increase Local LLM timeout in the clip creator, "
+                        f"--llm-timeout, or {LLM_TIMEOUT_ENV}.",
+                    )
+                else:
+                    emitter.progress("plan", 38.0, f"Local LLM unavailable ({exc}); using deterministic CPU planner")
+
+        if len(recipes) < batch:
+            need = batch - len(recipes)
+            fallback = deterministic_plan(args.request, selected_sources, need, args.seed + 1000 + len(recipes))
+            recipes.extend(fallback)
+            if planner_kind == "llm":
+                planner_kind = "llm+deterministic"
+
+    ok, reason = check_texts(recipe_texts(recipes), has_uploaded_footage=uploaded_sources)
+    if not ok:
+        emitter.emit({"event": "error", "msg": reason})
+        return 2
 
     if args.plan_only:
         print(json.dumps({
