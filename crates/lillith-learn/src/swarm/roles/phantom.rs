@@ -370,6 +370,19 @@ fn has_word(text: &str, words: &[&str]) -> bool {
 }
 
 const BT: char = '\u{60}';
+/// Trims punctuation around a word but keeps a leading ".." so an escape
+/// is still seen as one.
+fn trim_word(w: &str) -> &str {
+    let lead: &[char] = &[',', ';', ':', ')', '(', '"', '\'', ' ', BT];
+    let w = w.trim_start_matches(lead);
+    let w = if w.starts_with('.') && !w.starts_with("..") {
+        w.trim_start_matches('.')
+    } else {
+        w
+    };
+    w.trim_end_matches(TRIM)
+}
+
 const TRIM: &[char] = &[',', ';', ':', '.', ')', '(', '"', '\'', ' ', BT];
 
 /// Path-like words in a title: quoted text without spaces, words with a
@@ -377,7 +390,7 @@ const TRIM: &[char] = &[',', ';', ':', '.', ')', '(', '"', '\'', ' ', BT];
 fn path_words(title: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut push = |w: &str| {
-        let w = w.trim_matches(TRIM);
+        let w = trim_word(w);
         if !w.is_empty() && !out.iter().any(|o| o == w) && out.len() < MAX_ACTIONS_PER_STEP {
             out.push(w.to_string());
         }
@@ -393,7 +406,7 @@ fn path_words(title: &str) -> Vec<String> {
         }
     }
     for raw in title.split_whitespace() {
-        let w = raw.trim_matches(TRIM);
+        let w = trim_word(raw);
         if w.is_empty() || w.contains("://") {
             continue;
         }
@@ -484,7 +497,7 @@ fn actions_of(title: &str) -> (Vec<Guess>, Vec<String>) {
     if web {
         let url = title
             .split_whitespace()
-            .map(|w| w.trim_matches(TRIM))
+            .map(|w| trim_word(w))
             .find(|w| w.starts_with("http://") || w.starts_with("https://"))
             .unwrap_or("")
             .to_string();
