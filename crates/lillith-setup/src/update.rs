@@ -14,6 +14,8 @@ pub const DEFAULT_REPO: &str = "kokannadian-killa/Lillith-Desktop-Avatar";
 pub const UPDATE_CHECK_INTERVAL_SECS: u64 = 24 * 60 * 60;
 /// Short git SHA embedded at compile time.
 pub const BUILD_SHA: &str = env!("LILLITH_BUILD_SHA");
+/// UTC commit date of the embedded build, or empty when unknown.
+pub const BUILD_DATE: &str = env!("LILLITH_BUILD_DATE");
 
 /// Release tag suffix per platform.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,6 +88,9 @@ pub struct UpdateCandidate {
 pub struct UpdateCheckCache {
     pub last_check_epoch: u64,
     pub available: Option<UpdateCandidate>,
+    /// Build that was running when this cache was written.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checked_build: Option<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -227,16 +232,82 @@ pub fn save_cache_to(path: &Path, cache: &UpdateCheckCache) {
     }
 }
 
+fn numeric_version(tag: &str) -> Option<Vec<u64>> {
+    let t = tag.strip_prefix('v').unwrap_or(tag);
+    if t.is_empty() {
+        return None;
+    }
+    let mut parts = t
+        .split('.')
+        .map(|p| {
+            if !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) {
+                p.parse::<u64>().ok()
+            } else {
+                None
+            }
+        })
+        .collect::<Option<Vec<_>>>()?;
+    while parts.len() < 3 {
+        parts.push(0);
+    }
+    Some(parts)
+}
+
+/// True when the installed build is the same as, or newer than, the candidate.
+fn candidate_is_obsolete(cand: &UpdateCandidate, current_sha: &str, current_date: &str) -> bool {
+    if let Some(sha) = cand
+        .sha
+        .as_deref()
+        .or_else(|| extract_tag_sha(&cand.tag_name))
+    {
+        if sha_matches(current_sha, sha) {
+            return true;
+        }
+    } else if let (Some(current), Some(found)) = (
+        numeric_version(env!("CARGO_PKG_VERSION")),
+        numeric_version(&cand.tag_name),
+    ) {
+        return current >= found;
+    }
+    // Test releases are identified by commit hashes. A commit made after the
+    // found release was published already contains that release or something newer.
+    !current_date.is_empty()
+        && cand.published_at.ends_with('Z')
+        && current_date >= cand.published_at.as_str()
+}
+
+fn prune_stale_cache(
+    path: &Path,
+    current_sha: &str,
+    current_date: &str,
+) -> Option<UpdateCandidate> {
+    let mut cache = load_cache_from(path);
+    let cand = cache.available.clone()?;
+    if candidate_is_obsolete(&cand, current_sha, current_date) {
+        cache.available = None;
+        save_cache_to(path, &cache);
+        None
+    } else {
+        Some(cand)
+    }
+}
+
+/// Clears the saved update notice after a successful update.
+fn clear_update_cache(path: &Path, installed: &UpdateCandidate) {
+    let mut cache = load_cache_from(path);
+    if cache
+        .available
+        .as_ref()
+        .is_some_and(|c| c.tag_name == installed.tag_name)
+    {
+        cache.available = None;
+        save_cache_to(path, &cache);
+    }
+}
+
 /// Returns a previously cached update candidate without touching the network.
 pub fn cached_update() -> Option<UpdateCandidate> {
-    let cache = load_cache_from(&cache_path());
-    let cand = cache.available?;
-    if let Some(csha) = cand.sha.as_deref() {
-        if sha_matches(BUILD_SHA, csha) {
-            return None;
-        }
-    }
-    Some(cand)
+    prune_stale_cache(&cache_path(), BUILD_SHA, BUILD_DATE)
 }
 
 #[cfg(not(target_os = "android"))]
@@ -357,10 +428,12 @@ fn decode_chunked(mut input: &[u8]) -> Result<Vec<u8>, UpdateError> {
 /// Immediately checks GitHub Releases and updates the local cache.
 pub fn check_now() -> Result<Option<UpdateCandidate>, UpdateError> {
     let releases = fetch_releases_github(DEFAULT_REPO)?;
-    let cand = select_newest_release(&releases, PlatformSuffix::current(), Some(BUILD_SHA));
+    let cand = select_newest_release(&releases, PlatformSuffix::current(), Some(BUILD_SHA))
+        .filter(|c| !candidate_is_obsolete(c, BUILD_SHA, BUILD_DATE));
     let cache = UpdateCheckCache {
         last_check_epoch: now_epoch_secs(),
         available: cand.clone(),
+        checked_build: Some(BUILD_SHA.to_string()),
     };
     save_cache_to(&cache_path(), &cache);
     Ok(cand)
@@ -371,7 +444,12 @@ pub fn check_if_due(auto_check_enabled: bool) -> Option<UpdateCandidate> {
     let path = cache_path();
     let cache = load_cache_from(&path);
     let now = now_epoch_secs();
-    if !should_check_now(cache.last_check_epoch, now, auto_check_enabled) {
+    let build_changed = cache.checked_build.as_deref().map_or(path.exists(), |b| {
+        b != BUILD_SHA && !sha_matches(b, BUILD_SHA)
+    });
+    let due = should_check_now(cache.last_check_epoch, now, auto_check_enabled)
+        || (auto_check_enabled && build_changed);
+    if !due {
         return cached_update();
     }
     match check_now() {
@@ -381,10 +459,174 @@ pub fn check_if_due(auto_check_enabled: bool) -> Option<UpdateCandidate> {
             // keeping any previously known candidate.
             let mut next = cache;
             next.last_check_epoch = now;
+            next.checked_build = Some(BUILD_SHA.to_string());
+            if next
+                .available
+                .as_ref()
+                .is_some_and(|c| candidate_is_obsolete(c, BUILD_SHA, BUILD_DATE))
+            {
+                next.available = None;
+            }
             save_cache_to(&path, &next);
             next.available
         }
     }
+}
+
+/// Accept only HTTPS downloads from GitHub's release hosts.
+pub fn validate_download_url(url: &str) -> Result<(), UpdateError> {
+    let refuse = || {
+        let safe = url.split(['?', '#']).next().unwrap_or("");
+        UpdateError::Host(safe.to_string())
+    };
+    let rest = url.strip_prefix("https://").ok_or_else(refuse)?;
+    if url
+        .bytes()
+        .any(|b| !b.is_ascii() || b <= 0x20 || b == 0x7f || b == b'\\')
+    {
+        return Err(refuse());
+    }
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    match host {
+        "github.com" | "objects.githubusercontent.com" | "release-assets.githubusercontent.com" => {
+            Ok(())
+        }
+        _ => Err(refuse()),
+    }
+}
+
+/// Follows redirects one hop at a time so every URL handed to curl is validated.
+#[cfg(target_os = "linux")]
+fn download_validated(url: &str, dest: &Path, resume: bool) -> Result<(), UpdateError> {
+    use std::fs::{self, OpenOptions};
+
+    validate_download_url(url)?;
+    let mut header_name = dest.as_os_str().to_os_string();
+    header_name.push(".headers");
+    let headers = PathBuf::from(header_name);
+    let mut current = url.to_string();
+    let result = (|| {
+        for _ in 0..=5 {
+            validate_download_url(&current)?;
+            let before = fs::metadata(dest).ok().map(|m| m.len());
+            let _ = fs::remove_file(&headers);
+            let mut cmd = crate::proc::command("curl");
+            cmd.args(["-fsS", "--globoff", "--proto", "=https"]);
+            if resume {
+                cmd.args(["-C", "-", "--retry", "10"]);
+            } else {
+                cmd.args(["--retry", "5"]);
+            }
+            let out = cmd
+                .arg("-D")
+                .arg(&headers)
+                .arg("-o")
+                .arg(dest)
+                .args(["-w", "%{http_code}", "--url", &current])
+                .output()
+                .map_err(|e| UpdateError::Install(e.to_string()))?;
+            let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            let redirect = matches!(code.as_str(), "301" | "302" | "303" | "307" | "308");
+            // curl exits with 33 when a resumed request receives GitHub's redirect.
+            if !(out.stderr.is_empty() || (redirect && out.status.code() == Some(33))) {
+                eprint!("{}", String::from_utf8_lossy(&out.stderr));
+            }
+            let header_text = fs::read_to_string(&headers).unwrap_or_default();
+            let _ = fs::remove_file(&headers);
+            if matches!(code.as_str(), "301" | "302" | "303" | "307" | "308") {
+                // Discard any redirect body while keeping a previously downloaded part.
+                match before {
+                    Some(len) => {
+                        OpenOptions::new()
+                            .write(true)
+                            .open(dest)
+                            .and_then(|f| f.set_len(len))
+                            .map_err(|e| UpdateError::Install(e.to_string()))?;
+                    }
+                    None => {
+                        let _ = fs::remove_file(dest);
+                    }
+                }
+                let location = header_text
+                    .lines()
+                    .filter_map(|l| l.split_once(':'))
+                    .filter(|(k, _)| k.eq_ignore_ascii_case("location"))
+                    .map(|(_, v)| v.trim().to_string())
+                    .next_back()
+                    .ok_or_else(|| {
+                        UpdateError::Install("download redirect has no location".into())
+                    })?;
+                current = if location.starts_with('/') && !location.starts_with("//") {
+                    let host = current["https://".len()..]
+                        .split(['/', '?', '#'])
+                        .next()
+                        .unwrap_or("");
+                    format!("https://{host}{location}")
+                } else {
+                    location
+                };
+                validate_download_url(&current)?;
+                continue;
+            }
+            if !out.status.success() {
+                return Err(UpdateError::Install(format!(
+                    "curl exited with {}",
+                    out.status
+                )));
+            }
+            if !code.starts_with('2') {
+                return Err(UpdateError::Install(format!(
+                    "download returned HTTP {code}"
+                )));
+            }
+            return Ok(());
+        }
+        Err(UpdateError::Install("too many download redirects".into()))
+    })();
+    let _ = fs::remove_file(&headers);
+    result
+}
+
+/// Directory of a per-user install, based on the running executable.
+#[cfg(target_os = "linux")]
+pub fn user_install_dir_for(exe: &Path) -> Option<PathBuf> {
+    let dir = exe.parent()?;
+    if exe.starts_with("/opt/lillith")
+        || dir == Path::new("/usr/bin")
+        || dir == Path::new("/bin")
+        || dir == Path::new("/usr/sbin")
+    {
+        None
+    } else {
+        Some(dir.to_path_buf())
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub fn current_user_install_dir() -> Option<PathBuf> {
+    user_install_dir_for(&std::env::current_exe().ok()?)
+}
+
+#[cfg(target_os = "linux")]
+fn lean_disabled_in(config: &Path) -> bool {
+    std::fs::read_to_string(config)
+        .ok()
+        .and_then(|s| s.parse::<toml_edit::DocumentMut>().ok())
+        .and_then(|d| {
+            d.get("maintenance")
+                .and_then(|m| m.get("keep_system_lean"))
+                .and_then(|v| v.as_bool())
+        })
+        == Some(false)
+}
+
+#[cfg(target_os = "linux")]
+fn lean_disabled() -> bool {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
+    base.is_some_and(|b| lean_disabled_in(&b.join("lillith").join("config.toml")))
 }
 
 /// User-gated installer runner: MUST only be invoked after explicit user Yes.
@@ -393,18 +635,38 @@ pub fn check_if_due(auto_check_enabled: bool) -> Option<UpdateCandidate> {
 pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, UpdateError> {
     #[cfg(target_os = "linux")]
     {
-        use std::process::Command;
-        for bin in ["/usr/bin/lillith-update", "/opt/lillith/launch/lillith-update"] {
-            if Path::new(bin).is_file() {
-                let status = Command::new(bin)
-                    .args(["--tag", &candidate.tag_name, "--yes"])
+        if let Some(url) = candidate.installer_url.as_deref() {
+            validate_download_url(url)?;
+        }
+        let sums_url = format!(
+            "https://github.com/{DEFAULT_REPO}/releases/download/{}/SHA256SUMS",
+            candidate.tag_name
+        );
+        validate_download_url(&sums_url)?;
+        let skip_lean = lean_disabled();
+        let mut bins: Vec<PathBuf> = Vec::new();
+        if let Some(dir) = current_user_install_dir() {
+            bins.push(dir.join("lillith-update"));
+        }
+        bins.push(PathBuf::from("/usr/bin/lillith-update"));
+        bins.push(PathBuf::from("/opt/lillith/launch/lillith-update"));
+        for bin in bins {
+            if bin.is_file() {
+                let mut cmd = crate::proc::command(&bin);
+                cmd.args(["--tag", &candidate.tag_name, "--yes"]);
+                if skip_lean {
+                    cmd.arg("--no-lean");
+                }
+                let status = cmd
                     .status()
                     .map_err(|e| UpdateError::Install(e.to_string()))?;
                 if status.success() {
+                    clear_update_cache(&cache_path(), candidate);
                     return Ok(format!("Updated to {}", candidate.tag_name));
                 }
                 return Err(UpdateError::Install(format!(
-                    "{bin} exited with {status}"
+                    "{} exited with {status}",
+                    bin.display()
                 )));
             }
         }
@@ -412,6 +674,7 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
             .installer_url
             .as_deref()
             .ok_or_else(|| UpdateError::Install("release has no installer URL".into()))?;
+        validate_download_url(url)?;
         let dir = cache_path()
             .parent()
             .unwrap_or_else(|| Path::new("/tmp"))
@@ -423,34 +686,9 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
             .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') { c } else { '_' })
             .collect();
         let script = dir.join(format!("Lillith-Install-{safe_tag}.sh"));
-        let dl = Command::new("curl")
-            .args([
-                "-fL",
-                "-C",
-                "-",
-                "--retry",
-                "10",
-                "-o",
-                &script.to_string_lossy(),
-                url,
-            ])
-            .status()
-            .map_err(|e| UpdateError::Install(e.to_string()))?;
-        if !dl.success() {
-            return Err(UpdateError::Install(format!("curl exited with {dl}")));
-        }
+        download_validated(url, &script, true)?;
         let sums = dir.join(format!("SHA256SUMS-{safe_tag}"));
-        let sums_url = format!(
-            "https://github.com/{DEFAULT_REPO}/releases/download/{}/SHA256SUMS",
-            candidate.tag_name
-        );
-        let sd = Command::new("curl")
-            .args(["-fsSL", "--retry", "5", "-o", &sums.to_string_lossy(), &sums_url])
-            .status()
-            .map_err(|e| UpdateError::Install(e.to_string()))?;
-        if !sd.success() {
-            return Err(UpdateError::Install(format!("checksum download exited with {sd}")));
-        }
+        download_validated(&sums_url, &sums, false)?;
         let sums_text = std::fs::read_to_string(&sums).unwrap_or_default();
         let want = sums_text.lines().find_map(|line| {
             let mut it = line.split_whitespace();
@@ -461,7 +699,7 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
         let Some(want) = want else {
             return Err(UpdateError::Install("SHA256SUMS has no Lillith-Install.sh entry".into()));
         };
-        let sum_out = Command::new("sha256sum")
+        let sum_out = crate::proc::command("sha256sum")
             .arg(&script)
             .output()
             .map_err(|e| UpdateError::Install(e.to_string()))?;
@@ -479,12 +717,16 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
                 "checksum mismatch for installer (got {got}, expected {want})"
             )));
         }
-        let run = Command::new("bash")
-            .arg(&script)
-            .arg("--yes")
+        let mut cmd = crate::proc::command("bash");
+        cmd.arg(&script).arg("--yes");
+        if skip_lean {
+            cmd.arg("--no-lean");
+        }
+        let run = cmd
             .status()
             .map_err(|e| UpdateError::Install(e.to_string()))?;
         if run.success() {
+            clear_update_cache(&cache_path(), candidate);
             Ok(format!("Updated to {}", candidate.tag_name))
         } else {
             Err(UpdateError::Install(format!(
@@ -582,5 +824,164 @@ mod tests {
         let raw = b"4\r\n[{\"a\r\n5\r\n\":1}]\r\n0\r\n\r\n";
         let dec = decode_chunked(raw).unwrap();
         assert_eq!(dec, br#"[{"a":1}]"#);
+    }
+
+    #[test]
+    fn download_urls_allow_only_github_release_hosts() {
+        for url in [
+            "https://github.com/kokannadian-killa/Lillith-Desktop-Avatar/releases/download/v1/Lillith-Install.sh",
+            "https://objects.githubusercontent.com/github-production-release-asset/file?sig=abc",
+            "https://release-assets.githubusercontent.com/file?sp=r&sig=abc",
+            "https://github.com",
+        ] {
+            assert!(validate_download_url(url).is_ok(), "{url}");
+        }
+        for url in [
+            "",
+            "http://github.com/file",
+            "ftp://github.com/file",
+            "file:///tmp/Lillith-Install.sh",
+            "//github.com/file",
+            "https://github.com.evil.example/file",
+            "https://evilgithub.com/file",
+            "https://evil.example/github.com/file",
+            "https://evil.example?next=https://github.com/file",
+            "https://github.com@evil.example/file",
+            "https://user@github.com/file",
+            "https://github.com:443/file",
+            "https://github.com./file",
+            "https://github.com\\@evil.example/file",
+            " https://github.com/file",
+            "https://github.com/file\n",
+            "https://api.github.com/file",
+            "https://raw.githubusercontent.com/file",
+            "https://127.0.0.1/file",
+            "HTTPS://github.com/file",
+            "/relative/file",
+        ] {
+            assert!(validate_download_url(url).is_err(), "{url}");
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn disallowed_downloads_are_refused_before_curl() {
+        let dir = std::env::temp_dir().join(format!(
+            "lillith-url-test-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join("installer.sh");
+        assert!(matches!(
+            download_validated("http://github.com/installer", &dest, true),
+            Err(UpdateError::Host(_))
+        ));
+        assert!(!dest.exists());
+
+        let mut cand = select_newest_release(
+            &[mk_rel(
+                "test-build-2222222-arch",
+                "2026-12-25T00:00:00Z",
+                false,
+                "Lillith-Install.sh",
+            )],
+            PlatformSuffix::Arch,
+            None,
+        )
+        .unwrap();
+        cand.installer_url = Some("https://evil.example/Lillith-Install.sh".into());
+        assert!(matches!(
+            run_approved_update(&cand),
+            Err(UpdateError::Host(_))
+        ));
+
+        assert!(!lean_disabled_in(&dir.join("missing.toml")));
+        let cfg = dir.join("config.toml");
+        std::fs::write(&cfg, "[maintenance]\nkeep_system_lean = false\n").unwrap();
+        assert!(lean_disabled_in(&cfg));
+        std::fs::write(&cfg, "[maintenance]\nkeep_system_lean = true\n").unwrap();
+        assert!(!lean_disabled_in(&cfg));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn candidate(tag: &str, published: &str) -> UpdateCandidate {
+        UpdateCandidate {
+            tag_name: tag.into(),
+            published_at: published.into(),
+            html_url: String::new(),
+            installer_url: None,
+            sha: None,
+        }
+    }
+
+    #[test]
+    fn stale_update_notices_are_removed_from_cache() {
+        let found = candidate("test-build-2222222-arch", "2026-12-25T00:00:00Z");
+        assert!(!candidate_is_obsolete(
+            &found,
+            "1111111",
+            "2026-12-20T00:00:00Z"
+        ));
+        assert!(candidate_is_obsolete(
+            &found,
+            "2222222abc",
+            "2026-12-24T00:00:00Z"
+        ));
+        assert!(candidate_is_obsolete(
+            &found,
+            "3333333",
+            "2026-12-26T00:00:00Z"
+        ));
+        assert!(candidate_is_obsolete(
+            &found,
+            "3333333",
+            "2026-12-25T00:00:00Z"
+        ));
+        assert!(candidate_is_obsolete(
+            &candidate("v0.0.0", ""),
+            "unknown",
+            ""
+        ));
+        assert!(!candidate_is_obsolete(
+            &candidate("v999.0.0", ""),
+            "unknown",
+            ""
+        ));
+
+        let dir = std::env::temp_dir().join(format!(
+            "lillith-cache-test-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let path = dir.join("update-check.json");
+        let cache = UpdateCheckCache {
+            last_check_epoch: 123,
+            available: Some(found.clone()),
+            checked_build: Some("1111111".into()),
+        };
+        save_cache_to(&path, &cache);
+        assert_eq!(
+            prune_stale_cache(&path, "1111111", "2026-12-20T00:00:00Z"),
+            Some(found.clone())
+        );
+        assert!(prune_stale_cache(&path, "2222222", "").is_none());
+        assert!(load_cache_from(&path).available.is_none());
+        assert_eq!(load_cache_from(&path).last_check_epoch, 123);
+
+        save_cache_to(&path, &cache);
+        clear_update_cache(&path, &found);
+        assert!(load_cache_from(&path).available.is_none());
+
+        // Caches written by earlier versions remain readable.
+        std::fs::write(&path, r#"{"last_check_epoch":5,"available":null}"#).unwrap();
+        assert_eq!(load_cache_from(&path).last_check_epoch, 5);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

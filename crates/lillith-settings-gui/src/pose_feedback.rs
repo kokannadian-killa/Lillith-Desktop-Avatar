@@ -200,6 +200,43 @@ mod tests {
     }
 
     #[test]
+    fn save_then_load_round_trips_every_choice() {
+        let d = tmp("save");
+        let p = d.join("nested").join(FILE_NAME);
+        let mut c = BTreeMap::new();
+        c.insert("pt_liked".to_string(), Choice::Liked);
+        c.insert("pt_rejected".to_string(), Choice::Rejected);
+        c.insert("pt-dot.v2".to_string(), Choice::Liked);
+        c.insert("not valid!".to_string(), Choice::Rejected);
+        save(&p, &c).unwrap();
+        let back = load(&p);
+        assert_eq!(back.len(), 3, "invalid ids are not stored");
+        assert_eq!(back.get("pt_liked"), Some(&Choice::Liked));
+        assert_eq!(back.get("pt_rejected"), Some(&Choice::Rejected));
+        assert_eq!(back.get("pt-dot.v2"), Some(&Choice::Liked));
+        // Saving again replaces the file and leaves no temp file behind.
+        c.insert("pt_liked".to_string(), Choice::Rejected);
+        save(&p, &c).unwrap();
+        assert_eq!(load(&p).get("pt_liked"), Some(&Choice::Rejected));
+        let leftovers: Vec<_> = std::fs::read_dir(p.parent().unwrap())
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+            .collect();
+        assert!(leftovers.is_empty(), "temp file left behind");
+    }
+
+    #[test]
+    fn missing_file_or_folder_reads_as_no_choices() {
+        let d = tmp("missing");
+        assert!(load(&d.join(FILE_NAME)).is_empty());
+        assert!(load(&d.join("no-such-folder").join(FILE_NAME)).is_empty());
+        // A folder where the file should be is not read as choices.
+        assert!(load(&d).is_empty());
+        assert_eq!(rank(&load(&d.join(FILE_NAME)), "pt_any"), 1);
+    }
+
+    #[test]
     fn ranking_puts_liked_first_and_rejected_last() {
         let mut c = BTreeMap::new();
         c.insert("b".to_string(), Choice::Rejected);

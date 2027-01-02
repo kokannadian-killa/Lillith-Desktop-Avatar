@@ -1228,9 +1228,11 @@ impl OfflineConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MaintenanceConfig {
-    /// Check GitHub Releases at most once a day on launch (offline-safe; never auto-installs).
+    /// Check GitHub Releases at most once a day on launch. Enabled by default (offline-safe).
+    /// Checking never downloads or installs an update; installing always requires the user's Yes.
     pub auto_check_updates: bool,
     /// Linux: keep pacman cache, journald logs, snapper snapshots, and PATH shadows tidy.
+    /// When false, installers and the updater skip the lean-system step.
     pub keep_system_lean: bool,
 }
 

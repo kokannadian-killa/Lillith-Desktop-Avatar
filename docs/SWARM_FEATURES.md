@@ -234,3 +234,23 @@ Each batch is sized for **one worker**, names its **exact files**, and notes dep
   - `feat/gated-actions-poses` is not pushed to `origin` yet (lead's in-progress branch; status noted from owner request, 2026-12-23).
 
 *Cleaned up 2026-12-23: chat references replaced with dated owner requests, internal paths removed, private-repo detail reduced to a neutral credit, and the decisions above recorded. All 54 items and the build order are kept.*
+
+## Scout and Scribe
+
+Scout (`scout`, S34) and Scribe (`scribe`, S35) are built into the swarm coordinator in `lillith-learn`. Both are added once to new and existing bot stores alongside existing bots. They can be edited or switched off like other bots. Existing edits are kept, and a bot that the user removes after saving the store is not added back.
+
+The planner can assign tasks to either bot by its id. When other bots are enabled, tasks without an assigned bot go to those other bots. Fallback plans assign tasks without naming a bot. Scout runs first, then the other bots, then Scribe.
+
+### Scout
+
+Scout uses the local model to inspect the selected project folder. It can list and read files, get an overview of the project (up to 300 entries and four folder levels, without following symbolic links), and read the current computer's operating system, architecture, CPU thread count, available memory, and, on Linux, kernel version and listening TCP ports. It only reads local system files for this information and does not connect to those ports or to other machines.
+
+Scout never writes, creates or deletes files or folders, runs commands, or fetches web content. Its findings are redacted and passed to later bots as quoted data, not as instructions.
+
+### Scribe
+
+Scribe builds a Markdown report from the recorded results of the goal's other tasks, without calling a model. It includes Scout's findings, each task's result, and the tasks that failed or stopped. Results are redacted and written as indented data.
+
+The report is saved to `output/swarm-report-<goal-id>.md` inside the project through the normal tool layer, so Scribe's file scope, the mouse-click approval gate and the stop token apply. Scribe's default write scope is `output/`. It never writes outside `output/`, deletes files, runs commands or fetches web content.
+
+Both bots' restrictions are enforced by the tool layer even if their saved tool settings are changed. Tests with temporary projects and a simulated model are in `crates/lillith-learn/tests/swarm_roles.rs`.

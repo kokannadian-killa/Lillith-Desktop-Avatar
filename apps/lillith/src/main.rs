@@ -1462,6 +1462,8 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
     let backend = Backend::detect_env(cli.backend);
     let (cfg, config_path) = load_config(cli);
     kwin_pre_start(cfg.overlay.auto_fix_kwin);
+    // Drop a stale "Update available" notice even when automatic checks are off.
+    let _ = lillith_setup::update::cached_update();
     if cfg.maintenance.auto_check_updates {
         std::thread::spawn(|| {
             if let Some(cand) = lillith_setup::update::check_if_due(true) {
