@@ -181,7 +181,7 @@ def cmd_build(a):
         args.append('--build-arg=--snap-thresh=' + str(int(float(snap.split('within')[1].split('px')[0]))))
     scale = round(sj['scale'] / json.load(open(f'{d}/pad/{st}_pad.json'))['K'], 4)
     cmd = (['flock', LOCK, 'nice', 'python3', 'tools/video-pipeline/new_pose.py', take, '--video', raw, '--start', '1', '--stop', '2',
-            '--fps', str(sj['fps']), '--scale', str(scale), '--center', sj.get('centering', 'body_trend'), '--finalize', 'matte',
+            '--fps', str(sj['fps']), '--anchor-x', str((sj.get('anchor') or [200, 392])[0]), '--scale', str(scale), '--center', sj.get('centering', 'body_trend'), '--finalize', 'matte',
             '--to', 'finalize', '--build-arg=--frames=' + ','.join(map(str, pk['frames'])), '--build-arg=--facing=' + sj.get('facing', 'right')] + args)
     if sh(cmd).returncode:
         sys.exit(f'{take}: new_pose build failed')
