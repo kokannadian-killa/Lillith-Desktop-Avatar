@@ -404,3 +404,8 @@
 # dev_tier_override = "real"             # debug builds only: real | free | pro | ultra
 # dev_mock_auth = false                  # debug builds only
 # dev_offline_sim = false                # debug builds only
+
+# Updates and Linux system maintenance.
+# [maintenance]
+# auto_check_updates = true            # on by default: daily check only; installing always requires your Yes
+# keep_system_lean = true              # false: installers and the updater skip lean-system setup
