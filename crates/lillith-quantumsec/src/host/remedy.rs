@@ -536,10 +536,8 @@ impl HostDefense {
             click_source: source.into(),
         };
         if let Ok(line) = serde_json::to_string(&e) {
-            if let Ok(mut f) = lillith_core::access::private_append(&self.audit_path(), false) {
-                use std::io::Write;
-                let _ = writeln!(f, "{line}");
-            }
+            // Never follows a symlink or writes into a hard-linked log.
+            let _ = baseline::append_private_line(&self.audit_path(), &line);
         }
     }
 
@@ -1093,14 +1091,33 @@ impl HostDefense {
         for d in &fresh.prepare_dirs {
             // 0700 only for folders inside our own data folder; anything else
             // is created with normal permissions and never chmodded.
-            let r = if inside_data_dir(&self.dir, d) {
-                ensure_private_dir(d)
-            } else {
-                std::fs::create_dir_all(d)
-            };
+            // Never create (or chmod) anything outside our own data folder,
+            // and never through a symlink.
+            if !inside_data_dir(&self.dir, d) {
+                return refuse(
+                    self,
+                    RemedyError::Refused(format!(
+                        "{} is not inside the host-defense data folder (or a symlink is on the way); nothing was changed",
+                        d.display()
+                    )),
+                );
+            }
+            let r = ensure_private_dir(d);
             r.map_err(|e| RemedyError::Io(e.to_string()))?;
         }
         for (path, bytes) in &fresh.staged {
+            if !path
+                .parent()
+                .is_some_and(|pp| inside_data_dir(&self.dir, pp))
+            {
+                return refuse(
+                    self,
+                    RemedyError::Refused(format!(
+                        "{} is not inside the host-defense data folder (or a symlink is on the way); nothing was changed",
+                        path.display()
+                    )),
+                );
+            }
             write_private(path, bytes).map_err(|e| RemedyError::Io(e.to_string()))?;
         }
         ap.token.consumed = true;
@@ -1129,7 +1146,13 @@ impl HostDefense {
                     }
                 }
                 if matches!(plan.remedy, Remedy::UndoLast) {
-                    let _ = std::fs::rename(self.undo_path(), self.dir.join("undo-done.json"));
+                    // Only inside our own folder, and never through a symlink.
+                    let done = self.dir.join("undo-done.json");
+                    if !baseline::path_has_symlink(&self.dir)
+                        && !matches!(std::fs::symlink_metadata(&done), Ok(m) if m.file_type().is_symlink())
+                    {
+                        let _ = std::fs::rename(self.undo_path(), &done);
+                    }
                     if let Some(m) = self.quarantine_list().into_iter().find(|m| {
                         plan.steps
                             .iter()

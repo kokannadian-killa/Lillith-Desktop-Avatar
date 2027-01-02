@@ -276,35 +276,165 @@ fn keep_copy(dir: &Path, p: &Path) {
     let _ = write_private(&dst, &bytes);
 }
 
+/// Whether any existing component of `path` (the path itself included) is a
+/// symlink. Host defense never writes or chmods through a symlink, so a link
+/// planted in its data folder can't redirect a write or a 0600/0700 chmod to
+/// a file or folder outside it.
+pub(crate) fn path_has_symlink(path: &Path) -> bool {
+    let mut cur = PathBuf::new();
+    for c in path.components() {
+        cur.push(c.as_os_str());
+        if matches!(std::fs::symlink_metadata(&cur), Ok(m) if m.file_type().is_symlink()) {
+            return true;
+        }
+    }
+    false
+}
+
+fn refused(what: &str, path: &Path) -> std::io::Error {
+    std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        format!("{what} {}: a symlink is on the way", path.display()),
+    )
+}
+
+/// Number of hard links to the file at `path` (1 when unknown).
+#[cfg(unix)]
+fn link_count(m: &std::fs::Metadata) -> u64 {
+    std::os::unix::fs::MetadataExt::nlink(m)
+}
+
 /// Writes `bytes` to `path`, `0600` on unix (also when the file already
 /// existed with looser permissions).
+///
+/// The bytes go to a new private temp file in the same folder, which is then
+/// renamed over `path`. A rename replaces the directory entry itself, so a
+/// symlink or hard link sitting at `path` is replaced and the file it pointed
+/// to (possibly outside the data folder) is never written or chmodded.
+/// Refuses when a folder on the way to `path` is a symlink.
 pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let parent = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => PathBuf::from("."),
+    };
+    if path_has_symlink(&parent) {
+        return Err(refused("not writing", path));
+    }
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "no file name"))?;
+    let tmp = parent.join(format!(
+        ".{name}.qsec-tmp-{}-{}",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
     let mut o = std::fs::OpenOptions::new();
-    o.create(true).write(true).truncate(true);
+    o.write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
         o.mode(0o600);
     }
+    let mut f = o.open(&tmp)?;
+    let written = (|| {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
+        f.write_all(bytes)
+    })();
+    drop(f);
+    let done = written.and_then(|()| {
+        // Windows rename doesn't replace an existing file: drop a plain
+        // existing entry first (a symlink entry itself, never its target).
+        #[cfg(windows)]
+        {
+            if std::fs::symlink_metadata(path).is_ok() {
+                std::fs::remove_file(path)?;
+            }
+        }
+        std::fs::rename(&tmp, path)
+    });
+    if done.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done
+}
+
+/// Creates `path` (and missing parents) and makes `path` itself `0700` on unix.
+/// Refuses (and changes nothing) when `path` or a folder above it is a symlink.
+pub fn ensure_private_dir(path: &Path) -> std::io::Result<()> {
+    if path_has_symlink(path) {
+        return Err(refused("not creating or chmodding", path));
+    }
+    std::fs::create_dir_all(path)?;
+    // Re-check after creating, then chmod through a no-follow handle so a
+    // link swapped in meanwhile is never followed.
+    if path_has_symlink(path) {
+        return Err(refused("not chmodding", path));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        let d = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY)
+            .open(path)?;
+        d.set_permissions(std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
+/// Appends one line to the audit log, owner-only, without ever following a
+/// symlink or writing into a hard-linked file. If the log entry is a symlink
+/// or has other hard links, it is replaced by a fresh private file holding
+/// only the new line (the file the link pointed to is left untouched).
+pub(crate) fn append_private_line(path: &Path, line: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let parent = path.parent().map(Path::to_path_buf).unwrap_or_default();
+    if path_has_symlink(&parent) {
+        return Err(refused("not appending to", path));
+    }
+    let fresh = match std::fs::symlink_metadata(path) {
+        Ok(m) if m.file_type().is_symlink() => true,
+        #[cfg(unix)]
+        Ok(m) if m.is_file() && link_count(&m) > 1 => true,
+        Ok(m) if !m.is_file() => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "audit log is not a regular file",
+            ))
+        }
+        _ => false,
+    };
+    if fresh {
+        return write_private(path, format!("{line}\n").as_bytes());
+    }
+    let mut o = std::fs::OpenOptions::new();
+    o.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+    }
     let mut f = o.open(path)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        let m = f.metadata()?;
+        if link_count(&m) > 1 {
+            return Err(refused("not appending to", path));
+        }
+        if m.permissions().mode() & 0o077 != 0 {
+            f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
     }
-    f.write_all(bytes)
-}
-
-/// Creates `path` (and missing parents) and makes `path` itself `0700` on unix.
-pub fn ensure_private_dir(path: &Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(path)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))?;
-    }
-    Ok(())
+    writeln!(f, "{line}")
 }
 
 pub(crate) fn now() -> u64 {

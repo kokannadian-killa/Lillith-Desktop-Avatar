@@ -694,3 +694,80 @@ fn prepare_dirs_outside_data_folder_keep_their_permissions() {
         0o755
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn links_in_data_folder_never_change_files_outside_it() {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    // 1: findings.json symlinked outside
+    let (t, root, dir) = setup("link1");
+    let outside = t.path().join("outside.txt");
+    std::fs::write(&outside, "keep").unwrap();
+    std::fs::set_permissions(&outside, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let mut h = hd(&root, &dir, FakeRunner::default(), FakeProbe::default());
+    std::os::unix::fs::symlink(&outside, dir.join("findings.json")).unwrap();
+    h.scan(false);
+    h.scan(false);
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), "keep");
+    assert_eq!(mode(&outside), 0o644);
+    // 2: data dir itself a symlink to an outside dir
+    let t2 = TempDir::new("link2");
+    let root2 = t2.path().join("root");
+    fixture(&root2);
+    let odir = t2.path().join("odir");
+    std::fs::create_dir_all(&odir).unwrap();
+    std::fs::set_permissions(&odir, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let link = t2.path().join("data");
+    std::os::unix::fs::symlink(&odir, &link).unwrap();
+    let mut h2 = hd(&root2, &link, FakeRunner::default(), FakeProbe::default());
+    h2.scan(false);
+    assert!(h2.cfg.save(&link).is_err());
+    assert_eq!(mode(&odir), 0o755);
+    assert_eq!(std::fs::read_dir(&odir).unwrap().count(), 0);
+    // 3: audit.jsonl symlink
+    let (t3, root3, dir3) = setup("link3");
+    let o3 = t3.path().join("o3.txt");
+    std::fs::write(&o3, "keep\n").unwrap();
+    std::fs::set_permissions(&o3, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let mut h3 = hd(&root3, &dir3, FakeRunner::default(), FakeProbe::default());
+    let _ = std::fs::remove_file(dir3.join("audit.jsonl"));
+    std::os::unix::fs::symlink(&o3, dir3.join("audit.jsonl")).unwrap();
+    h3.rebaseline();
+    assert_eq!(std::fs::read_to_string(&o3).unwrap(), "keep\n");
+    assert_eq!(mode(&o3), 0o644);
+    // 4: baseline-files dir symlink
+    let (t4, root4, dir4) = setup("link4");
+    let o4 = t4.path().join("o4");
+    std::fs::create_dir_all(&o4).unwrap();
+    std::fs::set_permissions(&o4, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::create_dir_all(&dir4).unwrap();
+    std::os::unix::fs::symlink(&o4, dir4.join("baseline-files")).unwrap();
+    let mut h4 = hd(&root4, &dir4, FakeRunner::default(), FakeProbe::default());
+    h4.scan(false);
+    assert_eq!(mode(&o4), 0o755);
+    assert_eq!(std::fs::read_dir(&o4).unwrap().count(), 0);
+    // 5: hardlinked findings.json
+    let (t5, root5, dir5) = setup("link5");
+    let o5 = t5.path().join("o5.txt");
+    std::fs::write(&o5, "keep").unwrap();
+    std::fs::set_permissions(&o5, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let mut h5 = hd(&root5, &dir5, FakeRunner::default(), FakeProbe::default());
+    std::fs::hard_link(&o5, dir5.join("findings.json")).unwrap();
+    h5.scan(false);
+    h5.scan(false);
+    assert_eq!(std::fs::read_to_string(&o5).unwrap(), "keep");
+    assert_eq!(mode(&o5), 0o644);
+    // 6: hardlinked audit.jsonl
+    let (t6, root6, dir6) = setup("link6");
+    let o6 = t6.path().join("o6.txt");
+    std::fs::write(&o6, "keep\n").unwrap();
+    std::fs::set_permissions(&o6, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let mut h6 = hd(&root6, &dir6, FakeRunner::default(), FakeProbe::default());
+    let _ = std::fs::remove_file(dir6.join("audit.jsonl"));
+    std::fs::hard_link(&o6, dir6.join("audit.jsonl")).unwrap();
+    h6.rebaseline();
+    assert_eq!(std::fs::read_to_string(&o6).unwrap(), "keep\n");
+    assert_eq!(mode(&o6), 0o644);
+    assert!(!h6.audit_tail(5).is_empty());
+}
