@@ -3,7 +3,7 @@
 # install it in resumable pieces after your confirmation.
 #
 # Usage:
-#   lillith-update [--check] [--yes] [--tag TAG] [--no-lean] [--keep-download]
+#   lillith-update [--check] [--yes] [--tag TAG] [--lean|--no-lean] [--keep-download]
 #
 # Preserves ~/.config/lillith/config.toml and all downloaded GGUF models.
 # Nothing is downloaded or installed without an explicit Yes (or --yes).
@@ -24,6 +24,7 @@ while [[ $# -gt 0 ]]; do
     --tag) WANT_TAG="${2:?--tag needs a release tag}"; shift ;;
     --tag=*) WANT_TAG="${1#*=}" ;;
     --no-lean) EXTRA_ARGS+=(--no-lean) ;;
+    --lean) EXTRA_ARGS+=(--lean) ;;
     --keep-download) EXTRA_ARGS+=(--keep-download) ;;
     -h|--help)
       sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
@@ -111,5 +112,18 @@ if [[ "${got,,}" != "${want,,}" ]]; then
   exit 1
 fi
 echo "Checksum OK for Lillith-Install.sh ($WANT_TAG)."
+
+# Respect Settings > About > Keep my system lean. The helper itself also reads
+# this setting when an update uses the fallback installer.
+UPDATE_HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+for lean_helper in "$UPDATE_HERE/lillith-lean.sh" /opt/lillith/launch/lillith-lean.sh; do
+  if [[ -r $lean_helper ]]; then
+    # shellcheck source=/dev/null
+    . "$lean_helper"
+    if lillith_lean_disabled_by_config; then EXTRA_ARGS+=(--no-lean); fi
+    break
+  fi
+done
+[[ -z $new_sha ]] || export LILLITH_CURRENT_BUILD="$new_sha"
 chmod +x "$INST"
 exec bash "$INST" "${EXTRA_ARGS[@]}"

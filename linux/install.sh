@@ -83,6 +83,7 @@ Usage: ./linux/install.sh [options]
       --desktop-shortcut / --no-desktop-shortcut   icon on the desktop (default: yes)
       --no-kwin          don't install/enable the KWin bridge script
       --no-lean          skip lean-system setup (paccache, journald 200M, snapper, shadow check)
+      --lean             apply lean-system setup without asking (unless disabled in config.toml)
       --icon ID          app icon (menu entry, desktop shortcut); saved as
                          icon = "ID" in config.toml. Default: the configured
                          one, else neon-sign. --list-icons shows the ids.
@@ -119,6 +120,7 @@ while [[ $# -gt 0 ]]; do
     --no-desktop-shortcut) DESKTOP_SHORTCUT=0 ;;
     --no-kwin) KWIN=0 ;;
     --no-lean) LEAN=0 ;;
+    --lean) LEAN=2 ;;
     --icon) ICON="${2:?--icon needs an id (see --list-icons)}"; shift ;;
     --icon=*) ICON="${1#*=}" ;;
     --list-icons) LIST_ICONS=1 ;;
@@ -879,9 +881,18 @@ if [[ $START == 1 ]]; then
   fi
 fi
 
-if [[ ${LEAN:-1} == 1 && -r "$HERE/aio/lillith-lean.sh" ]]; then
+if [[ ${LEAN:-1} != 0 && -r "$HERE/aio/lillith-lean.sh" ]]; then
   step "8b/8 Lean-system setup (pass --no-lean to skip)"
-  LILLITH_KEEP_BIN_DIR="$BIN_DIR" bash "$HERE/aio/lillith-lean.sh" || warn "lean-system step reported a warning (continuing)"
+  LILLITH_CURRENT_BUILD=""
+  if command -v git >/dev/null 2>&1 && [[ "$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null || true)" == "$ROOT" ]]; then
+    LILLITH_CURRENT_BUILD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+    LILLITH_CURRENT_BUILD="${LILLITH_CURRENT_BUILD:0:7}"
+  fi
+  export LILLITH_CURRENT_BUILD
+  LEAN_ARGS=()
+  if [[ ${LEAN:-1} == 2 ]]; then LEAN_ARGS+=(--lean)
+  elif [[ $YES == 1 ]]; then LEAN_ARGS+=(--yes); fi
+  LILLITH_KEEP_BIN_DIR="$BIN_DIR" bash "$HERE/aio/lillith-lean.sh" "${LEAN_ARGS[@]}" || warn "lean-system step reported a warning (continuing)"
 fi
 
 step "Done."

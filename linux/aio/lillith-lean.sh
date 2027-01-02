@@ -2,9 +2,9 @@
 # lillith-lean.sh: keep Arch / Garuda Linux systems lean across large Lillith installs.
 #
 # Usage:
-#   lillith-lean.sh [--dry-run] [--clean-now] [--no-lean] [--dl-dir DIR] [--keep-download]
+#   lillith-lean.sh [--dry-run] [--clean-now] [--lean|--no-lean] [-y|--yes] [--dl-dir DIR] [--keep-download]
 #
-# Opt-out: default ON when invoked by Lillith installers; pass --no-lean to skip.
+# Default ON: asks once in a terminal (Enter = yes). --lean or --yes applies without asking; --no-lean skips.
 # Every step is idempotent, runs only when the underlying tool exists on the system,
 # logs what it did, and never fails the caller if a step cannot run.
 #
@@ -194,13 +194,19 @@ lillith_lean_cleanup() {
       done
       shopt -u nullglob
     fi
-    if [[ -d "$cache_root" ]]; then
+    if [[ -d "$cache_root" && -z "$cur_build" ]]; then
+      _lean_say "current build unknown; keeping all installer cache folders"
+    elif [[ -d "$cache_root" ]]; then
       shopt -s nullglob
       local d base
       for d in "$cache_root"/*; do
         [[ -d "$d" ]] || continue
         base="$(basename "$d")"
-        [[ -n "$cur_build" && "$base" == "$cur_build" ]] && continue
+        # Never remove resumable update downloads or the build just installed.
+        [[ "$base" == update || "$base" == "$cur_build" ]] && continue
+        if [[ ${#base} -ge 7 && ${#cur_build} -ge 7 && "$base" =~ ^[0-9a-fA-F]+$ && "$cur_build" =~ ^[0-9a-fA-F]+$ ]]; then
+          [[ "${base,,}" == "${cur_build,,}"* || "${cur_build,,}" == "${base,,}"* ]] && continue
+        fi
         if [[ "$dry" == 1 ]]; then
           _lean_say "would remove stale installer cache $d"
         else
@@ -234,11 +240,59 @@ lillith_lean_cleanup() {
   return 0
 }
 
+# True when [maintenance] keep_system_lean = false in the user's config.
+lillith_lean_disabled_by_config() {
+  local cf="${XDG_CONFIG_HOME:-$HOME/.config}/lillith/config.toml"
+  [[ -f $cf && -r $cf ]] || return 1
+  awk '
+    { sub(/\r$/, "") }
+    /^[[:space:]]*#/ { next }
+    /^[[:space:]]*\[/ {
+      h=$0; sub(/#.*/, "", h); gsub(/[[:space:]"\047]/, "", h); section=h; next
+    }
+    {
+      s=$0; gsub(/[[:space:]"\047]/, "", s)
+      if (section == "[maintenance]" && s ~ /^keep_system_lean=false(#.*)?$/) disabled=1
+      if (section == "" && s ~ /^maintenance\.keep_system_lean=false(#.*)?$/) disabled=1
+      if (section == "" && s ~ /^maintenance=\{.*keep_system_lean=false[,}]/) disabled=1
+    }
+    END { exit disabled ? 0 : 1 }
+  ' "$cf"
+}
+
+_lean_confirm() {
+  cat <<'MSG'
+  Keep my system lean will:
+    - install pacman-contrib if needed and run paccache -rk1 weekly (keeps 1 cached version)
+    - cap system logs (journald) at 200 MB and trim existing logs
+    - limit Snapper root snapshots (3 regular, 2 important; no timeline snapshots)
+    - move older shadowing Lillith programs aside (renamed to .old-<date>, not deleted)
+    - remove leftover installer downloads and old installer caches
+  System settings may need your sudo password.
+MSG
+  local ans=""
+  while true; do
+    printf '  Apply these lean-system settings? [Y/n] '
+    if ! IFS= read -r ans; then
+      printf '\n'
+      return 1
+    fi
+    case "${ans,,}" in
+      ""|y|yes) return 0 ;;
+      n|no) return 1 ;;
+      *) _lean_say "Please answer y or n (Enter = yes)." ;;
+    esac
+  done
+}
+
 lillith_lean_apply() {
-  local dry=0 clean_only=0 no_lean=0 keep_dl=0 dl_dir="${LILLITH_DL_DIR:-$HOME/Downloads}"
+  local dry=0 clean_only=0 no_lean=0 force_lean=0 yes=0 consent_only=0 keep_dl=0 dl_dir="${LILLITH_DL_DIR:-$HOME/Downloads}"
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --no-lean) no_lean=1 ;;
+      --lean) force_lean=1 ;;
+      -y|--yes) yes=1 ;;
+      --consent-only) consent_only=1 ;;
       --dry-run) dry=1 ;;
       --clean-now) clean_only=1 ;;
       --keep-download) keep_dl=1 ;;
@@ -255,6 +309,7 @@ lillith_lean_apply() {
 
   if [[ "$no_lean" == 1 ]]; then
     _lean_say "lean-system setup skipped (--no-lean)"
+    [[ $consent_only == 1 ]] && return 10
     return 0
   fi
 
@@ -265,6 +320,20 @@ lillith_lean_apply() {
     lillith_lean_shadows "$dry"
     return 0
   fi
+
+  if lillith_lean_disabled_by_config; then
+    _lean_say "lean-system setup skipped ([maintenance] keep_system_lean = false in config.toml)"
+    [[ $consent_only == 1 ]] && return 10
+    return 0
+  fi
+  if [[ "$force_lean" == 0 && "$yes" == 0 && "$dry" == 0 && -t 0 ]]; then
+    if ! _lean_confirm; then
+      _lean_say "lean-system setup skipped"
+      [[ $consent_only == 1 ]] && return 10
+      return 0
+    fi
+  fi
+  [[ $consent_only == 1 ]] && return 0
 
   _lean_say "Configuring lean system (pacman cache, 200M journald cap, snapper limits, PATH shadows, leftover cleanup; pass --no-lean to skip)..."
   lillith_lean_paccache "$dry"
