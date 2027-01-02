@@ -32,6 +32,8 @@ final class NativeEngine {
     static native byte[] nOutfits(long h);
     /** The clips she can play now, one name per line (UTF-8). */
     static native byte[] nClipNames(long h);
+    /** The clip on screen now and whether she is asleep: "<clip>\t0|1" (UTF-8). */
+    static native byte[] nCurrentClip(long h);
     static native byte[] nSystemPrompt();
     /** Rust panic hook: appends panics (with a timestamp) to {@code path}, see {@link CrashLog}. */
     static native void nInstallCrashLog(String path);

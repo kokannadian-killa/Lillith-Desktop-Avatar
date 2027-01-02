@@ -26,6 +26,8 @@ final class SystemStatus {
     static final int THERMAL_REARM = 1;
     /** Minimum milliseconds between two emissions of the same reaction. */
     static final long EVENT_COOLDOWN_MS = 20_000L;
+    /** A charging change counts only after it held this long (desktop {@code net_debounce_s}). */
+    static final long CHARGE_DEBOUNCE_MS = 4_000L;
     /** How often the overlay samples (matches desktop {@code [monitor] poll_s}). */
     static final long POLL_MS = 2_000L;
 
@@ -33,6 +35,8 @@ final class SystemStatus {
     static final String CLIP_BATTERY_LOW = "event_battery_low";
     /** No dedicated overheated clip exists; the lead picked this existing one. */
     static final String CLIP_OVERHEAT = "idle_tease_fan_flustered";
+    /** Charger plugged in: she waves beside a plug icon (existing clip, same as desktop). */
+    static final String CLIP_CHARGING = "event_usb_added";
     /** Played when Ko asks how the system is doing (see {@link SystemStatusAsk}). */
     static final String CLIP_DIAGNOSTICS = "event_diagnostics";
 

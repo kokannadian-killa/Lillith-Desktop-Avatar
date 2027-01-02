@@ -418,7 +418,7 @@ mod tests {
         std::fs::create_dir_all(d.join("lillith-skills")).unwrap();
         std::fs::create_dir_all(d.join("other")).unwrap();
         std::fs::write(d.join("skills.txt"), "").unwrap();
-        let f = find_skill_folders(&[d.clone()]);
+        let f = find_skill_folders(std::slice::from_ref(&d));
         assert_eq!(f, vec![d.join("Skills"), d.join("lillith-skills")]);
     }
 

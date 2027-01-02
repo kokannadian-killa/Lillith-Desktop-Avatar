@@ -392,3 +392,11 @@ Post-processing is transparent: 80 Hz high-pass, -17 LUFS, -1.5 dBTP limiter. Sy
 boosts and heavy pitch shifts are OFF everywhere (`breath_db=-100`, `exhale_ms=0` by default; they remain opt-in knobs in
 presets.json). Kokoro stand-ins (used only if Pocket can't run) are natural voices at <= +1 st.
 Rebuild embeddings with `mimi_encoder.onnx` from huggingface.co/KevinAHM/pocket-tts-onnx (onnx/english_2026-04/).
+
+## Candi clarity polish
+
+Candi (default `lillith`) keeps her voice, +3.5 st pitch, temperature 0.9, sounds and sound tags. The 1.2x WSOLA
+time-stretch on top of the +3.5 st pitch shift smeared consonants. Now the words are stretched by at most 1.08x
+(`max_stretch=1.08`); the rest of the faster pace comes from shortening internal pauses (`dsp.shorten_pauses`,
+pauses longer than 140 ms cut to 70 ms with a 6 ms crossfade). Android does the same in `VoiceFx.shortenPauses`.
+Finishing is unchanged: 80 Hz high-pass, -17 LUFS, -1.5 dBTP.

@@ -16,7 +16,12 @@ use super::undo::{BackupJournal, JournalState, UndoError};
 use super::PreviewChange;
 use lillith_core::soul_contract::ClickConfirm;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static FP_TMP_SEQ: AtomicU64 = AtomicU64::new(1);
 
 const MANAGED_START: &str = "// >>> LILLITH-PRIVACY-BOT (Balam) START";
 const MANAGED_END: &str = "// <<< LILLITH-PRIVACY-BOT (Balam) END";
@@ -176,6 +181,9 @@ pub fn inspect_fingerprinting(platform: Platform, home: &Path) -> FingerprintAud
     };
 
     for (family, root) in ff_roots {
+        if has_symlink_below(&root, home) {
+            continue;
+        }
         for (name, dir) in parse_firefox_profiles(&root) {
             let current_prefs = read_firefox_prefs(&dir);
             browsers.push(DetectedBrowser {
@@ -214,7 +222,10 @@ pub fn inspect_fingerprinting(platform: Platform, home: &Path) -> FingerprintAud
 
     for (family, root) in cr_roots {
         let default_dir = root.join("Default");
-        if default_dir.is_dir() {
+        if !has_symlink_below(&default_dir, home)
+            && std::fs::symlink_metadata(&default_dir)
+                .is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink())
+        {
             browsers.push(DetectedBrowser {
                 family,
                 profile_name: "Default".into(),
@@ -433,18 +444,54 @@ pub fn apply_fingerprint_plan(
 }
 
 fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    if let Some(p) = path.parent() {
-        std::fs::create_dir_all(p)?;
-    }
-    let tmp = path.with_extension("lillith-privacy.tmp");
     refuse_symlink_fg(path)?;
-    std::fs::write(&tmp, bytes)?;
-    std::fs::rename(&tmp, path)?;
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    refuse_symlink_fg(parent)?;
+    std::fs::create_dir_all(parent)?;
+    refuse_symlink_fg(parent)?;
+
+    let seq = FP_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let stem = path.file_name().and_then(|s| s.to_str()).unwrap_or("file");
+    let tmp = parent.join(format!(
+        ".{stem}.{}.{}.lillith-privacy.tmp",
+        std::process::id(),
+        seq
+    ));
+    refuse_symlink_fg(&tmp)?;
+
+    let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+    if let Err(e) = f.write_all(bytes).and_then(|()| f.flush()) {
+        drop(f);
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    drop(f);
+
+    if let Err(e) = refuse_symlink_fg(path) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    if let Err(e) = std::fs::rename(&tmp, path) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
     Ok(())
 }
 
 fn parse_firefox_profiles(root: &Path) -> Vec<(String, PathBuf)> {
+    if refuse_symlink_fg(root).is_err() {
+        return Vec::new();
+    }
     let ini = root.join("profiles.ini");
+    if refuse_symlink_fg(&ini).is_err() {
+        return Vec::new();
+    }
+    let Ok(canon_root) = std::fs::canonicalize(root) else {
+        return Vec::new();
+    };
     let Ok(text) = std::fs::read_to_string(&ini) else {
         return Vec::new();
     };
@@ -458,12 +505,26 @@ fn parse_firefox_profiles(root: &Path) -> Vec<(String, PathBuf)> {
                  path: &mut Option<String>,
                  rel: &mut bool| {
         if let (Some(n), Some(p)) = (name.take(), path.take()) {
+            let rel_path = Path::new(&p);
+            if *rel
+                && rel_path
+                    .components()
+                    .any(|c| matches!(c, Component::ParentDir))
+            {
+                *rel = true;
+                return;
+            }
             let dir = if *rel {
-                root.join(&p)
+                root.join(rel_path)
             } else {
                 PathBuf::from(&p)
             };
-            if dir.is_dir() {
+            let valid_dir = !has_symlink_below(&dir, root)
+                && std::fs::symlink_metadata(&dir)
+                    .is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink())
+                && std::fs::canonicalize(&dir)
+                    .is_ok_and(|canon_dir| canon_dir.starts_with(&canon_root));
+            if valid_dir {
                 out.push((n, dir));
             }
         }
@@ -621,6 +682,27 @@ impl From<std::io::Error> for FingerprintError {
     fn from(e: std::io::Error) -> Self {
         Self::Io(e)
     }
+}
+
+/// Returns true if any component of `path` below `trusted_root` (or `path` itself) is a symlink.
+fn has_symlink_below(path: &Path, trusted_root: &Path) -> bool {
+    if let Ok(rel) = path.strip_prefix(trusted_root) {
+        let mut cur = trusted_root.to_path_buf();
+        for c in rel.components() {
+            match c {
+                Component::CurDir => {}
+                Component::ParentDir => return true,
+                other => {
+                    cur.push(other.as_os_str());
+                    if std::fs::symlink_metadata(&cur).is_ok_and(|m| m.file_type().is_symlink()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink())
 }
 
 /// Refuses to replace a path that is itself a symlink.

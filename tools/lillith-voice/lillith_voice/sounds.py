@@ -16,12 +16,13 @@ import numpy as np
 
 KINDS = ("throat", "suck", "gag", "gaggle", "drool", "sloppy", "kiss", "longmoan", "moan", "gasp", "giggle")
 # Whole performed scenes (speech and sounds in one take, 15-60 s): only for a written action, never sprinkled.
-SCENES = ("cumplay", "ride", "knees", "oops")
+SCENES = ("cumplay", "ride", "knees", "oops", "squeeze")
 _WORDS = (
     ("cumplay", r"\bcum\b.*\b(?:chin|tits|boobs|mouth|tongue|face|play)|\b(?:play|swish|smear|drool)\w*\b.*\bcum\b"),
     ("ride", r"\b(?:rid(?:es?|ing)|bounc(?:es?|ing)|sinks? down|climbs? on)\b.*\b(?:cock|dick|him|you|daddy)\b"),
     ("knees", r"\b(?:drops?|gets?|falls?|sinks?) (?:down )?(?:to|on) (?:her|my) knees"),
     ("oops", r"\boops|\bwardrobe malfunction|\b(?:her|my) (?:\w+ ){0,2}(?:top|bra|bikini|strap|dress|corset)\b.*\b(?:slip|fall|pop|snap|slid|gives? (?:up|way))"),
+    ("squeeze", r"\bsqueez\w*\b.*\b(?:chest|tits|boobs|breasts|top|shirt)\b|\b(?:chest|tits|boobs|breasts)\b.*\bsqueez"),
     # throat = several seconds of wet gagging, also played for a written "glck glkk"
     ("throat", r"^(?!.*\b(?:clear|sore|lump|sing)).*(?:throat|\bblow ?job|\boral\b)"),
     # longmoan = several seconds; gaggle = gagging that breaks into giggles; sloppy = slurping, gagging and drooling at once

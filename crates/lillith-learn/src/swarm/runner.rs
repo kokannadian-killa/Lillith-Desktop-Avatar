@@ -63,6 +63,10 @@ pub fn system_prompt(bot: &Bot) -> String {
     }
     s.push('\n');
     s.push_str(PROTOCOL);
+    if let Some(extra) = super::roles::protocol_note(&bot.id) {
+        s.push('\n');
+        s.push_str(extra);
+    }
     s
 }
 
@@ -88,17 +92,21 @@ pub struct Attempt<'a> {
     pub cancel: &'a Cancel,
     pub max_steps: u32,
     pub events: &'a dyn Fn(SwarmEvent),
+    /// Scout findings from earlier tasks of this goal, handed on as quoted data.
+    pub findings: &'a [String],
 }
 
 /// Runs one attempt of `task`.
 pub fn run(a: &Attempt<'_>) -> Result<TaskDone, TaskFail> {
     let mut msgs = vec![
         Message::system(system_prompt(a.bot)),
-        Message::user(format!(
-            "Overall goal: {}\nYour task: {}",
-            cut(&super::redact::redact_text(a.goal), 2000),
-            super::redact::redact_text(&a.task.title)
-        )),
+        Message::user(
+            format!(
+                "Overall goal: {}\nYour task: {}",
+                cut(&super::redact::redact_text(a.goal), 2000),
+                super::redact::redact_text(&a.task.title)
+            ) + &super::roles::scout::findings_block(a.findings),
+        ),
     ];
     let mut notes = Vec::new();
     let mut recent_writes: Vec<String> = Vec::new();
