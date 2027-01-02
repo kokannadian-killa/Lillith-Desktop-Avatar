@@ -28,7 +28,7 @@ Scope: the desktop companion (avatar, animation, interactions), the system state
 - **This confirms the earlier "no Rust code exists" finding** and does not conflict with it. The repo is an empty home for the port. Every step in §3.3 and §5 starts from zero, and M0 should **bootstrap the workspace (§1.2) inside this repo**.
 
 **Changes to earlier assumptions:**
-- The GitHub account is **kokannadian-killa**, not `killakkainerz`. That was the account seen through the connector, which still cannot see this repo (`scm_repo_not_accessible`; the repo needs granting to the Cursor GitHub App).
+- The GitHub account is **kokannadian-killa**, not `killakkainerz`. That was the account seen through the connector, which still cannot see this repo (`scm_repo_not_accessible`; the repo needs granting to the AI assistant's GitHub App).
 - The box's `gh` CLI is logged in as kokannadian-killa (scopes: repo, read:org, gist), which is how the clone worked.
 - Other repos on that account that may hold reusable Rust (not reviewed, read-only listing only): `BoiTekEngine` (Rust, public), `TA_TheAttendant` (Rust, public, "HomeWideLocalAiFamilyDataCenterNetwork", possibly related to the local-LLM server in GH#6), and `LifeCraft` (Python, private, pushed 04:27 MDT today).
 
@@ -335,7 +335,7 @@ Folded into the milestones. The chat bubble, click-to-chat, and local llama-serv
 2. **Name and branding.** Lillith or Lilith. Use the Demon OS palette (ink #120810, rose #e23d8a, ice #5fd0e6) or the Garuda violet/cyan for the panels?
 3. **Mouse mapping.** Double-click = knife (v01, GH#4) or hacking (README-SP)? Right-click = cleaning or the pose menu (GH#4)?
 4. **LLM backend.** Ollama (README-SP/DK, Modelfile) or `llama-server` (GH#6)? Is the default model `dolphin3.0-llama3.2-3b-q4_k_m.gguf` or `llama3.2:3b`? Is OpenVINO/optimum-intel on the HD 620 worth pursuing (confirmed working in `lillith_os_v2.py`, P2-§2)?
-5. **Missing files / repo.** Should the Python prototypes and curated assets be committed to the repo as `legacy/` and `assets/source/` for reference? Can the repo be granted to the Cursor GitHub App? Are `TA_TheAttendant` or `BoiTekEngine` meant to be reused (e.g. for the LLM server)?
+5. **Missing files / repo.** Should the Python prototypes and curated assets be committed to the repo as `legacy/` and `assets/source/` for reference? Can the repo be granted to the AI assistant's GitHub App? Are `TA_TheAttendant` or `BoiTekEngine` meant to be reused (e.g. for the LLM server)?
    Also: Can you supply `lillith_avatar.py` and its 205–221 image `poses/` folder, the Aether package internals, and the Rust code from GH#2/#6? They would shorten M2–M3 and M7.
 6. **Window behaviour.** Should she be allowed to walk over fullscreen apps, or hide automatically during fullscreen/games? Should she stay on all virtual desktops?
 7. **Event priorities.** Which system events should she react to by default, and which should be quiet indicators? Is there a do-not-disturb mode?
