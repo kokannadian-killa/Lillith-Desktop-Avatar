@@ -501,7 +501,7 @@ fn actions_of(title: &str) -> (Vec<Guess>, Vec<String>) {
     if web {
         let url = title
             .split_whitespace()
-            .map(|w| trim_word(w))
+            .map(trim_word)
             .find(|w| w.starts_with("http://") || w.starts_with("https://"))
             .unwrap_or("")
             .to_string();
