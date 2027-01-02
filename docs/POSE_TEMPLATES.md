@@ -114,3 +114,13 @@ How they are used:
 - The same `sets`, `plan` and `make` commands use these entries, and `verify` checks
   this file as well. CPU remixes and the borrowed thumbnails keep the faces of the existing
   clips; the described expression applies to the generation prompt returned by `gen-request`.
+
+## Chest zoom
+Every built-in template, including the heavy templates and clip sets, has the
+`cleavage_zoom` tag. Templates that did not already have a chest zoom also have a
+`cleavage_zoom` object with `zmax`, `focus_x` and `focus_y`. `make`, `plan` and
+`combine` pass it to the existing smooth push-in (1.3x, or 1.15x when the source already
+has another zoom), focused on the clothed upper torso. Existing chest zooms are kept
+and are not zoomed a second time; existing face and other zoom tags remain.
+An explicit `--zoom` still takes precedence. The zoom changes framing only, not fps,
+frame timing or playback speed.

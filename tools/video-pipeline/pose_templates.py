@@ -867,6 +867,7 @@ TEMPLATE_KEYS = {
     "id", "name", "category", "tags", "facing", "severity", "outfit", "allure", "source", "canvas",
     "key_poses", "motion", "silhouette", "landmarks", "contacts", "prompt", "references", "thumbnail",
     "builtin", "remix_note", "seat_y", "created_utc", "based_on", "origin_note", "edited",
+    "cleavage_zoom",
 }
 SOURCE_KINDS = {"clip", "raw_video", "still", "upload", "creation"}
 KEY_ROLES = {"start", "peak", "extreme_narrow", "extreme_wide", "end", "still"}
@@ -951,6 +952,15 @@ def validate_template(t: Any, *, builtin: bool | None = None) -> list[str]:
         e.append("bad builtin flag")
     elif builtin is not None and t["builtin"] != builtin:
         e.append("builtin flag mismatch")
+    if "cleavage_zoom" in t:
+        z = t["cleavage_zoom"]
+        limits = {"zmax": (1.01, 1.4), "focus_x": (0.15, 0.85), "focus_y": (0.15, 0.85)}
+        if not isinstance(z, dict) or set(z) != set(limits) or any(
+            isinstance(z.get(k), bool) or not isinstance(z.get(k), (int, float))
+            or not math.isfinite(z[k]) or not (lo <= z[k] <= hi)
+            for k, (lo, hi) in limits.items()
+        ):
+            e.append("bad cleavage_zoom")
     return [f"{tid}: {x}" for x in e]
 
 
@@ -1260,6 +1270,15 @@ def _frac(t: dict[str, Any], frame: int) -> float:
     return frame / n
 
 
+def with_template_zoom(recipe: dict[str, Any], t: dict[str, Any]) -> dict[str, Any]:
+    """Apply a template's default chest push-in unless the recipe already zooms.
+    Only framing changes; segments, fps and playback speed stay as they are."""
+    z = t.get("cleavage_zoom")
+    if z and not recipe["post"].get("zoom"):
+        recipe["post"]["zoom"] = dict(z)
+    return recipe
+
+
 def template_recipe(t: dict[str, Any], *, name: str | None = None, key_from: str | None = None, key_to: str | None = None,
                     speed: float | None = None, loop: str | None = None, zoom: float | None = None,
                     reverse: bool = False, overlay: str = "none", still: bool = False) -> dict[str, Any]:
@@ -1295,7 +1314,7 @@ def template_recipe(t: dict[str, Any], *, name: str | None = None, key_from: str
     }
     if zoom and zoom > 1.01:
         post["zoom"] = {"zmax": round(min(2.4, zoom), 3), "focus_x": 0.5, "focus_y": 0.45}
-    return {
+    return with_template_zoom({
         "name": slug(name or f"{src}_from_template", "template_remix"),
         "description": f"CPU remix of existing art from template {t['id']}",
         "loop": bool(want_loop),
@@ -1303,7 +1322,7 @@ def template_recipe(t: dict[str, Any], *, name: str | None = None, key_from: str
         "max_frames": 240,
         "segments": segs,
         "post": post,
-    }
+    }, t)
 
 
 def chain_recipe(tid: str, recipe: dict[str, Any], by_id: dict[str, dict[str, Any]], *,
@@ -1319,7 +1338,7 @@ def chain_recipe(tid: str, recipe: dict[str, Any], by_id: dict[str, dict[str, An
                          bool(s.get("reverse", False)), 0 if i == 0 else int(s.get("blend_frames", 6))))
     kind = "clip set" if recipe.get("kind") == "clip_set" else "heavy template"
     chain = " -> ".join(s["template"] for s in steps)
-    return {
+    return with_template_zoom({
         "name": slug(name or f"{tid[3:]}_chain", "template_chain"),
         "description": f"CPU remix of existing art: {kind} {tid} ({chain})"[:160],
         "loop": loop in ("ping_pong", "find", "on"),
@@ -1329,7 +1348,7 @@ def chain_recipe(tid: str, recipe: dict[str, Any], by_id: dict[str, dict[str, An
         "post": {"ping_pong": loop == "ping_pong", "find_loop": loop == "find",
                  "loop_min_frames": 18, "loop_max_frames": 72,
                  "zoom": None, "overlay": "none", "overlay_strength": 0.45},
-    }
+    }, by_id.get(tid, by_id[recipe["steps"][0]["template"]]))
 
 
 def combine_recipe(pose_t: dict[str, Any], motion_t: dict[str, Any], *, name: str | None = None,
@@ -1353,12 +1372,12 @@ def combine_recipe(pose_t: dict[str, Any], motion_t: dict[str, Any], *, name: st
             "zoom": None, "overlay": "none", "overlay_strength": 0.45}
     if zoom and zoom > 1.01:
         post["zoom"] = {"zmax": round(min(2.4, zoom), 3), "focus_x": 0.5, "focus_y": 0.45}
-    return {
+    return with_template_zoom({
         "name": slug(name or f"{pose_t['source']['clip']}_with_{motion_t['source']['clip']}_motion", "combine"),
         "description": f"CPU remix: {role} pose of {pose_t['id']} joined to the motion of {motion_t['id']}",
         "loop": bool(post["ping_pong"] or post["find_loop"] or motion_t["motion"]["loop"]),
         "seed": 1, "max_frames": 240, "segments": segs, "post": post,
-    }
+    }, pose_t if pose_t.get("cleavage_zoom") or "cleavage_zoom" in pose_t.get("tags", []) else motion_t)
 
 
 def flip_candidate(cdir: Path, name: str, ffmpeg: str) -> None:
