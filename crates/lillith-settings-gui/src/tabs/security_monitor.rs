@@ -13,14 +13,14 @@ use egui::{RichText, Ui};
 use lillith_core::soul_contract::ClickConfirm;
 use lillith_quantumsec::consent::ConsentLog;
 use lillith_quantumsec::host::monitor::{self, MonitorHandle};
+use lillith_quantumsec::host::remedy::QuarantineManifest;
 use lillith_quantumsec::host::{
-    AuditEntry, BaselineStatus, Finding, FindingKind, HostDefense, HostDefenseConfig,
-    Remedy, RemedyApproval, RemedyPlan, Severity,
+    AuditEntry, BaselineStatus, Finding, FindingKind, HostDefense, HostDefenseConfig, Remedy,
+    RemedyApproval, RemedyPlan, Severity,
 };
 use lillith_theme::egui_blood_seal::lockdown_blood_seal;
 use lillith_theme::egui_contract::ContractChoice;
 use lillith_theme::palette as pal;
-use lillith_quantumsec::host::remedy::QuarantineManifest;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -47,7 +47,11 @@ pub fn approval_from_card(
 
 /// Apply only when an approval exists. Without one, `apply` is still called
 /// with `None` so the refusal is written to the audit log, and nothing runs.
-pub fn apply_approved(hd: &mut HostDefense, plan: &RemedyPlan, approval: Option<RemedyApproval>) -> Result<String, String> {
+pub fn apply_approved(
+    hd: &mut HostDefense,
+    plan: &RemedyPlan,
+    approval: Option<RemedyApproval>,
+) -> Result<String, String> {
     if approval.is_none() {
         let _ = hd.apply(plan, None);
         return Err("Not approved: nothing was run.".into());
@@ -68,18 +72,41 @@ pub fn baseline_text(s: &BaselineStatus) -> (&'static str, String) {
 /// not be checked or the baseline is damaged.
 pub fn scan_summary(findings: &[Finding], first_run: bool) -> (&'static str, String) {
     if first_run {
-        return ("BASELINE RECORDED", "First scan: the baseline was recorded. Run Scan now again to compare.".into());
+        return (
+            "BASELINE RECORDED",
+            "First scan: the baseline was recorded. Run Scan now again to compare.".into(),
+        );
     }
-    let unchecked = findings.iter().filter(|f| f.kind == FindingKind::CouldNotCheck).count();
-    let damaged = findings.iter().any(|f| f.kind == FindingKind::BaselineDamaged);
+    let unchecked = findings
+        .iter()
+        .filter(|f| f.kind == FindingKind::CouldNotCheck)
+        .count();
+    let damaged = findings
+        .iter()
+        .any(|f| f.kind == FindingKind::BaselineDamaged);
     if damaged {
-        return ("BASELINE DAMAGED", format!("{} finding(s); the baseline is damaged, so results can't be trusted as complete.", findings.len()));
+        return (
+            "BASELINE DAMAGED",
+            format!(
+                "{} finding(s); the baseline is damaged, so results can't be trusted as complete.",
+                findings.len()
+            ),
+        );
     }
     if unchecked > 0 {
-        return ("COULDN'T CHECK EVERYTHING", format!("{} finding(s), {unchecked} check(s) could not run. This is not a clean result.", findings.len()));
+        return (
+            "COULDN'T CHECK EVERYTHING",
+            format!(
+                "{} finding(s), {unchecked} check(s) could not run. This is not a clean result.",
+                findings.len()
+            ),
+        );
     }
     if findings.is_empty() {
-        return ("NOTHING FLAGGED", "No changes from the baseline were found.".into());
+        return (
+            "NOTHING FLAGGED",
+            "No changes from the baseline were found.".into(),
+        );
     }
     ("FINDINGS", format!("{} finding(s).", findings.len()))
 }
@@ -139,7 +166,10 @@ fn snapshot() -> Snapshot {
             }
         }
         _ => Snapshot {
-            baseline: ("COULDN'T CHECK", "The host-defense data folder could not be opened.".into()),
+            baseline: (
+                "COULDN'T CHECK",
+                "The host-defense data folder could not be opened.".into(),
+            ),
             findings: Vec::new(),
             findings_unreadable: true,
             quarantine: Vec::new(),
@@ -194,7 +224,11 @@ impl MonitorUi {
     }
 
     pub fn poll(&mut self) {
-        for slot in [&mut self.scan_job, &mut self.action_job, &mut self.refresh_job] {
+        for slot in [
+            &mut self.scan_job,
+            &mut self.action_job,
+            &mut self.refresh_job,
+        ] {
             if let Some(d) = slot.as_mut().and_then(Task::poll) {
                 *slot = None;
                 match d {
@@ -233,7 +267,10 @@ impl MonitorUi {
         }
         if let Ok(mut v) = self.new_from_monitor.lock() {
             if !v.is_empty() {
-                self.message = Some(format!("Monitor: {} new finding(s). Press Scan now to review.", v.len()));
+                self.message = Some(format!(
+                    "Monitor: {} new finding(s). Press Scan now to review.",
+                    v.len()
+                ));
                 v.clear();
             }
         }
@@ -241,7 +278,9 @@ impl MonitorUi {
 
     fn refresh(&mut self, ctx: &egui::Context) {
         if self.refresh_job.is_none() {
-            self.refresh_job = Some(Task::spawn(ctx, "security-monitor-refresh", || Done::Refresh(snapshot())));
+            self.refresh_job = Some(Task::spawn(ctx, "security-monitor-refresh", || {
+                Done::Refresh(snapshot())
+            }));
         }
     }
 
@@ -311,7 +350,13 @@ impl MonitorUi {
                 "REAL COMMANDS — review carefully",
             ),
         };
-        let choice = lockdown_blood_seal(ctx, egui::Id::new(("security-monitor-seal", &detail)), &summary, &detail, banner);
+        let choice = lockdown_blood_seal(
+            ctx,
+            egui::Id::new(("security-monitor-seal", &detail)),
+            &summary,
+            &detail,
+            banner,
+        );
         let Some(choice) = choice else { return };
         // The blood seal returns Yes only for a primary-pointer click.
         let pointer = choice == ContractChoice::Yes;
@@ -362,10 +407,19 @@ impl MonitorUi {
                 return;
             }
             let mut on = self.enabled;
-            if ui.checkbox(&mut on, "Watch for root-level changes in the background (off by default)").changed() {
+            if ui
+                .checkbox(
+                    &mut on,
+                    "Watch for root-level changes in the background (off by default)",
+                )
+                .changed()
+            {
                 self.set_enabled(on);
             }
-            if self.enabled && self.handle.is_none() && chrome::stone_button(ui, "Start monitor for this session").clicked() {
+            if self.enabled
+                && self.handle.is_none()
+                && chrome::stone_button(ui, "Start monitor for this session").clicked()
+            {
                 self.start_monitor();
             }
             if let Some(n) = &self.monitor_note {
@@ -391,15 +445,32 @@ impl MonitorUi {
             });
             match &self.scan_result {
                 Some((label, text)) => {
-                    let c = if *label == "NOTHING FLAGGED" { pal::OK } else if *label == "FINDINGS" || *label == "BASELINE RECORDED" { pal::TEXT } else { pal::WARN };
+                    let c = if *label == "NOTHING FLAGGED" {
+                        pal::OK
+                    } else if *label == "FINDINGS" || *label == "BASELINE RECORDED" {
+                        pal::TEXT
+                    } else {
+                        pal::WARN
+                    };
                     chrome::chip(ui, label, c, true);
                     ui.label(text);
                 }
-                None => { chrome::hint(ui, "No scan in this session. Findings below are from the last saved scan, if any."); }
+                None => {
+                    chrome::hint(ui, "No scan in this session. Findings below are from the last saved scan, if any.");
+                }
             }
 
             if let Some(s) = &self.snap {
-                chrome::chip(ui, s.baseline.0, if s.baseline.0 == "BASELINE INTACT" { pal::OK } else { pal::WARN }, true);
+                chrome::chip(
+                    ui,
+                    s.baseline.0,
+                    if s.baseline.0 == "BASELINE INTACT" {
+                        pal::OK
+                    } else {
+                        pal::WARN
+                    },
+                    true,
+                );
                 ui.label(&s.baseline.1);
                 if s.findings_unreadable {
                     chrome::chip(ui, "COULDN'T CHECK", pal::WARN, true);
@@ -425,7 +496,10 @@ impl MonitorUi {
                 }
                 ui.horizontal_wrapped(|ui| {
                     for r in &f.remedies {
-                        if self.pending.is_none() && self.action_job.is_none() && chrome::stone_button(ui, &r.button()).clicked() {
+                        if self.pending.is_none()
+                            && self.action_job.is_none()
+                            && chrome::stone_button(ui, &r.button()).clicked()
+                        {
                             want = Some(r.clone());
                         }
                     }
@@ -436,19 +510,31 @@ impl MonitorUi {
             ui.label(RichText::new("Quarantine").strong());
             let mut restore: Option<String> = None;
             match &self.snap {
-                Some(s) if s.quarantine.is_empty() => { chrome::hint(ui, "Nothing in quarantine."); }
+                Some(s) if s.quarantine.is_empty() => {
+                    chrome::hint(ui, "Nothing in quarantine.");
+                }
                 Some(s) => {
                     for q in &s.quarantine {
                         ui.horizontal(|ui| {
-                            ui.label(format!("{} → {}{}", q.id, q.original.display(), if q.restored { " (restored)" } else { "" }));
-                            if !q.restored && self.pending.is_none() && chrome::stone_button(ui, "Restore").clicked() {
+                            ui.label(format!(
+                                "{} → {}{}",
+                                q.id,
+                                q.original.display(),
+                                if q.restored { " (restored)" } else { "" }
+                            ));
+                            if !q.restored
+                                && self.pending.is_none()
+                                && chrome::stone_button(ui, "Restore").clicked()
+                            {
                                 restore = Some(q.id.clone());
                             }
                         });
                     }
                     chrome::hint(ui, "Permanent deletion is not done here; it stays with the signed delete in chat.");
                 }
-                None => { chrome::hint(ui, "Loading…"); }
+                None => {
+                    chrome::hint(ui, "Loading…");
+                }
             }
 
             ui.label(RichText::new("Undo").strong());
@@ -457,35 +543,52 @@ impl MonitorUi {
                 Some(u) => {
                     ui.horizontal(|ui| {
                         ui.label(format!("Last fix that can be undone: {u}"));
-                        if self.pending.is_none() && chrome::stone_button(ui, "Undo last fix").clicked() {
+                        if self.pending.is_none()
+                            && chrome::stone_button(ui, "Undo last fix").clicked()
+                        {
                             undo = true;
                         }
                     });
                 }
-                None => { chrome::hint(ui, "Nothing to undo."); }
+                None => {
+                    chrome::hint(ui, "Nothing to undo.");
+                }
             }
 
             ui.horizontal(|ui| {
                 let can = self.reviewed && self.pending.is_none();
-                if ui.add_enabled(can, egui::Button::new("Rebaseline…")).clicked() {
+                if ui
+                    .add_enabled(can, egui::Button::new("Rebaseline…"))
+                    .clicked()
+                {
                     self.pending = Some(Pending::Rebaseline);
                 }
                 if !self.reviewed {
-                    chrome::hint(ui, "Run Scan now and review the findings before rebaselining.");
+                    chrome::hint(
+                        ui,
+                        "Run Scan now and review the findings before rebaselining.",
+                    );
                 }
             });
 
             ui.label(RichText::new("Audit log (latest)").strong());
             match &self.snap {
-                Some(s) if s.audit.is_empty() => { chrome::hint(ui, "No audit entries."); }
+                Some(s) if s.audit.is_empty() => {
+                    chrome::hint(ui, "No audit entries.");
+                }
                 Some(s) => {
                     let mut t = String::new();
                     for a in &s.audit {
-                        t.push_str(&format!("{} {} {} {} {}\n", a.unix, a.event, a.summary, a.command, a.result));
+                        t.push_str(&format!(
+                            "{} {} {} {} {}\n",
+                            a.unix, a.event, a.summary, a.command, a.result
+                        ));
                     }
                     chrome::code_block(ui, &t);
                 }
-                None => { chrome::hint(ui, "Loading…"); }
+                None => {
+                    chrome::hint(ui, "Loading…");
+                }
             }
             if let Some(m) = &self.message {
                 ui.label(m);
@@ -522,11 +625,20 @@ mod tests {
 
     #[test]
     fn unchecked_or_damaged_never_reads_clean() {
-        assert_eq!(scan_summary(&[finding(FindingKind::CouldNotCheck)], false).0, "COULDN'T CHECK EVERYTHING");
-        assert_eq!(scan_summary(&[finding(FindingKind::BaselineDamaged)], false).0, "BASELINE DAMAGED");
+        assert_eq!(
+            scan_summary(&[finding(FindingKind::CouldNotCheck)], false).0,
+            "COULDN'T CHECK EVERYTHING"
+        );
+        assert_eq!(
+            scan_summary(&[finding(FindingKind::BaselineDamaged)], false).0,
+            "BASELINE DAMAGED"
+        );
         assert_eq!(scan_summary(&[], false).0, "NOTHING FLAGGED");
         assert_eq!(scan_summary(&[], true).0, "BASELINE RECORDED");
-        assert_eq!(baseline_text(&BaselineStatus::Damaged("bad".into())).0, "BASELINE DAMAGED");
+        assert_eq!(
+            baseline_text(&BaselineStatus::Damaged("bad".into())).0,
+            "BASELINE DAMAGED"
+        );
     }
 
     #[test]
@@ -549,7 +661,8 @@ mod tests {
         assert!(approval_from_card(&plan, None, false, &log).is_none());
         assert!(approval_from_card(&plan, Some(ContractChoice::No), true, &log).is_none());
         assert!(approval_from_card(&plan, Some(ContractChoice::Yes), false, &log).is_none());
-        let a = approval_from_card(&plan, Some(ContractChoice::Yes), true, &log).expect("pointer yes approves");
+        let a = approval_from_card(&plan, Some(ContractChoice::Yes), true, &log)
+            .expect("pointer yes approves");
         assert_eq!(a.click.shown(), 7);
         let _ = std::fs::remove_dir_all(&dir);
     }

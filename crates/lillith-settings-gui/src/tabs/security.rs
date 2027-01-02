@@ -25,7 +25,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Shown for any check that only works on Linux/Arch.
-pub const NOT_ON_WINDOWS: &str = "Not available on Windows: this check reads Linux/Arch system files.";
+pub const NOT_ON_WINDOWS: &str =
+    "Not available on Windows: this check reads Linux/Arch system files.";
 
 /// Outcome of a read-only check. `CouldNotCheck` is never shown as clean.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,7 +54,10 @@ impl Outcome {
 
     pub fn text(&self) -> &str {
         match self {
-            Outcome::Clean(s) | Outcome::Listed(s) | Outcome::CouldNotCheck(s) | Outcome::NotAvailable(s) => s,
+            Outcome::Clean(s)
+            | Outcome::Listed(s)
+            | Outcome::CouldNotCheck(s)
+            | Outcome::NotAvailable(s) => s,
         }
     }
 }
@@ -90,7 +94,10 @@ fn hex_ip6(h: &str) -> Option<String> {
         let v = u32::from_str_radix(&h[i * 8..i * 8 + 8], 16).ok()?;
         chunk.copy_from_slice(&v.to_le_bytes());
     }
-    let words: Vec<u16> = b.chunks(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+    let words: Vec<u16> = b
+        .chunks(2)
+        .map(|c| u16::from_be_bytes([c[0], c[1]]))
+        .collect();
     Some(std::net::Ipv6Addr::from(<[u16; 8]>::try_from(words).ok()?).to_string())
 }
 
@@ -119,7 +126,14 @@ pub fn parse_proc_net(text: &str, proto: &'static str) -> Result<Vec<Listener>, 
         let port = u16::from_str_radix(p, 16).map_err(|_| "bad port")?;
         let uid = f[7].parse().map_err(|_| "bad uid")?;
         let inode = f[9].parse().map_err(|_| "bad inode")?;
-        out.push(Listener { proto, addr, port, inode, uid, owner: String::new() });
+        out.push(Listener {
+            proto,
+            addr,
+            port,
+            inode,
+            uid,
+            owner: String::new(),
+        });
     }
     Ok(out)
 }
@@ -134,7 +148,10 @@ fn socket_owners() -> (std::collections::HashMap<u64, Vec<String>>, usize) {
     };
     for p in procs.flatten() {
         let name = p.file_name();
-        let Some(pid) = name.to_str().filter(|s| s.chars().all(|c| c.is_ascii_digit())) else {
+        let Some(pid) = name
+            .to_str()
+            .filter(|s| s.chars().all(|c| c.is_ascii_digit()))
+        else {
             continue;
         };
         let fd_dir = p.path().join("fd");
@@ -193,7 +210,10 @@ pub fn open_ports() -> Outcome {
             }
         }
         if !read_any {
-            return Outcome::CouldNotCheck(format!("No socket table could be read. {}", problems.join("; ")));
+            return Outcome::CouldNotCheck(format!(
+                "No socket table could be read. {}",
+                problems.join("; ")
+            ));
         }
         let (owners, hidden) = socket_owners();
         all.sort_by_key(|l| (l.port, l.proto));
@@ -201,10 +221,18 @@ pub fn open_ports() -> Outcome {
         for l in &mut all {
             l.owner = match owners.get(&l.inode) {
                 Some(v) => v.join(", "),
-                None if hidden > 0 => format!("owner not readable ({hidden} other users' processes are hidden)"),
+                None if hidden > 0 => {
+                    format!("owner not readable ({hidden} other users' processes are hidden)")
+                }
                 None => "owner not found".into(),
             };
-            s.push_str(&format!("{:<5} {:<40} uid {:<5} {}\n", l.proto, format!("[{}]:{}", l.addr, l.port), l.uid, l.owner));
+            s.push_str(&format!(
+                "{:<5} {:<40} uid {:<5} {}\n",
+                l.proto,
+                format!("[{}]:{}", l.addr, l.port),
+                l.uid,
+                l.owner
+            ));
         }
         if all.is_empty() {
             s.push_str("No listening sockets found.\n");
@@ -240,7 +268,9 @@ pub fn interpret_ufw(out: &str) -> Outcome {
     } else if t.contains("Status: inactive") {
         Outcome::Listed(format!("ufw: INACTIVE (no firewall rules from ufw)\n{t}"))
     } else {
-        Outcome::CouldNotCheck(format!("ufw status could not be read (it usually needs root): {t}"))
+        Outcome::CouldNotCheck(format!(
+            "ufw status could not be read (it usually needs root): {t}"
+        ))
     }
 }
 
@@ -248,14 +278,23 @@ pub fn interpret_ufw(out: &str) -> Outcome {
 pub fn interpret_nft(out: &str) -> Outcome {
     let t = out.trim();
     let low = t.to_lowercase();
-    if low.contains("permission denied") || low.contains("operation not permitted") || low.contains("must be root") {
-        return Outcome::CouldNotCheck(format!("nftables rules could not be read (needs root): {t}"));
+    if low.contains("permission denied")
+        || low.contains("operation not permitted")
+        || low.contains("must be root")
+    {
+        return Outcome::CouldNotCheck(format!(
+            "nftables rules could not be read (needs root): {t}"
+        ));
     }
     if t.is_empty() {
-        return Outcome::Listed("nftables: no rules loaded (nothing is filtered by nftables).".into());
+        return Outcome::Listed(
+            "nftables: no rules loaded (nothing is filtered by nftables).".into(),
+        );
     }
     let drops = low.matches("drop").count() + low.matches("reject").count();
-    Outcome::Listed(format!("nftables: rules loaded, {drops} drop/reject rule(s)\n{t}"))
+    Outcome::Listed(format!(
+        "nftables: rules loaded, {drops} drop/reject rule(s)\n{t}"
+    ))
 }
 
 /// Firewall status, read-only. Never changes the firewall.
@@ -335,7 +374,17 @@ fn mode_line(p: &Path) -> String {
             if mode & 0o2000 != 0 && m.is_dir() {
                 flags.push("setgid dir");
             }
-            format!("{:04o} uid {} {}{}", mode, m.uid(), p.display(), if flags.is_empty() { String::new() } else { format!("  [{}]", flags.join(", ")) })
+            format!(
+                "{:04o} uid {} {}{}",
+                mode,
+                m.uid(),
+                p.display(),
+                if flags.is_empty() {
+                    String::new()
+                } else {
+                    format!("  [{}]", flags.join(", "))
+                }
+            )
         }
         Err(e) => format!("couldn't check {}: {e}", p.display()),
     }
@@ -367,12 +416,24 @@ pub fn permissions_review() -> Outcome {
         let mut problems = Vec::new();
         s.push_str("Sensitive files and folders:\n");
         let home = lillith_setup::paths::home_dir();
-        let mut paths: Vec<PathBuf> = ["/etc/passwd", "/etc/shadow", "/etc/sudoers", "/etc/ld.so.preload", "/tmp"]
-            .iter()
-            .map(PathBuf::from)
-            .collect();
+        let mut paths: Vec<PathBuf> = [
+            "/etc/passwd",
+            "/etc/shadow",
+            "/etc/sudoers",
+            "/etc/ld.so.preload",
+            "/tmp",
+        ]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
         if let Some(h) = &home {
-            for r in [".ssh", ".ssh/authorized_keys", ".config", ".bashrc", ".profile"] {
+            for r in [
+                ".ssh",
+                ".ssh/authorized_keys",
+                ".config",
+                ".bashrc",
+                ".profile",
+            ] {
                 paths.push(h.join(r));
             }
         }
@@ -404,7 +465,15 @@ pub fn permissions_review() -> Outcome {
                         let hidden = std::fs::read_to_string(&p)
                             .map(|t| t.lines().any(|l| l.trim() == "Hidden=true"))
                             .unwrap_or(false);
-                        s.push_str(&format!("  {}{}\n", p.display(), if hidden { "  (disabled: Hidden=true)" } else { "" }));
+                        s.push_str(&format!(
+                            "  {}{}\n",
+                            p.display(),
+                            if hidden {
+                                "  (disabled: Hidden=true)"
+                            } else {
+                                ""
+                            }
+                        ));
                     }
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -416,8 +485,25 @@ pub fn permissions_review() -> Outcome {
 
         if cfg!(target_os = "linux") && on_path("systemctl") {
             for (label, args) in [
-                ("Enabled system services", vec!["list-unit-files", "--state=enabled", "--no-legend", "--no-pager"]),
-                ("Enabled user services", vec!["--user", "list-unit-files", "--state=enabled", "--no-legend", "--no-pager"]),
+                (
+                    "Enabled system services",
+                    vec![
+                        "list-unit-files",
+                        "--state=enabled",
+                        "--no-legend",
+                        "--no-pager",
+                    ],
+                ),
+                (
+                    "Enabled user services",
+                    vec![
+                        "--user",
+                        "list-unit-files",
+                        "--state=enabled",
+                        "--no-legend",
+                        "--no-pager",
+                    ],
+                ),
             ] {
                 match run_fixed("systemctl", &args) {
                     Ok(o) if !o.to_lowercase().contains("failed to connect") => {
@@ -449,8 +535,14 @@ pub fn permissions_review() -> Outcome {
 pub fn compare_hash(actual: &str, pasted: &str) -> Option<bool> {
     let norm = |s: &str| {
         let s = s.trim();
-        let s = s.strip_prefix("sha256:").or_else(|| s.strip_prefix("SHA256:")).unwrap_or(s);
-        s.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_lowercase()
+        let s = s
+            .strip_prefix("sha256:")
+            .or_else(|| s.strip_prefix("SHA256:"))
+            .unwrap_or(s);
+        s.chars()
+            .filter(|c| !c.is_whitespace())
+            .collect::<String>()
+            .to_lowercase()
     };
     let p = norm(pasted);
     if p.is_empty() {
@@ -482,7 +574,10 @@ fn shield_text(st: &ShieldStatus) -> String {
                 }
                 s.push('\n');
             }
-            None => s.push_str(&format!("  {}: no reading (couldn't check)\n", p.id.label())),
+            None => s.push_str(&format!(
+                "  {}: no reading (couldn't check)\n",
+                p.id.label()
+            )),
         }
     }
     s
@@ -586,7 +681,9 @@ fn show_outcome(ui: &mut Ui, o: Option<&Outcome>, running: bool, idle: &str) {
             chrome::chip(ui, o.label(), outcome_color(o), true);
             ui.add(egui::Label::new(RichText::new(o.text()).monospace()).wrap());
         }
-        None if !running => { chrome::hint(ui, idle); }
+        None if !running => {
+            chrome::hint(ui, idle);
+        }
         None => {}
     }
 }
@@ -616,12 +713,18 @@ impl SettingsTab for SecurityTab {
     fn ui(&mut self, ui: &mut Ui, _shared: &mut Shared) {
         self.poll();
         let ctx = ui.ctx().clone();
-        ui.label(RichText::new("Security").font(th::bold_font(20.0)).color(c32(pal::TEXT)));
+        ui.label(
+            RichText::new("Security")
+                .font(th::bold_font(20.0))
+                .color(c32(pal::TEXT)),
+        );
         chrome::hint(ui, "Read-only checks. Nothing runs until you press its button, and nothing here changes the system without your click on a card that shows the exact command.");
         chrome::divider(ui);
 
         chrome::section(ui, "QuantumSec scan", Some("shield"), |ui| {
-            if self.shield_job.is_none() && chrome::stone_button(ui, "Run QuantumSec scan").clicked() {
+            if self.shield_job.is_none()
+                && chrome::stone_button(ui, "Run QuantumSec scan").clicked()
+            {
                 self.shield_job = Some(Task::spawn(&ctx, "security-shield", shield_scan));
             }
             if self.shield_job.is_some() {
@@ -642,7 +745,9 @@ impl SettingsTab for SecurityTab {
                     chrome::chip(ui, "COULDN'T CHECK", pal::WARN, true);
                     ui.label(format!("The QuantumSec scan could not run: {e}"));
                 }
-                None => { chrome::hint(ui, "Not run yet."); }
+                None => {
+                    chrome::hint(ui, "Not run yet.");
+                }
             }
         });
 
@@ -650,30 +755,55 @@ impl SettingsTab for SecurityTab {
             if self.ports_job.is_none() && chrome::stone_button(ui, "List open ports").clicked() {
                 self.ports_job = Some(Task::spawn(&ctx, "security-ports", open_ports));
             }
-            show_outcome(ui, self.ports.as_ref(), self.ports_job.is_some(), "Not checked yet.");
+            show_outcome(
+                ui,
+                self.ports.as_ref(),
+                self.ports_job.is_some(),
+                "Not checked yet.",
+            );
         });
 
         chrome::section(ui, "Firewall status", Some("read-only"), |ui| {
             if self.firewall_job.is_none() && chrome::stone_button(ui, "Check firewall").clicked() {
                 self.firewall_job = Some(Task::spawn(&ctx, "security-firewall", firewall_status));
             }
-            show_outcome(ui, self.firewall.as_ref(), self.firewall_job.is_some(), "Not checked yet. This only reads the status.");
+            show_outcome(
+                ui,
+                self.firewall.as_ref(),
+                self.firewall_job.is_some(),
+                "Not checked yet. This only reads the status.",
+            );
         });
 
         chrome::section(ui, "Permissions and autostart", Some("review"), |ui| {
-            if self.perms_job.is_none() && chrome::stone_button(ui, "Review permissions and autostart").clicked() {
+            if self.perms_job.is_none()
+                && chrome::stone_button(ui, "Review permissions and autostart").clicked()
+            {
                 self.perms_job = Some(Task::spawn(&ctx, "security-perms", permissions_review));
             }
-            show_outcome(ui, self.perms.as_ref(), self.perms_job.is_some(), "Not checked yet.");
+            show_outcome(
+                ui,
+                self.perms.as_ref(),
+                self.perms_job.is_some(),
+                "Not checked yet.",
+            );
         });
 
         chrome::section(ui, "File hash check", Some("SHA-256"), |ui| {
             ui.horizontal(|ui| {
                 ui.label("File:");
-                ui.add(egui::TextEdit::singleline(&mut self.hash_path).desired_width(360.0).hint_text("path to a file"));
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.hash_path)
+                        .desired_width(360.0)
+                        .hint_text("path to a file"),
+                );
                 #[cfg(feature = "file-dialog")]
                 if self.pick_job.is_none() && chrome::stone_button(ui, "Pick a file…").clicked() {
-                    self.pick_job = Some(Task::spawn(&ctx, "security-pick", || rfd::FileDialog::new().set_title("Pick a file to hash").pick_file()));
+                    self.pick_job = Some(Task::spawn(&ctx, "security-pick", || {
+                        rfd::FileDialog::new()
+                            .set_title("Pick a file to hash")
+                            .pick_file()
+                    }));
                 }
             });
             if self.hash_job.is_none() && chrome::stone_button(ui, "Compute SHA-256").clicked() {
@@ -692,7 +822,11 @@ impl SettingsTab for SecurityTab {
                     chrome::code_block(ui, &format!("SHA-256  {h}"));
                     ui.horizontal(|ui| {
                         ui.label("Compare with:");
-                        ui.add(egui::TextEdit::singleline(&mut self.expected).desired_width(480.0).hint_text("paste the expected SHA-256"));
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.expected)
+                                .desired_width(480.0)
+                                .hint_text("paste the expected SHA-256"),
+                        );
                     });
                     match compare_hash(h, &self.expected) {
                         Some(true) => chrome::chip(ui, "MATCH", pal::OK, true),
@@ -724,7 +858,10 @@ mod tests {
     fn parses_tcp_listeners_only() {
         let v = parse_proc_net(TCP, "tcp").unwrap();
         assert_eq!(v.len(), 2);
-        assert_eq!((v[0].addr.as_str(), v[0].port, v[0].inode), ("127.0.0.1", 8080, 12345));
+        assert_eq!(
+            (v[0].addr.as_str(), v[0].port, v[0].inode),
+            ("127.0.0.1", 8080, 12345)
+        );
         assert_eq!((v[1].addr.as_str(), v[1].port), ("0.0.0.0", 22));
     }
 
@@ -733,7 +870,10 @@ mod tests {
         let v = parse_proc_net(TCP6, "tcp6").unwrap();
         assert_eq!((v[0].addr.as_str(), v[0].port), ("::1", 53));
         let v = parse_proc_net(UDP, "udp").unwrap();
-        assert_eq!((v[0].addr.as_str(), v[0].port, v[0].inode), ("127.0.0.1", 53, 55555));
+        assert_eq!(
+            (v[0].addr.as_str(), v[0].port, v[0].inode),
+            ("127.0.0.1", 53, 55555)
+        );
     }
 
     #[test]
@@ -744,22 +884,44 @@ mod tests {
 
     #[test]
     fn firewall_failures_are_not_clean() {
-        assert!(matches!(interpret_ufw("ERROR: You need to be root to run this script"), Outcome::CouldNotCheck(_)));
-        assert!(matches!(interpret_ufw("Status: inactive"), Outcome::Listed(_)));
-        assert!(matches!(interpret_nft("Operation not permitted"), Outcome::CouldNotCheck(_)));
-        assert_eq!(Outcome::CouldNotCheck(String::new()).label(), "COULDN'T CHECK");
+        assert!(matches!(
+            interpret_ufw("ERROR: You need to be root to run this script"),
+            Outcome::CouldNotCheck(_)
+        ));
+        assert!(matches!(
+            interpret_ufw("Status: inactive"),
+            Outcome::Listed(_)
+        ));
+        assert!(matches!(
+            interpret_nft("Operation not permitted"),
+            Outcome::CouldNotCheck(_)
+        ));
+        assert_eq!(
+            Outcome::CouldNotCheck(String::new()).label(),
+            "COULDN'T CHECK"
+        );
     }
 
     #[test]
     fn enabled_units_parse() {
-        let out = "sshd.service enabled enabled\ncups.service enabled enabled\n\n2 unit files listed.\n";
-        assert_eq!(parse_enabled_units(out), vec!["sshd.service", "cups.service"]);
+        let out =
+            "sshd.service enabled enabled\ncups.service enabled enabled\n\n2 unit files listed.\n";
+        assert_eq!(
+            parse_enabled_units(out),
+            vec!["sshd.service", "cups.service"]
+        );
     }
 
     #[test]
     fn hash_compare() {
         let h = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        assert_eq!(compare_hash(h, " BA7816BF 8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD "), Some(true));
+        assert_eq!(
+            compare_hash(
+                h,
+                " BA7816BF 8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD "
+            ),
+            Some(true)
+        );
         assert_eq!(compare_hash(h, "sha256:00"), Some(false));
         assert_eq!(compare_hash(h, "  "), None);
     }
@@ -769,16 +931,28 @@ mod tests {
         assert_eq!(Outcome::Clean("x".into()).label(), "NOTHING FLAGGED");
         assert_eq!(Outcome::Listed("x".into()).label(), "RESULTS");
         assert_eq!(Outcome::CouldNotCheck("x".into()).label(), "COULDN'T CHECK");
-        assert_eq!(Outcome::NotAvailable(NOT_ON_WINDOWS.into()).label(), "NOT AVAILABLE");
+        assert_eq!(
+            Outcome::NotAvailable(NOT_ON_WINDOWS.into()).label(),
+            "NOT AVAILABLE"
+        );
         assert_eq!(Outcome::Listed("body".into()).text(), "body");
     }
 
     #[test]
     fn active_firewall_and_empty_nft_ruleset_are_reported() {
-        assert!(matches!(interpret_ufw("Status: active\nLogging: on"), Outcome::Listed(_)));
+        assert!(matches!(
+            interpret_ufw("Status: active\nLogging: on"),
+            Outcome::Listed(_)
+        ));
         assert!(matches!(interpret_nft(""), Outcome::Listed(_)));
-        assert!(matches!(interpret_nft("table inet filter { chain input { drop } }"), Outcome::Listed(_)));
-        assert!(matches!(interpret_nft("Permission denied"), Outcome::CouldNotCheck(_)));
+        assert!(matches!(
+            interpret_nft("table inet filter { chain input { drop } }"),
+            Outcome::Listed(_)
+        ));
+        assert!(matches!(
+            interpret_nft("Permission denied"),
+            Outcome::CouldNotCheck(_)
+        ));
     }
 
     #[test]
@@ -794,8 +968,17 @@ mod tests {
         let f = dir.join("abc.txt");
         std::fs::write(&f, b"abc").unwrap();
         let h = hash_file(&f).unwrap();
-        assert_eq!(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-        assert_eq!(compare_hash(&h, "SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"), Some(true));
+        assert_eq!(
+            h,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(
+            compare_hash(
+                &h,
+                "SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+            ),
+            Some(true)
+        );
         assert!(hash_file(&dir.join("missing.txt")).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }

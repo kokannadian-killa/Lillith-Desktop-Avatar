@@ -18,8 +18,8 @@ pub mod knowledge;
 pub mod offline;
 pub mod poses;
 pub mod quantumsec;
-pub mod security;
 pub mod sealed;
+pub mod security;
 pub mod sysstatus;
 pub mod voice_pick;
 
