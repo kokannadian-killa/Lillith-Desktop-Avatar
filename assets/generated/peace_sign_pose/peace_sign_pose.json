@@ -429,20 +429,20 @@
     "height": 400,
     "frame_count": 24,
     "fps": 12.0,
-    "bytes": 350847,
+    "bytes": 351187,
     "quality": {
-      "edge_mae": 2.443,
-      "edge_p99": 20.0,
-      "halo_dark": 0.052,
-      "halo_light": -0.167,
-      "alpha_mae": 0.0803
+      "edge_mae": 2.464,
+      "edge_p99": 20.52,
+      "halo_dark": 0.056,
+      "halo_light": -0.169,
+      "alpha_mae": 0.081
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 1,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "9bc61c75ee4ba5fd46b13c16ad7929fdf160f554c94472f800d9b776a875672f",
+    "sheet_sha256": "18f2188cb49dbebcfc25b3c9ace7e1aabdf388b7e2aaca080dae6a4888d48f92",
     "hand_fix": "scratch nrcheck/handfix: white background pockets, light edge px, white pinholes (fix/no-white-fringe-nr)",
     "hand_fix_2": "interior-gap defringe (hair/neck, chin, strap gaps): un-mix semi-transparent white ring px against nearest solid colour, erode/recolour opaque backdrop-white edge px; pale fingers/nails kept, 1px dark outline restored as in source"
   },

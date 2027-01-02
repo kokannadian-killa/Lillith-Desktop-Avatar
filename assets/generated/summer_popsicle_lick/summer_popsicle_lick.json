@@ -1440,20 +1440,20 @@
     "height": 400,
     "frame_count": 192,
     "fps": 12.0,
-    "bytes": 3230722,
+    "bytes": 3231236,
     "quality": {
-      "edge_mae": 1.928,
-      "edge_p99": 18.03,
-      "halo_dark": 0.05,
-      "halo_light": -0.064,
-      "alpha_mae": 0.0859
+      "edge_mae": 1.924,
+      "edge_p99": 18.51,
+      "halo_dark": 0.052,
+      "halo_light": -0.063,
+      "alpha_mae": 0.0858
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 6,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "db32635882fe5e9d5a92154a589b9b68bda9f890388386b069503b64bc37420f",
+    "sheet_sha256": "1c476ca984338ed7601aea30bb0c3642035ee759706a30ad939678e8c6787e5f",
     "source_sha256": "aed50cd4409b68582336a3bec73dfb3abc9575094101e9a15811c6ea25e2d41c"
   },
   "season": "summer",

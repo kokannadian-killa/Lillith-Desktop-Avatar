@@ -1440,20 +1440,20 @@
     "height": 400,
     "frame_count": 192,
     "fps": 12.0,
-    "bytes": 3847482,
+    "bytes": 3845640,
     "quality": {
-      "edge_mae": 1.96,
-      "edge_p99": 17.0,
-      "halo_dark": 0.03,
-      "halo_light": -0.071,
-      "alpha_mae": 0.0895
+      "edge_mae": 1.959,
+      "edge_p99": 17.25,
+      "halo_dark": 0.031,
+      "halo_light": -0.069,
+      "alpha_mae": 0.0896
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 6,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "ab0f7675c53794c670ac2797d6348b545379715549e3a31106c962dc4cd9a2a1",
+    "sheet_sha256": "625814299e52ac7fbbe3758002e5d264eebe716c9c594c93e4a8c00ba4137806",
     "source_sha256": "2f6d8b3608f52daa6a0cb8a81f4666542071b1219619ac024ecfb3b47c25f88c"
   },
   "season": "valentines",
