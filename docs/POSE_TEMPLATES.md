@@ -101,3 +101,26 @@ How they are used:
 - Settings > Pose Builder > Templates lists them with the built-in templates.
 - The clips are CPU remixes of her existing art, labelled as such. Lillith is an adult,
   her outfit stays on. Drool into her cleavage is an approved tag (`drool_cleavage`).
+
+## Goofy-face templates and clip sets
+- `assets/pose_templates/goofy_drool_templates.json`: 24 playful templates and 6 clip sets
+  (30 entries; the library lists 493 in total). Both loaders append these after the heavy
+  templates and skip ids that already exist. The file uses the same template and recipe
+  schemas, with `templates` and `recipes` stored together.
+- Examples: `pt_goofy_lean_forward`, `pt_goofy_sit_down`, `pt_goofy_window_perch` and
+  `pt_set_goofy_sit_lean_wink`. Tags and generation prompts describe adult Lillith with
+  crossed eyes, her tongue poking out and a drool strand; some lean templates have the
+  drool run into her cleavage. Her outfit stays on.
+- The same `sets`, `plan` and `make` commands use these entries, and `verify` checks
+  this file as well. CPU remixes and the borrowed thumbnails keep the faces of the existing
+  clips; the described expression applies to the generation prompt returned by `gen-request`.
+
+## Chest zoom
+Every built-in template, including the heavy templates and clip sets, has the
+`cleavage_zoom` tag. Templates that did not already have a chest zoom also have a
+`cleavage_zoom` object with `zmax`, `focus_x` and `focus_y`. `make`, `plan` and
+`combine` pass it to the existing smooth push-in (1.3x, or 1.15x when the source already
+has another zoom), focused on the clothed upper torso. Existing chest zooms are kept
+and are not zoomed a second time; existing face and other zoom tags remain.
+An explicit `--zoom` still takes precedence. The zoom changes framing only, not fps,
+frame timing or playback speed.
