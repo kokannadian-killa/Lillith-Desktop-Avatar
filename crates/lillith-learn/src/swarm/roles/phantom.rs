@@ -134,9 +134,10 @@ impl PhantomReport {
 
     /// Files that would be read or listed.
     pub fn would_read(&self) -> Vec<String> {
-        self.collect(|a| matches!(a.kind, ActionKind::Read | ActionKind::List), |a| {
-            a.path.clone()
-        })
+        self.collect(
+            |a| matches!(a.kind, ActionKind::Read | ActionKind::List),
+            |a| a.path.clone(),
+        )
     }
 
     /// Files or folders that would be written, created or deleted.
@@ -410,9 +411,12 @@ fn path_words(title: &str) -> Vec<String> {
         if w.is_empty() || w.contains("://") {
             continue;
         }
-        let ext = Path::new(w).extension().and_then(|e| e.to_str()).is_some_and(|e| {
-            !e.is_empty() && e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric())
-        });
+        let ext = Path::new(w)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| {
+                !e.is_empty() && e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric())
+            });
         let slashed = w.contains('/') && !w.starts_with('-');
         if slashed || ext {
             push(w);
@@ -549,8 +553,8 @@ fn actions_of(title: &str) -> (Vec<Guess>, Vec<String>) {
         notes.push("no action word found; assuming the named files would be read".into());
     }
     if shell || build {
-        let commands = vec![backticked_command(title)
-            .unwrap_or_else(|| format!("(a command for: {title})"))];
+        let commands =
+            vec![backticked_command(title).unwrap_or_else(|| format!("(a command for: {title})"))];
         if build && !shell {
             calls.push((ToolCall::Build { commands }, false));
         } else {
@@ -564,7 +568,12 @@ fn actions_of(title: &str) -> (Vec<Guess>, Vec<String>) {
     (calls, notes)
 }
 
-fn simulate_call(view: &View, bot: Option<&Bot>, call: &ToolCall, exact: bool) -> Option<SimAction> {
+fn simulate_call(
+    view: &View,
+    bot: Option<&Bot>,
+    call: &ToolCall,
+    exact: bool,
+) -> Option<SimAction> {
     let files_on = bot.is_some_and(|b| b.toolset.files);
     let no_files = "this bot has no file tool".to_string();
     let mut a = SimAction {
@@ -694,7 +703,13 @@ fn simulate_call(view: &View, bot: Option<&Bot>, call: &ToolCall, exact: bool) -
                 ActionKind::Command
             };
             a.detail = Some(commands.join(" ; "));
-            let allowed = bot.is_some_and(|b| if build { b.toolset.build } else { b.toolset.shell });
+            let allowed = bot.is_some_and(|b| {
+                if build {
+                    b.toolset.build
+                } else {
+                    b.toolset.shell
+                }
+            });
             if allowed {
                 a.approval = Some(format!(
                     "click Yes on a command card: {}",
@@ -739,7 +754,10 @@ fn simulate_call(view: &View, bot: Option<&Bot>, call: &ToolCall, exact: bool) -
             let cmds = matches!(a.kind, ActionKind::Command | ActionKind::Build);
             if (role.read_only() && writes) || (role.no_commands() && cmds) {
                 a.approval = None;
-                a.likely_failure = Some(format!("{} is not allowed to do this; nothing would change", b.id));
+                a.likely_failure = Some(format!(
+                    "{} is not allowed to do this; nothing would change",
+                    b.id
+                ));
             }
         }
     }
@@ -780,7 +798,11 @@ pub fn simulate(
     };
     let mut problems = Vec::new();
     // Phantom itself never gets a task in the preview: it is the one previewing.
-    let workers: Vec<Bot> = bots.iter().filter(|b| !is_phantom(&b.id)).cloned().collect();
+    let workers: Vec<Bot> = bots
+        .iter()
+        .filter(|b| !is_phantom(&b.id))
+        .cloned()
+        .collect();
     let who: Vec<Option<String>> = match assign(&tasks, &workers) {
         Ok(w) => w.into_iter().map(Some).collect(),
         Err(e) => {
@@ -795,7 +817,9 @@ pub fn simulate(
     }
     let mut steps = Vec::new();
     for (i, (t, b)) in tasks.iter().zip(who).enumerate() {
-        let bot = b.as_deref().and_then(|id| workers.iter().find(|x| x.id == id));
+        let bot = b
+            .as_deref()
+            .and_then(|id| workers.iter().find(|x| x.id == id));
         if let Some(named) = t.bot.as_deref() {
             if !workers.iter().any(|x| x.id == named && x.enabled) {
                 problems.push(format!(

@@ -207,7 +207,10 @@ fn store_round_trips_private_and_reloads() {
     }
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(s.path()).unwrap()).unwrap();
     assert_eq!(v["schema"], SCHEMA);
-    assert_eq!(v["roster_offered"], serde_json::json!(["scout", "scribe", "phantom"]));
+    assert_eq!(
+        v["roster_offered"],
+        serde_json::json!(["scout", "scribe", "phantom"])
+    );
     let again = BotStore::open(&d).unwrap();
     let ids: Vec<&str> = again.bots().iter().map(|b| b.id.as_str()).collect();
     assert_eq!(ids, vec!["scout", "scribe", "phantom", "builder"]);

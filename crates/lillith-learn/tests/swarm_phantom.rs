@@ -132,18 +132,37 @@ fn preview_reports_reads_writes_commands_and_approvals_without_doing_them() {
     assert_eq!(r.steps.len(), 6, "{}", r.render());
     assert!(r.steps.iter().all(|s| s.bot_id.as_deref() == Some("alpha")));
 
-    assert!(r.would_read().contains(&"notes.txt".to_string()), "{}", r.render());
+    assert!(
+        r.would_read().contains(&"notes.txt".to_string()),
+        "{}",
+        r.render()
+    );
     let changed = r.would_change();
     assert!(changed.contains(&"src/lib.rs".to_string()), "{changed:?}");
-    assert!(changed.contains(&"out/result.md".to_string()), "{changed:?}");
+    assert!(
+        changed.contains(&"out/result.md".to_string()),
+        "{changed:?}"
+    );
     assert!(!r.would_run().is_empty(), "{}", r.render());
 
     let approvals = r.approvals();
     // out/result.md is outside alpha's scope "src": asks. src/lib.rs is inside: no ask.
-    assert!(approvals.iter().any(|a| a.contains("out/result.md")), "{approvals:?}");
-    assert!(!approvals.iter().any(|a| a.contains("src/lib.rs")), "{approvals:?}");
-    assert!(approvals.iter().any(|a| a.contains("delete notes.txt")), "{approvals:?}");
-    assert!(approvals.iter().any(|a| a.contains("command card")), "{approvals:?}");
+    assert!(
+        approvals.iter().any(|a| a.contains("out/result.md")),
+        "{approvals:?}"
+    );
+    assert!(
+        !approvals.iter().any(|a| a.contains("src/lib.rs")),
+        "{approvals:?}"
+    );
+    assert!(
+        approvals.iter().any(|a| a.contains("delete notes.txt")),
+        "{approvals:?}"
+    );
+    assert!(
+        approvals.iter().any(|a| a.contains("command card")),
+        "{approvals:?}"
+    );
 
     let fails = r.likely_failures();
     assert!(fails.iter().any(|f| f.contains("web_fetch")), "{fails:?}");
@@ -162,7 +181,12 @@ fn missing_files_and_escapes_are_likely_failures() {
         .simulate_goal("demo", "read missing.txt; read ../secret.txt", &[])
         .unwrap();
     let fails = r.likely_failures();
-    assert!(fails.iter().any(|f| f.contains("missing.txt does not exist")), "{fails:?}");
+    assert!(
+        fails
+            .iter()
+            .any(|f| f.contains("missing.txt does not exist")),
+        "{fails:?}"
+    );
     assert!(fails.iter().any(|f| f.contains("refused")), "{fails:?}");
     assert_eq!(before, snapshot(&e.data));
 }
@@ -174,12 +198,25 @@ fn a_missing_project_folder_is_not_created() {
     let r = e.coord.simulate_goal("demo", "write a.txt", &[]).unwrap();
     assert!(!r.project_exists);
     assert!(r.problems.iter().any(|p| p.contains("does not exist yet")));
-    assert!(!projects.join("demo").exists(), "preview created the project folder");
+    assert!(
+        !projects.join("demo").exists(),
+        "preview created the project folder"
+    );
 }
 
 #[test]
 fn a_bot_without_the_shell_tool_would_fail_a_command() {
-    let reader = Bot::new("reader", "Reader", Toolset { files: true, shell: false, build: false, web_fetch: false }).unwrap();
+    let reader = Bot::new(
+        "reader",
+        "Reader",
+        Toolset {
+            files: true,
+            shell: false,
+            build: false,
+            web_fetch: false,
+        },
+    )
+    .unwrap();
     let e = env("noshell", &[reader], &[("a.txt", "x")]);
     let plan = vec![PlannedTask {
         title: "run 'ls -la'".into(),
@@ -187,7 +224,13 @@ fn a_bot_without_the_shell_tool_would_fail_a_command() {
     }];
     let r = e.coord.simulate_plan("demo", "list", &plan).unwrap();
     assert!(r.approvals().is_empty(), "{:?}", r.approvals());
-    assert!(r.likely_failures().iter().any(|f| f.contains("no shell tool")), "{:?}", r.likely_failures());
+    assert!(
+        r.likely_failures()
+            .iter()
+            .any(|f| f.contains("no shell tool")),
+        "{:?}",
+        r.likely_failures()
+    );
 }
 
 #[test]
