@@ -8,6 +8,9 @@
 //! except cheap reads of saved monitor state. Slow work runs on a
 //! background thread (`crate::task::Task`). Checks use fixed argv only.
 
+// The monitor branch (dddec044) is merged here, so the real panel is used.
+// security_monitor_stub.rs stays in the tree as the stand-in it was written as.
+#[path = "security_monitor.rs"]
 mod monitor;
 
 use super::{SettingsTab, Shared};
@@ -583,7 +586,7 @@ fn show_outcome(ui: &mut Ui, o: Option<&Outcome>, running: bool, idle: &str) {
             chrome::chip(ui, o.label(), outcome_color(o), true);
             ui.add(egui::Label::new(RichText::new(o.text()).monospace()).wrap());
         }
-        None if !running => chrome::hint(ui, idle),
+        None if !running => { chrome::hint(ui, idle); }
         None => {}
     }
 }
@@ -639,7 +642,7 @@ impl SettingsTab for SecurityTab {
                     chrome::chip(ui, "COULDN'T CHECK", pal::WARN, true);
                     ui.label(format!("The QuantumSec scan could not run: {e}"));
                 }
-                None => chrome::hint(ui, "Not run yet."),
+                None => { chrome::hint(ui, "Not run yet."); }
             }
         });
 
@@ -759,5 +762,60 @@ mod tests {
         assert_eq!(compare_hash(h, " BA7816BF 8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD "), Some(true));
         assert_eq!(compare_hash(h, "sha256:00"), Some(false));
         assert_eq!(compare_hash(h, "  "), None);
+    }
+
+    #[test]
+    fn every_outcome_label_is_honest() {
+        assert_eq!(Outcome::Clean("x".into()).label(), "NOTHING FLAGGED");
+        assert_eq!(Outcome::Listed("x".into()).label(), "RESULTS");
+        assert_eq!(Outcome::CouldNotCheck("x".into()).label(), "COULDN'T CHECK");
+        assert_eq!(Outcome::NotAvailable(NOT_ON_WINDOWS.into()).label(), "NOT AVAILABLE");
+        assert_eq!(Outcome::Listed("body".into()).text(), "body");
+    }
+
+    #[test]
+    fn active_firewall_and_empty_nft_ruleset_are_reported() {
+        assert!(matches!(interpret_ufw("Status: active\nLogging: on"), Outcome::Listed(_)));
+        assert!(matches!(interpret_nft(""), Outcome::Listed(_)));
+        assert!(matches!(interpret_nft("table inet filter { chain input { drop } }"), Outcome::Listed(_)));
+        assert!(matches!(interpret_nft("Permission denied"), Outcome::CouldNotCheck(_)));
+    }
+
+    #[test]
+    fn enabled_units_skip_headers_and_other_states() {
+        let out = "UNIT FILE STATE PRESET\nssh.service enabled enabled\nfoo.service disabled enabled\nbar.service enabled-runtime disabled\n\n3 unit files listed.\n";
+        assert_eq!(parse_enabled_units(out), vec!["ssh.service", "bar.service"]);
+    }
+
+    #[test]
+    fn file_hash_matches_known_sha256_and_missing_file_is_an_error() {
+        let dir = std::env::temp_dir().join(format!("lillith-sec-hash-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("abc.txt");
+        std::fs::write(&f, b"abc").unwrap();
+        let h = hash_file(&f).unwrap();
+        assert_eq!(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(compare_hash(&h, "SHA256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"), Some(true));
+        assert!(hash_file(&dir.join("missing.txt")).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn live_read_only_checks_never_report_clean_when_they_fail() {
+        for o in [open_ports(), firewall_status(), permissions_review()] {
+            assert!(!o.text().is_empty(), "{o:?}");
+            if matches!(o, Outcome::CouldNotCheck(_)) {
+                assert_eq!(o.label(), "COULDN'T CHECK");
+            }
+        }
+    }
+
+    #[test]
+    fn security_tab_is_registered_with_its_title() {
+        let tab = SecurityTab::new();
+        assert_eq!(SettingsTab::id(&tab), "security");
+        assert_eq!(SettingsTab::title(&tab), "Security");
+        assert!(!SettingsTab::busy(&tab));
     }
 }

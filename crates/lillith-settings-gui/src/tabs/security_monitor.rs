@@ -14,13 +14,13 @@ use lillith_core::soul_contract::ClickConfirm;
 use lillith_quantumsec::consent::ConsentLog;
 use lillith_quantumsec::host::monitor::{self, MonitorHandle};
 use lillith_quantumsec::host::{
-    AuditEntry, BaselineStatus, Finding, FindingKind, HostDefense, HostDefenseConfig, QuarantineManifest,
+    AuditEntry, BaselineStatus, Finding, FindingKind, HostDefense, HostDefenseConfig,
     Remedy, RemedyApproval, RemedyPlan, Severity,
 };
 use lillith_theme::egui_blood_seal::lockdown_blood_seal;
 use lillith_theme::egui_contract::ContractChoice;
-use lillith_theme::egui_theme::c32;
 use lillith_theme::palette as pal;
+use lillith_quantumsec::host::remedy::QuarantineManifest;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -395,7 +395,7 @@ impl MonitorUi {
                     chrome::chip(ui, label, c, true);
                     ui.label(text);
                 }
-                None => chrome::hint(ui, "No scan in this session. Findings below are from the last saved scan, if any."),
+                None => { chrome::hint(ui, "No scan in this session. Findings below are from the last saved scan, if any."); }
             }
 
             if let Some(s) = &self.snap {
@@ -436,7 +436,7 @@ impl MonitorUi {
             ui.label(RichText::new("Quarantine").strong());
             let mut restore: Option<String> = None;
             match &self.snap {
-                Some(s) if s.quarantine.is_empty() => chrome::hint(ui, "Nothing in quarantine."),
+                Some(s) if s.quarantine.is_empty() => { chrome::hint(ui, "Nothing in quarantine."); }
                 Some(s) => {
                     for q in &s.quarantine {
                         ui.horizontal(|ui| {
@@ -448,7 +448,7 @@ impl MonitorUi {
                     }
                     chrome::hint(ui, "Permanent deletion is not done here; it stays with the signed delete in chat.");
                 }
-                None => chrome::hint(ui, "Loading…"),
+                None => { chrome::hint(ui, "Loading…"); }
             }
 
             ui.label(RichText::new("Undo").strong());
@@ -462,7 +462,7 @@ impl MonitorUi {
                         }
                     });
                 }
-                None => chrome::hint(ui, "Nothing to undo."),
+                None => { chrome::hint(ui, "Nothing to undo."); }
             }
 
             ui.horizontal(|ui| {
@@ -477,7 +477,7 @@ impl MonitorUi {
 
             ui.label(RichText::new("Audit log (latest)").strong());
             match &self.snap {
-                Some(s) if s.audit.is_empty() => chrome::hint(ui, "No audit entries."),
+                Some(s) if s.audit.is_empty() => { chrome::hint(ui, "No audit entries."); }
                 Some(s) => {
                     let mut t = String::new();
                     for a in &s.audit {
@@ -485,7 +485,7 @@ impl MonitorUi {
                     }
                     chrome::code_block(ui, &t);
                 }
-                None => chrome::hint(ui, "Loading…"),
+                None => { chrome::hint(ui, "Loading…"); }
             }
             if let Some(m) = &self.message {
                 ui.label(m);
