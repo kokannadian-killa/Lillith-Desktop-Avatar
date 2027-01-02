@@ -258,20 +258,20 @@
     "height": 400,
     "frame_count": 13,
     "fps": 12.0,
-    "bytes": 185048,
+    "bytes": 184499,
     "quality": {
-      "edge_mae": 2.196,
-      "edge_p99": 16.07,
-      "halo_dark": 0.024,
-      "halo_light": -0.088,
-      "alpha_mae": 0.0814
+      "edge_mae": 2.198,
+      "edge_p99": 16.0,
+      "halo_dark": 0.034,
+      "halo_light": -0.097,
+      "alpha_mae": 0.0812
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 6,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "0206ff129edd0635df990d62bc79862783f6a7753e0279e836132c7eac20031a",
+    "sheet_sha256": "6fa5e79d15640693638b7bf91c23802eb1ce268f239cb20c3572116e735ccb14",
     "source_sha256": "62fcbe5f630b160ac159778d05141b391f6662d6dbc0d8e8ba659e949727e2c9"
   },
   "tags": [

@@ -224,20 +224,20 @@
     "height": 400,
     "frame_count": 10,
     "fps": 8.0,
-    "bytes": 174953,
+    "bytes": 175019,
     "quality": {
-      "edge_mae": 2.645,
+      "edge_mae": 2.658,
       "edge_p99": 23.0,
-      "halo_dark": 0.058,
-      "halo_light": -0.143,
-      "alpha_mae": 0.0766
+      "halo_dark": 0.051,
+      "halo_light": -0.156,
+      "alpha_mae": 0.0756
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 4,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "e4567495424891d96dc100415729b0568324fd8c165cc1e51bb420d87ca76fc8",
+    "sheet_sha256": "4fe1102f97deb9004a39125e5f5ef51382ddad1d4ea6b00641acacef63bed2c2",
     "source_sha256": "afc1e658aa424ac57d7b4fa1a4e403c26dadfb22e7d409367f6b0ae0a0e29350",
     "event_pass": "fix/no-white-fringe-ev: base-matched body swap + residual edge/pocket pass, icons/panels/FX kept"
   },
