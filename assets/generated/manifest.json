@@ -23964,6 +23964,72 @@
         "playful"
       ],
       "video": "ditzy_trip_plop/ditzy_trip_plop.mp4"
+    },
+    {
+      "name": "goofy_lean_forward",
+      "frame_count": 72,
+      "frame_width": 400,
+      "frame_height": 400,
+      "fps": 12.0,
+      "loop": true,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.589,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "dir": "goofy_lean_forward/",
+      "sheet": "goofy_lean_forward/goofy_lean_forward_sheet.png",
+      "manifest": "goofy_lean_forward/goofy_lean_forward.json",
+      "preview": "goofy_lean_forward/goofy_lean_forward_preview.gif",
+      "tags": [
+        "baked_motion",
+        "cleavage_zoom",
+        "crossed_eyes",
+        "drool",
+        "goofy",
+        "tongue_out"
+      ],
+      "allure": true,
+      "video": "goofy_lean_forward/goofy_lean_forward.mp4"
+    },
+    {
+      "name": "goofy_hip_sway",
+      "frame_count": 72,
+      "frame_width": 400,
+      "frame_height": 400,
+      "fps": 12.0,
+      "loop": true,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.568,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "dir": "goofy_hip_sway/",
+      "sheet": "goofy_hip_sway/goofy_hip_sway_sheet.png",
+      "manifest": "goofy_hip_sway/goofy_hip_sway.json",
+      "preview": "goofy_hip_sway/goofy_hip_sway_preview.gif",
+      "tags": [
+        "baked_motion",
+        "cleavage_zoom",
+        "crossed_eyes",
+        "drool",
+        "goofy",
+        "tongue_out"
+      ],
+      "allure": true,
+      "video": "goofy_hip_sway/goofy_hip_sway.mp4"
     }
   ]
 }
