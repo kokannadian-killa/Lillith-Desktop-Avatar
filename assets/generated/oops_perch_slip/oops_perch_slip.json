@@ -217,7 +217,7 @@
     "chest_follow"
   ],
   "engine_note": "v2 bakes secondary motion into the pixels. Mute or strongly reduce engine chest/pigtail springs and breathing for this clip, or the motion doubles.",
-  "notes": "v8 180f (15.0s) polish: clean dark-ring background keying (zero hair-neck/arm-body white gaps), 100% soft matte top (zero glints), damped-spring weighted chest/hip/pigtail bounce + clearer strap drop, deeper canonical shadows, crisp 1-2px dark outline, face-centered push-in (k=82..148), glossy lips & 3 staggered clear saliva strands.",
+  "notes": "v9 180f: heavier lower-damped chest/hip/pigtail bounce, 6 clear saliva strands, wet sheen on upper-chest skin only, smoother cup outline.",
   "matte_version": "matte_v2.1",
   "matte_tool": "generated_v2/_matte_v2/matte_v2.py",
   "matte_note": "isnet-anime soft matte + backdrop-plate projection alpha in the edge band (hair/fishnet), minimal-alpha unmix for glow, flow-compensated temporal median of edge alpha (t-2..t+2 video frames), colour decontamination against the backdrop + interior colour fallback, edge lightness clamp (no white halo), premultiplied area downscale, placement registered to the v2 frame, horn_fix as build_clip. Replaces key_white.key_combined.",
@@ -759,20 +759,20 @@
     "height": 400,
     "frame_count": 180,
     "fps": 12.0,
-    "bytes": 1996385,
+    "bytes": 2032797,
     "quality": {
-      "edge_mae": 3.284,
-      "edge_p99": 35.0,
-      "halo_dark": -0.0,
-      "halo_light": -0.069,
-      "alpha_mae": 0.0319
+      "edge_mae": 3.211,
+      "edge_p99": 33.0,
+      "halo_dark": 0.005,
+      "halo_light": -0.068,
+      "alpha_mae": 0.0332
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 6,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "e723699ec4a1ac33104a312d8ce9abab7a42c921ae422b93c8c5c75180681657"
+    "sheet_sha256": "77bfa4fe9f3fd7ca1892d39532cccbafc8af87c97f36770b744f1d6aed799785"
   },
   "severity": 4,
   "tags": [
@@ -1096,7 +1096,7 @@
     ],
     [
       126,
-      274,
+      275,
       48,
       387
     ],
@@ -1107,28 +1107,22 @@
       387
     ],
     [
-      126,
-      274,
+      125,
+      275,
       48,
       387
     ],
     [
-      126,
-      274,
+      125,
+      275,
       48,
       387
     ],
     [
-      126,
+      125,
       274,
       48,
       387
-    ],
-    [
-      126,
-      274,
-      48,
-      386
     ],
     [
       125,
@@ -1137,7 +1131,13 @@
       386
     ],
     [
-      125,
+      126,
+      274,
+      48,
+      386
+    ],
+    [
+      124,
       275,
       48,
       385
@@ -1227,7 +1227,7 @@
       387
     ],
     [
-      121,
+      122,
       278,
       49,
       387
@@ -1251,8 +1251,8 @@
       387
     ],
     [
-      123,
-      276,
+      122,
+      277,
       48,
       387
     ],
@@ -1275,13 +1275,13 @@
       387
     ],
     [
-      123,
-      276,
+      124,
+      275,
       48,
       387
     ],
     [
-      122,
+      123,
       277,
       48,
       392
@@ -1294,7 +1294,7 @@
     ],
     [
       115,
-      284,
+      285,
       50,
       392
     ],
@@ -1323,8 +1323,8 @@
       392
     ],
     [
-      82,
-      319,
+      81,
+      318,
       57,
       392
     ],
@@ -1335,44 +1335,44 @@
       392
     ],
     [
-      72,
+      71,
       329,
       60,
       392
     ],
     [
-      70,
+      69,
+      331,
+      60,
+      392
+    ],
+    [
+      69,
       331,
       60,
       392
     ],
     [
       70,
-      331,
-      60,
-      392
-    ],
-    [
-      71,
       330,
       60,
       392
     ],
     [
-      72,
+      71,
+      329,
+      61,
+      392
+    ],
+    [
+      71,
       329,
       61,
       392
     ],
     [
       72,
-      329,
-      61,
-      392
-    ],
-    [
-      72,
-      329,
+      328,
       61,
       392
     ],
@@ -1390,7 +1390,7 @@
     ],
     [
       74,
-      327,
+      328,
       61,
       392
     ],
@@ -1407,32 +1407,32 @@
       392
     ],
     [
-      75,
+      76,
       325,
       62,
       392
     ],
     [
-      76,
+      77,
       324,
       62,
       392
     ],
     [
       77,
-      322,
+      323,
       62,
       392
     ],
     [
       79,
-      321,
+      322,
       63,
       392
     ],
     [
       80,
-      319,
+      320,
       64,
       392
     ],
@@ -1462,13 +1462,13 @@
     ],
     [
       90,
-      310,
+      309,
       66,
       392
     ],
     [
-      93,
-      307,
+      92,
+      306,
       66,
       392
     ],
@@ -1479,13 +1479,13 @@
       392
     ],
     [
-      98,
+      97,
       302,
       66,
       392
     ],
     [
-      101,
+      100,
       300,
       66,
       392
@@ -1497,8 +1497,8 @@
       392
     ],
     [
-      105,
-      295,
+      104,
+      296,
       66,
       392
     ],
@@ -1510,36 +1510,30 @@
     ],
     [
       107,
-      293,
+      292,
       66,
       392
     ],
     [
-      107,
+      108,
       292,
       65,
       392
     ],
     [
-      107,
-      292,
+      108,
+      293,
       65,
+      392
+    ],
+    [
+      107,
+      294,
+      64,
       392
     ],
     [
       106,
-      293,
-      64,
-      392
-    ],
-    [
-      105,
-      294,
-      64,
-      392
-    ],
-    [
-      104,
       295,
       64,
       392
@@ -1547,6 +1541,12 @@
     [
       104,
       296,
+      64,
+      392
+    ],
+    [
+      104,
+      297,
       63,
       392
     ],
@@ -1582,7 +1582,7 @@
     ],
     [
       107,
-      292,
+      291,
       63,
       392
     ],
@@ -1605,31 +1605,31 @@
       392
     ],
     [
-      118,
+      117,
       282,
       61,
       392
     ],
     [
-      121,
+      120,
       278,
       60,
       392
     ],
     [
-      125,
+      122,
       274,
       58,
       392
     ],
     [
-      129,
-      270,
+      127,
+      269,
       57,
       392
     ],
     [
-      134,
+      133,
       276,
       55,
       392
@@ -1641,25 +1641,25 @@
       392
     ],
     [
-      142,
+      143,
       271,
       53,
       392
     ],
     [
-      139,
+      141,
       267,
       51,
       392
     ],
     [
-      138,
+      139,
       264,
       51,
       392
     ],
     [
-      132,
+      133,
       269,
       49,
       392
@@ -1738,7 +1738,7 @@
     ],
     [
       122,
-      278,
+      277,
       48,
       387
     ],
@@ -1755,14 +1755,14 @@
       387
     ],
     [
-      125,
-      274,
+      126,
+      275,
       48,
       387
     ],
     [
-      126,
-      274,
+      125,
+      275,
       48,
       387
     ],
