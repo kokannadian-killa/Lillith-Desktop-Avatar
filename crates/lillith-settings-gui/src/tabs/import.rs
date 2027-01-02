@@ -21,6 +21,7 @@ use crate::chrome;
 use crate::task::Task;
 use crate::video_import::{
     self as vi, Candidate, CreateCmd, Event, ImportCmd, Job, JobMsg, Matte, Outcome,
+    SelfServeProposal,
 };
 use egui::RichText;
 use lillith_anim::user_clips;
@@ -70,6 +71,10 @@ enum Pending {
     StartCreate {
         cmd: CreateCmd,
         action: PendingAction,
+        /// Lillith prepared this one herself (self-serve proposal).
+        by_her: bool,
+        /// The proposal file, retired as .shown on Yes or .denied on No.
+        proposal: Option<PathBuf>,
     },
     Approve {
         card: usize,
@@ -92,6 +97,9 @@ impl Pending {
     fn note(&self) -> String {
         match self {
             Pending::Start { cmd, .. } => format!("pose builder import {}", file_name(&cmd.input)),
+            Pending::StartCreate {
+                cmd, by_her: true, ..
+            } => format!("pose builder lillith self-serve create batch={}", cmd.batch),
             Pending::StartCreate { cmd, .. } => format!("pose builder create batch={}", cmd.batch),
             Pending::Approve { name, .. } => format!("pose builder add clip {name}"),
         }
@@ -101,6 +109,17 @@ impl Pending {
             Pending::Start { cmd, .. } => format!(
                 "Import {} into Pose Builder (staging: {})",
                 file_name(&cmd.input),
+                cmd.out.display()
+            ),
+            Pending::StartCreate {
+                cmd,
+                by_her: true,
+                ..
+            } => format!(
+                "Lillith made {} new clip recipe(s) herself from her own clips ({}): “{}”. Render them in Pose Builder? Nothing is saved until you approve each clip (add-only staging: {})",
+                cmd.batch,
+                cmd.sources.join(", "),
+                cmd.request,
                 cmd.out.display()
             ),
             Pending::StartCreate { cmd, .. } => format!(
@@ -206,7 +225,24 @@ pub struct ImportTab {
     builtin_clips_dir: Option<PathBuf>,
     /// Pose template library screen (Templates mode).
     templates: crate::pose_templates::TemplatesPanel,
+    /// Self-serve: background run of clip_self_serve.py (proposal only).
+    self_serve_rx: Option<std::sync::mpsc::Receiver<Result<String, String>>>,
+    /// Self-serve proposal currently on the Soul Contract card.
+    self_serve_shown: Option<PathBuf>,
+    /// Test hook: fixed self-serve script path.
+    self_serve_script_override: Option<PathBuf>,
+    /// Last time the proposal folder was checked.
+    self_serve_checked: Option<std::time::Instant>,
+    /// Idle "make something new": when Settings opened (her own start waits a little).
+    self_serve_opened: std::time::Instant,
+    /// Idle "make something new": she already started one herself this session.
+    self_serve_auto_started: bool,
+    /// Test hook: allow the idle self-start (off in tests unless set).
+    self_serve_auto_in_tests: bool,
 }
+
+/// How long after Settings opens Lillith waits before making a clip herself.
+const SELF_SERVE_IDLE_DELAY: std::time::Duration = std::time::Duration::from_secs(20);
 
 fn file_name(p: &Path) -> String {
     p.file_name()
@@ -253,6 +289,13 @@ impl ImportTab {
             keep_audio: false,
             planner_script_override: None,
             templates: crate::pose_templates::TemplatesPanel::new(),
+            self_serve_rx: None,
+            self_serve_shown: None,
+            self_serve_script_override: None,
+            self_serve_checked: None,
+            self_serve_opened: std::time::Instant::now(),
+            self_serve_auto_started: false,
+            self_serve_auto_in_tests: false,
             builtin_clips_dir: Some(
                 Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/generated"),
             ),
@@ -421,8 +464,15 @@ impl ImportTab {
             target: prompt.target.as_deref(),
             detail: prompt.detail.as_deref(),
             busy: false,
-            // Every card here comes from Ko's own button press.
-            initiator: Initiator::You,
+            // Ko's own button presses, except a clip Lillith proposed herself.
+            initiator: if matches!(
+                self.pending,
+                Some(Pending::StartCreate { by_her: true, .. })
+            ) {
+                Initiator::Her
+            } else {
+                Initiator::You
+            },
             scroll_detail: prompt.scrolls(),
         };
         Some(f(&view))
@@ -436,7 +486,22 @@ impl ImportTab {
         SoulContract::new(self.audit.clone()).record_note("CONFIRM", p.action(), &p.note());
         match p {
             Pending::Start { cmd, .. } => self.start(cmd, ctx),
-            Pending::StartCreate { cmd, .. } => self.start_create(cmd, ctx),
+            Pending::StartCreate {
+                mut cmd,
+                proposal,
+                ..
+            } => {
+                if let Some(p) = proposal {
+                    // The render reads the proposal, so point it at the retired name.
+                    if let Ok(to) = vi::retire_self_serve_proposal(&p, "shown") {
+                        if cmd.recipes_file.as_deref() == Some(p.as_path()) {
+                            cmd.recipes_file = Some(to);
+                        }
+                    }
+                }
+                self.self_serve_shown = None;
+                self.start_create(cmd, ctx)
+            }
             Pending::Approve { card, .. } => self.approve(card),
         }
     }
@@ -447,6 +512,14 @@ impl ImportTab {
             return;
         };
         SoulContract::new(self.audit.clone()).record_note("DENY", p.action(), &p.note());
+        if let Pending::StartCreate {
+            proposal: Some(path),
+            ..
+        } = &p
+        {
+            let _ = vi::retire_self_serve_proposal(path, "denied");
+            self.self_serve_shown = None;
+        }
         self.log_line(format!("✕ denied: {}", p.summary()));
     }
 
@@ -524,6 +597,7 @@ impl ImportTab {
             model: tools.model,
             ffmpeg: tools.ffmpeg,
             ffprobe: tools.ffprobe,
+            recipes_file: None,
         };
         let action = PendingAction::RunCommand {
             command: cmd.display(),
@@ -531,8 +605,301 @@ impl ImportTab {
             timeout_s: 0,
         };
         self.error = None;
-        self.pending = Some(Pending::StartCreate { cmd, action });
+        self.pending = Some(Pending::StartCreate {
+            cmd,
+            action,
+            by_her: false,
+            proposal: None,
+        });
     }
+
+    /// **Let Lillith make one herself**: runs clip_self_serve.py in the
+    /// background. It only writes a proposal (picked own clips + planned
+    /// recipes); nothing is rendered. The proposal then comes up on the
+    /// Soul Contract card through poll_self_serve.
+    fn start_self_serve(&mut self) {
+        if self.job.is_some() || self.self_serve_rx.is_some() || self.pending.is_some() {
+            return;
+        }
+        let tools = match self.tools() {
+            Ok(t) => t,
+            Err(m) => {
+                self.error = Some(m);
+                return;
+            }
+        };
+        let script = self
+            .self_serve_script_override
+            .clone()
+            .or_else(vi::find_self_serve_script);
+        let Some(script) = script else {
+            self.error = Some(
+                "Lillith's self-serve clip creator (tools/video-pipeline/clip_self_serve.py) wasn't found."
+                    .into(),
+            );
+            return;
+        };
+        let Some(root) = self.staging_root.clone() else {
+            self.error = Some("No data folder (set $HOME / %LOCALAPPDATA%).".into());
+            return;
+        };
+        if self.use_llm && !vi::is_loopback_url(&self.llm_url) {
+            self.error = Some(
+                "Local LLM URL must be loopback only (http://127.0.0.1:..., localhost, or [::1])."
+                    .into(),
+            );
+            return;
+        }
+        let mut argv: Vec<String> = vec![
+            tools.python.display().to_string(),
+            script.display().to_string(),
+            "--out".into(),
+            root.display().to_string(),
+            "--batch".into(),
+            self.create_batch.clamp(1, 6).to_string(),
+        ];
+        if let Some(d) = &self.builtin_clips_dir {
+            argv.extend(["--clips-dir".into(), d.display().to_string()]);
+        }
+        if let Some(d) = &self.clips_dir {
+            argv.extend(["--user-clips-dir".into(), d.display().to_string()]);
+        }
+        if self.use_llm {
+            argv.extend(["--llm-url".into(), self.llm_url.trim().to_string()]);
+            argv.extend(["--llm-timeout".into(), self.llm_timeout_s.to_string()]);
+        } else {
+            argv.push("--no-llm".into());
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let out = lillith_core::proc::command(&argv[0])
+                .args(&argv[1..])
+                .env("PYTHONUNBUFFERED", "1")
+                .stdin(std::process::Stdio::null())
+                .output();
+            let res = match out {
+                Ok(o) => {
+                    let stdout = String::from_utf8_lossy(&o.stdout);
+                    let last = stdout
+                        .lines()
+                        .rev()
+                        .find_map(|l| serde_json::from_str::<serde_json::Value>(l).ok());
+                    match last {
+                        Some(v) if v.get("event").and_then(|e| e.as_str()) == Some("prepared") => {
+                            Ok(v.get("proposal")
+                                .and_then(|p| p.as_str())
+                                .unwrap_or("")
+                                .to_string())
+                        }
+                        Some(v) => Err(v
+                            .get("msg")
+                            .and_then(|m| m.as_str())
+                            .unwrap_or("Lillith couldn't prepare a clip")
+                            .to_string()),
+                        None => Err(format!(
+                            "Lillith's self-serve clip creator failed: {}",
+                            String::from_utf8_lossy(&o.stderr)
+                                .chars()
+                                .rev()
+                                .take(300)
+                                .collect::<String>()
+                                .chars()
+                                .rev()
+                                .collect::<String>()
+                        )),
+                    }
+                }
+                Err(e) => Err(format!("Couldn't start Lillith's self-serve clip creator: {e}")),
+            };
+            let _ = tx.send(res);
+        });
+        self.self_serve_rx = Some(rx);
+        self.error = None;
+        self.log_line("\u{25b6} Lillith is making a clip herself (proposal only)");
+    }
+
+    /// Picks up self-serve proposals (from the button above, or written by
+    /// clip_self_serve.py run any other way) and puts the oldest one on the
+    /// existing Soul Contract card. Nothing renders before the click.
+    fn poll_self_serve(&mut self, ctx: &egui::Context) {
+        if let Some(rx) = &self.self_serve_rx {
+            match rx.try_recv() {
+                Ok(Ok(path)) => {
+                    self.self_serve_rx = None;
+                    self.log_line(format!("\u{2713} Lillith prepared a clip proposal: {path}"));
+                    self.self_serve_checked = None;
+                }
+                Ok(Err(e)) => {
+                    self.self_serve_rx = None;
+                    self.error = Some(e);
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.self_serve_rx = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(500));
+                }
+            }
+        }
+        if self.pending.is_some() || self.job.is_some() {
+            return;
+        }
+        if self
+            .self_serve_checked
+            .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(2))
+        {
+            return;
+        }
+        self.self_serve_checked = Some(std::time::Instant::now());
+        let Some(root) = self.staging_root.clone() else {
+            return;
+        };
+        for path in vi::list_self_serve_proposals(&root) {
+            match vi::read_self_serve_proposal(&path) {
+                Ok(p) => {
+                    if self.propose_self_serve(p) {
+                        ctx.request_repaint();
+                    }
+                    return;
+                }
+                Err(e) => {
+                    self.log_line(format!(
+                        "\u{2715} ignored self-serve proposal {}: {e}",
+                        path.display()
+                    ));
+                    let _ = vi::retire_self_serve_proposal(&path, "invalid");
+                }
+            }
+        }
+        self.maybe_start_self_serve_idle();
+    }
+
+    /// Idle "make something new": once per Settings session, when nothing is
+    /// waiting for Ko and no proposal is waiting or was already offered this
+    /// session, Lillith starts clip_self_serve.py herself. It only writes a
+    /// proposal from her own clips; the proposal then comes up on the existing
+    /// Soul Contract card, and nothing renders or is saved without Ko's clicks.
+    fn maybe_start_self_serve_idle(&mut self) {
+        if cfg!(test) && !self.self_serve_auto_in_tests {
+            return;
+        }
+        if self.self_serve_auto_started
+            || self.self_serve_rx.is_some()
+            || self.pending.is_some()
+            || self.job.is_some()
+            || self.self_serve_shown.is_some()
+        {
+            return;
+        }
+        if self.self_serve_opened.elapsed() < SELF_SERVE_IDLE_DELAY {
+            return;
+        }
+        let Some(root) = self.staging_root.clone() else {
+            return;
+        };
+        let dir = root.join(vi::SELF_SERVE_DIR);
+        let any_proposal = std::fs::read_dir(&dir)
+            .map(|rd| {
+                rd.flatten().any(|e| {
+                    e.file_name()
+                        .to_str()
+                        .is_some_and(|n| n.starts_with("proposal-"))
+                })
+            })
+            .unwrap_or(false);
+        if any_proposal {
+            return;
+        }
+        let script_found = self
+            .self_serve_script_override
+            .clone()
+            .or_else(vi::find_self_serve_script)
+            .is_some();
+        if !script_found || self.tools().is_err() {
+            return;
+        }
+        self.self_serve_auto_started = true;
+        self.log_line("✦ Lillith is making something new from her own clips (proposal only)");
+        self.start_self_serve();
+    }
+
+    /// Raises the existing create card for a proposal Lillith made herself.
+    fn propose_self_serve(&mut self, p: SelfServeProposal) -> bool {
+        let tools = match self.tools() {
+            Ok(t) => t,
+            Err(m) => {
+                self.error = Some(m);
+                return false;
+            }
+        };
+        let Some(script) = self
+            .planner_script_override
+            .clone()
+            .or_else(vi::find_planner_script)
+        else {
+            self.error = Some(
+                "The clip creator planner (tools/video-pipeline/clip_planner.py) wasn't found."
+                    .into(),
+            );
+            return false;
+        };
+        let Some(root) = self.staging_root.clone() else {
+            self.error = Some("No data folder (set $HOME / %LOCALAPPDATA%).".into());
+            return false;
+        };
+        if self.use_llm && !vi::is_loopback_url(&self.llm_url) {
+            self.error = Some(
+                "Local LLM URL must be loopback only (http://127.0.0.1:..., localhost, or [::1])."
+                    .into(),
+            );
+            return false;
+        }
+        let cmd = CreateCmd {
+            python: tools.python,
+            script,
+            out: root.join(vi::new_job_id()),
+            clips_dir: self.builtin_clips_dir.clone(),
+            user_clips_dir: self.clips_dir.clone(),
+            sources: p.sources.clone(),
+            upload: None,
+            request: p.request.clone(),
+            batch: p.batch.clamp(1, 6),
+            seed: p.seed,
+            llm_url: self.llm_url.trim().to_string(),
+            llm_timeout_s: self.llm_timeout_s,
+            use_llm: self.use_llm,
+            enable_gen_backend: false,
+            gen_backend_url: self.gen_backend_url.trim().to_string(),
+            keep_audio: false,
+            max_ram_mb: vi::DEFAULT_MAX_RAM_MB,
+            matte: self.matte,
+            model: tools.model,
+            ffmpeg: tools.ffmpeg,
+            ffprobe: tools.ffprobe,
+            recipes_file: Some(p.path.clone()),
+        };
+        let action = PendingAction::RunCommand {
+            command: cmd.display(),
+            cwd: None,
+            timeout_s: 0,
+        };
+        self.mode = PoseMode::Create;
+        self.self_serve_shown = Some(p.path.clone());
+        self.log_line(format!(
+            "\u{2726} Lillith proposes {} clip(s) from {}: {}",
+            p.batch,
+            p.sources.join(", "),
+            p.recipe_names.join(", ")
+        ));
+        self.pending = Some(Pending::StartCreate {
+            cmd,
+            action,
+            by_her: true,
+            proposal: Some(p.path),
+        });
+        true
+    }
+
 
     fn start_create(&mut self, cmd: CreateCmd, ctx: &egui::Context) {
         self.clear_cards();
@@ -750,6 +1117,18 @@ impl ImportTab {
                     idle && (!self.selected_sources.is_empty() || self.input.is_some());
                 if chrome::blade_button(ui, "✦ Create clip batch", can_create).clicked() {
                     self.propose_create();
+                }
+                ui.add_space(4.0);
+                let can_self = idle && self.self_serve_rx.is_none() && self.pending.is_none();
+                if chrome::blade_button(ui, "✦ Let Lillith make one herself", can_self).clicked() {
+                    self.start_self_serve();
+                }
+                chrome::hint(
+                    ui,
+                    "Lillith picks from her own clips and poses, writes the recipes with her local planner, and brings the result here as a Soul Contract card. Nothing renders until you click Yes, and each clip still needs its own Approve click to be saved.",
+                );
+                if self.self_serve_rx.is_some() {
+                    chrome::hint(ui, "Lillith is picking her clips and planning...");
                 }
 
                 if self.job.is_some() || !self.stage.is_empty() {
@@ -1352,8 +1731,9 @@ impl SettingsTab for ImportTab {
         self.job.is_some() || self.cards.iter().any(|c| c.decoding.is_some())
     }
 
-    fn tick(&mut self, _ctx: &egui::Context, shared: &mut Shared) {
+    fn tick(&mut self, ctx: &egui::Context, shared: &mut Shared) {
         self.drain_job();
+        self.poll_self_serve(ctx);
         if let Some(t) = &mut self.browsing {
             if let Some(r) = t.poll() {
                 self.browsing = None;
@@ -1865,7 +2245,7 @@ say(event="done", candidates=2, peak_rss_mb=321)
         t.llm_timeout_s = 720.0;
         t.propose_create();
         t.llm_timeout_s = 30.0;
-        let Some(Pending::StartCreate { cmd, action }) = t.pending.take() else {
+        let Some(Pending::StartCreate { cmd, action, .. }) = t.pending.take() else {
             panic!("expected an approval card: {:?}", t.error);
         };
         assert!(cmd
