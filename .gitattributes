@@ -33,3 +33,6 @@ assets/generated/secret_oops_retie/** -filter -diff -merge -text
 assets/generated/squeeze_zoom_shirt_grab/** -filter -diff -merge -text
 assets/generated/oops_top_drop_catch_retie/** -filter -diff -merge -text
 assets/source/video/oops_top_drop_catch_retie/** -filter -diff -merge -text
+
+# oops_perch_slip stored as ordinary git blobs: Git LFS uploads are over the account budget.
+assets/generated/oops_perch_slip/** -filter -diff -merge -text
