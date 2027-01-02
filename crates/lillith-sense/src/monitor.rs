@@ -13,6 +13,8 @@
 //! | `vpn.up` | a tun/WireGuard/PPP interface comes up | `/sys/class/net` |
 //! | `brightness.changed` | backlight moved ≥ 2 points | `/sys/class/backlight` |
 //! | `usb.added` / `usb.removed` | removable block device with media appears / goes | `/sys/block` |
+//! | `battery.charging` | discharging → AC / charging, held `net_debounce_s`; silent at startup and on unknown readings | `/sys/class/power_supply`, Windows `GetSystemPowerStatus` |
+//! | `disk.full` | root / system drive ≥ 90 % used for 10 s; re-arms after < 85 % for 10 s | `statvfs`, Windows `GetDiskFreeSpaceExW` |
 //!
 //! Edge events (net, vpn, usb, brightness) are baselined silently on the
 //! first sample; level events (cpu, ram, battery) can fire at startup.
@@ -103,6 +105,9 @@ pub struct Monitor {
     pub net_rx_bps: Option<f64>,
     pub net_tx_bps: Option<f64>,
     battery_armed: bool,
+    /// Debounced power link: `true` = on AC / charging, `false` = discharging.
+    charging: Debounce,
+    disk: Hysteresis,
     net: Debounce,
     backlight: Option<f32>,
     tunnels: Option<BTreeSet<String>>,
@@ -136,6 +141,13 @@ impl Monitor {
             net_rx_bps: None,
             net_tx_bps: None,
             battery_armed: true,
+            charging: Debounce::new(cfg.net_debounce_s),
+            disk: Hysteresis::new(
+                cfg.disk_full_percent,
+                cfg.disk_full_rearm_percent,
+                cfg.disk_full_sustain_s,
+                cfg.disk_full_sustain_s,
+            ),
             net: Debounce::new(cfg.net_debounce_s),
             prev_cpu: None,
             cpu_percent: None,
@@ -213,6 +225,30 @@ impl Monitor {
                 if self.cfg.react_battery_low {
                     out.push(Event::with_detail("battery.low", format!("{pct:.0}%")));
                 }
+            }
+        }
+
+        // Charger plugged in: discharging → AC / charging. The first known
+        // reading is the silent baseline; unknown readings are skipped, and
+        // a change only counts once it held for the debounce time.
+        let link = if s.power.charging() {
+            Some(true)
+        } else if s.power.discharging() {
+            Some(false)
+        } else {
+            None
+        };
+        if let Some(on_ac) = link {
+            if self.charging.update(now, on_ac) == Some(true) && self.cfg.react_charging {
+                out.push(Event::new("battery.charging"));
+            }
+        }
+
+        // Disk nearly full: level-triggered with hysteresis, like cpu.hot.
+        if let Some(d) = s.disk_usage {
+            let p = d.used_percent();
+            if self.disk.update(now, p) == Some(Edge::Rise) && self.cfg.react_disk_full {
+                out.push(Event::with_detail("disk.full", format!("{p:.0}%")));
             }
         }
 
@@ -659,6 +695,8 @@ mod tests {
             "brightness.changed",
             "usb.added",
             "usb.removed",
+            "battery.charging",
+            "disk.full",
         ] {
             assert!(rules.find(ev).is_some(), "no rule for {ev}");
         }
@@ -686,5 +724,104 @@ mod tests {
         let line = m.summary(&s2);
         assert!(line.contains("battery 14% discharging"), "{line}");
         assert!(line.contains("net up"), "{line}");
+    }
+
+    #[test]
+    fn charging_fires_on_plug_in_only() {
+        let mut m = Monitor::new(quiet());
+        // Startup on battery: silent baseline.
+        assert!(m.step(0.0, &battery(50.0, "Discharging", false)).is_empty());
+        assert!(m.step(2.0, &battery(50.0, "Discharging", false)).is_empty());
+        // Plugged in: must hold the debounce time (4 s).
+        assert!(m.step(4.0, &battery(50.0, "Charging", true)).is_empty());
+        assert!(m.step(6.0, &battery(50.0, "Charging", true)).is_empty());
+        assert_eq!(
+            names(&m.step(8.0, &battery(50.0, "Charging", true))),
+            ["battery.charging"]
+        );
+        assert!(m.step(10.0, &battery(51.0, "Charging", true)).is_empty());
+        // Unplug, then a flap shorter than the debounce: no event.
+        m.step(12.0, &battery(51.0, "Discharging", false));
+        m.step(16.0, &battery(51.0, "Discharging", false));
+        m.step(18.0, &battery(51.0, "Charging", true));
+        m.step(20.0, &battery(51.0, "Discharging", false));
+        assert!(m
+            .step(24.0, &battery(51.0, "Discharging", false))
+            .is_empty());
+        // Unknown reading in between changes nothing.
+        assert!(m.step(26.0, &Sample::default()).is_empty());
+        m.step(28.0, &battery(51.0, "Charging", true));
+        assert_eq!(
+            names(&m.step(32.0, &battery(51.0, "Charging", true))),
+            ["battery.charging"]
+        );
+    }
+
+    #[test]
+    fn charging_silent_at_startup_on_ac_and_when_unknown() {
+        let mut m = Monitor::new(quiet());
+        assert!(m.step(0.0, &Sample::default()).is_empty(), "unknown first");
+        for t in [2.0, 4.0, 6.0, 10.0] {
+            assert!(m.step(t, &battery(80.0, "Charging", true)).is_empty());
+        }
+        // Desktop without a battery, on AC from the start: silent.
+        let mut d = Monitor::new(quiet());
+        let ac = Sample {
+            power: PowerState {
+                batteries: Vec::new(),
+                ac_online: Some(true),
+            },
+            ..Sample::default()
+        };
+        assert!(d.step(0.0, &ac).is_empty());
+        assert!(d.step(10.0, &ac).is_empty());
+        let mut off = Monitor::new(MonitorConfig {
+            react_charging: false,
+            ..quiet()
+        });
+        off.step(0.0, &battery(50.0, "Discharging", false));
+        off.step(2.0, &battery(50.0, "Charging", true));
+        assert!(off.step(8.0, &battery(50.0, "Charging", true)).is_empty());
+    }
+
+    fn disk(used_percent: u64) -> Sample {
+        Sample {
+            disk_usage: Some(DiskUsage {
+                total_bytes: 1000,
+                avail_bytes: 1000 - used_percent * 10,
+            }),
+            ..Sample::default()
+        }
+    }
+
+    #[test]
+    fn disk_full_sustained_then_rearmed_with_hysteresis() {
+        let mut m = Monitor::new(quiet());
+        assert!(m.step(0.0, &disk(95)).is_empty(), "needs the sustain time");
+        assert!(m.step(5.0, &disk(95)).is_empty());
+        assert_eq!(
+            m.step(10.0, &disk(95)),
+            [Event::with_detail("disk.full", "95%")]
+        );
+        assert!(m.step(30.0, &disk(97)).is_empty(), "already full");
+        assert!(m.step(40.0, &disk(87)).is_empty(), "inside the band");
+        assert!(m.step(60.0, &disk(87)).is_empty());
+        assert!(m.step(70.0, &disk(95)).is_empty(), "not re-armed");
+        m.step(80.0, &disk(80));
+        assert!(m.step(90.0, &disk(80)).is_empty());
+        m.step(100.0, &disk(92));
+        assert_eq!(names(&m.step(110.0, &disk(92))), ["disk.full"]);
+        // Unknown usage is ignored.
+        assert!(m.step(120.0, &Sample::default()).is_empty());
+    }
+
+    #[test]
+    fn disk_full_reaction_can_be_turned_off() {
+        let mut m = Monitor::new(MonitorConfig {
+            react_disk_full: false,
+            disk_full_sustain_s: 0.0,
+            ..quiet()
+        });
+        assert!(m.step(0.0, &disk(99)).is_empty());
     }
 }

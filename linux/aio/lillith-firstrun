@@ -29,7 +29,11 @@ HELPER="$OPT/launch/lillith-shadows.sh"; [[ -f $HELPER ]] || HELPER="$(dirname "
 . "$HELPER"
 
 step "1/6 Older installs that would run instead of the package"
-lillith_move_shadows
+if [[ "${LILLITH_SKIP_SHADOWS:-0}" == 1 ]]; then
+  echo "  keeping existing programs (lean-system setup was skipped)"
+else
+  lillith_move_shadows
+fi
 OLD=0
 for f in "$DATA/applications/lillith.desktop"; do       # an old per-user menu entry hides the package's
   [[ -e $f && ! -L $f ]] || continue

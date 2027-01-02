@@ -465,7 +465,7 @@ impl SettingsTab for KnobTab {
         let groups = std::mem::take(&mut self.groups);
         let two = ui.available_width() > 820.0 && groups.len() > 1;
         if two {
-            let half = (groups.len() + 1) / 2;
+            let half = groups.len().div_ceil(2);
             ui.columns(2, |cols| {
                 for (i, g) in groups.iter().enumerate() {
                     let ui = &mut cols[if i < half { 0 } else { 1 }];

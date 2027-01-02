@@ -97,6 +97,9 @@ struct Cli {
     /// Quit after N seconds (smoke tests, CPU measurements).
     #[arg(long, value_name = "SECONDS")]
     exit_after: Option<f32>,
+    /// Check GitHub Releases for a newer build and prompt to install.
+    #[arg(long)]
+    update: bool,
     #[command(subcommand)]
     command: Option<Cmd>,
 }
@@ -111,6 +114,15 @@ enum Cmd {
     },
     /// List all rules.
     Rules,
+    /// Check GitHub Releases for a newer build and install after confirmation.
+    Update {
+        /// Only check and print status (exit 10 if update available).
+        #[arg(long)]
+        check: bool,
+        /// Skip the confirmation prompt.
+        #[arg(short = 'y', long)]
+        yes: bool,
+    },
     /// One system-monitor snapshot: CPU, RAM, load, battery, backlight,
     /// network, VPN, removable drives (reads procfs/sysfs, ~1 s).
     Status,
@@ -254,6 +266,11 @@ enum Cmd {
         /// Seconds before the card counts as unanswered.
         #[arg(long, default_value_t = 60)]
         timeout: u64,
+        /// Dream card only: show the separate, unticked "also use my
+        /// TaskCompletion bots" box; a Yes with it ticked prints
+        /// "yes external".
+        #[arg(long)]
+        external_option: bool,
     },
     /// Undo Lillith's last organize batch (moves go back, copies go to the
     /// Trash, empty folders she made are removed). Nothing is overwritten.
@@ -398,7 +415,12 @@ async fn app_main() -> Result<()> {
     }
     let rules = RuleSet::bundled();
 
+    if cli.update {
+        return run_cli_update(false, false);
+    }
+
     match cli.command {
+        Some(Cmd::Update { check, yes }) => return run_cli_update(check, yes),
         Some(Cmd::Event { name, detail }) => {
             let ev = match detail {
                 Some(d) => Event::with_detail(name, d),
@@ -655,7 +677,10 @@ async fn app_main() -> Result<()> {
                 fix_kwin_cmd(check)?
             }
         }
-        Some(Cmd::ContractCard { timeout }) => contract_card_cmd(timeout),
+        Some(Cmd::ContractCard {
+            timeout,
+            external_option,
+        }) => contract_card_cmd(timeout, external_option),
         Some(Cmd::Learn {
             once,
             dry_run,
@@ -696,24 +721,36 @@ fn kwin_pre_start(enabled: bool) {
 }
 
 /// `lillith contract-card`: prints the answer word; no window = `no_ui`.
-fn contract_card_cmd(timeout: u64) {
+fn contract_card_cmd(timeout: u64, external_option: bool) {
     use lillith_core::card_process::{decode, CardAnswer};
     use std::io::Read;
     let mut input = String::new();
     // A bounded read: the card text is small.
     let _ = std::io::stdin().take(256 * 1024).read_to_string(&mut input);
     let text = decode(&input);
-    let answer = match lillith_panel::contract_card::run_contract_card(
-        text,
-        std::time::Duration::from_secs(timeout.clamp(1, 600)),
-    ) {
-        Ok(a) => a,
-        Err(e) => {
-            tracing::warn!("Soul Contract card could not open: {e}");
-            CardAnswer::NoUi
+    let timeout = std::time::Duration::from_secs(timeout.clamp(1, 600));
+    let (answer, ticked) = if external_option {
+        match lillith_panel::contract_card::run_contract_card_with_option(text, timeout, true) {
+            Ok(a) => a,
+            Err(e) => {
+                tracing::warn!("Soul Contract card could not open: {e}");
+                (CardAnswer::NoUi, false)
+            }
+        }
+    } else {
+        match lillith_panel::contract_card::run_contract_card(text, timeout) {
+            Ok(a) => (a, false),
+            Err(e) => {
+                tracing::warn!("Soul Contract card could not open: {e}");
+                (CardAnswer::NoUi, false)
+            }
         }
     };
-    println!("{}", answer.word());
+    if ticked && answer == CardAnswer::Yes {
+        println!("yes external");
+    } else {
+        println!("{}", answer.word());
+    }
 }
 
 /// `lillith fix-kwin`.
@@ -1425,6 +1462,15 @@ async fn run_overlay(cli: &Cli, rules: usize) -> Result<()> {
     let backend = Backend::detect_env(cli.backend);
     let (cfg, config_path) = load_config(cli);
     kwin_pre_start(cfg.overlay.auto_fix_kwin);
+    // Drop a stale "Update available" notice even when automatic checks are off.
+    let _ = lillith_setup::update::cached_update();
+    if cfg.maintenance.auto_check_updates {
+        std::thread::spawn(|| {
+            if let Some(cand) = lillith_setup::update::check_if_due(true) {
+                tracing::info!("update available: {} ({})", cand.tag_name, cand.html_url);
+            }
+        });
+    }
     let manifest = preview::resolve(cli.manifest.clone())?;
     let seed = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1782,4 +1828,39 @@ mod tests {
         ));
         assert!(!is_stdout_broken_pipe("index out of bounds"));
     }
+}
+
+fn run_cli_update(check_only: bool, yes: bool) -> Result<()> {
+    println!("Current build: {}", lillith_setup::update::BUILD_SHA);
+    let cand = match lillith_setup::update::check_now() {
+        Ok(Some(c)) => c,
+        Ok(None) => {
+            println!("Already up to date.");
+            return Ok(());
+        }
+        Err(e) => {
+            eprintln!("Update check failed (offline?): {e}");
+            return Ok(());
+        }
+    };
+    println!("Update available: {} ({})", cand.tag_name, cand.html_url);
+    if check_only {
+        std::process::exit(10);
+    }
+    if !yes {
+        use std::io::Write;
+        print!("Download and install {} in resumable pieces? (Config and models are kept) [y/N] ", cand.tag_name);
+        let _ = std::io::stdout().flush();
+        let mut ans = String::new();
+        let _ = std::io::stdin().read_line(&mut ans);
+        let a = ans.trim().to_ascii_lowercase();
+        if a != "y" && a != "yes" {
+            println!("Update cancelled.");
+            return Ok(());
+        }
+    }
+    let msg = lillith_setup::update::run_approved_update(&cand)
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    println!("{msg}");
+    Ok(())
 }

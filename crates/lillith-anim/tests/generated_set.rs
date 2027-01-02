@@ -206,18 +206,29 @@ fn perch_sit_is_a_seated_base_with_its_variants() {
         [
             "arch_trace",
             "chest_press_tease",
+            "chest_press_tease_prepolish",
             "cleavage_beckon",
+            "cleavage_beckon_prepolish",
             "lonely_perch_kick_feet_tease",
+            "lonely_perch_kick_feet_tease_prepolish",
             "lonely_perch_leg_cross_tease",
+            "lonely_perch_leg_cross_tease_prepolish",
             "lonely_perch_lie_along",
+            "lonely_perch_lie_along_prepolish",
             "lonely_perch_over_shoulder",
+            "lonely_perch_over_shoulder_prepolish",
             "lonely_perch_window_lean",
+            "lonely_perch_window_lean_prepolish",
             "lonely_perch_window_peek",
+            "lonely_perch_window_peek_prepolish",
             "lonely_sit_edge_lean_attention",
+            "lonely_sit_edge_lean_attention_prepolish",
             "oops_perch_slip",
+            "oops_perch_slip_alt",
             "perch_bounce_kick",
             "perch_lean_cleavage_bounce",
-            "perch_stretch_arch"
+            "perch_stretch_arch",
+            "perch_stretch_arch_prepolish"
         ]
     );
     for v in &variants["perch_sit"] {
@@ -263,4 +274,68 @@ fn hang_transitions_lead_idle_to_the_hang_and_back() {
         ("hang_from_window", "idle")
     );
     assert!(hang.has_tag("hang_base") && hang.point("grab_point").is_some());
+}
+
+#[test]
+fn zoom_clips_play_at_authored_speed() {
+    let Some(path) = find_manifest() else {
+        eprintln!("generated manifest not found; skipping");
+        return;
+    };
+    let m = Manifest::load(&path).unwrap();
+    let dir = path.parent().unwrap();
+    let names = [
+        "squeeze_zoom_shirt_grab",
+        "oops_top_drop_catch_retie",
+        "secret_oops_retie",
+        "squeeze_chest_push_shimmy",
+        "idle_tease_collar_tug_smirk",
+        "thirsty_pant_drool_lean",
+        "squeeze_bent_over_cleavage",
+    ];
+    for (speed, holds) in [(1.0f32, false), (0.7, false), (0.7, true), (1.0, true)] {
+        for name in names {
+            let clip = &m.clips[name];
+            assert!(
+                lillith_anim::animator::is_zoom_speed_clip(name, clip.tags.iter().map(String::as_str)),
+                "{name} should be a zoom clip"
+            );
+            let authored = clip.frames.len() as f32 / clip.fps;
+            let mut a = Animator::new(
+                m.clone(),
+                AnimatorConfig {
+                    idle_enabled: false,
+                    playback_speed: speed,
+                    ..AnimatorConfig::default()
+                },
+            )
+            .unwrap();
+            a.load_peaks(dir);
+            if holds {
+                a.set_sexy_hold(Some(15.0));
+            }
+            a.set_base(name, false).unwrap();
+            let dt = 1.0 / 60.0;
+            let mut t = 0.0f32;
+            let mut prev = a.base_frame();
+            let mut played = None;
+            for _ in 0..(90 * 60) {
+                a.tick(dt);
+                t += dt;
+                let f = a.base_frame();
+                if f < prev && prev > 2 {
+                    played = Some(t);
+                    break;
+                }
+                prev = f;
+            }
+            let played = played.expect("clip did not loop");
+            let ratio = played / authored;
+            eprintln!("{name} speed={speed} holds={holds}: authored={authored:.3}s played={played:.3}s ratio={ratio:.3}");
+            assert!(
+                (ratio - 1.0).abs() < 0.03,
+                "{name} speed={speed} holds={holds}: played {played:.3}s vs authored {authored:.3}s"
+            );
+        }
+    }
 }

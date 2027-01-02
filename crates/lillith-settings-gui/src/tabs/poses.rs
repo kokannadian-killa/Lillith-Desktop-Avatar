@@ -122,7 +122,10 @@ impl PosePicker {
         if self.loaded.as_ref() == Some(&key) {
             return;
         }
-        self.manifest = manifest.and_then(|p| Manifest::load(p).ok());
+        // Include Ko's approved Pose Builder clips (user-clips), as the
+        // overlay and its right-click Poses menu do.
+        self.manifest =
+            manifest.and_then(|p| lillith_anim::user_clips::load_with_user_clips(p).ok());
         self.seasons = Some(Seasons::load_or_bundled(
             manifest.and_then(Seasons::path_for_manifest).as_deref(),
         ));
@@ -383,7 +386,8 @@ mod tests {
         let path = dir.join("config.toml");
         std::fs::write(
             &path,
-            "# keep me\nscale = 0.8\n\n[anim]\nplayback_speed = 0.7\n",
+            // 0.5, not the old 0.7 default, which config loading now migrates to 1.0.
+            "# keep me\nscale = 0.8\n\n[anim]\nplayback_speed = 0.5\n",
         )
         .unwrap();
         let mut shared = super::super::tests::shared();
@@ -400,7 +404,7 @@ mod tests {
         assert_eq!(cfg.anim.kept_pose.as_deref(), Some("body_roll_slow"));
         assert!(!cfg.anim.zoom_menu && !cfg.anim.longer_holds);
         assert_eq!(cfg.anim.sexy_hold_s, 18.0);
-        assert_eq!(cfg.anim.playback_speed, 0.7);
+        assert_eq!(cfg.anim.playback_speed, 0.5);
         // Restored on the next open.
         shared.store = crate::store::ConfigStore::load(&path);
         assert_eq!(kept(&shared).as_deref(), Some("body_roll_slow"));

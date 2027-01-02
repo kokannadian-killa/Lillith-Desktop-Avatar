@@ -64,6 +64,7 @@ public final class OverlayService extends Service implements Choreographer.Frame
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable hideBubble = this::hideBubble;
     private long engine;
+    private final com.kokannadian.lillith.voice.OopsCue oopsCue = new com.kokannadian.lillith.voice.OopsCue();
     private long lastFrameNs;
     private final int[] geo = new int[4];
     private Bitmap bitmap;
@@ -99,13 +100,15 @@ public final class OverlayService extends Service implements Choreographer.Frame
         }
         if (ACTION_SAY.equals(action)) {
             String text = intent.getStringExtra(EXTRA_TEXT);
-            if (text != null) showBubble(text);
+            if (text != null) showBubble(com.kokannadian.lillith.voice.VoiceSounds.forDisplay(text));
             // talk_loop if the set has it, else a nod.
             if (!NativeEngine.nReact(engine, "talk_loop")) NativeEngine.nReact(engine, "nod");
         } else if (ACTION_REACT.equals(action)) {
             String clip = intent.getStringExtra(EXTRA_CLIP);
             if (clip != null) NativeEngine.nReact(engine, clip);
+            oopsCue.userPicked(android.os.SystemClock.elapsedRealtime());
         } else if (ACTION_PIN.equals(action)) {
+            oopsCue.userPicked(android.os.SystemClock.elapsedRealtime());
             NativeEngine.nSetPinned(engine, Prefs.pinnedClip(this));
         } else if (ACTION_OUTFIT.equals(action)) {
             applyOutfit();
@@ -302,12 +305,28 @@ public final class OverlayService extends Service implements Choreographer.Frame
             placeBubble();
         }
         handleOutputs();
+        pollOops();
         Choreographer.getInstance().postFrameCallback(this);
+    }
+
+    /** An oops clip started: she performs the oops scene, with the desktop limits (voice/OopsCue). */
+    private void pollOops() {
+        byte[] cur = NativeEngine.nCurrentClip(engine);
+        if (cur == null) return;
+        String s = new String(cur, StandardCharsets.UTF_8);
+        int tab = s.lastIndexOf('\t');
+        String clip = tab < 0 ? s : s.substring(0, tab);
+        boolean asleep = tab >= 0 && s.endsWith("1");
+        LillithVoice v = LillithVoice.get(this);
+        boolean talking = v.talking() || ChatActivity.thinking;
+        if (oopsCue.poll(android.os.SystemClock.elapsedRealtime(), clip, v.hushed(), talking, asleep)) {
+            v.sayPerformance(com.kokannadian.lillith.voice.OopsCue.LINE);
+        }
     }
 
     private void handleOutputs() {
         byte[] say = NativeEngine.nTakeSay(engine);
-        if (say != null) showBubble(new String(say, StandardCharsets.UTF_8));
+        if (say != null) showBubble(com.kokannadian.lillith.voice.VoiceSounds.forDisplay(new String(say, StandardCharsets.UTF_8)));
         int req = NativeEngine.nTakeRequests(engine);
         if ((req & NativeEngine.REQ_MENU) != 0) {
             startActivity(new Intent(this, MenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

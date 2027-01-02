@@ -1090,20 +1090,20 @@
     "height": 400,
     "frame_count": 59,
     "fps": 12.0,
-    "bytes": 778273,
+    "bytes": 781700,
     "quality": {
-      "edge_mae": 2.266,
-      "edge_p99": 18.9,
+      "edge_mae": 2.272,
+      "edge_p99": 19.0,
       "halo_dark": 0.034,
-      "halo_light": -0.152,
-      "alpha_mae": 0.077
+      "halo_light": -0.145,
+      "alpha_mae": 0.0763
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 1,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "d660846c353b488b364b7c5cb913380b7f44613dbf6878fe6243566ebc681e88",
+    "sheet_sha256": "ac927de27563fe1da7d419c7211a30df0c37f63be7ccb2b40a8afdb275ef1249",
     "hand_pass": "white background pockets cleared (newbot handfix.py)",
     "strict_pass": "app-decode strict fringe QA fixes (newbot strictfix.py): light rim recoloured to interior; blade glint and neon glow kept, neon-core rim tinted to adjacent glow colour; blade-edge glint dimmed to grey ~160 (kept visible) where it formed a white outline"
   },

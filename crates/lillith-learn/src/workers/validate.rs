@@ -76,7 +76,7 @@ pub fn validate(c: Candidate, fetched: &[String], fact_bytes: usize) -> Verdict 
     if title.chars().count() > 120 || text.len() > fact_bytes {
         return bad(c, "size: over the fact limit");
     }
-    if !fetched.iter().any(|u| *u == c.url) {
+    if !fetched.contains(&c.url) {
         return bad(c, "provenance: not from a page fetched for this job");
     }
     let item = crate::extract::Item {

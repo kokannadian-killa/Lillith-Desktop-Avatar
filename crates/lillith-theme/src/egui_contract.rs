@@ -278,6 +278,21 @@ impl Fonts {
 /// Raises the Soul Contract popup over the whole window for one frame and
 /// returns the choice made this frame, if any. Call it every frame while an
 /// action is pending; stop calling it once you've acted on the answer.
+/// Offers a separate, unticked option on the card id (the dream card's
+/// "Also use my TaskCompletion bots", section 11.1). Only a primary-button
+/// mouse click on the box toggles it; it never approves anything. Call
+/// before soul_contract_popup each frame the card is shown.
+pub fn offer_card_option(ctx: &Context, id: Id, label: &str) {
+    let label = label.to_string();
+    ctx.data_mut(|d| d.insert_temp(id.with("card-option-label"), label));
+}
+
+/// Whether the offered option of card id is ticked right now.
+pub fn card_option_ticked(ctx: &Context, id: Id) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(id.with("card-option-ticked")))
+        .unwrap_or(false)
+}
+
 pub fn soul_contract_popup(
     ctx: &Context,
     id: Id,
@@ -388,6 +403,11 @@ fn plate(
     }
     if let Some(dh) = detail_h {
         h += dh + 16.0 + 10.0;
+    }
+    let option: Option<String> = ctx.data(|d| d.get_temp::<String>(id.with("card-option-label")));
+    let option_h = if narrow { 22.0 } else { 26.0 };
+    if option.is_some() {
+        h += option_h + 10.0;
     }
     h += oath.size().y + 12.0 + btn_h + pad * 0.8 + frame_t;
 
@@ -619,6 +639,54 @@ fn plate(
             p.galley(text_r.min, g.clone(), c32(pal::BONE));
         }
         y += r.height() + 10.0;
+    }
+    if let Some(label) = &option {
+        let key = id.with("card-option-ticked");
+        let mut ticked = ctx.data(|d| d.get_temp::<bool>(key)).unwrap_or(false);
+        let row = Rect::from_min_size(Pos2::new(lx, y), Vec2::new(inner_w, option_h));
+        let resp = ui.interact(row, id.with("card-option"), Sense::click());
+        // Mouse only, like Yes: a primary-button click toggles the box.
+        if resp.clicked_by(egui::PointerButton::Primary) {
+            ticked = !ticked;
+            ctx.data_mut(|d| d.insert_temp(key, ticked));
+        }
+        let bs = option_h * 0.7;
+        let b = Rect::from_min_size(Pos2::new(lx, y + (option_h - bs) / 2.0), Vec2::new(bs, bs));
+        p.rect_stroke(
+            b,
+            3.0,
+            egui::Stroke::new(1.5, c32(GOLD)),
+            egui::StrokeKind::Inside,
+        );
+        if ticked {
+            let st = egui::Stroke::new(2.0, c32(GOLD_PALE));
+            p.line_segment(
+                [
+                    Pos2::new(b.left() + bs * 0.2, b.center().y),
+                    Pos2::new(b.center().x, b.bottom() - bs * 0.22),
+                ],
+                st,
+            );
+            p.line_segment(
+                [
+                    Pos2::new(b.center().x, b.bottom() - bs * 0.22),
+                    Pos2::new(b.right() - bs * 0.15, b.top() + bs * 0.2),
+                ],
+                st,
+            );
+        }
+        let g = painter.layout(
+            label.clone(),
+            f.body.clone(),
+            c32(pal::TEXT),
+            inner_w - bs - 8.0,
+        );
+        p.galley(
+            Pos2::new(lx + bs + 8.0, y + (option_h - g.size().y) / 2.0),
+            g,
+            c32(pal::TEXT),
+        );
+        y += option_h + 10.0;
     }
     p.galley(Pos2::new(lx, y), oath.clone(), c32(pal::TEXT_MUTE));
     y += oath.size().y + 12.0;

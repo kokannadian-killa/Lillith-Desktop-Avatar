@@ -48,8 +48,50 @@ pub const EXIT_CANCELLED: i32 = 130;
 pub const SCRIPT_REL: &str = "tools/video-pipeline/user_import.py";
 /// The local clip-creator planner script, relative to the repo / install root.
 pub const PLANNER_SCRIPT_REL: &str = "tools/video-pipeline/clip_planner.py";
+/// Lillith's self-serve clip creator (prepares proposals only), relative to the repo / install root.
+pub const SELF_SERVE_SCRIPT_REL: &str = "tools/video-pipeline/clip_self_serve.py";
+/// Folder under the staging root where self-serve proposals wait for the card.
+pub const SELF_SERVE_DIR: &str = "self-serve";
 /// Default loopback LLM URL for clip planning (127.0.0.1 only).
 pub const DEFAULT_LLM_URL: &str = "http://127.0.0.1:8080";
+/// Default wait for the local LLM while planning clips (slow CPU-only machines).
+pub const DEFAULT_LLM_TIMEOUT_S: f64 = 300.0;
+/// Longest configurable wait for the local LLM while planning clips.
+pub const MAX_LLM_TIMEOUT_S: f64 = 3600.0;
+/// Optional environment override for the clip planner's LLM timeout.
+pub const LLM_TIMEOUT_ENV: &str = "LILLITH_CLIP_LLM_TIMEOUT";
+/// Start of the planner's progress message when the local LLM times out.
+pub const LLM_TIMEOUT_PREFIX: &str = "Local LLM timed out after ";
+
+/// Parses a clip-planning timeout in seconds (greater than 0, at most one hour).
+pub fn parse_llm_timeout(raw: Option<&str>) -> Option<f64> {
+    let raw = raw.map(str::trim).unwrap_or("");
+    if raw.is_empty() {
+        return Some(DEFAULT_LLM_TIMEOUT_S);
+    }
+    raw.parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && *v > 0.0 && *v <= MAX_LLM_TIMEOUT_S)
+}
+
+/// Initial GUI timeout and a warning if the environment override is invalid.
+pub fn initial_llm_timeout() -> (f64, Option<String>) {
+    let parsed = match std::env::var(LLM_TIMEOUT_ENV) {
+        Ok(v) => parse_llm_timeout(Some(&v)),
+        Err(std::env::VarError::NotPresent) => Some(DEFAULT_LLM_TIMEOUT_S),
+        Err(std::env::VarError::NotUnicode(_)) => None,
+    };
+    match parsed {
+        Some(v) => (v, None),
+        None => (
+            DEFAULT_LLM_TIMEOUT_S,
+            Some(format!(
+                "{LLM_TIMEOUT_ENV} is invalid (use more than 0 and at most 3600 seconds); using {DEFAULT_LLM_TIMEOUT_S} seconds."
+            )),
+        ),
+    }
+}
+
 /// Default optional loopback generation backend URL (off by default).
 pub const DEFAULT_GEN_BACKEND_URL: &str = "http://127.0.0.1:8188";
 /// Longest stdout line kept (a broken script can't eat memory).
@@ -642,6 +684,151 @@ pub fn find_planner_script() -> Option<PathBuf> {
     c.into_iter().find(|p| p.is_file())
 }
 
+/// Locate `tools/video-pipeline/clip_self_serve.py` next to the planner script.
+pub fn find_self_serve_script() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("LILLITH_CLIP_SELF_SERVE").filter(|v| !v.is_empty()) {
+        let p = PathBuf::from(p);
+        return p.is_file().then_some(p);
+    }
+    let planner = find_planner_script()?;
+    let p = planner.with_file_name("clip_self_serve.py");
+    p.is_file().then_some(p)
+}
+
+/// A clip proposal Lillith prepared herself (clip_self_serve.py). Nothing in
+/// it has been rendered or saved.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SelfServeProposal {
+    pub path: PathBuf,
+    pub request: String,
+    pub sources: Vec<String>,
+    pub batch: u32,
+    pub seed: u32,
+    pub planner: String,
+    pub recipe_names: Vec<String>,
+}
+
+/// Reads and checks one self-serve proposal file. Only proposals whose
+/// recipes use the listed own sources are accepted.
+pub fn read_self_serve_proposal(path: &Path) -> Result<SelfServeProposal, String> {
+    let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
+    if meta.len() > 1024 * 1024 {
+        return Err("proposal file is too large".into());
+    }
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    if v.get("kind").and_then(|k| k.as_str()) != Some("lillith-self-serve-clip") {
+        return Err("not a self-serve clip proposal".into());
+    }
+    let name_ok = |n: &str| {
+        !n.is_empty()
+            && n.len() <= 80
+            && n.chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    };
+    let sources: Vec<String> = v
+        .get("sources")
+        .and_then(|s| s.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    if sources.is_empty() || !sources.iter().all(|s| name_ok(s)) {
+        return Err("proposal has no valid source clips".into());
+    }
+    let recipes = v
+        .get("recipes")
+        .and_then(|r| r.as_array())
+        .ok_or("proposal has no recipes")?;
+    if recipes.is_empty() || recipes.len() > 6 {
+        return Err("proposal must hold 1 to 6 recipes".into());
+    }
+    let mut recipe_names = Vec::new();
+    for r in recipes {
+        let segs = r
+            .get("segments")
+            .and_then(|s| s.as_array())
+            .ok_or("recipe has no segments")?;
+        for seg in segs {
+            let src = seg.get("source").and_then(|s| s.as_str()).unwrap_or("");
+            if !sources.iter().any(|s| s == src) {
+                return Err(format!(
+                    "recipe uses {src:?}, which is not one of her picked clips"
+                ));
+            }
+        }
+        recipe_names.push(
+            r.get("name")
+                .and_then(|n| n.as_str())
+                .unwrap_or("remix")
+                .chars()
+                .take(60)
+                .collect(),
+        );
+    }
+    let request: String = v
+        .get("request")
+        .and_then(|r| r.as_str())
+        .unwrap_or("")
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(300)
+        .collect();
+    Ok(SelfServeProposal {
+        path: path.to_path_buf(),
+        request,
+        sources,
+        batch: recipes.len() as u32,
+        seed: v
+            .get("seed")
+            .and_then(|s| s.as_u64())
+            .unwrap_or(42)
+            .min(u32::MAX as u64) as u32,
+        planner: v
+            .get("planner")
+            .and_then(|s| s.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(40)
+            .collect(),
+        recipe_names,
+    })
+}
+
+/// Self-serve proposals waiting in `<staging root>/self-serve/`, oldest first.
+/// Files already offered (.shown), declined (.denied) or rejected
+/// (.invalid) are not listed again.
+pub fn list_self_serve_proposals(staging_root: &Path) -> Vec<PathBuf> {
+    let dir = staging_root.join(SELF_SERVE_DIR);
+    let Ok(rd) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut v: Vec<PathBuf> = rd
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_file()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with("proposal-") && n.ends_with(".json"))
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+/// Renames a proposal to `<name>.json.<tag>` so it is not offered again.
+pub fn retire_self_serve_proposal(path: &Path, tag: &str) -> std::io::Result<PathBuf> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{tag}"));
+    let to = path.with_file_name(name);
+    std::fs::rename(path, &to)?;
+    Ok(to)
+}
+
 /// Strictly checks that `url` is an `http://` or `https://` loopback URL
 /// (`127.0.0.1`, `localhost`, or `[::1]`) with no credentials.
 pub fn is_loopback_url(url: &str) -> bool {
@@ -730,6 +917,8 @@ pub struct CreateCmd {
     pub batch: u32,
     pub seed: u32,
     pub llm_url: String,
+    /// Seconds to wait for the local LLM, captured before the approval card.
+    pub llm_timeout_s: f64,
     pub use_llm: bool,
     pub enable_gen_backend: bool,
     pub gen_backend_url: String,
@@ -739,6 +928,8 @@ pub struct CreateCmd {
     pub model: Option<PathBuf>,
     pub ffmpeg: Option<PathBuf>,
     pub ffprobe: Option<PathBuf>,
+    /// Already planned recipes (a self-serve proposal) to render as they are.
+    pub recipes_file: Option<PathBuf>,
 }
 
 impl CreateCmd {
@@ -769,6 +960,9 @@ impl CreateCmd {
         if !self.sources.is_empty() {
             v.extend(["--sources".into(), self.sources.join(",")]);
         }
+        if let Some(r) = &self.recipes_file {
+            v.extend(["--recipes-file".into(), r.display().to_string()]);
+        }
         if let Some(u) = &self.upload {
             v.extend(["--upload".into(), u.display().to_string()]);
             if self.keep_audio {
@@ -777,6 +971,7 @@ impl CreateCmd {
         }
         if self.use_llm {
             v.extend(["--llm-url".into(), self.llm_url.clone()]);
+            v.extend(["--llm-timeout".into(), self.llm_timeout_s.to_string()]);
         } else {
             v.push("--no-llm".into());
         }
@@ -1622,6 +1817,7 @@ echo '{"event":"done","candidates":0}'"#,
             batch: 3,
             seed: 77,
             llm_url: DEFAULT_LLM_URL.into(),
+            llm_timeout_s: DEFAULT_LLM_TIMEOUT_S,
             use_llm: true,
             enable_gen_backend: false,
             gen_backend_url: DEFAULT_GEN_BACKEND_URL.into(),
@@ -1631,6 +1827,7 @@ echo '{"event":"done","candidates":0}'"#,
             model: None,
             ffmpeg: None,
             ffprobe: None,
+            recipes_file: None,
         };
         let argv = cmd.argv();
         assert!(argv.contains(&"--sources".to_string()));
@@ -1640,5 +1837,31 @@ echo '{"event":"done","candidates":0}'"#,
         assert!(argv.contains(&"--llm-url".to_string()));
         assert!(!argv.contains(&"--enable-gen-backend".to_string()));
         assert!(!argv.contains(&"--keep-audio".to_string()));
+        assert!(argv
+            .windows(2)
+            .any(|w| w[0] == "--llm-timeout" && w[1] == "300"));
+
+        let mut custom = cmd.clone();
+        custom.llm_timeout_s = 900.5;
+        assert!(custom
+            .argv()
+            .windows(2)
+            .any(|w| w[0] == "--llm-timeout" && w[1] == "900.5"));
+        assert!(custom.display().contains("--llm-timeout 900.5"));
+        custom.use_llm = false;
+        assert!(!custom.argv().contains(&"--llm-timeout".to_string()));
+        assert!(custom.argv().contains(&"--no-llm".to_string()));
+    }
+
+    #[test]
+    fn llm_timeout_setting_accepts_only_positive_bounded_seconds() {
+        assert_eq!(parse_llm_timeout(None), Some(300.0));
+        assert_eq!(parse_llm_timeout(Some("  ")), Some(300.0));
+        assert_eq!(parse_llm_timeout(Some(" 600 ")), Some(600.0));
+        assert_eq!(parse_llm_timeout(Some("0.5")), Some(0.5));
+        assert_eq!(parse_llm_timeout(Some("3600")), Some(3600.0));
+        for bad in ["0", "-1", "3601", "nan", "inf", "soon"] {
+            assert_eq!(parse_llm_timeout(Some(bad)), None, "{bad}");
+        }
     }
 }

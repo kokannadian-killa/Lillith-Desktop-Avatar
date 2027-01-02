@@ -32,6 +32,10 @@ const ALLOWED: &[(&str, &str)] = &[
         "THE internet egress: click-only pinned GGUF download, huggingface.co allow-list",
     ),
     (
+        "crates/lillith-setup/src/update.rs",
+        "Ko-requested GitHub Releases update checker (api.github.com allow-list, daily throttled, opt-outable, user-gated install)",
+    ),
+    (
         "crates/lillith-setup/tests/egress_audit.rs",
         "this audit (the token list itself)",
     ),
@@ -61,6 +65,10 @@ const ALLOWED: &[(&str, &str)] = &[
         "Ko-approved dream learning, only through a local Tor SOCKS proxy, consent-gated",
     ),
     (
+        "crates/lillith-learn/src/workers/external_send.rs",
+        "Ko-approved (2027-01-01) optional TaskCompletion backend: off by default, needs [learn.dream] external_bots and the tick on that session's card; direct https to Ko's configured endpoint, not anonymous",
+    ),
+    (
         "crates/lillith-learn/src/workers/static_check.rs",
         "a checker that REJECTS generated code using sockets (string fixtures)",
     ),
@@ -83,6 +91,10 @@ const ALLOWED: &[(&str, &str)] = &[
     (
         "crates/lillith-learn/tests/swarm_templates.rs",
         "string fixture: checks the template code names no network calls",
+    ),
+    (
+        "crates/lillith-learn/tests/swarm_hardening.rs",
+        "test fixture checking swarm hardening rejects network calls",
     ),
 ];
 
@@ -157,8 +169,22 @@ fn the_setup_crate_keeps_dns_and_tls_in_the_download_module() {
         let r = rel(&root, &f);
         let text = std::fs::read_to_string(&f).unwrap();
         let in_download = r.contains("/download");
+        let in_update = r == "crates/lillith-setup/src/update.rs";
         for t in ["to_socket_addrs", "ToSocketAddrs", "rustls", "webpki_roots"] {
-            assert!(in_download || !text.contains(t), "{r} uses {t}");
+            assert!(in_download || in_update || !text.contains(t), "{r} uses {t}");
+        }
+        if in_update {
+            // The updater may open TLS only to api.github.com, and never on Android.
+            let code = text.split("#[cfg(test)]").next().unwrap();
+            assert!(code.contains(
+                "#[cfg(not(target_os = \"android\"))]\npub fn fetch_releases_github"
+            ));
+            assert!(code.contains("let host = \"api.github.com\";"));
+            assert!(code.contains("(host, 443)"));
+            assert!(code.contains("ServerName::try_from(host.to_string())"));
+            assert_eq!(code.matches(".to_socket_addrs()").count(), 1);
+            assert_eq!(code.matches("TcpStream::connect").count(), 1);
+            assert_eq!(code.matches("rustls::ClientConnection::new").count(), 1);
         }
         if r.ends_with("/http.rs") {
             // The loopback client dials a pre-validated LocalUrl address.

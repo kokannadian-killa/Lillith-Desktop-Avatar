@@ -114,7 +114,7 @@ public final class ModelActivity extends Activity {
 
     static ModelDownload.Model recommended(long totalRam) {
         // "8 GB" phones report ~7.2-7.7 GB total (the kernel keeps some): count them as 8 GB.
-        return totalRam >= (13L << 29) ? ModelDownload.ABLITERATED : ModelDownload.SMALL;
+        return ModelDownload.SMALL;
     }
 
     private boolean canDownload() {

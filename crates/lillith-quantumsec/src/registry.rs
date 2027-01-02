@@ -95,18 +95,28 @@ impl BotEntry {
                     .into(),
             );
         }
+        // The deploy command and the registry path are data inside the
+        // printed line. Quote them so a quote, newline or control character
+        // in either cannot end the echo and run as shell.
+        let deploy_line = format!(
+            "[QuantumSec] DEPLOY PROPOSAL ({}): {}",
+            self.lane.label(),
+            self.deploy_command
+        );
         cmds.push(format!(
-            "echo '[QuantumSec] DEPLOY PROPOSAL ({lane}): {cmd}'",
-            lane = self.lane.label(),
-            cmd = self.deploy_command
+            "printf '%s\\n' {}",
+            crate::lockdown::shell_single_quote(&deploy_line)
         ));
+        let registry_path = biotek
+            .join("bots")
+            .join(self.lane.dir_name())
+            .join(&self.id)
+            .display()
+            .to_string();
+        let path_line = format!("[QuantumSec] registry path: {registry_path}");
         cmds.push(format!(
-            "echo '[QuantumSec] registry path: {}'",
-            biotek
-                .join("bots")
-                .join(self.lane.dir_name())
-                .join(&self.id)
-                .display()
+            "printf '%s\\n' {}",
+            crate::lockdown::shell_single_quote(&path_line)
         ));
         cmds.push("true".into());
         let mut p = LockdownProposal::new(
@@ -212,5 +222,39 @@ mod tests {
             assert!(b.whisper.starts_with("WHISPER FROM THE CORE"));
             assert!(b.lane.whisper().starts_with("WHISPER FROM THE CORE"));
         }
+    }
+
+    #[test]
+    fn hostile_deploy_command_and_path_are_quoted() {
+        let mut b = default_registry().into_iter().next().unwrap();
+        let marker = std::env::temp_dir().join(format!(
+            "qsec-deploy-pwn-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        b.deploy_command = format!("ensure'; touch {}; echo '", marker.display());
+        b.id = "bot'\n;touch".into();
+        let dir = std::env::temp_dir().join("qsec-reg-hostile'quote");
+        let p = b.deploy_proposal(&dir);
+        for c in &p.commands {
+            if c.contains("DEPLOY PROPOSAL") || c.contains("registry path") {
+                assert!(c.starts_with("printf '%s\\n' "), "{c}");
+            }
+        }
+        let joined = p.commands.join("\n");
+        assert!(joined.contains("DEPLOY PROPOSAL"), "{joined}");
+        // Running the stored proposal lines must not create the marker,
+        // and the simulation executor must not either.
+        let _ = std::fs::remove_file(&marker);
+        for c in &p.commands {
+            let _ = lillith_core::proc::command("sh").arg("-c").arg(c).output();
+        }
+        assert!(
+            !marker.exists(),
+            "quoted deploy line executed injected command"
+        );
     }
 }

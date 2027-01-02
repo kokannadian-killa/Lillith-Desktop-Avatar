@@ -67,7 +67,7 @@ final class ModelDownload {
             "bartowski/Dolphin3.0-Llama3.2-3B-GGUF", "ac6b1ee98e3864ebd5998216f800a07d74b166b5",
             "Dolphin3.0-Llama3.2-3B-Q4_K_M.gguf", 2_019_382_400L,
             "5d6d02eeefa1ab5dbf23f97afdf5c2c95ad3d946dc3b6e9ab72e6c1637d54177", 4,
-            "small and quick; good on any phone with 6 GB of RAM or more");
+            "fast uncensored 3B; recommended default for snappy replies on any phone");
     static final Model LARGE = new Model("dolphin3-8b-q4_0", "Dolphin 3.0 Llama 3.1 8B (Q4_0)",
             "dphn/Dolphin3.0-Llama3.1-8B-GGUF", "c1300a3fc6a553826e193d3046099668ab4cbac9",
             "Dolphin3.0-Llama3.1-8B-Q4_0.gguf", 4_661_223_296L,
@@ -85,7 +85,7 @@ final class ModelDownload {
             "Dolphin3.0-Llama3.1-8B-abliterated.Q4_K_M.gguf", 4_920_746_784L,
             "66068764f4a5dcd25619357bd24f656509edb6371f5735c1b0df406280119c6a", 8,
             "abliterated (no refusals); recommended for phones with 8 GB of RAM or more (S23 Ultra)");
-    static final Model[] ALL = {ABLITERATED, LARGE, SMALL};
+    static final Model[] ALL = {SMALL, ABLITERATED, LARGE};
 
     /**
      * Exact hosts a model download may touch, HTTPS only: huggingface.co, and

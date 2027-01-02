@@ -920,20 +920,20 @@
     "height": 400,
     "frame_count": 60,
     "fps": 12.0,
-    "bytes": 482978,
+    "bytes": 483339,
     "quality": {
-      "edge_mae": 2.097,
-      "edge_p99": 17.0,
-      "halo_dark": 0.014,
-      "halo_light": -0.073,
-      "alpha_mae": 0.0506
+      "edge_mae": 2.106,
+      "edge_p99": 17.47,
+      "halo_dark": 0.013,
+      "halo_light": -0.077,
+      "alpha_mae": 0.0508
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 1,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "6c95d0c0bb7bca8638c0e225b60e81a604b5c90672ea964b251661595159d497",
+    "sheet_sha256": "646d33259db458657a9dbbad56465e5a4eadbe3a611deb442e3215c6c7543e9e",
     "hand_pass": "white background pockets cleared (newbot handfix.py)",
     "strict_pass": "app-decode strict fringe QA fixes (newbot strictfix.py): pockets cleared, low-alpha light rim cleared, light rim recoloured to interior"
   },
