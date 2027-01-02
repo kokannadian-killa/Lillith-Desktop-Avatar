@@ -303,6 +303,7 @@ llama_git() {
     -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES \
     -u GIT_REPLACE_REF_BASE -u GIT_NAMESPACE -u GIT_CEILING_DIRECTORIES \
     -u GIT_CONFIG -u GIT_CONFIG_GLOBAL -u GIT_CONFIG_SYSTEM -u GIT_CONFIG_COUNT \
+    -u GIT_CONFIG_PARAMETERS -u GIT_CONFIG_NOSYSTEM \
     git --no-replace-objects -C "$LLAMA_CPP_DIR" "$@"
 }
 llama_refuse() {
@@ -330,7 +331,12 @@ llama_git diff --quiet --cached "$LLAMA_CPP_COMMIT" -- || llama_refuse "its inde
 llama_git diff --quiet "$LLAMA_CPP_COMMIT" -- || llama_refuse "its files differ from the pinned commit"
 llama_flags="$(llama_git ls-files -v | grep -v '^H ' || true)"
 [ -z "$llama_flags" ] || llama_refuse "has assume-unchanged or skip-worktree entries: $(printf '%s' "$llama_flags" | head -5 | tr '\n' ' ')"
-llama_links="$(cd "$LLAMA_CPP_DIR" && llama_git ls-files -z | xargs -0 -r -n 200 find -P -maxdepth 0 -type l 2>/dev/null || true)"
+# find takes its paths before the expression, so the tracked paths go in
+# front of -maxdepth/-type (handed over by sh -c, which puts them right
+# after "find -P"). A find error stops the build instead of being hidden.
+# llama.cpp 184f6536 has no tracked symlinks (git ls-tree mode 120000), so
+# every symlink found here is refused.
+llama_links="$(cd "$LLAMA_CPP_DIR" && llama_git ls-files -z | xargs -0 -r -n 200 sh -c 'find -P "$@" -maxdepth 0 -type l -print' find)" || llama_refuse "could not check its tracked paths for symlinks"
 [ -z "$llama_links" ] || llama_refuse "has tracked paths that are symlinks: $(printf '%s' "$llama_links" | head -5 | tr '\n' ' ')"
 llama_sub="$(llama_git submodule status --recursive 2>/dev/null || true)"
 if printf '%s\n' "$llama_sub" | grep -q '^[+-U]'; then
@@ -439,7 +445,7 @@ if [ "${LILLITH_CLIP_PACK_MB:-0}" != 0 ]; then
   # HttpsURLConnection count as network code. grep exit 1 (no match) is
   # fine; any other error stops the build.
   net_rc=0
-  net_all=$(cd "$HERE" && grep -RlE 'java\.net\.|HttpURLConnection|HttpsURLConnection|okhttp|Socket|WebView|DownloadManager' \
+  net_all=$(cd "$HERE" && grep -RlE 'java\.net\.|javax\.net\.|android\.net\.http|openConnection|CustomTabsIntent|HttpURLConnection|HttpsURLConnection|okhttp|Socket|WebView|DownloadManager' \
     --include='*.java' --include='*.JAVA' --include='*.Java' --include='*.kt' --include='*.KT' --include='*.kts' app/src) || net_rc=$?
   if [ "$net_rc" -gt 1 ]; then
     echo "network-code check failed (grep exit $net_rc)" >&2

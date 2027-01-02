@@ -21,12 +21,12 @@ change, an upstream bug). **LOW** = hardening. **INFO** = noted, no action neede
 | A6 | MEDIUM | Dependencies (SQLite) | `Cargo.lock`: libsqlite3-sys 0.30.1 (rusqlite 0.32, bundled) | fixed on `fix/security-a6-rust189` (rusqlite 0.41.1, libsqlite3-sys 0.39.1, SQLite 3.54.1, MSRV 1.89) |
 | A7 | MEDIUM | Android root-fix path (#19) | `android/.../qsec/Detector.java:246` (PR #19) | fixed (PR #19, merged to main) |
 | A8 | LOW | Android root-fix path (#19) | `android/.../qsec/RootRemedy.java:97` (PR #19) | fixed (PR #19, merged to main) |
-| A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | fixed on `fix/security-lows-r2` |
+| A9 | LOW | Privileged launch without a card | `crates/lillith-settings-gui/src/tabs/brain.rs:1193-1194` | fixed on `fix/security-lows-r2`; red-team follow-ups (audit line, queued card) checked on `fix/security-followups-r3`: already fixed on main |
 | A10 | LOW | Dependencies (DoS / unsound) | time 0.3.45, url 2.5.8, memmap2 0.8.0, rustix 1.1.5 | partly fixed on `fix/security-a6-rust189` (time 0.3.55, url 2.5.9, rustix 1.1.7, serde_json 1.0.157; memmap2 0.8.0 remains, affected functions not used) |
-| A11 | LOW | Build supply chain | `android/build-apk.sh:264` | fixed on `fix/security-android-build` |
+| A11 | LOW | Build supply chain | `android/build-apk.sh:264` | fixed on `fix/security-android-build`; symlink-check and git-environment follow-ups fixed on `fix/security-followups-r3` |
 | A12 | LOW | Windows admin pipe | `crates/lillith-core/src/access/admin_broker.rs:355-364` | fixed on `fix/security-lows-r2` |
 | A13 | LOW | Upstream engine port | `crates/lillith-setup/src/biotek.rs:214` | guard added on `fix/security-lows-r2` (no launcher exists yet) |
-| A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | fixed on `fix/security-android-build` |
+| A16 | LOW | Build check (network code) | `android/build-apk.sh:331-332` | fixed on `fix/security-android-build`; network-pattern follow-up fixed on `fix/security-followups-r3` |
 | A14 | INFO | Unmaintained crates | paste, rustybuzz, ttf-parser, zbus_names, zvariant(_derive) | watch |
 | A15 | INFO | Android permissions | `android/app/AndroidManifest.xml` | OK |
 | A17 | MEDIUM | Library telemetry (Pose Builder cut-outs) | `tools/video-pipeline/{matte_model,matte_v2,user_import}.py` | fixed |
@@ -206,6 +206,10 @@ keeping the audit tag.
 
 **Status: fixed on `fix/security-lows-r2`.** "▶ Start llama-server" now stores the exact `LaunchCommand` and opens the blood-seal card with the same `$ …` line as the LAUNCH_COMMAND block. The server starts only on YES (a click); NO or Esc drops it. Each answer writes one `SETTINGS_START_CARD` audit line (`approved` or `declined`, api key masked) in place of the old card-less `SETTINGS_UNGATED` line. Also on this branch: the download option "when done: … start llama-server" and the restart after saving a profile now open the same card with the exact start command. Neither parent action had a consent dialog of its own that could show it. A llama-server this tab already runs is stopped only after YES, and keeps running if the card is declined. A second start asked for while a card is open waits for its own card, and that card stops a server the first one started before starting its own.
 
+**Red-team follow-ups (checked on `fix/security-followups-r3`, already fixed on main by `977e8b99`):**<br>
+(a) An approved start no longer writes a card-less `SETTINGS_UNGATED` / `no-card` line. `start_llama_server_with` writes no audit line; a card's answer is logged once by `answer_start_card` as `SETTINGS_START_CARD` (`approved` or `declined`). `SETTINGS_UNGATED` is written only by the kept card-less helper `start_llama_server`, which no button calls. Covered by the test that checks the log has no `no-card` line.<br>
+(b) A start queued behind an open card no longer keeps `replaces=false`. When it becomes the next card, `promote_queued_start` sets `pending_start_replaces` from whether this tab has a llama-server at that moment, which is after the earlier card's approved start has run. So the card's wording ("Signing stops the llama-server this window already runs.") matches what YES does, and YES on the second card stops the server the first card started. Covered by `a_queued_start_replaces_the_server_the_card_before_it_started`.
+
 ### A10 LOW: DoS and unsound advisories
 time 0.3.45 (RUSTSEC-2026-0009, stack exhaustion; fixed ≥0.3.47), url 2.5.8
 (RUSTSEC-2026-0592; fixed ≥2.5.9), memmap2 0.8.0 (RUSTSEC-2026-0186 unsound;
@@ -226,6 +230,11 @@ moved. The ORT AAR is sha256-pinned (`:286`), but llama.cpp isn't. **Fix:** pin
 the commit sha for b11829 and check `git rev-parse HEAD` after the clone.
 
 **Status: fixed on `fix/security-android-build`.** `LLAMA_CPP_COMMIT` is `184f6536024668e8908ab8c86033d56708e62b40`, the commit tag b11829 points at (checked with `git ls-remote`). After the clone, or when an existing `LLAMA_CPP_DIR` is reused, the build runs `git rev-parse HEAD` and stops if it is not that commit. A `LLAMA_CPP_DIR` that is not a git checkout is also refused. Not tested with a full APK build.
+
+**Red-team follow-ups, fixed on `fix/security-followups-r3`:**<br>
+(a) MEDIUM: the tracked-symlink check ran `find -P -maxdepth 0 -type l` with the paths added by `xargs` after `-type l`. GNU find rejected that ("paths must precede expression"), `2>/dev/null || true` hid the error, so the check never fired. The paths now go before the expression (`sh -c 'find -P "$@" -maxdepth 0 -type l -print' find`), and a find error stops the build. llama.cpp `184f6536` has no tracked symlinks (`git ls-tree -r`, mode 120000: 0 of 3881 entries), so every symlink found is refused.<br>
+(b) LOW: `llama_git` now also unsets `GIT_CONFIG_PARAMETERS` and `GIT_CONFIG_NOSYSTEM`.<br>
+Checked with local fixtures on the pinned llama.cpp checkout, no full APK build: the clean checkout is accepted; a tracked header replaced by a symlink is listed by the symlink check and the checkout is refused (the old command listed nothing); `GIT_CONFIG_PARAMETERS` no longer reaches `llama_git`; `bash -n` passes.
 
 ### A12 LOW: the Windows admin pipe is created without FILE_FLAG_FIRST_PIPE_INSTANCE
 `admin_broker.rs:355-364`. It's mitigated by a random 16-byte name, max 1
@@ -257,6 +266,8 @@ files under `qsec/` (PR #19) or any later sub-package aren't checked.
 exemption by path.
 
 **Status: fixed on `fix/security-android-build`.** The clip-pack check now runs `grep -rlE ... --include='*.java' app/src`, so sub-packages are included, and only `app/src/com/kokannadian/lillith/ClipPack.java` is exempt. On the current sources it reports nothing. With a probe file `qsec/Probe.java` containing `java.net.Socket`, it reports that file, while the old check missed it.
+
+**Red-team follow-up, fixed on `fix/security-followups-r3`:** the pattern also matches `javax.net.`, `android.net.http`, `openConnection` and `CustomTabsIntent`. Local fixtures in sub-packages using each of those are reported, `ClipPack.java` stays exempt, a non-network file is not flagged, and the current `app/src` has no match outside `ClipPack.java`.
 
 ### A14 INFO: unmaintained crates
 paste 1.0.15, rustybuzz 0.14.1, ttf-parser 0.20/0.21/0.25, zbus_names 4.3.1,
