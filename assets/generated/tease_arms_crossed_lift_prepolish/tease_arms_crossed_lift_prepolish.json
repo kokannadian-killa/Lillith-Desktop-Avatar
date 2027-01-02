@@ -1521,7 +1521,7 @@
   "matte_clean": {
     "version": 6,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "f302934f8c811dc6c3ad7ecadffcb5ce6a824a7b77932ea86f02a9b224e8d591",
+    "sheet_sha256": "af45dc63b1dd2c27eb20174a9919a2364c4b033bf11d85971caa1799a2d5ba55",
     "source_sha256": "adcdbc97170edc1f180ca97b376b858b27911a02e0aae01c74b0c826629ebc11",
     "polish": "polish/chest-bounce-2: pocket_despill + drool_protect + dropout/mfix (keep bounce)",
     "pocket_despill_px": 0,
@@ -2385,13 +2385,13 @@
     "height": 400,
     "frame_count": 204,
     "fps": 12.0,
-    "bytes": 3448746,
+    "bytes": 3444942,
     "quality": {
-      "edge_mae": 2.102,
-      "edge_p99": 16.63,
+      "edge_mae": 2.106,
+      "edge_p99": 17.0,
       "halo_dark": 0.033,
-      "halo_light": -0.089,
-      "alpha_mae": 0.0752
+      "halo_light": -0.09,
+      "alpha_mae": 0.0751
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   }

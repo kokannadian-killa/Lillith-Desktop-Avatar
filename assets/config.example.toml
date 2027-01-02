@@ -376,6 +376,14 @@
 # max_minutes = 480
 # max_workers = 2
 # external_bots = false
+# §11.1 external TaskCompletion backend: LEAVES this laptop, NOT anonymous.
+# Used only when external_bots = true AND you tick the box on that dream's card.
+# No default endpoint; missing endpoint / token / bot id = local workers only.
+# external_endpoint = ""      # https:// URL of your TaskCompletion endpoint (never loopback/LAN)
+# external_token_file = ""    # private file (chmod 600) holding the bearer token; never put the token here
+# external_token_env = ""     # or the NAME of an environment variable holding the token
+# external_bot_id = ""        # which bot (job log: bot = taskcompletion:<id>)
+# external_timeout_s = 120    # whole-request timeout (5-600 s)
 # fetch_interval_s = 20
 # max_pages_per_hour = 60
 # max_bytes_per_session = 52428800
