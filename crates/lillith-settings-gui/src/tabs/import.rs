@@ -69,7 +69,7 @@ enum Pending {
         action: PendingAction,
     },
     StartCreate {
-        cmd: CreateCmd,
+        cmd: Box<CreateCmd>,
         action: PendingAction,
         /// Lillith prepared this one herself (self-serve proposal).
         by_her: bool,
@@ -487,9 +487,7 @@ impl ImportTab {
         match p {
             Pending::Start { cmd, .. } => self.start(cmd, ctx),
             Pending::StartCreate {
-                mut cmd,
-                proposal,
-                ..
+                mut cmd, proposal, ..
             } => {
                 if let Some(p) = proposal {
                     // The render reads the proposal, so point it at the retired name.
@@ -500,7 +498,7 @@ impl ImportTab {
                     }
                 }
                 self.self_serve_shown = None;
-                self.start_create(cmd, ctx)
+                self.start_create(*cmd, ctx)
             }
             Pending::Approve { card, .. } => self.approve(card),
         }
@@ -606,7 +604,7 @@ impl ImportTab {
         };
         self.error = None;
         self.pending = Some(Pending::StartCreate {
-            cmd,
+            cmd: Box::new(cmd),
             action,
             by_her: false,
             proposal: None,
@@ -709,7 +707,9 @@ impl ImportTab {
                         )),
                     }
                 }
-                Err(e) => Err(format!("Couldn't start Lillith's self-serve clip creator: {e}")),
+                Err(e) => Err(format!(
+                    "Couldn't start Lillith's self-serve clip creator: {e}"
+                )),
             };
             let _ = tx.send(res);
         });
@@ -803,7 +803,7 @@ impl ImportTab {
                 rd.flatten().any(|e| {
                     e.file_name()
                         .to_str()
-                        .is_some_and(|n| n.starts_with("proposal-"))
+                        .is_some_and(|n| n.starts_with("proposal-") && n.ends_with(".json"))
                 })
             })
             .unwrap_or(false);
@@ -892,14 +892,13 @@ impl ImportTab {
             p.recipe_names.join(", ")
         ));
         self.pending = Some(Pending::StartCreate {
-            cmd,
+            cmd: Box::new(cmd),
             action,
             by_her: true,
             proposal: Some(p.path),
         });
         true
     }
-
 
     fn start_create(&mut self, cmd: CreateCmd, ctx: &egui::Context) {
         self.clear_cards();
@@ -1120,7 +1119,8 @@ impl ImportTab {
                 }
                 ui.add_space(4.0);
                 let can_self = idle && self.self_serve_rx.is_none() && self.pending.is_none();
-                if chrome::blade_button(ui, "✦ Let Lillith make one herself", can_self).clicked() {
+                if chrome::blade_button(ui, "✦ Let Lillith make one herself", can_self).clicked()
+                {
                     self.start_self_serve();
                 }
                 chrome::hint(
@@ -2345,5 +2345,73 @@ say(event="done", candidates=2, peak_rss_mb=321)
         t.confirm(&ctx);
         assert!(matches!(t.cards[0].state, CardState::Approved(_)));
         assert!(t.clips_dir.as_ref().unwrap().join(&first_name).is_dir());
+    }
+
+    fn write_proposal(root: &Path, name: &str) -> PathBuf {
+        let dir = root.join(vi::SELF_SERVE_DIR);
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(name);
+        std::fs::write(
+            &p,
+            r#"{"kind":"lillith-self-serve-clip","request":"explicit nude teasing loop","sources":["idle_a"],"seed":3,"planner":"deterministic","recipes":[{"name":"remix_one","segments":[{"source":"idle_a"}]}]}"#,
+        )
+        .unwrap();
+        p
+    }
+
+    #[test]
+    fn self_serve_proposal_waits_on_the_card_and_yes_renders_it_only_after_the_click() {
+        let d = tmp("self-serve-yes");
+        let stub = stub_script(&d, "ok");
+        let mut t = tab_in(&d, &stub);
+        t.planner_script_override = Some(stub.clone());
+        let root = t.staging_root.clone().unwrap();
+        let prop = write_proposal(&root, "proposal-10.json");
+        let ctx = egui::Context::default();
+        let mut s = shared();
+        t.tick(&ctx, &mut s);
+        assert!(
+            matches!(t.pending, Some(Pending::StartCreate { by_her: true, .. })),
+            "proposal should raise her card: {:?}",
+            t.error
+        );
+        assert!(t.job.is_none(), "nothing renders before the click");
+        assert!(matches!(
+            t.pending,
+            Some(Pending::StartCreate {
+                by_her: true,
+                proposal: Some(_),
+                ..
+            })
+        ));
+        let view_her = t.with_view(|v| v.initiator == Initiator::Her);
+        assert_eq!(view_her, Some(true));
+        t.confirm(&ctx);
+        assert!(t.pending.is_none());
+        assert!(!prop.exists(), "proposal retired as shown");
+        assert!(prop.with_file_name("proposal-10.json.shown").exists());
+        let job = t.job.as_ref().expect("Yes starts the render");
+        let _ = job;
+    }
+
+    #[test]
+    fn self_serve_proposal_no_sets_it_aside_and_renders_nothing() {
+        let d = tmp("self-serve-no");
+        let stub = stub_script(&d, "ok");
+        let mut t = tab_in(&d, &stub);
+        t.planner_script_override = Some(stub.clone());
+        let root = t.staging_root.clone().unwrap();
+        let prop = write_proposal(&root, "proposal-11.json");
+        let ctx = egui::Context::default();
+        let mut s = shared();
+        t.tick(&ctx, &mut s);
+        assert!(matches!(
+            t.pending,
+            Some(Pending::StartCreate { by_her: true, .. })
+        ));
+        t.deny();
+        assert!(t.pending.is_none());
+        assert!(t.job.is_none());
+        assert!(prop.with_file_name("proposal-11.json.denied").exists());
     }
 }
