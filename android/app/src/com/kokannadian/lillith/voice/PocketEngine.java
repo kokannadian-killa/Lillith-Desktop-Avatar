@@ -12,6 +12,9 @@ import java.util.concurrent.LinkedBlockingQueue;
  * reused for the rest of the reply, and natural pauses follow each sentence.
  */
 public final class PocketEngine implements SpeechQueue.Engine {
+    /** desktop preset "lillith" max_stretch */
+    static final double CANDI_MAX_STRETCH = 1.08;
+
     private final PocketTts tts;
     private final PcmSink sink;
     private final SpeechQueue.Logger log;
@@ -81,7 +84,16 @@ public final class PocketEngine implements SpeechQueue.Engine {
         if (v.clean) {
             // desktop clone_fx: pitch (formants kept) and tempo only when the preset asks
             if (Math.abs(v.pitch) > 0.01) raw = VoiceFx.pitchShiftFormant(raw, PocketTts.SR, v.pitch);
-            if (Math.abs(v.speed - 1.0) > 0.01) raw = VoiceFx.wsola(raw, 1.0 / v.speed, PocketTts.SR);
+            if (Math.abs(v.speed - 1.0) > 0.01) {
+                double stSp = v.speed;
+                if (v.key.equals(VoiceChoices.DEFAULT) && v.speed > CANDI_MAX_STRETCH) {
+                    // clarity (desktop max_stretch): stretch Candi's words by at most 1.08x; the rest of the
+                    // pace comes from shortening internal pauses, so consonants are not smeared
+                    raw = VoiceFx.shortenPauses(raw, PocketTts.SR);
+                    stSp = CANDI_MAX_STRETCH;
+                }
+                raw = VoiceFx.wsola(raw, 1.0 / stSp, PocketTts.SR);
+            }
         }
         Dsp.Polished p = v.clean ? Dsp.cloneLevel(raw, PocketTts.SR, gainRef) : Dsp.polish(raw, PocketTts.SR, gainRef);
         // desktop: gref = st.get("gain_db", gref) and gain_db is round(g, 2)
