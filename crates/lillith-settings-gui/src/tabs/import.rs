@@ -188,6 +188,11 @@ pub struct ImportTab {
     create_seed: u32,
     /// Local loopback LLM URL (127.0.0.1 only).
     llm_url: String,
+    /// Seconds to wait for the local LLM before using the CPU planner.
+    llm_timeout_s: f64,
+    llm_timeout_env_warning: Option<String>,
+    /// Timeout warning kept visible after later progress messages.
+    llm_timeout_notice: Option<String>,
     /// Whether to ask the local loopback LLM before deterministic fallback.
     use_llm: bool,
     /// Optional loopback generation backend (off by default).
@@ -211,6 +216,7 @@ fn file_name(p: &Path) -> String {
 
 impl ImportTab {
     pub fn new() -> Self {
+        let initial_timeout = vi::initial_llm_timeout();
         Self {
             input: None,
             input_buf: String::new(),
@@ -238,6 +244,9 @@ impl ImportTab {
             create_batch: 2,
             create_seed: 42,
             llm_url: vi::DEFAULT_LLM_URL.into(),
+            llm_timeout_s: initial_timeout.0,
+            llm_timeout_env_warning: initial_timeout.1,
+            llm_timeout_notice: None,
             use_llm: true,
             enable_gen_backend: false,
             gen_backend_url: vi::DEFAULT_GEN_BACKEND_URL.into(),
@@ -505,6 +514,7 @@ impl ImportTab {
             batch: self.create_batch.clamp(1, 6),
             seed: self.create_seed,
             llm_url: self.llm_url.trim().to_string(),
+            llm_timeout_s: self.llm_timeout_s,
             use_llm: self.use_llm,
             enable_gen_backend: self.enable_gen_backend,
             gen_backend_url: self.gen_backend_url.trim().to_string(),
@@ -544,6 +554,7 @@ impl ImportTab {
             repaint.request_repaint()
         }) {
             Ok(j) => {
+                self.llm_timeout_notice = None;
                 self.log_line(format!("▶ clip creator started (batch {})", cmd.batch));
                 self.job = Some(j);
                 self.staging = Some(staging);
@@ -686,6 +697,27 @@ impl ImportTab {
                     );
                 });
 
+                chrome::row(ui, "Local LLM timeout", |ui| {
+                    let changed = ui
+                        .add_enabled(
+                            idle && self.use_llm,
+                            egui::DragValue::new(&mut self.llm_timeout_s)
+                                .range(0.001..=vi::MAX_LLM_TIMEOUT_S)
+                                .speed(1.0)
+                                .suffix(" s"),
+                        )
+                        .changed();
+                    if changed {
+                        self.llm_timeout_env_warning = None;
+                    }
+                    chrome::hint(ui, "before switching to the CPU planner");
+                });
+                if self.use_llm {
+                    if let Some(w) = &self.llm_timeout_env_warning {
+                        ui.label(RichText::new(w).color(c32(pal::WARN)));
+                    }
+                }
+
                 egui::CollapsingHeader::new("Optional loopback generator & privacy")
                 .id_salt("create-advanced")
                 .show(ui, |ui| {
@@ -752,6 +784,7 @@ impl ImportTab {
             repaint.request_repaint()
         }) {
             Ok(j) => {
+                self.llm_timeout_notice = None;
                 self.log_line(format!("▶ import started: {}", file_name(&cmd.input)));
                 self.job = Some(j);
                 self.staging = Some(staging);
@@ -785,6 +818,10 @@ impl ImportTab {
                 // jump back (qa → matte) and is shown as text only.
                 self.stage = stage;
                 self.pct = self.pct.max(pct);
+                if self.stage == "plan" && msg.starts_with(vi::LLM_TIMEOUT_PREFIX) {
+                    self.log_line(format!("⚠ {msg}"));
+                    self.llm_timeout_notice = Some(msg.clone());
+                }
                 self.msg = msg;
             }
             Event::Candidate(c) => {
@@ -1087,7 +1124,10 @@ impl ImportTab {
                 .text(format!("{} · {:.0}%", self.stage, self.pct))
                 .animate(self.job.is_some()),
         );
-        if !self.msg.is_empty() {
+        if let Some(w) = &self.llm_timeout_notice {
+            ui.label(RichText::new(w).color(c32(pal::WARN)));
+        }
+        if !self.msg.is_empty() && self.llm_timeout_notice.as_ref() != Some(&self.msg) {
             chrome::hint(ui, &self.msg);
         }
         if self.job.is_some()
@@ -1813,6 +1853,60 @@ say(event="done", candidates=2, peak_rss_mb=321)
         t.propose_create();
         assert!(t.pending.is_none());
         assert!(t.error.as_deref().unwrap_or("").contains("loopback only"));
+    }
+
+    #[test]
+    fn create_timeout_is_captured_in_the_approval_command() {
+        let d = tmp("create-timeout");
+        let mut t = tab_in(&d, &d.join("user_import.py"));
+        t.planner_script_override = Some(stub_script(&d, "ok"));
+        t.selected_sources.insert("idle_a".into());
+        t.use_llm = true;
+        t.llm_timeout_s = 720.0;
+        t.propose_create();
+        t.llm_timeout_s = 30.0;
+        let Some(Pending::StartCreate { cmd, action }) = t.pending.take() else {
+            panic!("expected an approval card: {:?}", t.error);
+        };
+        assert!(cmd
+            .argv()
+            .windows(2)
+            .any(|w| w[0] == "--llm-timeout" && w[1] == "720"));
+        match action {
+            PendingAction::RunCommand { command, .. } => {
+                assert!(command.contains("--llm-timeout 720"), "{command}");
+            }
+            other => panic!("unexpected action: {other:?}"),
+        }
+        assert!(t.job.is_none());
+    }
+
+    #[test]
+    fn create_timeout_warning_stays_visible_after_later_progress() {
+        let d = tmp("create-timeout-warning");
+        let mut t = tab_in(&d, &d.join("user_import.py"));
+        let warning = format!(
+            "{}300 seconds; using the deterministic CPU planner instead.",
+            vi::LLM_TIMEOUT_PREFIX
+        );
+        t.on_event(Event::Progress {
+            stage: "plan".into(),
+            pct: 38.0,
+            msg: warning.clone(),
+        });
+        t.on_event(Event::Progress {
+            stage: "remix".into(),
+            pct: 80.0,
+            msg: "rendering".into(),
+        });
+        t.on_event(Event::Done {
+            candidates: 1,
+            peak_rss_mb: None,
+        });
+        assert_eq!(t.llm_timeout_notice.as_deref(), Some(warning.as_str()));
+        assert_eq!(t.msg, "rendering");
+        assert!(t.log.iter().any(|l| l.contains(&warning)));
+        assert!(t.error.is_none());
     }
 
     #[test]

@@ -11,13 +11,18 @@ clip_remix.py using the exact user_import.py JSON-lines event contract.
 from __future__ import annotations
 
 import argparse
+import errno
 import json
+import math
 import os
+import queue
 import random
 import re
 import signal
+import socket
 import subprocess
 import sys
+import threading
 import time
 import shutil
 import urllib.error
@@ -49,6 +54,51 @@ from clip_schema import (  # noqa: E402
 from gen_backend import DEFAULT_GEN_URL, probe_backend  # noqa: E402
 
 DEFAULT_LLM_URL = "http://127.0.0.1:8080"
+# Slow CPU-only machines can need several minutes for one planning request.
+DEFAULT_LLM_TIMEOUT = 300.0
+MAX_LLM_TIMEOUT = 3600.0
+LLM_TIMEOUT_ENV = "LILLITH_CLIP_LLM_TIMEOUT"
+LLM_TIMEOUT_PREFIX = "Local LLM timed out after "
+
+
+def resolve_llm_timeout(explicit: float | None) -> float:
+    """--llm-timeout, then LILLITH_CLIP_LLM_TIMEOUT, then the default (seconds)."""
+    source = "--llm-timeout"
+    raw: Any = explicit
+    if explicit is None:
+        env = os.environ.get(LLM_TIMEOUT_ENV, "").strip()
+        if not env:
+            return DEFAULT_LLM_TIMEOUT
+        source = LLM_TIMEOUT_ENV
+        raw = env
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        value = float("nan")
+    if not math.isfinite(value) or not 0 < value <= MAX_LLM_TIMEOUT:
+        raise ValueError(
+            f"Invalid LLM timeout from {source}: use a number of seconds greater than 0 "
+            f"and at most {MAX_LLM_TIMEOUT:g}."
+        )
+    return value
+
+
+def _is_timeout(exc: BaseException) -> bool:
+    if isinstance(exc, urllib.error.URLError):
+        reason = exc.reason
+        if isinstance(reason, BaseException):
+            exc = reason
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return True
+    return (
+        isinstance(exc, OSError)
+        and not isinstance(exc, urllib.error.URLError)
+        and exc.errno == errno.ETIMEDOUT
+    )
+
+
+class _PlanningCancelled(Exception):
+    pass
 
 SYSTEM_PROMPT = """You are Lillith's local Clip & Pose Creator planner.
 Given a user request and a list of available source clip IDs, output ONLY a JSON object:
@@ -147,7 +197,7 @@ def call_local_llm(
     catalog_summary: list[dict[str, Any]],
     batch: int,
     seed: int,
-    timeout: float = 45.0,
+    timeout: float = DEFAULT_LLM_TIMEOUT,
 ) -> tuple[list[dict[str, Any]], str]:
     """Ask a loopback OpenAI-compatible server for batch clip recipes."""
     base = validate_loopback_resolved(llm_url)
@@ -196,6 +246,33 @@ def call_local_llm(
     if isinstance(obj, dict) and "segments" in obj:
         return [obj], model_used
     raise ValueError("LLM JSON missing 'recipes' list")
+
+
+def _cancellable_llm_call(
+    is_cancelled: Any, *args: Any, **kwargs: Any
+) -> tuple[list[dict[str, Any]], str]:
+    """Wait for the local model while letting Cancel / Ctrl-C stop the wait."""
+    result: queue.Queue = queue.Queue(maxsize=1)
+
+    def run() -> None:
+        try:
+            result.put((True, call_local_llm(*args, **kwargs)))
+        except BaseException as exc:  # noqa: BLE001
+            result.put((False, exc))
+
+    threading.Thread(target=run, name="clip-planner-llm", daemon=True).start()
+    while True:
+        if is_cancelled():
+            raise _PlanningCancelled()
+        try:
+            ok, value = result.get(timeout=0.1)
+        except queue.Empty:
+            continue
+        if is_cancelled():
+            raise _PlanningCancelled()
+        if ok:
+            return value
+        raise value
 
 
 def deterministic_plan(
@@ -437,7 +514,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=42, help="Deterministic seed")
     ap.add_argument("--llm-url", default=DEFAULT_LLM_URL, help="Loopback OpenAI-compatible LLM URL")
     ap.add_argument("--llm-model", default="", help="Optional model name for /v1/chat/completions")
-    ap.add_argument("--llm-timeout", type=float, default=35.0, help="LLM HTTP timeout in seconds")
+    ap.add_argument("--llm-timeout", type=float, default=None,
+                    help=f"LLM HTTP timeout in seconds, at most {MAX_LLM_TIMEOUT:g} "
+                         f"(default: {LLM_TIMEOUT_ENV}, else {DEFAULT_LLM_TIMEOUT:g})")
     ap.add_argument("--no-llm", action="store_true", help="Skip LLM call and use deterministic planner")
     ap.add_argument("--enable-gen-backend", action="store_true", help="Probe optional loopback generation backend (off by default)")
     ap.add_argument("--gen-backend-url", default=DEFAULT_GEN_URL, help="Loopback generation backend URL")
@@ -480,6 +559,14 @@ def main(argv: list[str] | None = None) -> int:
     if not ok:
         emitter.emit({"event": "error", "msg": reason})
         return 2
+
+    # Resolve the planning timeout; CPU-only runs (--no-llm) don't need it.
+    if not args.no_llm:
+        try:
+            args.llm_timeout = resolve_llm_timeout(args.llm_timeout)
+        except ValueError as exc:
+            emitter.emit({"event": "error", "msg": str(exc)})
+            return 1
 
     # 2. Enforce loopback-only URLs
     if args.upload:
@@ -570,14 +657,18 @@ def main(argv: list[str] | None = None) -> int:
     ]
 
     # 6. Plan recipes via local loopback LLM, falling back to deterministic planner
-    emitter.progress("plan", 32.0, f"Planning {batch} clip recipe(s) from {len(selected_sources)} source(s)")
+    planning_msg = f"Planning {batch} clip recipe(s) from {len(selected_sources)} source(s)"
+    if not args.no_llm:
+        planning_msg += f" (local LLM timeout: {args.llm_timeout:g} s)"
+    emitter.progress("plan", 32.0, planning_msg)
     recipes: list[dict[str, Any]] = []
     planner_kind = "deterministic"
     model_used = ""
 
     if not args.no_llm:
         try:
-            raw_list, model_used = call_local_llm(
+            raw_list, model_used = _cancellable_llm_call(
+                lambda: cancelled,
                 args.llm_url,
                 args.llm_model,
                 args.request,
@@ -594,8 +685,19 @@ def main(argv: list[str] | None = None) -> int:
             if recipes:
                 planner_kind = "llm"
                 emitter.progress("plan", 38.0, f"Local LLM ({model_used}) planned {len(recipes)}/{batch} valid recipe(s)")
+        except _PlanningCancelled:
+            return 130
         except Exception as exc:  # noqa: BLE001
-            emitter.progress("plan", 38.0, f"Local LLM unavailable ({exc}); using deterministic CPU planner")
+            if _is_timeout(exc):
+                emitter.progress(
+                    "plan",
+                    38.0,
+                    f"{LLM_TIMEOUT_PREFIX}{args.llm_timeout:g} seconds; using the deterministic CPU planner instead. "
+                    f"To give the local model more time, increase Local LLM timeout in the clip creator, "
+                    f"--llm-timeout, or {LLM_TIMEOUT_ENV}.",
+                )
+            else:
+                emitter.progress("plan", 38.0, f"Local LLM unavailable ({exc}); using deterministic CPU planner")
 
     if len(recipes) < batch:
         need = batch - len(recipes)
