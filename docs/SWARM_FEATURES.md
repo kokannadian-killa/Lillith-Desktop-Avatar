@@ -254,3 +254,22 @@ Scribe builds a Markdown report from the recorded results of the goal's other ta
 The report is saved to `output/swarm-report-<goal-id>.md` inside the project through the normal tool layer, so Scribe's file scope, the mouse-click approval gate and the stop token apply. Scribe's default write scope is `output/`. It never writes outside `output/`, deletes files, runs commands or fetches web content.
 
 Both bots' restrictions are enforced by the tool layer even if their saved tool settings are changed. Tests with temporary projects and a simulated model are in `crates/lillith-learn/tests/swarm_roles.rs`.
+
+## Phantom
+
+Phantom (`phantom`, S36) is a safe what-if simulator. It is added once to new and existing bot stores alongside the other bots, and it can be edited or switched off like any other bot.
+
+Given a swarm goal, or a plan the caller already has, Phantom dry-runs it and reports what each step would do, so the plan can be previewed before it is approved or run. For each planned task it shows:
+
+- the bot that would get the task;
+- files and folders that would be read or listed;
+- files and folders that would be written, created or deleted;
+- commands that would run;
+- approvals that would be asked for: a plan card for a delete or for an edit outside the bot's file scope, and a command card for every command;
+- likely failures, such as a missing file, a path that leaves the project folder, a tool the bot does not have, or web fetch, which is not available.
+
+A task title is not a list of tool calls, so the actions of a step are inferred from the words of the title, unless the title contains a JSON tool call, which is read exactly. Each action in the report says which of the two it was. The plan comes from a JSON array or list written in the goal, or from the same deterministic split the coordinator uses when the model is unavailable. Phantom does not ask the model for a plan. Scout findings can be handed in and are quoted in the report as data.
+
+Phantom changes nothing. It never runs a task, never calls a model, never shows or answers an approval card, never runs a command and never uses the network. It only reads the project folder to see which files exist, and it never creates that folder. The report stays in memory. In code, `Coordinator::simulate_goal` and `Coordinator::simulate_plan` run this preview. A task the planner gives to Phantom returns the same preview as its result, without a model call and without writing a file. The tool layer refuses writes, deletes, commands and web fetch for Phantom even if its saved tool settings are changed.
+
+Tests with temporary projects, a model that fails the test if called and approval cards that fail the test if shown, are in `crates/lillith-learn/tests/swarm_phantom.rs`.

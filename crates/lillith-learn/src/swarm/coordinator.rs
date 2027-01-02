@@ -373,6 +373,57 @@ impl Coordinator {
         }
     }
 
+    /// Phantom (S36): dry-runs goal in project and reports what each step
+    /// would do, without doing any of it. Uses the plan written in the goal
+    /// (a JSON array or a list) or the deterministic split; it never asks
+    /// the model, runs a task, writes the store or the audit log, asks for
+    /// an approval, or creates the project folder. findings are Scout
+    /// findings to quote in the report (may be empty).
+    pub fn simulate_goal(
+        &self,
+        project: &str,
+        goal: &str,
+        findings: &[String],
+    ) -> Result<super::roles::phantom::PhantomReport, SwarmError> {
+        if goal.trim().is_empty() {
+            return Err(SwarmError::EmptyGoal);
+        }
+        let bots = self.bots();
+        super::roles::phantom::simulate(
+            &self.cfg.projects_dir,
+            project,
+            goal,
+            None,
+            &bots,
+            self.cfg.max_tasks,
+            findings,
+        )
+        .map_err(SwarmError::Sandbox)
+    }
+
+    /// Simulate mode for a plan the caller already has (see simulate_goal).
+    pub fn simulate_plan(
+        &self,
+        project: &str,
+        goal: &str,
+        planned: &[PlannedTask],
+    ) -> Result<super::roles::phantom::PhantomReport, SwarmError> {
+        if goal.trim().is_empty() && planned.is_empty() {
+            return Err(SwarmError::EmptyGoal);
+        }
+        let bots = self.bots();
+        super::roles::phantom::simulate(
+            &self.cfg.projects_dir,
+            project,
+            goal,
+            Some(planned),
+            &bots,
+            self.cfg.max_tasks,
+            &[],
+        )
+        .map_err(SwarmError::Sandbox)
+    }
+
     /// Plans, assigns and runs `goal` in project `project`'s sandbox.
     /// Returns when every task is done, failed or cancelled.
     pub fn run_goal(&self, project: &str, goal: &str) -> Result<GoalReport, SwarmError> {
@@ -622,7 +673,25 @@ impl Coordinator {
                 bot_id: bot_id.into(),
                 attempt: task.attempts,
             });
-            let out = if super::roles::scribe::is_scribe(bot_id) {
+            let out = if super::roles::phantom::is_phantom(bot_id) {
+                // Phantom's task: a what-if preview of the whole goal, kept
+                // in memory as the task result. No model, no tools, no writes.
+                if bot_cancel.is_cancelled() {
+                    Err(TaskFail::Cancelled)
+                } else {
+                    let project = sandbox
+                        .root()
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("");
+                    self.simulate_goal(project, goal, findings)
+                        .map(|r| runner::TaskDone {
+                            summary: r.render(),
+                            notes: Vec::new(),
+                        })
+                        .map_err(|e| TaskFail::Final(e.to_string()))
+                }
+            } else if super::roles::scribe::is_scribe(bot_id) {
                 self.scribe_attempt(bot, &task, goal, sandbox, &bot_cancel, earlier)
             } else {
                 runner::run(&Attempt {

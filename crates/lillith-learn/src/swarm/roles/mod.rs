@@ -1,5 +1,4 @@
-//! Built-in swarm roles (docs/SWARM_FEATURES.md, S34 Scout and S35 Scribe;
-//! Phantom is added on top of this branch). Each role is a normal stored
+//! Built-in swarm roles (docs/SWARM_FEATURES.md, S34 Scout, S35 Scribe and S36 Phantom). Each role is a normal stored
 //! [Bot](super::Bot) with a fixed id, so it shows up in the roster, can be
 //! switched off and can be edited like any other bot. The engine recognises
 //! a role by its id and enforces that role's limits in the tool layer,
@@ -12,6 +11,7 @@
 
 use super::bot::{Bot, Toolset};
 
+pub mod phantom;
 pub mod scout;
 pub mod scribe;
 
@@ -25,6 +25,8 @@ pub enum Role {
     Scout,
     /// Report writer: writes only inside [scribe::OUTPUT_DIR].
     Scribe,
+    /// Safe what-if simulator: changes nothing.
+    Phantom,
 }
 
 impl Role {
@@ -33,24 +35,25 @@ impl Role {
         match id {
             scout::ID => Some(Role::Scout),
             scribe::ID => Some(Role::Scribe),
+            phantom::ID => Some(Role::Phantom),
             _ => None,
         }
     }
 
     /// Whether this role may never write, delete or make folders.
     pub fn read_only(self) -> bool {
-        matches!(self, Role::Scout)
+        matches!(self, Role::Scout | Role::Phantom)
     }
 
     /// Whether this role may never run commands (shell or build / test).
     pub fn no_commands(self) -> bool {
-        matches!(self, Role::Scout | Role::Scribe)
+        matches!(self, Role::Scout | Role::Scribe | Role::Phantom)
     }
 }
 
-/// The default roster: Scout and Scribe.
+/// The default roster: Scout, Scribe and Phantom.
 pub fn default_roster() -> Vec<Bot> {
-    vec![scout::bot(), scribe::bot()]
+    vec![scout::bot(), scribe::bot(), phantom::bot()]
 }
 
 /// Adds each default bot that is missing and was never offered before.
@@ -133,6 +136,9 @@ pub fn protocol_note(bot_id: &str) -> Option<&'static str> {
         ),
         Role::Scribe => Some(
             "Scribe: the engine writes the report from recorded results into output/. shell, test, delete and web_fetch are refused for you.",
+        ),
+        Role::Phantom => Some(
+            "Phantom: the engine dry-runs the plan and reports what each step would do. write_file, mkdir, delete, shell, test and web_fetch are refused for you.",
         ),
     }
 }

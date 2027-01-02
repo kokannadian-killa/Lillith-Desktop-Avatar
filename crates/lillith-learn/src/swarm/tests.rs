@@ -185,7 +185,7 @@ fn store_round_trips_private_and_reloads() {
     let d = tmp("store").join("swarm");
     let mut s = BotStore::open(&d).unwrap();
     let ids: Vec<&str> = s.bots().iter().map(|b| b.id.as_str()).collect();
-    assert_eq!(ids, vec!["scout", "scribe"]);
+    assert_eq!(ids, vec!["scout", "scribe", "phantom"]);
     assert!(!d.exists(), "opening a new store writes nothing");
     let mut b = coder("builder").with_alias("coder-7b").unwrap();
     b.persona = "Careful.".into();
@@ -207,10 +207,13 @@ fn store_round_trips_private_and_reloads() {
     }
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(s.path()).unwrap()).unwrap();
     assert_eq!(v["schema"], SCHEMA);
-    assert_eq!(v["roster_offered"], serde_json::json!(["scout", "scribe"]));
+    assert_eq!(
+        v["roster_offered"],
+        serde_json::json!(["scout", "scribe", "phantom"])
+    );
     let again = BotStore::open(&d).unwrap();
     let ids: Vec<&str> = again.bots().iter().map(|b| b.id.as_str()).collect();
-    assert_eq!(ids, vec!["scout", "scribe", "builder"]);
+    assert_eq!(ids, vec!["scout", "scribe", "phantom", "builder"]);
     for role in super::roles::default_roster() {
         assert_eq!(again.get(&role.id).unwrap(), &role);
     }
