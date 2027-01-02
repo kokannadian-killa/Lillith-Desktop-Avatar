@@ -23746,6 +23746,224 @@
         "thirsty"
       ],
       "video": "oops_top_drop_catch_retie/oops_top_drop_catch_retie.mp4"
+    },
+    {
+      "name": "ditzy_cross_eyed_bleh",
+      "fps": 12,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.54,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "severity": 1,
+      "frame_count": 72,
+      "frame_width": 400,
+      "frame_height": 400,
+      "loop": true,
+      "dir": "ditzy_cross_eyed_bleh/",
+      "sheet": "ditzy_cross_eyed_bleh/ditzy_cross_eyed_bleh_sheet.png",
+      "manifest": "ditzy_cross_eyed_bleh/ditzy_cross_eyed_bleh.json",
+      "allure": false,
+      "tags": [
+        "baked_motion",
+        "ditzy",
+        "face_zoom",
+        "playful"
+      ],
+      "video": "ditzy_cross_eyed_bleh/ditzy_cross_eyed_bleh.mp4"
+    },
+    {
+      "name": "ditzy_dizzy_wobble",
+      "fps": 12,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.54,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "severity": 1,
+      "frame_count": 72,
+      "frame_width": 400,
+      "frame_height": 400,
+      "loop": true,
+      "dir": "ditzy_dizzy_wobble/",
+      "sheet": "ditzy_dizzy_wobble/ditzy_dizzy_wobble_sheet.png",
+      "manifest": "ditzy_dizzy_wobble/ditzy_dizzy_wobble.json",
+      "allure": false,
+      "tags": [
+        "baked_motion",
+        "ditzy",
+        "face_zoom",
+        "playful"
+      ],
+      "video": "ditzy_dizzy_wobble/ditzy_dizzy_wobble.mp4"
+    },
+    {
+      "name": "ditzy_heart_eyes_drool",
+      "fps": 12,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.54,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "severity": 2,
+      "frame_count": 72,
+      "frame_width": 400,
+      "frame_height": 400,
+      "loop": true,
+      "dir": "ditzy_heart_eyes_drool/",
+      "sheet": "ditzy_heart_eyes_drool/ditzy_heart_eyes_drool_sheet.png",
+      "manifest": "ditzy_heart_eyes_drool/ditzy_heart_eyes_drool.json",
+      "allure": true,
+      "tags": [
+        "baked_motion",
+        "ditzy",
+        "face_zoom",
+        "allure",
+        "drool"
+      ],
+      "video": "ditzy_heart_eyes_drool/ditzy_heart_eyes_drool.mp4"
+    },
+    {
+      "name": "ditzy_smirk_lipbite_drool",
+      "fps": 12,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.54,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "severity": 2,
+      "frame_count": 72,
+      "frame_width": 400,
+      "frame_height": 400,
+      "loop": true,
+      "dir": "ditzy_smirk_lipbite_drool/",
+      "sheet": "ditzy_smirk_lipbite_drool/ditzy_smirk_lipbite_drool_sheet.png",
+      "manifest": "ditzy_smirk_lipbite_drool/ditzy_smirk_lipbite_drool.json",
+      "allure": true,
+      "tags": [
+        "baked_motion",
+        "ditzy",
+        "face_zoom",
+        "allure",
+        "drool"
+      ],
+      "video": "ditzy_smirk_lipbite_drool/ditzy_smirk_lipbite_drool.mp4"
+    },
+    {
+      "name": "ditzy_swirl_giggle",
+      "fps": 12,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.54,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "severity": 1,
+      "frame_count": 72,
+      "frame_width": 400,
+      "frame_height": 400,
+      "loop": true,
+      "dir": "ditzy_swirl_giggle/",
+      "sheet": "ditzy_swirl_giggle/ditzy_swirl_giggle_sheet.png",
+      "manifest": "ditzy_swirl_giggle/ditzy_swirl_giggle.json",
+      "allure": false,
+      "tags": [
+        "baked_motion",
+        "ditzy",
+        "playful"
+      ],
+      "video": "ditzy_swirl_giggle/ditzy_swirl_giggle.mp4"
+    },
+    {
+      "name": "ditzy_trip_stumble",
+      "fps": 12,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.54,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "severity": 1,
+      "frame_count": 84,
+      "frame_width": 400,
+      "frame_height": 400,
+      "loop": true,
+      "dir": "ditzy_trip_stumble/",
+      "sheet": "ditzy_trip_stumble/ditzy_trip_stumble_sheet.png",
+      "manifest": "ditzy_trip_stumble/ditzy_trip_stumble.json",
+      "allure": false,
+      "tags": [
+        "baked_motion",
+        "ditzy",
+        "trip",
+        "playful"
+      ],
+      "video": "ditzy_trip_stumble/ditzy_trip_stumble.mp4"
+    },
+    {
+      "name": "ditzy_trip_plop",
+      "fps": 12,
+      "baseline_y": 392,
+      "anchor": [
+        200,
+        392
+      ],
+      "scale": 0.54,
+      "body_anchor_x": 200,
+      "facing": "front",
+      "canvas_compliant": true,
+      "placeholder": false,
+      "source": "grok-imagine-video",
+      "severity": 1,
+      "frame_count": 96,
+      "frame_width": 400,
+      "frame_height": 400,
+      "loop": true,
+      "dir": "ditzy_trip_plop/",
+      "sheet": "ditzy_trip_plop/ditzy_trip_plop_sheet.png",
+      "manifest": "ditzy_trip_plop/ditzy_trip_plop.json",
+      "allure": false,
+      "tags": [
+        "baked_motion",
+        "ditzy",
+        "trip",
+        "playful"
+      ],
+      "video": "ditzy_trip_plop/ditzy_trip_plop.mp4"
     }
   ]
 }

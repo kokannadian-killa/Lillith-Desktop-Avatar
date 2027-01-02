@@ -275,7 +275,9 @@ pub fn save(store_dir: &Path, entry: &HistoryEntry) -> io::Result<PathBuf> {
         write_private_atomic(&path, &bytes)?;
         return Ok(path);
     }
-    Err(io::Error::other("too many history entries with this goal id"))
+    Err(io::Error::other(
+        "too many history entries with this goal id",
+    ))
 }
 
 fn parse_entry(bytes: &[u8]) -> Result<HistoryEntry, String> {

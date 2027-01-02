@@ -867,6 +867,7 @@ TEMPLATE_KEYS = {
     "id", "name", "category", "tags", "facing", "severity", "outfit", "allure", "source", "canvas",
     "key_poses", "motion", "silhouette", "landmarks", "contacts", "prompt", "references", "thumbnail",
     "builtin", "remix_note", "seat_y", "created_utc", "based_on", "origin_note", "edited",
+    "cleavage_zoom",
 }
 SOURCE_KINDS = {"clip", "raw_video", "still", "upload", "creation"}
 KEY_ROLES = {"start", "peak", "extreme_narrow", "extreme_wide", "end", "still"}
@@ -951,6 +952,15 @@ def validate_template(t: Any, *, builtin: bool | None = None) -> list[str]:
         e.append("bad builtin flag")
     elif builtin is not None and t["builtin"] != builtin:
         e.append("builtin flag mismatch")
+    if "cleavage_zoom" in t:
+        z = t["cleavage_zoom"]
+        limits = {"zmax": (1.01, 1.4), "focus_x": (0.15, 0.85), "focus_y": (0.15, 0.85)}
+        if not isinstance(z, dict) or set(z) != set(limits) or any(
+            isinstance(z.get(k), bool) or not isinstance(z.get(k), (int, float))
+            or not math.isfinite(z[k]) or not (lo <= z[k] <= hi)
+            for k, (lo, hi) in limits.items()
+        ):
+            e.append("bad cleavage_zoom")
     return [f"{tid}: {x}" for x in e]
 
 
@@ -983,6 +993,7 @@ def validate_library(lib: Any) -> list[str]:
 # files next to library.json, so library.json itself is never rewritten.
 HEAVY_FILE = "heavy_templates.json"
 HEAVY_RECIPES_FILE = "heavy_recipes.json"
+GOOFY_FILE = "goofy_drool_templates.json"
 MAX_CHAIN_FRAMES = 240  # clip_schema max_frames upper bound
 MAX_CHAIN_STEPS = 6     # clip_schema segment count upper bound
 
@@ -992,13 +1003,15 @@ MAX_CHAIN_STEPS = 6     # clip_schema segment count upper bound
 _ACTIVE_CHAINS: dict[str, Any] = {"recipes": {}}
 
 
-def load_heavy(lib_dir: Path, builtin_ids: set[str]) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+def load_heavy(lib_dir: Path, builtin_ids: set[str], combined: str | None = None) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     """Built-in heavy templates / clip sets and their multi-step recipes.
 
     Missing files mean no additions. Invalid entries are reported by
     heavy_problems() and skipped here so the base library always loads.
     """
     tp, rp = lib_dir / HEAVY_FILE, lib_dir / HEAVY_RECIPES_FILE
+    if combined:
+        tp = rp = lib_dir / combined
     if not tp.is_file():
         return [], {}
     try:
@@ -1021,9 +1034,11 @@ def load_heavy(lib_dir: Path, builtin_ids: set[str]) -> tuple[list[dict[str, Any
     return out, recipes
 
 
-def heavy_problems(lib_dir: Path) -> list[str]:
+def heavy_problems(lib_dir: Path, combined: str | None = None) -> list[str]:
     """Every problem in the heavy/clip-set files (empty list when fine or absent)."""
     tp, rp = lib_dir / HEAVY_FILE, lib_dir / HEAVY_RECIPES_FILE
+    if combined:
+        tp = rp = lib_dir / combined
     if not tp.is_file() and not rp.is_file():
         return []
     problems: list[str] = []
@@ -1086,6 +1101,28 @@ def heavy_problems(lib_dir: Path) -> list[str]:
     return problems
 
 
+def expansion_problems(lib_dir: Path) -> list[str]:
+    """Validate the original heavy expansion and the combined goofy-face expansion."""
+    problems = heavy_problems(lib_dir)
+    if (lib_dir / GOOFY_FILE).is_file():
+        extra = heavy_problems(lib_dir, GOOFY_FILE)
+        problems += [f"{GOOFY_FILE}: {x}" for x in extra]
+        try:
+            previous = read_json(lib_dir / HEAVY_FILE) if (lib_dir / HEAVY_FILE).is_file() else {}
+            previous_recipes = read_json(lib_dir / HEAVY_RECIPES_FILE) if (lib_dir / HEAVY_RECIPES_FILE).is_file() else {}
+            current = read_json(lib_dir / GOOFY_FILE)
+            prior_ids = {t.get("id") for t in previous.get("templates", []) if isinstance(t, dict)} if isinstance(previous, dict) and isinstance(previous.get("templates", []), list) else set()
+            if isinstance(previous_recipes, dict) and isinstance(previous_recipes.get("recipes"), dict):
+                prior_ids.update(previous_recipes["recipes"])
+            if isinstance(current, dict) and isinstance(current.get("templates"), list):
+                for t in current["templates"]:
+                    if isinstance(t, dict) and isinstance(t.get("id"), str) and t["id"] in prior_ids:
+                        problems.append(f"{GOOFY_FILE}: {t['id']}: duplicate id across expansions")
+        except (OSError, ValueError, TypeError) as exc:
+            problems.append(f"{GOOFY_FILE}: unreadable expansion: {exc}")
+    return problems
+
+
 def load_builtin_base(lib_dir: Path) -> dict[str, Any]:
     p = lib_dir / "library.json"
     if not p.is_file():
@@ -1103,6 +1140,11 @@ def load_builtin(lib_dir: Path) -> dict[str, Any]:
     if extra:
         lib = dict(lib, templates=list(lib["templates"]) + extra)
         lib["_heavy_recipes"] = recipes
+    if (lib_dir / GOOFY_FILE).is_file():
+        more, more_recipes = load_heavy(lib_dir, {t["id"] for t in lib["templates"]} | set(recipes), GOOFY_FILE)
+        if more:
+            lib = dict(lib, templates=list(lib["templates"]) + more)
+            lib["_heavy_recipes"] = {**recipes, **{t["id"]: more_recipes[t["id"]] for t in more}}
     return lib
 
 
@@ -1228,6 +1270,15 @@ def _frac(t: dict[str, Any], frame: int) -> float:
     return frame / n
 
 
+def with_template_zoom(recipe: dict[str, Any], t: dict[str, Any]) -> dict[str, Any]:
+    """Apply a template's default chest push-in unless the recipe already zooms.
+    Only framing changes; segments, fps and playback speed stay as they are."""
+    z = t.get("cleavage_zoom")
+    if z and not recipe["post"].get("zoom"):
+        recipe["post"]["zoom"] = dict(z)
+    return recipe
+
+
 def template_recipe(t: dict[str, Any], *, name: str | None = None, key_from: str | None = None, key_to: str | None = None,
                     speed: float | None = None, loop: str | None = None, zoom: float | None = None,
                     reverse: bool = False, overlay: str = "none", still: bool = False) -> dict[str, Any]:
@@ -1263,7 +1314,7 @@ def template_recipe(t: dict[str, Any], *, name: str | None = None, key_from: str
     }
     if zoom and zoom > 1.01:
         post["zoom"] = {"zmax": round(min(2.4, zoom), 3), "focus_x": 0.5, "focus_y": 0.45}
-    return {
+    return with_template_zoom({
         "name": slug(name or f"{src}_from_template", "template_remix"),
         "description": f"CPU remix of existing art from template {t['id']}",
         "loop": bool(want_loop),
@@ -1271,7 +1322,7 @@ def template_recipe(t: dict[str, Any], *, name: str | None = None, key_from: str
         "max_frames": 240,
         "segments": segs,
         "post": post,
-    }
+    }, t)
 
 
 def chain_recipe(tid: str, recipe: dict[str, Any], by_id: dict[str, dict[str, Any]], *,
@@ -1287,7 +1338,7 @@ def chain_recipe(tid: str, recipe: dict[str, Any], by_id: dict[str, dict[str, An
                          bool(s.get("reverse", False)), 0 if i == 0 else int(s.get("blend_frames", 6))))
     kind = "clip set" if recipe.get("kind") == "clip_set" else "heavy template"
     chain = " -> ".join(s["template"] for s in steps)
-    return {
+    return with_template_zoom({
         "name": slug(name or f"{tid[3:]}_chain", "template_chain"),
         "description": f"CPU remix of existing art: {kind} {tid} ({chain})"[:160],
         "loop": loop in ("ping_pong", "find", "on"),
@@ -1297,7 +1348,7 @@ def chain_recipe(tid: str, recipe: dict[str, Any], by_id: dict[str, dict[str, An
         "post": {"ping_pong": loop == "ping_pong", "find_loop": loop == "find",
                  "loop_min_frames": 18, "loop_max_frames": 72,
                  "zoom": None, "overlay": "none", "overlay_strength": 0.45},
-    }
+    }, by_id.get(tid, by_id[recipe["steps"][0]["template"]]))
 
 
 def combine_recipe(pose_t: dict[str, Any], motion_t: dict[str, Any], *, name: str | None = None,
@@ -1321,12 +1372,12 @@ def combine_recipe(pose_t: dict[str, Any], motion_t: dict[str, Any], *, name: st
             "zoom": None, "overlay": "none", "overlay_strength": 0.45}
     if zoom and zoom > 1.01:
         post["zoom"] = {"zmax": round(min(2.4, zoom), 3), "focus_x": 0.5, "focus_y": 0.45}
-    return {
+    return with_template_zoom({
         "name": slug(name or f"{pose_t['source']['clip']}_with_{motion_t['source']['clip']}_motion", "combine"),
         "description": f"CPU remix: {role} pose of {pose_t['id']} joined to the motion of {motion_t['id']}",
         "loop": bool(post["ping_pong"] or post["find_loop"] or motion_t["motion"]["loop"]),
         "seed": 1, "max_frames": 240, "segments": segs, "post": post,
-    }
+    }, pose_t if pose_t.get("cleavage_zoom") or "cleavage_zoom" in pose_t.get("tags", []) else motion_t)
 
 
 def flip_candidate(cdir: Path, name: str, ffmpeg: str) -> None:
@@ -1932,7 +1983,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         checked += 1
         if sha256_file(src) != t["source"]["sha256"]:
             problems.append(f"{t['id']}: sha256 mismatch for {src.name}")
-    problems += heavy_problems(lib_dir)
+    problems += expansion_problems(lib_dir)
     heavy = [t for t in lib["templates"] if t["id"] in lib.get("_heavy_recipes", {})]
     print(json.dumps({"templates": len(lib["templates"]), "hash_checked": checked,
                       "held_not_present": held_missing, "problems": problems,
