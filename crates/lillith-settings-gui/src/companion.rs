@@ -258,6 +258,7 @@ pub fn extras_for(poses: Vec<PoseGroup>, avatars: Option<&AvatarStore>) -> MenuE
         outfit_active: None,
         outfit_page: false,
         dream: None,
+        update_tag: None,
     }
 }
 
@@ -368,6 +369,7 @@ mod tests {
             outfit_active: None,
             outfit_page: false,
             dream: None,
+            update_tag: None,
         }
     }
 

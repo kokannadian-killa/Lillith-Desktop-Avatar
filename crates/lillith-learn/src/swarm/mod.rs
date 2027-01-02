@@ -37,6 +37,7 @@ pub mod coordinator;
 pub mod history;
 pub mod queue;
 pub mod redact;
+pub mod roles;
 pub mod runner;
 pub mod sandbox;
 pub mod store;

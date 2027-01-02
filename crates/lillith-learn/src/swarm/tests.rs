@@ -184,7 +184,9 @@ fn memory_is_capped_one_line_each() {
 fn store_round_trips_private_and_reloads() {
     let d = tmp("store").join("swarm");
     let mut s = BotStore::open(&d).unwrap();
-    assert!(s.bots().is_empty());
+    let ids: Vec<&str> = s.bots().iter().map(|b| b.id.as_str()).collect();
+    assert_eq!(ids, vec!["scout", "scribe"]);
+    assert!(!d.exists(), "opening a new store writes nothing");
     let mut b = coder("builder").with_alias("coder-7b").unwrap();
     b.persona = "Careful.".into();
     b.remember("uses cargo");
@@ -205,7 +207,13 @@ fn store_round_trips_private_and_reloads() {
     }
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(s.path()).unwrap()).unwrap();
     assert_eq!(v["schema"], SCHEMA);
+    assert_eq!(v["roster_offered"], serde_json::json!(["scout", "scribe"]));
     let again = BotStore::open(&d).unwrap();
+    let ids: Vec<&str> = again.bots().iter().map(|b| b.id.as_str()).collect();
+    assert_eq!(ids, vec!["scout", "scribe", "builder"]);
+    for role in super::roles::default_roster() {
+        assert_eq!(again.get(&role.id).unwrap(), &role);
+    }
     let r = again.get("builder").unwrap();
     assert_eq!(r.memory, vec!["uses cargo".to_string()]);
     assert_eq!(r.model.alias.as_deref(), Some("coder-7b"));

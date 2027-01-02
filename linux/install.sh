@@ -82,6 +82,8 @@ Usage: ./linux/install.sh [options]
       --autostart / --no-autostart          start with the desktop session (default: no)
       --desktop-shortcut / --no-desktop-shortcut   icon on the desktop (default: yes)
       --no-kwin          don't install/enable the KWin bridge script
+      --no-lean          skip lean-system setup (paccache, journald 200M, snapper, shadow check)
+      --lean             apply lean-system setup without asking (unless disabled in config.toml)
       --icon ID          app icon (menu entry, desktop shortcut); saved as
                          icon = "ID" in config.toml. Default: the configured
                          one, else neon-sign. --list-icons shows the ids.
@@ -117,6 +119,8 @@ while [[ $# -gt 0 ]]; do
     --desktop-shortcut) DESKTOP_SHORTCUT=1 ;;
     --no-desktop-shortcut) DESKTOP_SHORTCUT=0 ;;
     --no-kwin) KWIN=0 ;;
+    --no-lean) LEAN=0 ;;
+    --lean) LEAN=2 ;;
     --icon) ICON="${2:?--icon needs an id (see --list-icons)}"; shift ;;
     --icon=*) ICON="${1#*=}" ;;
     --list-icons) LIST_ICONS=1 ;;
@@ -234,6 +238,14 @@ if [[ $UNINSTALL == 1 ]]; then
   for f in "$BIN_DIR/lillith" "$BIN_DIR/lillith-settings" "$APP_FILE"; do
     [[ -e $f ]] && rm -f -- "$f" && ok "removed $f"
   done
+  for pair in "lillith-lean:lillith-lean.sh" "lillith-update:lillith-update" "lillith-shadows.sh:lillith-shadows.sh"; do
+    link="$BIN_DIR/${pair%%:*}"; target="$DATA_DIR/launch/${pair#*:}"
+    if [[ -L $link && "$(readlink -f "$link")" == "$(readlink -f "$target")" ]]; then
+      rm -f -- "$link"; ok "removed $link"
+    fi
+    if [[ -f $target ]]; then rm -f -- "$target"; fi
+  done
+  if [[ -d $DATA_DIR/launch ]]; then rmdir -- "$DATA_DIR/launch" 2>/dev/null || true; fi
   for unit in lillith.service lillith-quantumsec.service; do
     u="$CONFIG_HOME/systemd/user/$unit"
     if [[ -f $u ]]; then
@@ -437,8 +449,8 @@ if have rustup && ! cargo --version >/dev/null 2>&1; then
 fi
 have cargo || die "cargo not found (sudo pacman -S rust)"
 RUSTV="$(rustc --version | awk '{print $2}')"
-if [[ "$(printf '%s\n1.85.0\n' "$RUSTV" | sort -V | head -n1)" != 1.85.0 ]]; then
-  die "Rust $RUSTV is too old, need 1.85+ (sudo pacman -Syu rust, or rustup update stable)"
+if [[ "$(printf '%s\n1.89.0\n' "$RUSTV" | sort -V | head -n1)" != 1.89.0 ]]; then
+  die "Rust $RUSTV is too old, need 1.89+ (sudo pacman -Syu rust, or rustup update stable)"
 fi
 ok "rust $RUSTV"
 fi
@@ -471,6 +483,10 @@ if [[ $HAS_SETTINGS == 1 && -x $REL/lillith-settings ]]; then
   ok "$BIN_DIR/lillith-settings"
 fi
 mkdir -p "$DATA_DIR"
+if [[ -r "$HERE/aio/install-maintenance.sh" ]]; then
+  bash "$HERE/aio/install-maintenance.sh" user "$BIN_DIR" "$DATA_DIR"
+  ok "$BIN_DIR/lillith-lean, $BIN_DIR/lillith-update"
+fi
 chmod 700 "$DATA_DIR"   # her memory.db and knowledge live here: yours only
 if [[ $ASSET_STATE == ok ]]; then
   python3 "$HERE/stage-assets.py" "$ASSET_SRC" "$ASSET_DIR" | sed 's/^/  /'
@@ -875,6 +891,20 @@ if [[ $START == 1 ]]; then
     (cd "$DATA_DIR" && nohup "$LILLITH" >/dev/null 2>&1 &)
     ok "started. Right-click her for the menu; drag to move her."
   fi
+fi
+
+if [[ ${LEAN:-1} != 0 && -r "$HERE/aio/lillith-lean.sh" ]]; then
+  step "8b/8 Lean-system setup (pass --no-lean to skip)"
+  LILLITH_CURRENT_BUILD=""
+  if command -v git >/dev/null 2>&1 && [[ "$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null || true)" == "$ROOT" ]]; then
+    LILLITH_CURRENT_BUILD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+    LILLITH_CURRENT_BUILD="${LILLITH_CURRENT_BUILD:0:7}"
+  fi
+  export LILLITH_CURRENT_BUILD
+  LEAN_ARGS=()
+  if [[ ${LEAN:-1} == 2 ]]; then LEAN_ARGS+=(--lean)
+  elif [[ $YES == 1 ]]; then LEAN_ARGS+=(--yes); fi
+  LILLITH_KEEP_BIN_DIR="$BIN_DIR" bash "$HERE/aio/lillith-lean.sh" "${LEAN_ARGS[@]}" || warn "lean-system step reported a warning (continuing)"
 fi
 
 step "Done."

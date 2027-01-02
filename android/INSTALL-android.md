@@ -111,7 +111,7 @@ dialog instead of closing the app.
 Needs Linux x86_64 and about 4 GB for the toolchain:
 
 ```bash
-# Rust target (rustup toolchain 1.85.1, same as the desktop gate)
+# Rust target (rustup toolchain 1.89, same as the desktop gate)
 rustup target add aarch64-linux-android
 # Android SDK command-line tools + JDK 17, then:
 sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
@@ -119,6 +119,8 @@ sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmak
 export ANDROID_HOME=/path/to/sdk JAVA_HOME=/path/to/jdk-17
 export CARGO_TARGET_DIR=/path/to/target-android      # optional
 export LLAMA_CPP_DIR=/path/to/llama.cpp              # optional; else cloned at tag b11829 at build time
+#   LLAMA_CPP_DIR must be a git checkout of commit 184f6536 (tag b11829) with no modified or untracked files.
+#   A source archive without .git (for example an unpacked GitHub zip) is refused.
 # Voice models: unpack the release voice kit once (models never go in git)
 tar -xJf lillith-voice-kit-<sha>.tar.xz -C /path/to/kit
 export LILLITH_VOICE_MODELS=/path/to/kit/tools/lillith-voice/models

@@ -487,6 +487,18 @@ pub struct BrainTab {
     create_result: Option<Result<String, String>>,
     server: Option<std::process::Child>,
     server_note: Option<String>,
+    /// A9: the exact llama-server launch waiting for the blood-seal card
+    /// after "▶ Start llama-server" was clicked (nothing runs before YES).
+    pending_start: Option<launch::LaunchCommand>,
+    /// True when the pending start replaces this tab's running llama-server
+    /// (download finished with auto-start, or a profile save while it runs).
+    /// The old server is stopped only after YES, never before the card.
+    pending_start_replaces: bool,
+    /// A start asked for while a card is already open. It never replaces
+    /// the open card; it gets its own card after the open one is answered.
+    queued_start: Option<(launch::LaunchCommand, bool)>,
+    /// Visible note about a queued (or not queued) start request.
+    start_queue_note: Option<String>,
     // one-click model download (the only internet access; on click only)
     dl: Option<DownloadJob>,
     dl_note: Option<Result<String, String>>,
@@ -579,6 +591,10 @@ impl BrainTab {
             create_result: None,
             server: None,
             server_note: None,
+            pending_start: None,
+            pending_start_replaces: false,
+            queued_start: None,
+            start_queue_note: None,
             dl: None,
             dl_note: None,
             dl_autostart: true,
@@ -780,11 +796,10 @@ impl BrainTab {
                             path.display()
                         )));
                         if self.dl_autostart {
-                            if let Some(mut c) = self.server.take() {
-                                let _ = c.kill();
-                                let _ = c.wait();
-                            }
-                            self.start_llama_server();
+                            // Consent: the card shows the exact start command.
+                            // A running server is stopped only after YES.
+                            let replaces = self.server.is_some();
+                            self.ask_start_llama_server(replaces);
                         }
                     }
                     Err(e) => {
@@ -802,15 +817,144 @@ impl BrainTab {
 
     /// Starts llama-server for the current config (127.0.0.1 only, the same
     /// audited, window-tied launch as the "Start llama-server" button).
+    /// Kept for callers that have already shown the exact command; the
+    /// button, the finished download and the profile-save restart now ask
+    /// on the blood-seal card first.
+    #[allow(dead_code)]
     fn start_llama_server(&mut self) {
         match launch::llama_server_command(&self.cfg, None) {
-            Ok(c) => self.start_llama_server_with(&c),
+            Ok(c) => {
+                audit_settings_start(lillith_core::config::audit_log_path(), &c);
+                self.start_llama_server_with(&c);
+            }
             Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
         }
     }
 
+    /// Ask on the blood-seal card before a llama-server start that follows
+    /// another action (a finished download, or a profile save while the
+    /// server runs). The exact start command is on the card. `replaces`
+    /// stops this tab's running server only after YES.
+    fn ask_start_llama_server(&mut self, replaces: bool) {
+        match launch::llama_server_command(&self.cfg, None) {
+            Ok(c) => self.request_start(c, replaces),
+            Err(e) => self.server_note = Some(format!("couldn't start: {e}")),
+        }
+    }
+
+    /// Puts `c` on the blood-seal card. An open card is never replaced: a
+    /// different request waits in `queued_start` and gets its own card
+    /// after the open one is answered (a third one is dropped with a note).
+    fn request_start(&mut self, c: launch::LaunchCommand, replaces: bool) {
+        match &self.pending_start {
+            None => {
+                self.pending_start = Some(c);
+                self.pending_start_replaces = replaces;
+                self.server_note =
+                    Some("llama-server waits for the card that shows its exact command".into());
+            }
+            Some(open) if *open == c && self.pending_start_replaces == replaces => {}
+            Some(_) => {
+                if self.queued_start.is_none() {
+                    self.queued_start = Some((c, replaces));
+                    self.start_queue_note = Some(
+                        "another llama-server start was asked for while this card is open; it gets its own card after you answer this one".into(),
+                    );
+                } else {
+                    self.start_queue_note = Some(
+                        "another llama-server start was not queued: one is already waiting for its own card".into(),
+                    );
+                }
+            }
+        }
+    }
+
+    /// After a card is answered and its start has run: the queued start (if
+    /// any) becomes the next card. Whether it replaces a server is decided
+    /// now, because the card before it may have just started one.
+    fn promote_queued_start(&mut self) {
+        if self.pending_start.is_none() {
+            if let Some((c, _)) = self.queued_start.take() {
+                self.pending_start = Some(c);
+                self.pending_start_replaces = self.server.is_some();
+                self.start_queue_note = None;
+            }
+        }
+    }
+
+    /// The card's answer for the command `c` it showed. YES returns the
+    /// exact command to start (the caller starts it, then promotes the
+    /// queued start); NO drops it. Both answers are written to the audit log.
+    fn answer_start_card(
+        &mut self,
+        c: &launch::LaunchCommand,
+        yes: bool,
+    ) -> Option<launch::LaunchCommand> {
+        #[cfg(test)]
+        let log = tests::audit_log_for_test().or_else(lillith_core::config::audit_log_path);
+        #[cfg(not(test))]
+        let log = lillith_core::config::audit_log_path();
+        let replaces = self.pending_start_replaces;
+        self.pending_start = None;
+        self.pending_start_replaces = false;
+        if yes {
+            audit_start_card(log.clone(), "approved", c);
+            if replaces {
+                if let Some(mut old) = self.server.take() {
+                    let _ = old.kill();
+                    let _ = old.wait();
+                }
+            }
+            Some(c.clone())
+        } else {
+            audit_start_card(log, "declined", c);
+            self.server_note = Some("not started (card declined)".into());
+            None
+        }
+    }
+
+    /// A9: the blood-seal card for a pending llama-server start (the
+    /// "▶ Start llama-server" click, a finished download, a profile-save
+    /// restart). Shows the exact command (the same line as the
+    /// LAUNCH_COMMAND block, with hidden characters written out); YES (a
+    /// real click, never the keyboard) starts it, NO / Esc drops it. Drawn
+    /// from `tick`, so it also shows when another tab is open. The popup
+    /// id comes from the exact command and the replaces flag, so a press
+    /// on one card never counts for another. Both answers are audited.
+    fn start_card(&mut self, ctx: &egui::Context) {
+        let Some(c) = self.pending_start.clone() else {
+            return;
+        };
+        let replaces = self.pending_start_replaces;
+        let exact = format!("$ {}", c.to_display_string());
+        let answer = match lillith_theme::egui_blood_seal::blood_seal_popup(
+            ctx,
+            egui::Id::new(("brain-start-llama-server-seal", &exact, replaces)),
+            lillith_theme::egui_blood_seal::LOCKDOWN_TITLE,
+            if replaces {
+                "Start llama-server for Lily's local brain (127.0.0.1 only). Signing stops the llama-server this window already runs. Nothing changes until you sign."
+            } else {
+                "Start llama-server for Lily's local brain (127.0.0.1 only). Nothing runs until you sign."
+            },
+            Some("EXACT COMMAND — runs only after SIGN IN BLOOD"),
+            &exact,
+            false,
+        ) {
+            Some(lillith_theme::egui_contract::ContractChoice::Yes) => Some(true),
+            Some(lillith_theme::egui_contract::ContractChoice::No) => Some(false),
+            _ => None,
+        };
+        if let Some(yes) = answer {
+            if let Some(approved) = self.answer_start_card(&c, yes) {
+                self.start_llama_server_with(&approved);
+            }
+            self.promote_queued_start();
+        }
+    }
+
     fn start_llama_server_with(&mut self, c: &launch::LaunchCommand) {
-        audit_settings_start(lillith_core::config::audit_log_path(), c);
+        // Not audited here: a card's answer is logged in
+        // `answer_start_card`, a card-less start in `start_llama_server`.
         let mut cmd = c.to_command();
         cmd.stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
@@ -860,14 +1004,12 @@ impl BrainTab {
             .as_mut()
             .is_some_and(|c| matches!(c.try_wait(), Ok(None)));
         if running {
-            if let Some(mut c) = self.server.take() {
-                let _ = c.kill();
-                let _ = c.wait();
-            }
-            self.start_llama_server();
+            // Consent: the card shows the exact restart command. The running
+            // server keeps going until YES.
+            self.ask_start_llama_server(true);
         }
         self.editor.note = Some(Ok(if running {
-            "saved and active · llama-server restarted with it".into()
+            "saved and active · llama-server restarts with it after you sign the card".into()
         } else {
             "saved and active (used on every start)".into()
         }));
@@ -910,7 +1052,11 @@ impl BrainTab {
             } else {
                 let ram = scan::total_ram_bytes();
                 let mut clicked = None;
-                for m in catalog::CATALOG {
+                // Slower CPU-only PCs: the 3B; otherwise the abliterated 8B.
+                let recommended = catalog::recommended();
+                let mut models: Vec<CatalogModel> = vec![recommended];
+                models.extend(catalog::CATALOG.into_iter().filter(|m| *m != recommended));
+                for m in models {
                     let on_disk = dir
                         .as_ref()
                         .map(|d| download::Job::for_model(&m, d).resume_offset())
@@ -930,6 +1076,9 @@ impl BrainTab {
                             clicked = Some(m);
                         }
                         let mut why = m.blurb.to_string();
+                        if m == recommended {
+                            why = format!("recommended for this computer · {why}");
+                        }
                         if !lillith_setup::pick::fits(m.size, ram) {
                             why.push_str(" · may not fit this computer's RAM");
                         }
@@ -938,7 +1087,7 @@ impl BrainTab {
                 }
                 ui.checkbox(
                     &mut self.dl_autostart,
-                    "when done: make it Lily's model and start llama-server (127.0.0.1:8080)",
+                    "when done: make it Lily's model and start llama-server (127.0.0.1:8080) after you approve the card that shows the exact command",
                 );
                 if let Some(m) = clicked {
                     self.start_download(ui.ctx(), m);
@@ -1867,9 +2016,14 @@ impl BrainTab {
                                     self.server_note = Some("stopped".into());
                                 }
                             } else if chrome::stone_button(ui, "▶ Start llama-server").clicked() {
-                                self.start_llama_server_with(c);
+                                // A9: ask on a blood-seal card that shows the
+                                // exact command first; launch only on YES.
+                                self.request_start(c.clone(), false);
                             }
                             if let Some(n) = &self.server_note {
+                                chrome::hint(ui, n);
+                            }
+                            if let Some(n) = &self.start_queue_note {
                                 chrome::hint(ui, n);
                             }
                         });
@@ -2262,8 +2416,11 @@ impl SettingsTab for BrainTab {
                 ctx.request_repaint_after(std::time::Duration::from_millis(250));
             }
         }
+        // A9: the start card, drawn every frame even when another tab is open.
+        self.start_card(ctx);
     }
     fn ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+        // The start card is drawn from `tick` (every frame, any tab).
         if let Some(e) = &self.load_error {
             ui.label(
                 RichText::new(format!(
@@ -2373,6 +2530,41 @@ impl BrainTab {
 /// plain `SETTINGS_UNGATED` audit line with the command (api key masked).
 fn audit_settings_start(log: Option<PathBuf>, c: &launch::LaunchCommand) {
     audit_ungated(log, SETTINGS_UNGATED_TAG, MODEL_SERVER_KIND, c);
+}
+
+/// The Brain start card's answer (`approved` after YES, `declined` after
+/// NO / Esc), same six tab-separated columns as the card-less line, with
+/// the answer in the id column instead of `no-card`:
+/// `<ts>\tSETTINGS_START_CARD\tstart_model_server\t<program>\t<answer>\t$ <argv>`
+/// (api key masked).
+fn audit_start_card(log: Option<PathBuf>, answer: &str, c: &launch::LaunchCommand) {
+    let Some(log) = log else { return };
+    let argv: Vec<String> = std::iter::once(c.program.clone())
+        .chain(c.args.iter().cloned())
+        .collect();
+    let col = |s: &str| s.replace(['\n', '\r', '\t'], " ");
+    let line = format!(
+        "{}\tSETTINGS_START_CARD\t{}\t{}\t{}\t{}\n",
+        lillith_setup::audit::format_utc(std::time::SystemTime::now()),
+        MODEL_SERVER_KIND,
+        col(&c.program),
+        col(answer),
+        col(&format!(
+            "$ {}",
+            lillith_core::soul_contract::mask_secret_args(&argv).join(" ")
+        )),
+    );
+    use std::io::Write;
+    if let Some(dir) = log.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log)
+    {
+        let _ = f.write_all(line.as_bytes());
+    }
 }
 
 /// One plain, card-less launch line (`tag`, kind `kind`) for `c`, secrets
@@ -2586,5 +2778,147 @@ mod tests {
         assert_eq!(Step::ALL.len(), 7);
         assert_eq!(Step::from_name("offline"), Some(Step::Offline));
         assert_eq!(Step::ALL[Step::ALL.len() - 1], Step::QuantumSec);
+    }
+
+    thread_local! {
+        static TEST_AUDIT: std::cell::RefCell<Option<PathBuf>> =
+            const { std::cell::RefCell::new(None) };
+    }
+
+    pub(super) fn audit_log_for_test() -> Option<PathBuf> {
+        TEST_AUDIT.with(|t| t.borrow().clone())
+    }
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!(
+            "lillith-brain-card-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn cmd(model: &str) -> launch::LaunchCommand {
+        launch::LaunchCommand {
+            program: "/nonexistent/lillith-test/llama-server".into(),
+            args: vec![
+                "-m".into(),
+                model.into(),
+                "--host".into(),
+                "127.0.0.1".into(),
+            ],
+        }
+    }
+
+    #[test]
+    fn a_download_finishing_while_a_card_is_open_keeps_the_shown_command() {
+        let dir = temp_dir("queue");
+        let log = dir.join("audit.log");
+        TEST_AUDIT.with(|t| *t.borrow_mut() = Some(log.clone()));
+        let mut tab = BrainTab::new(&dir.join("config.toml"));
+        tab.editor.path = Some(dir.join("active.modelfile"));
+        tab.dl_autostart = true;
+        let mut shared = crate::tabs::tests::shared();
+
+        // The user clicked "Start llama-server": card A is open.
+        let a = cmd("/models/reviewed.gguf");
+        tab.request_start(a.clone(), false);
+        assert_eq!(tab.pending_start.as_ref(), Some(&a));
+
+        // A background download finishes meanwhile and asks for its own start.
+        let model = dir.join("downloaded.gguf");
+        std::fs::write(&model, b"GGUF not a real header, still a file").unwrap();
+        tab.finish_download(&catalog::CATALOG[0], &model, &mut shared);
+        assert_eq!(
+            tab.cfg.gguf_path,
+            model.display().to_string(),
+            "{:?}",
+            tab.dl_note
+        );
+
+        // The shown command is still the one the user reviewed.
+        assert_eq!(tab.pending_start.as_ref(), Some(&a));
+        assert!(!tab.pending_start_replaces);
+        let b = tab.queued_start.clone().expect("second request queued");
+        assert_ne!(b.0, a);
+        assert!(
+            b.0.args.iter().any(|x| *x == model.display().to_string()),
+            "{:?}",
+            b.0
+        );
+
+        // YES runs only the reviewed command.
+        let run = tab.answer_start_card(&a, true);
+        assert_eq!(run, Some(a.clone()));
+        // Then the queued request gets its own card. No server is running
+        // here, so it replaces nothing.
+        tab.promote_queued_start();
+        assert_eq!(tab.pending_start.as_ref(), Some(&b.0));
+        assert!(!tab.pending_start_replaces);
+        assert!(tab.queued_start.is_none());
+
+        // Declining the second card is logged too.
+        assert_eq!(tab.answer_start_card(&b.0, false), None);
+        assert!(tab.pending_start.is_none());
+
+        let text = std::fs::read_to_string(&log).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 2, "{text}");
+        let c0: Vec<&str> = lines[0].split('\t').collect();
+        assert_eq!(c0.len(), 6, "{text}");
+        assert_eq!(c0[1], "SETTINGS_START_CARD");
+        assert_eq!(c0[2], "start_model_server");
+        assert_eq!(c0[4], "approved");
+        assert!(c0[5].contains("/models/reviewed.gguf"), "{text}");
+        assert!(!text.contains("no-card"), "{text}");
+        assert_eq!(lines[1].split('\t').nth(4), Some("declined"));
+        TEST_AUDIT.with(|t| *t.borrow_mut() = None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_queued_start_replaces_the_server_the_card_before_it_started() {
+        let dir = temp_dir("replaces");
+        TEST_AUDIT.with(|t| *t.borrow_mut() = Some(dir.join("audit.log")));
+        let mut tab = BrainTab::new(&dir.join("config.toml"));
+        let (a, b) = (cmd("/models/a.gguf"), cmd("/models/b.gguf"));
+        // Both asked for while no server was running.
+        tab.request_start(a.clone(), false);
+        tab.request_start(b.clone(), false);
+        assert_eq!(tab.answer_start_card(&a, true), Some(a));
+        // Stands in for the server that YES on A starts.
+        let child = lillith_core::proc::command("sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        tab.server = Some(child);
+        tab.promote_queued_start();
+        assert_eq!(tab.pending_start.as_ref(), Some(&b));
+        assert!(tab.pending_start_replaces);
+        // YES on B stops A's server before B starts.
+        assert_eq!(tab.answer_start_card(&b, true), Some(b));
+        assert!(tab.server.is_none());
+        TEST_AUDIT.with(|t| *t.borrow_mut() = None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_start_card_is_drawn_from_tick_on_any_tab() {
+        let dir = temp_dir("tick");
+        let mut tab = BrainTab::new(&dir.join("config.toml"));
+        let mut shared = crate::tabs::tests::shared();
+        tab.request_start(cmd("/models/a.gguf"), false);
+        let ctx = egui::Context::default();
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            SettingsTab::tick(&mut tab, ctx, &mut shared);
+        });
+        // Still pending (nobody answered), and the card was shown by tick.
+        assert!(tab.pending_start.is_some());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

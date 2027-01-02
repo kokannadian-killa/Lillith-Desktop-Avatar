@@ -185,7 +185,9 @@ impl Speech {
 
     pub fn view(&self) -> SpeechView {
         SpeechView {
-            text: self.revealed_text().to_string(),
+            // Display only: her performance/sound [tags] stay in the reply
+            // the voice engine gets, but are not drawn over her head.
+            text: lillith_voice::speech_text::bubble_text(self.revealed_text()),
             alpha: self.alpha(),
         }
     }

@@ -49,6 +49,8 @@ impl From<io::Error> for StoreError {
 pub struct BotStore {
     dir: PathBuf,
     bots: Vec<Bot>,
+    /// Default-roster ids already offered (see roles::add_default_roster).
+    roster_offered: Vec<String>,
 }
 
 /// `<data>/swarm`.
@@ -61,14 +63,17 @@ impl BotStore {
     /// nothing until [`Self::save`].
     pub fn open(dir: &Path) -> Result<Self, StoreError> {
         let file = dir.join(STORE_FILE);
-        let bots = match std::fs::read(&file) {
+        let (mut bots, mut roster_offered) = match std::fs::read(&file) {
             Ok(bytes) => parse(&bytes)?,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => (Vec::new(), Vec::new()),
             Err(e) => return Err(e.into()),
         };
+        // Default roster (Scout, Scribe): in memory only until the next save.
+        super::roles::add_default_roster(&mut bots, &mut roster_offered);
         Ok(Self {
             dir: dir.to_path_buf(),
             bots,
+            roster_offered,
         })
     }
 
@@ -113,13 +118,14 @@ impl BotStore {
         let doc = json!({
             "schema": SCHEMA,
             "bots": self.bots.iter().map(Bot::to_json).collect::<Vec<_>>(),
+            super::roles::OFFERED_KEY: self.roster_offered,
         });
         let bytes = serde_json::to_vec_pretty(&doc).map_err(io::Error::other)?;
         crate::store::write_atomic(&self.path(), &bytes)
     }
 }
 
-fn parse(bytes: &[u8]) -> Result<Vec<Bot>, StoreError> {
+fn parse(bytes: &[u8]) -> Result<(Vec<Bot>, Vec<String>), StoreError> {
     let v: Value = serde_json::from_slice(bytes).map_err(|e| StoreError::Corrupt(e.to_string()))?;
     let schema = v
         .get("schema")
@@ -140,5 +146,14 @@ fn parse(bytes: &[u8]) -> Result<Vec<Bot>, StoreError> {
         }
         out.push(bot);
     }
-    Ok(out)
+    let offered = v
+        .get(super::roles::OFFERED_KEY)
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|m| m.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    Ok((out, offered))
 }

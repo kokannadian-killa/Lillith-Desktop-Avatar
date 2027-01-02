@@ -32,7 +32,7 @@ use crate::atlas::{Clip, FrameRect, LoopMode, Manifest};
 use crate::player::ClipPlayer;
 use lillith_core::config::Springs;
 use lillith_core::idle::{IdleConfig, IdleCue, IdleLife};
-use lillith_core::jiggle::{framing_zoom, Drive, JiggleOffsets, Region, RegionMode};
+use lillith_core::jiggle::{framing_zoom, ChestOffsets, Drive, JiggleOffsets, Region, RegionMode};
 use lillith_core::mood::Mood;
 use lillith_core::physics_config::{PhysicsConfig, Recipe};
 use lillith_core::physics_driver::{Motion, Overlay as PhysicsOverlay, PhysicsDriver};
@@ -544,6 +544,8 @@ pub struct FrameRef<'a> {
     /// folded into `transform`; the renderer moves layered-art layers
     /// (`lillith.layered_art.v1`, [`crate::layered_art`]) by them.
     pub jiggle: JiggleOffsets,
+    /// Local 2D per-side chest warp offsets (left/right, sprite-native px).
+    pub chest_jiggle: ChestOffsets,
     /// Mouth patch to paste over the face (true lip-sync while talking).
     pub mouth: Option<MouthDraw<'a>>,
     /// Smooth mode: the next frame of the same clip and its cross-fade
@@ -686,6 +688,17 @@ struct VariantTake {
     last: Option<usize>,
     /// Seconds on the current take (play-once: since the last variant).
     age: f32,
+}
+
+/// A zoom-in or push-in clip: a tag ending in `zoom` (`cleavage_zoom`,
+/// `face_zoom`), a `zoom:<f>` tag, or `push_in` in its name or a tag.
+pub fn is_zoom_speed_clip<'a>(name: &str, tags: impl IntoIterator<Item = &'a str>) -> bool {
+    let push = |s: &str| s.to_ascii_lowercase().contains("push_in");
+    push(name)
+        || tags.into_iter().any(|t| {
+            let t = t.trim();
+            t.ends_with("zoom") || t.starts_with("zoom:") || push(t)
+        })
 }
 
 /// `playback_speed` sanitised to 0.1..=4 (non-finite = 1).
@@ -1350,11 +1363,18 @@ impl Animator {
         let Some(target) = self.sexy_hold_s else {
             return;
         };
+        // Zoom-in / push-in clips keep their authored timing even when an
+        // older config still has "longer holds" turned on.
+        if self.manifest.clips.get(drawn).is_some_and(|c| {
+            is_zoom_speed_clip(drawn, c.tags.iter().map(String::as_str))
+        }) {
+            return;
+        }
         let Some(ranges) = self.peaks.get(drawn) else {
             return;
         };
-        // Player time is clip time: wall seconds × playback speed.
-        p.set_holds(ranges, target * self.playback_speed());
+        // Player time is clip time: wall seconds × the clip's own speed.
+        p.set_holds(ranges, target * self.clip_speed(drawn));
     }
 
     /// Re-applies the holds to the clips playing now, keeping their place.
@@ -1408,6 +1428,23 @@ impl Animator {
     /// Effective clip playback speed (sanitised).
     pub fn playback_speed(&self) -> f32 {
         clamp_speed(self.cfg.playback_speed)
+    }
+
+    /// Playback speed of the drawn clip `drawn`: [`Self::playback_speed`],
+    /// except zoom-in / push-in clips ([`is_zoom_speed_clip`]) never play
+    /// slower than 1.0x. A user speed above 1.0 still applies to them.
+    pub fn clip_speed(&self, drawn: &str) -> f32 {
+        let speed = self.playback_speed();
+        if self
+            .manifest
+            .clips
+            .get(drawn)
+            .is_some_and(|c| is_zoom_speed_clip(drawn, c.tags.iter().map(String::as_str)))
+        {
+            speed.max(1.0)
+        } else {
+            speed
+        }
     }
 
     /// Spring tuning + gains (live, Settings): applied to the driver's
@@ -1562,6 +1599,25 @@ impl Animator {
         }
     }
 
+    /// Local 2D dual-breast warp offsets for a frame of clip (name).
+    /// Off on clips that explicitly disable the chest spring (disable_springs),
+    /// when jiggle or chest bounce is turned off, or without the physics driver.
+    pub fn chest_jiggle_for(&self, name: &str, clip: &Clip) -> ChestOffsets {
+        match &self.driver {
+            Some(d) => {
+                if clip.spring_mask().contains(Channel::Chest)
+                    || d.physics().jiggle_gain <= 0.0
+                    || d.physics().chest_bounce_gain <= 0.0
+                {
+                    return ChestOffsets::default();
+                }
+                let zoom = framing_zoom(name, clip.tags.iter().map(String::as_str));
+                d.jiggle().chest_offsets(zoom)
+            }
+            None => ChestOffsets::default(),
+        }
+    }
+
     /// `true` if `clip` has region layer art moving region `r`
     /// ([`Self::set_layered_regions`]).
     pub fn has_layer_art(&self, clip: &str, r: Region) -> bool {
@@ -1603,6 +1659,14 @@ impl Animator {
     pub fn set_art_body_velocity(&mut self, v: (f32, f32)) {
         if let Some(d) = &mut self.driver {
             d.set_art_body_velocity(v);
+        }
+    }
+
+    /// Feeds video-frame torso delta-v (px/s) and baked relative chest motion
+    /// ratio into the dual-breast 2D jiggle springs.
+    pub fn push_frame_motion(&mut self, dv_x: f32, dv_y: f32, baked_rel: f32) {
+        if let Some(d) = &mut self.driver {
+            d.push_frame_motion(dv_x, dv_y, baked_rel);
         }
     }
 
@@ -2171,7 +2235,10 @@ impl Animator {
 
         // Clip frame timing runs at `playback_speed`; everything else
         // (physics, breath, idle timers, transition lengths) in real time.
-        let clip_dt = dt * clamp_speed(self.cfg.playback_speed);
+        // Zoom-in / push-in clips never run slower than 1.0x (see
+        // [`Self::clip_speed`]); the base and an overlay can differ.
+        let base_drawn = self.drawn(self.drawn_base(&self.base)).to_string();
+        let clip_dt = dt * self.clip_speed(&base_drawn);
         let before = self.base_player.frame();
         self.base_player.advance(clip_dt);
         if self.base_player.frame() < before {
@@ -2208,8 +2275,12 @@ impl Animator {
             }
         }
         let mut done = false;
+        let overlay_dt = match &self.overlay {
+            Some(o) => dt * self.clip_speed(&o.drawn),
+            None => clip_dt,
+        };
         if let Some(o) = &mut self.overlay {
-            o.player.advance(clip_dt);
+            o.player.advance(overlay_dt);
             done = match &mut o.kind {
                 OverlayKind::Reaction { .. } => o.player.finished(),
                 OverlayKind::Transition { remaining_s } => {
@@ -2327,9 +2398,11 @@ impl Animator {
             let clip = &self.manifest.clips[name];
             let transform = self.transform_for(name, clip);
             let jiggle = self.jiggle_for(name, clip);
+            let chest_jiggle = self.chest_jiggle_for(name, clip);
             let frame = o.player.frame().min(clip.frames.len() - 1);
             return FrameRef {
                 jiggle,
+                chest_jiggle,
                 clip_name: name,
                 clip,
                 frame,
@@ -2358,8 +2431,10 @@ impl Animator {
             let frame = bl.frames[idx].min(clip.frames.len() - 1);
             let transform = self.transform_for(name, clip);
             let jiggle = self.jiggle_for(name, clip);
+            let chest_jiggle = self.chest_jiggle_for(name, clip);
             return FrameRef {
                 jiggle,
+                chest_jiggle,
                 clip_name: name,
                 clip,
                 frame,
@@ -2379,6 +2454,7 @@ impl Animator {
             .min(clip.frames.len() - 1);
         let transform = self.transform_for(name, clip);
         let jiggle = self.jiggle_for(name, clip);
+        let chest_jiggle = self.chest_jiggle_for(name, clip);
         let mouth = self.mouth.and_then(|m| {
             let clean = clip
                 .jiggle_of
@@ -2412,6 +2488,7 @@ impl Animator {
         };
         FrameRef {
             jiggle,
+            chest_jiggle,
             clip_name: name,
             clip,
             frame,
@@ -2467,6 +2544,109 @@ mod tests {
         AnimatorConfig {
             idle_enabled: false,
             ..AnimatorConfig::default()
+        }
+    }
+
+    fn zoom_manifest() -> Manifest {
+        let mut s = String::new();
+        let clips: &[(&str, &str)] = &[
+            ("idle", ""),
+            ("zoom_chest", "tags = [\"cleavage_zoom\"]\n"),
+            ("zoom_face", "tags = [\"face_zoom\"]\n"),
+            ("zoom_factor", "tags = [\"zoom:1.5\"]\n"),
+            ("perch_push_in_wink", ""),
+            ("wave", "tags = [\"allure\"]\n"),
+        ];
+        for (name, tags) in clips {
+            s += &format!(
+                "[clips.{name}]\npage = \"{name}.png\"\nfps = 10.0\nmode = \"loop\"\n{tags}frames = ["
+            );
+            for i in 0..40 {
+                s += &format!("{{ x = {}, y = 0, w = 400, h = 400 }},", i * 400);
+            }
+            s += "]\n";
+        }
+        Manifest::from_toml_str(&s).unwrap()
+    }
+
+    #[test]
+    fn zoom_and_push_in_clips_never_play_slower_than_normal_speed() {
+        let slow = AnimatorConfig {
+            playback_speed: 0.7,
+            ..quiet()
+        };
+        let a = Animator::new(zoom_manifest(), slow.clone()).unwrap();
+        for z in [
+            "zoom_chest",
+            "zoom_face",
+            "zoom_factor",
+            "perch_push_in_wink",
+        ] {
+            assert_eq!(a.clip_speed(z), 1.0, "{z}");
+        }
+        assert!((a.clip_speed("idle") - 0.7).abs() < 1e-6);
+        assert!((a.clip_speed("wave") - 0.7).abs() < 1e-6);
+        assert!(!is_zoom_speed_clip("wave", ["allure", "zoomish"]));
+        // A user speed above 1.0 still applies to zoom clips.
+        let fast = Animator::new(
+            zoom_manifest(),
+            AnimatorConfig {
+                playback_speed: 1.5,
+                ..quiet()
+            },
+        )
+        .unwrap();
+        assert_eq!(fast.clip_speed("zoom_chest"), 1.5);
+        assert_eq!(fast.clip_speed("idle"), 1.5);
+
+        // Frames: after 2 s at 10 fps, a zoom clip is on frame 20 (1.0x),
+        // idle on frame 14 (0.7x).
+        let mut z = Animator::new(zoom_manifest(), slow.clone()).unwrap();
+        z.set_base("zoom_chest", false).unwrap();
+        let mut n = Animator::new(zoom_manifest(), slow).unwrap();
+        for _ in 0..40 {
+            z.tick(0.05);
+            n.tick(0.05);
+        }
+        assert!(
+            z.base_frame().abs_diff(20) <= 1,
+            "zoom frame {}",
+            z.base_frame()
+        );
+        assert!(
+            n.base_frame().abs_diff(14) <= 1,
+            "idle frame {}",
+            n.base_frame()
+        );
+        assert!(z.base_frame() > n.base_frame());
+    }
+
+    #[test]
+    fn zoom_clip_speed_switches_without_jumping_frames() {
+        let mut a = Animator::new(
+            zoom_manifest(),
+            AnimatorConfig {
+                playback_speed: 0.7,
+                ..quiet()
+            },
+        )
+        .unwrap();
+        let mut last = a.base_frame();
+        for i in 0..300 {
+            if i == 100 {
+                a.set_base("zoom_face", false).unwrap();
+            }
+            if i == 200 {
+                a.set_base("idle", false).unwrap();
+            }
+            let switched = i == 100 || i == 200;
+            a.tick(1.0 / 60.0);
+            let f = a.base_frame();
+            if !switched {
+                // At most one frame per tick at 10 fps / 60 Hz (1.0x).
+                assert!(f >= last && f - last <= 1, "tick {i}: {last} -> {f}");
+            }
+            last = f;
         }
     }
 

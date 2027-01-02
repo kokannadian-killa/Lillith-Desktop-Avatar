@@ -197,9 +197,7 @@ fn write_private_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         f.write_all(bytes)?;
         f.sync_all()
     })();
-    if let Err(e) = res {
-        return Err(e);
-    }
+    res?;
     std::fs::rename(&tmp, path)
 }
 

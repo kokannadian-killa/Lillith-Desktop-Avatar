@@ -307,6 +307,8 @@ struct Line {
 
 struct Bubble {
     lines: Vec<Line>,
+    /// Swarm end-of-goal results already shown in this bubble (display only).
+    swarm_results: Option<(std::path::PathBuf, lillith_learn::swarm_chat_results::ShownResults)>,
     /// Her opening line while there's no history yet (picked once per open).
     opener: &'static str,
     streaming: Option<String>,
@@ -1298,6 +1300,18 @@ impl Bubble {
         }
     }
 
+    /// Shows each swarm goal that ended while this bubble is open as a plain
+    /// note. The text is display data only: it is never sent to the model,
+    /// never put in the input, and never answers a card.
+    fn show_swarm_results(&mut self, ctx: &egui::Context) {
+        if let Some((path, shown)) = self.swarm_results.as_mut() {
+            for line in shown.poll(path) {
+                self.lines.push(Line { me: false, text: line });
+            }
+        }
+        ctx.request_repaint_after(Duration::from_secs(2));
+    }
+
     /// Applies the mic thread's events.
     fn drain_mic(&mut self) {
         let Some(m) = &mut self.mic else { return };
@@ -1668,7 +1682,14 @@ fn bubble_line(ui: &mut egui::Ui, me: bool, text: &str) {
         let color = if me { ME_TEXT } else { HER_TEXT };
         look::line_frame(me).show(ui, |ui| {
             ui.set_max_width(max_w);
-            let text = lillith_anim::text::sanitize(text);
+            // Her performance/sound [tags] are for the voice, not the screen.
+            // Display only: the stored reply keeps them for the voice engine.
+            let shown = if me {
+                text.to_string()
+            } else {
+                lillith_voice::speech_text::bubble_text(text)
+            };
+            let text = lillith_anim::text::sanitize(&shown);
             ui.add(egui::Label::new(egui::RichText::new(text).color(color)).wrap());
         });
     });
@@ -1689,6 +1710,7 @@ impl eframe::App for Bubble {
         }
         self.drain();
         self.drain_mic();
+        self.show_swarm_results(ctx);
         if ctx.input(|i| i.viewport().close_requested()) {
             // Window manager / app close with the card up: audit it now.
             self.cancel_server_card();
@@ -2019,6 +2041,7 @@ pub fn run_chat_bubble(opts: BubbleOptions) -> eframe::Result<()> {
                     .unwrap_or(0)
             };
             Ok(Box::new(Bubble {
+                swarm_results: lillith_learn::swarm_chat_results::ShownResults::default_seen(),
                 lines,
                 opener: opener_line(salt),
                 streaming: None,
@@ -2104,6 +2127,7 @@ mod tests {
         let (tx, req_rx) = channel();
         let (_ui_tx, rx) = channel();
         let b = Bubble {
+            swarm_results: lillith_learn::swarm_chat_results::ShownResults::default_seen(),
             lines: Vec::new(),
             opener: opener_line(0),
             streaming: None,
@@ -2755,11 +2779,14 @@ mod tests {
         // While the review is up the input is locked and focus loss doesn't close.
         assert!(b.plan.is_some());
         // Untick item 2, approve the selection.
+        // Click the checkbox itself: a long path makes the row wider than the
+        // bubble, so the row's centre can be scrolled out of view.
         if let Some(r) = rect(("row", 2)) {
-            click(&mut b, r.center());
+            click(&mut b, egui::pos2(r.left() + 6.0, r.center().y));
         } else {
             b.plan_state.checked.remove(&2);
         }
+        assert_eq!(b.plan_state.checked, [1, 3].into(), "item 2 is unticked");
         click(&mut b, named("some-rect").center());
         match req_rx.try_recv() {
             Ok(Req::ApprovePlan { items, .. }) => assert_eq!(items, vec![1, 3]),

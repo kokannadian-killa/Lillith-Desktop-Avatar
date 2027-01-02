@@ -445,3 +445,49 @@ def clone_level(a, sr, lufs=-17.0, true_peak=-1.5, ref_gain_db=None):
         ref_gain_db = 0.0 if L is None else float(np.clip(lufs - L, -18, 18))
     y = limit(y * 10 ** (ref_gain_db / 20), sr, 10 ** (true_peak / 20))
     return fade(y, sr), ref_gain_db
+
+
+def shorten_pauses(a, sr, keep_ms=70.0, min_ms=140.0, thr_db=-40.0, xfade_ms=6.0):
+    """Make speech faster WITHOUT time-stretching the words: internal pauses (quiet runs longer than min_ms,
+    not at the very start/end) are cut down to keep_ms, joined with a short equal-power crossfade.
+    Used for Candi: a 1.2x WSOLA stretch on top of the +3.5 st pitch shift smeared consonants."""
+    a = np.asarray(a, np.float32)
+    hop = max(1, int(sr * 0.01))
+    n = len(a) // hop
+    if n < 4:
+        return a
+    env = np.sqrt(np.mean(a[:n * hop].reshape(n, hop) ** 2, axis=1)) + 1e-9
+    db = 20 * np.log10(env)
+    q = db < db.max() + thr_db
+    k = int(sr * keep_ms / 1000)
+    cuts = []
+    i = 0
+    while i < n:
+        if q[i]:
+            j = i
+            while j < n and q[j]:
+                j += 1
+            s, e = i * hop, min(len(a), j * hop)
+            if i > 0 and j < n and (e - s) > sr * min_ms / 1000 and (e - s) - k > 0:
+                cuts.append((s + k // 2, e - (k - k // 2)))
+            i = j
+        else:
+            i += 1
+    if not cuts:
+        return a
+    x = int(sr * xfade_ms / 1000)
+    out = a
+    for s, e in reversed(cuts):
+        s = max(x, s)
+        e = min(len(out) - x, e)
+        if e - s < 2:
+            continue
+        left, right = out[:s], out[e:]
+        m = min(x, len(left), len(right))
+        if m >= 2:
+            w = np.linspace(0, np.pi / 2, m, dtype=np.float32)
+            mid = left[-m:] * np.cos(w) + right[:m] * np.sin(w)
+            out = np.concatenate([left[:-m], mid, right[m:]])
+        else:
+            out = np.concatenate([left, right])
+    return out.astype(np.float32)

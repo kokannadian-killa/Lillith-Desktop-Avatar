@@ -58,7 +58,9 @@ impl DeviceProfile {
         vec![
             format!(
                 "set -gx BIOTEK_HOME {}",
-                shell_single_quote(&self.biotek_home)
+                // Fish treats `\` inside single quotes as an escape, so
+                // backslashes are doubled too (lockdown's quoting).
+                crate::lockdown::shell_single_quote(&self.biotek_home)
             ),
             "mkdir -p $BIOTEK_HOME/{config,logs,memory,reports,bots/registry,bots/swarm,consent,quantumsec,teams/{red,blue,purple}}".into(),
             "functions -e biotek_qsec_status; function biotek_qsec_status; cat $BIOTEK_HOME/quantumsec/status.json 2>/dev/null; end".into(),
@@ -131,7 +133,15 @@ Fish helpers below are **shown only**. Running them requires the blood seal
         let mut cmds: Vec<String> = self
             .fish_helpers()
             .into_iter()
-            .map(|l| format!("echo '[QuantumSec] FISH PROPOSAL: {l}'"))
+            .map(|l| {
+                // Fish helper lines include the Biotek home, which can hold
+                // quotes. Quote the whole printed line.
+                let line = format!("[QuantumSec] FISH PROPOSAL: {l}");
+                format!(
+                    "printf '%s\\n' {}",
+                    crate::lockdown::shell_single_quote(&line)
+                )
+            })
             .collect();
         cmds.push("true".into());
         let mut p = crate::lockdown::LockdownProposal::new(
@@ -167,10 +177,6 @@ fn rotate_reports(dir: &Path, keep: usize) -> std::io::Result<()> {
         let _ = std::fs::remove_file(p);
     }
     Ok(())
-}
-
-fn shell_single_quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', r#"'\''"#))
 }
 
 fn now_unix() -> u64 {
@@ -216,5 +222,18 @@ mod tests {
         let p = DeviceProfile::collect(&dir).fish_apply_proposal();
         assert!(p.local_simulation);
         assert!(p.detail_block().contains("FISH PROPOSAL"));
+    }
+
+    #[test]
+    fn fish_helper_doubles_backslashes() {
+        let dir = std::env::temp_dir().join("qsec-rep-fish-bs");
+        let mut p = DeviceProfile::collect(&dir);
+        p.biotek_home = "/tmp/a\\' ; touch qsec-fish-pwn ; echo '".into();
+        let line = &p.fish_helpers()[0];
+        assert!(line.contains("\\\\'"), "{line}");
+        assert_eq!(
+            line.strip_prefix("set -gx BIOTEK_HOME ").unwrap(),
+            crate::lockdown::shell_single_quote(&p.biotek_home)
+        );
     }
 }

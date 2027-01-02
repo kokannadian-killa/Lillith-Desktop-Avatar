@@ -112,7 +112,26 @@ impl LockdownProposal {
             .map(|c| format!("$ {c}"))
             .collect::<Vec<_>>()
             .join("\n");
-        format!("{flag}{body}")
+        if self.local_simulation {
+            // Keep the exact command text, and also show each line safely
+            // quoted. Sealing a simulation prints only the quoted form.
+            let quoted = self
+                .commands
+                .iter()
+                .map(|c| {
+                    format!(
+                        "# LOCAL SIMULATION quoted (not run): {}",
+                        shell_single_quote(c)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            format!(
+                "{flag}{body}\n# LOCAL SIMULATION: sealing prints the quoted lines below and never runs the commands above\n{quoted}"
+            )
+        } else {
+            format!("{flag}{body}")
+        }
     }
 
     /// SHA-256 of the exact command lines plus the flags that change
@@ -325,6 +344,44 @@ fn sha256_hex(data: &[u8]) -> String {
     out
 }
 
+/// POSIX shell single-quoted word.
+///
+/// A single quote cannot break out: `'` is written `'\''`. Newlines and
+/// other control characters (plus U+2028 and U+2029) are written as visible
+/// `\n` / `\r` / `\t` / `\xHH` escapes, so the word stays on one line and
+/// cannot drive a terminal. A literal backslash is doubled.
+pub(crate) fn shell_single_quote(s: &str) -> String {
+    let mut out = String::from("'");
+    for ch in s.chars() {
+        match ch {
+            '\'' => out.push_str("'\\''"),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c.is_control() || c == '\u{2028}' || c == '\u{2029}' => {
+                let n = c as u32;
+                if n <= 0xff {
+                    out.push_str(&format!("\\x{n:02x}"));
+                } else {
+                    out.push_str(&format!("\\u{{{n:x}}}"));
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('\'');
+    out
+}
+
+/// One `sh -c` line that prints `cmd` as labeled simulation output.
+/// `cmd` is only an argument of `printf`, never executed. `printf` is used
+/// instead of `echo` so backslashes in the text stay literal.
+pub(crate) fn simulation_print_command(cmd: &str) -> String {
+    let shown = format!("[QuantumSec] LOCAL SIMULATION (not run): {cmd}");
+    format!("printf '%s\\n' {}", shell_single_quote(&shown))
+}
+
 /// Run the proposal's commands **only** with a matching, unconsumed token.
 ///
 /// Each command is `sh -c`. The token is marked consumed before spawning
@@ -359,8 +416,23 @@ pub fn execute_with_token(
     if proposal.proposal_only {
         return Ok(Vec::new());
     }
-    let mut outs = Vec::with_capacity(proposal.commands.len());
-    for cmd in &proposal.commands {
+    // A local simulation never hands the stored command to the shell.
+    // Each stored line is printed by printf as one quoted argument, so an
+    // item marked local_simulation cannot execute its real commands, even
+    // when those commands were saved beside the LOCAL SIMULATION banner.
+    let simulated: Vec<String>;
+    let to_run: &[String] = if proposal.local_simulation {
+        simulated = proposal
+            .commands
+            .iter()
+            .map(|c| simulation_print_command(c))
+            .collect();
+        &simulated
+    } else {
+        &proposal.commands
+    };
+    let mut outs = Vec::with_capacity(to_run.len());
+    for cmd in to_run {
         let out = lillith_core::proc::command("sh")
             .arg("-c")
             .arg(cmd)
@@ -577,5 +649,75 @@ mod tests {
         let mut fresh = ConsentToken::issue_for(&p);
         fresh.approved_unix = now_unix().saturating_sub(CONSENT_TOKEN_TTL_SECS - 5);
         assert!(execute_with_token(&p, &mut fresh).is_ok());
+    }
+
+    #[test]
+    fn shell_quote_neutralizes_quotes_newlines_and_controls() {
+        let hostile = "a'b\n; touch /tmp/nope\r\t\u{1b}[31m\\c";
+        let q = shell_single_quote(hostile);
+        assert!(q.starts_with('\'') && q.ends_with('\''));
+        assert!(!q.contains('\n'), "{q}");
+        assert!(!q.contains('\r'), "{q}");
+        assert!(!q.contains('\u{1b}'), "{q}");
+        assert!(q.contains("'\\''"), "{q}");
+        assert!(q.contains("\\n"), "{q}");
+        // The quoted word is one shell argument: printf prints it back with
+        // the visible escapes, and nothing after a newline runs.
+        let line = format!("printf '%s\\n' {q}");
+        let out = lillith_core::proc::command("sh")
+            .arg("-c")
+            .arg(&line)
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        let printed = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(printed.lines().count(), 1, "{printed:?}");
+        assert!(printed.contains("touch /tmp/nope"), "{printed:?}");
+    }
+
+    #[test]
+    fn local_simulation_never_executes_real_commands() {
+        let marker = std::env::temp_dir().join(format!(
+            "qsec-sim-must-not-exist-{}-{}",
+            std::process::id(),
+            now_unix()
+        ));
+        let _ = std::fs::remove_file(&marker);
+        let hostile = format!(
+            "touch '{}'\necho pwned'\" ; touch '{}'",
+            marker.display(),
+            marker.display()
+        );
+        let mut p = LockdownProposal::new(
+            "RED TEAM — hostile simulation",
+            vec![hostile.clone(), format!("touch {}", marker.display())],
+        );
+        p.local_simulation = true;
+        let detail = p.detail_block();
+        assert!(detail.contains("LOCAL SIMULATION"));
+        assert!(detail.contains("touch"), "{detail}");
+        assert!(detail.contains("quoted (not run)"), "{detail}");
+        let mut tok = ConsentToken::issue_for(&p);
+        let outs = execute_with_token(&p, &mut tok).unwrap();
+        assert_eq!(outs.len(), p.commands.len());
+        assert!(
+            !marker.exists(),
+            "a local simulation executed a real command"
+        );
+        let printed: String = outs
+            .iter()
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .collect();
+        assert!(printed.contains("LOCAL SIMULATION (not run)"), "{printed}");
+        assert!(printed.contains("touch"), "{printed}");
+        // Same proposal without the simulation flag still runs, so the
+        // guard is the flag and non-simulation behaviour is unchanged.
+        let mut real = p.clone();
+        real.local_simulation = false;
+        real.commands = vec![format!("touch {}", marker.display())];
+        let mut tok = ConsentToken::issue_for(&real);
+        execute_with_token(&real, &mut tok).unwrap();
+        assert!(marker.exists(), "non-simulation commands must still run");
+        let _ = std::fs::remove_file(&marker);
     }
 }

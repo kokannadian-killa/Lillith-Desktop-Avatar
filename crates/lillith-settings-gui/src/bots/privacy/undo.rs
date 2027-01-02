@@ -6,9 +6,15 @@
 //! If a crash or error happens partway through, the on-disk InProgress journal
 //! still holds every original value so one-click undo restores the exact prior state.
 
+use super::mac::{redact_nmcli_text, unescape_nmcli_value};
 use super::redact::redact_macs;
 use super::runner::{CommandRunner, RunnerError};
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static UNDO_TMP_SEQ: AtomicU64 = AtomicU64::new(1);
 
 /// Lifecycle state of a persisted privacy backup journal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,8 +88,24 @@ impl BackupJournal {
         }
     }
 
-    /// Snapshots a file before modifying it.
+    /// Snapshots a file before modifying it (refuses symlinked target or parent).
     pub fn snapshot_file(path: &Path, requires_admin: bool) -> std::io::Result<BackupEntry> {
+        if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(std::io::Error::other(format!(
+                "{} is a symlink; symlinks are never followed",
+                path.display()
+            )));
+        }
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty()
+                && std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink())
+            {
+                return Err(std::io::Error::other(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    parent.display()
+                )));
+            }
+        }
         let original = match std::fs::read(path) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -96,24 +118,56 @@ impl BackupJournal {
         })
     }
 
-    /// Atomically persists the journal into journal_dir/<id>.json.
+    /// Atomically persists the journal into journal_dir/<id>.json with private permissions
+    /// (dir 0700, file 0600 on Unix) using an exclusively created temp file.
     pub fn save(&self, journal_dir: &Path) -> Result<PathBuf, UndoError> {
         std::fs::create_dir_all(journal_dir)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(journal_dir, std::fs::Permissions::from_mode(0o700));
+            std::fs::set_permissions(journal_dir, std::fs::Permissions::from_mode(0o700))?;
         }
         let target = journal_dir.join(format!("{}.json", self.id));
-        let tmp = journal_dir.join(format!(".{}.json.tmp", self.id));
+        if std::fs::symlink_metadata(&target).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(UndoError::StepFailed(format!(
+                "{} is a symlink; symlinks are never followed",
+                target.display()
+            )));
+        }
+        let seq = UNDO_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let tmp = journal_dir.join(format!(
+            ".{}.{}.{}.json.tmp",
+            self.id,
+            std::process::id(),
+            seq
+        ));
         let data = serde_json::to_vec_pretty(&self.to_json())?;
-        std::fs::write(&tmp, &data)?;
+        let mut opts = OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut f = opts.open(&tmp)?;
+        if let Err(e) = f.write_all(&data).and_then(|()| f.flush()) {
+            drop(f);
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.into());
+        }
+        drop(f);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+            if let Err(e) = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600)) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e.into());
+            }
         }
-        std::fs::rename(&tmp, &target)?;
+        if let Err(e) = std::fs::rename(&tmp, &target) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.into());
+        }
         Ok(target)
     }
 
@@ -187,12 +241,24 @@ impl BackupJournal {
                     old_value,
                     requires_admin,
                 } => {
+                    if old_value.contains("[MAC:REDACTED]") {
+                        return Err(UndoError::StepFailed(format!(
+                            "cannot restore {key}: backup journal contains a redacted MAC placeholder instead of the original address; restore it manually in NetworkManager"
+                        )));
+                    }
+                    // Older journals may hold the nmcli-escaped form (02\\:11\\:...); normalize it,
+                    // and never hand nmcli a cloned-mac value that is neither a MAC nor a keyword.
+                    let restore_value = if key.ends_with("cloned-mac-address") {
+                        normalize_cloned_mac_old_value(old_value).map_err(UndoError::StepFailed)?
+                    } else {
+                        old_value.clone()
+                    };
                     let args = [
                         "connection",
                         "modify",
                         uuid.as_str(),
                         key.as_str(),
-                        old_value.as_str(),
+                        restore_value.as_str(),
                     ];
                     let out = if *requires_admin {
                         runner.run_admin("nmcli", &args)?
@@ -200,12 +266,14 @@ impl BackupJournal {
                         runner.run("nmcli", &args)?
                     };
                     if !out.success() {
-                        return Err(UndoError::StepFailed(redact_macs(&format!(
+                        return Err(UndoError::StepFailed(redact_nmcli_text(&format!(
                             "nmcli restore {key} failed: {}",
                             out.stderr.trim()
                         ))));
                     }
-                    restored_items.push(redact_macs(&format!("restored NM {key}={old_value}")));
+                    restored_items.push(redact_nmcli_text(&format!(
+                        "restored NM {key}={restore_value}"
+                    )));
                 }
                 BackupEntry::NmReload {
                     uuid,
@@ -230,7 +298,7 @@ impl BackupJournal {
                 runner.run("nmcli", &up_args)?
             };
             if !up.success() {
-                return Err(UndoError::StepFailed(redact_macs(&format!(
+                return Err(UndoError::StepFailed(redact_nmcli_text(&format!(
                     "nmcli connection up failed during undo: {}",
                     up.stderr.trim()
                 ))));
@@ -296,19 +364,65 @@ fn restore_file(
             path.display()
         )));
     }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty()
+            && std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink())
+        {
+            return Err(UndoError::StepFailed(format!(
+                "{} is a symlink; symlinks are never followed",
+                parent.display()
+            )));
+        }
+    }
     match original {
         None => {
-            if path.exists() {
+            if std::fs::symlink_metadata(path).is_ok() {
                 std::fs::remove_file(path)?;
             }
         }
         Some(bytes) => {
-            if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent)?;
+            let parent = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or_else(|| Path::new("."));
+            std::fs::create_dir_all(parent)?;
+            if std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    parent.display()
+                )));
             }
-            let tmp = path.with_extension("lillith-restore.tmp");
-            std::fs::write(&tmp, bytes)?;
-            std::fs::rename(&tmp, path)?;
+            let seq = UNDO_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+            let stem = path.file_name().and_then(|s| s.to_str()).unwrap_or("file");
+            let tmp = parent.join(format!(
+                ".{stem}.{}.{}.lillith-restore.tmp",
+                std::process::id(),
+                seq
+            ));
+            if std::fs::symlink_metadata(&tmp).is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    tmp.display()
+                )));
+            }
+            let mut f = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            if let Err(e) = f.write_all(bytes).and_then(|()| f.flush()) {
+                drop(f);
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e.into());
+            }
+            drop(f);
+            if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(UndoError::StepFailed(format!(
+                    "{} is a symlink; symlinks are never followed",
+                    path.display()
+                )));
+            }
+            if let Err(e) = std::fs::rename(&tmp, path) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e.into());
+            }
         }
     }
     Ok(())
@@ -486,5 +600,63 @@ impl BackupJournal {
             state,
             entries,
         })
+    }
+}
+
+/// Normalizes a journaled cloned-mac-address old value for `nmcli connection modify`.
+/// Unescapes nmcli's backslash escapes, then accepts an empty value (NM default), a
+/// known keyword, or a plain MAC address (colon or hyphen separated). Anything else,
+/// including a redacted placeholder, is refused.
+fn normalize_cloned_mac_old_value(old_value: &str) -> Result<String, String> {
+    let v = unescape_nmcli_value(old_value.trim());
+    let lower = v.to_ascii_lowercase();
+    if v.is_empty()
+        || matches!(
+            lower.as_str(),
+            "stable" | "stable-ssid" | "random" | "permanent" | "preserve"
+        )
+        || is_plain_mac(&v)
+    {
+        return Ok(v);
+    }
+    Err(
+        "cannot restore cloned-mac-address: backup journal value is not a MAC address or a known NetworkManager keyword (stable, stable-ssid, random, permanent, preserve); restore it manually in NetworkManager"
+            .to_string(),
+    )
+}
+
+fn is_plain_mac(v: &str) -> bool {
+    let sep = if v.contains(':') {
+        ':'
+    } else if v.contains('-') {
+        '-'
+    } else {
+        return false;
+    };
+    let parts: Vec<&str> = v.split(sep).collect();
+    parts.len() == 6
+        && parts
+            .iter()
+            .all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+#[cfg(test)]
+mod cloned_mac_tests {
+    use super::normalize_cloned_mac_old_value;
+
+    #[test]
+    fn every_networkmanager_keyword_can_be_restored() {
+        for v in [
+            "",
+            "stable",
+            "stable-ssid",
+            "random",
+            "permanent",
+            "preserve",
+            "02:11:22:33:44:55",
+        ] {
+            assert_eq!(normalize_cloned_mac_old_value(v).as_deref(), Ok(v));
+        }
+        assert!(normalize_cloned_mac_old_value("stable-other").is_err());
     }
 }

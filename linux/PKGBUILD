@@ -54,6 +54,7 @@ package() {
   cd "$_repo" || return 1
   install -Dm755 "$_target/release/lillith" "$pkgdir/usr/bin/lillith"
   install -Dm755 "$_target/release/lillith-settings" "$pkgdir/usr/bin/lillith-settings"
+  bash linux/aio/install-maintenance.sh system "$pkgdir"
   # Found through $XDG_DATA_DIRS (/usr/share/lillith/generated/manifest.toml).
   python3 linux/stage-assets.py assets/generated "$pkgdir/usr/share/lillith/generated"
   # Pose Builder: the import pipeline (found at <exe>/../share/lillith/tools)

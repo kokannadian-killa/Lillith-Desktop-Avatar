@@ -434,11 +434,11 @@ public final class ModelChatTests {
     }
 
     private static void testSizing() {
-        check("S23 Ultra: 5 threads on 8 cores", LlmConfig.threads(8) == 5);
+        check("S23 Ultra: 4 perf threads on 8 cores", LlmConfig.threads(8) == 4);
         check("4 cores: 2 threads", LlmConfig.threads(4) == 2);
         long gb = 1_000_000_000L;
         long s23 = 11_200_000_000L; // 12 GB phone's reported total
-        check("8B on 12 GB: ctx 4096", LlmConfig.contextFor(ModelDownload.LARGE.size, s23) == 4096);
+        check("8B on 12 GB: ctx 2048 (matches PromptBudget)", LlmConfig.contextFor(ModelDownload.LARGE.size, s23) == 2048);
         check("8B on 8 GB: ctx 2048", LlmConfig.contextFor(ModelDownload.LARGE.size, 7_400_000_000L) == 2048);
         check("8B fits 8 GB", !LlmConfig.tooBig(ModelDownload.LARGE.size, 7_400_000_000L));
         check("8B too big on 6 GB", LlmConfig.tooBig(ModelDownload.LARGE.size, 5_600_000_000L));
