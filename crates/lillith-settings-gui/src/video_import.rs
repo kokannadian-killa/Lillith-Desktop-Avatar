@@ -1864,4 +1864,38 @@ echo '{"event":"done","candidates":0}'"#,
             assert_eq!(parse_llm_timeout(Some(bad)), None, "{bad}");
         }
     }
+
+    #[test]
+    fn self_serve_proposals_are_read_listed_and_retired() {
+        let d = std::env::temp_dir().join(format!("lillith-self-serve-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let dir = d.join(SELF_SERVE_DIR);
+        std::fs::create_dir_all(&dir).unwrap();
+        let good = dir.join("proposal-1.json");
+        std::fs::write(
+            &good,
+            r#"{"kind":"lillith-self-serve-clip","request":"explicit nude teasing loop","sources":["idle_a","idle_b"],"seed":7,"planner":"deterministic","recipes":[{"name":"remix_one","segments":[{"source":"idle_b"}]}]}"#,
+        )
+        .unwrap();
+        let bad = dir.join("proposal-2.json");
+        std::fs::write(
+            &bad,
+            r#"{"kind":"lillith-self-serve-clip","sources":["idle_a"],"recipes":[{"name":"x","segments":[{"source":"other"}]}]}"#,
+        )
+        .unwrap();
+        let p = read_self_serve_proposal(&good).unwrap();
+        assert_eq!(p.sources, vec!["idle_a".to_string(), "idle_b".to_string()]);
+        assert_eq!(p.batch, 1);
+        assert_eq!(p.seed, 7);
+        assert_eq!(p.request, "explicit nude teasing loop");
+        assert!(read_self_serve_proposal(&bad).is_err());
+        assert_eq!(
+            list_self_serve_proposals(&d),
+            vec![good.clone(), bad.clone()]
+        );
+        let to = retire_self_serve_proposal(&good, "shown").unwrap();
+        assert!(to.to_string_lossy().ends_with("proposal-1.json.shown"));
+        assert_eq!(list_self_serve_proposals(&d), vec![bad]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }
