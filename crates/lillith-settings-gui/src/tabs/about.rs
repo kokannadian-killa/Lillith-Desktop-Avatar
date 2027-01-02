@@ -35,8 +35,14 @@ impl AboutTab {
     pub fn new() -> Self {
         let cached = update::cached_update();
         let update_status = match &cached {
-            Some(c) => format!("Update available: {} (published {})", c.tag_name, c.published_at),
-            None => format!("Current build: {} (up to date or not yet checked)", update::BUILD_SHA),
+            Some(c) => format!(
+                "Update available: {} (published {})",
+                c.tag_name, c.published_at
+            ),
+            None => format!(
+                "Current build: {} (up to date or not yet checked)",
+                update::BUILD_SHA
+            ),
         };
         Self {
             candidate: cached,
@@ -62,8 +68,7 @@ impl AboutTab {
                         self.candidate = Some(c);
                     }
                     Ok(None) => {
-                        self.update_status =
-                            format!("Up to date (build {})", update::BUILD_SHA);
+                        self.update_status = format!("Up to date (build {})", update::BUILD_SHA);
                         self.candidate = None;
                         self.confirm_install = false;
                     }
@@ -152,7 +157,10 @@ impl SettingsTab for AboutTab {
         chrome::section(ui, "UPDATES", Some("user-gated"), |ui| {
             let mut auto_check = shared.store.get_bool(&K_AUTO_UPDATE).unwrap_or(true);
             if ui
-                .checkbox(&mut auto_check, "Check for updates on launch (at most once a day)")
+                .checkbox(
+                    &mut auto_check,
+                    "Check for updates on launch (at most once a day)",
+                )
                 .changed()
             {
                 shared.store.set_bool(&K_AUTO_UPDATE, auto_check);
@@ -168,7 +176,10 @@ impl SettingsTab for AboutTab {
             ui.horizontal(|ui| {
                 let checking = self.check_rx.is_some();
                 if ui
-                    .add_enabled(!checking, egui::Button::new(if checking { "Checking…" } else { "Check now" }))
+                    .add_enabled(
+                        !checking,
+                        egui::Button::new(if checking { "Checking…" } else { "Check now" }),
+                    )
                     .clicked()
                 {
                     let (tx, rx) = mpsc::channel();
@@ -204,7 +215,8 @@ impl SettingsTab for AboutTab {
                             self.confirm_install = false;
                             self.update_status = format!("Installing {}…", cand.tag_name);
                             std::thread::spawn(move || {
-                                let res = update::run_approved_update(&cand).map_err(|e| e.to_string());
+                                let res =
+                                    update::run_approved_update(&cand).map_err(|e| e.to_string());
                                 let _ = tx.send(res);
                             });
                         }
@@ -237,7 +249,14 @@ impl SettingsTab for AboutTab {
             );
             let running = self.lean_rx.is_some();
             if ui
-                .add_enabled(!running, egui::Button::new(if running { "Cleaning…" } else { "Clean up now" }))
+                .add_enabled(
+                    !running,
+                    egui::Button::new(if running {
+                        "Cleaning…"
+                    } else {
+                        "Clean up now"
+                    }),
+                )
                 .clicked()
             {
                 let (tx, rx) = mpsc::channel();
