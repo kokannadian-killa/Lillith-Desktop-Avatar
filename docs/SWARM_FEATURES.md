@@ -239,7 +239,7 @@ Each batch is sized for **one worker**, names its **exact files**, and notes dep
 
 Scout (`scout`, S34) and Scribe (`scribe`, S35) are built into the swarm coordinator in `lillith-learn`. Both are added once to new and existing bot stores alongside existing bots. They can be edited or switched off like other bots. Existing edits are kept, and a bot that the user removes after saving the store is not added back.
 
-The planner can assign tasks to either bot by its id. When other bots are enabled, tasks without an assigned bot go to those other bots. If a plan named neither role, fallback plans do not assign these roles automatically unless no ordinary bot is enabled. Scout runs first, then the other bots, then Scribe.
+The planner can assign tasks to either bot by its id. When other bots are enabled, tasks without an assigned bot go to those other bots. Fallback plans assign tasks without naming a bot. Scout runs first, then the other bots, then Scribe.
 
 ### Scout
 
