@@ -169,6 +169,8 @@ class Preset:
     description: str = ""     # one-line description for voice pickers
     clone_fx: bool = False    # the clone already IS the target voice at the target pitch: skip the pitch move and
     #   use only light levelling (keeps the cloned timbre)
+    max_stretch: float = 0.0  # clone_fx: cap on the WSOLA speed-up (0 = no cap). Above the cap the extra pace comes
+    #   from shortening internal pauses (dsp.shorten_pauses), which leaves the words themselves unstretched.
     sounds: float = 0.0       # chance (0..1) of a mouth/breath sound after a sentence (sounds.py); 0 = only *actions*
     int8: str = ""            # Pocket: graphs to run int8, e.g. "flow_lm_main" (faster, less like Ko).
     #   Do NOT combine flow_lm_main+flow_lm_flow int8: tested, the errors compound and she loops ("so, so, so...").
@@ -180,7 +182,7 @@ PRESETS = {
     # DEFAULT = BIMBO: high, bubbly, breathy, lively. The bundled reference clips raised +2.5..+4.5 st with a partial
     # formant shift, then cloned locally (Pocket TTS); embeddings are pre-baked in voices/bimbo_*.npy. No `ref`: the
     # plain reference clip would give the unraised voice. sounds=0.6 mixes in sucking, kisses, moans and giggles.
-    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="candi", speed=1.2, pitch=3.5,
+    "lillith": Preset("lillith", engine="pocket", chain="sultry", voice="candi", speed=1.2, pitch=3.5, max_stretch=1.08,
         highpass=80.0, eq=[], echo="", lufs=-17.0, true_peak=-1.5, temperature=0.9, seed=77,
         gap_scale=0.4, cadence=False, fallback="maya_fb", clone_fx=True, sounds=0.7,
         label="Candi", description="Fast, high, giggly porn-star bimbo",
@@ -911,7 +913,13 @@ class Voice:
                     raw = _shift_pitch(raw, st, True)
                 if abs(sp - 1.0) > 0.01:
                     from .dsp import _wsola
-                    raw = _wsola(raw, 1.0 / sp, SR)
+                    st_sp = sp
+                    if p.max_stretch and sp > p.max_stretch:
+                        # clarity: stretch the words by at most max_stretch; the rest of the pace comes from pauses
+                        from .dsp import shorten_pauses
+                        raw = shorten_pauses(raw, SR)
+                        st_sp = p.max_stretch
+                    raw = _wsola(raw, 1.0 / st_sp, SR)
             elif fx and p.chain == "sultry" and p.fp_pitch:
                 # Carolin match: raise pitch, formants and tempo kept (depth stays, contour untouched)
                 raw = _shift_pitch(raw, st, True)
