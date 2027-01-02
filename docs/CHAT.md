@@ -33,9 +33,13 @@ You can also build it from source: `cmake -B build && cmake --build build --conf
 ## 2. Get a GGUF model
 
 **One click (recommended):** Settings → **Brain** → **Pick model** →
-**↓ Download Dolphin 3.0 Llama 3.1 8B abliterated (Q4_K_M) · 4.9 GB**
-(recommended), the faster **Dolphin 3.0 Llama 3.2 3B (Q4_K_M) · 2.0 GB**, or
-the optional **Dolphin 3.0 Llama 3.1 8B (Q4_K_M) · 4.9 GB**. All are uncensored Dolphin 3.0 fine-tunes (the abliterated one also
+**↓ Download Dolphin 3.0 Llama 3.1 8B abliterated (Q4_K_M) · 4.9 GB**,
+the faster **Dolphin 3.0 Llama 3.2 3B (Q4_K_M) · 2.0 GB**, or
+the optional **Dolphin 3.0 Llama 3.1 8B (Q4_K_M) · 4.9 GB**. The one marked
+"recommended for this computer" is chosen locally: the 3B on a slower
+CPU-only PC (low-power laptop CPU, 4 physical cores or fewer, 16 GB of RAM
+or less, or unknown hardware, with no discrete GPU), the abliterated 8B on
+other PCs. All are uncensored Dolphin 3.0 fine-tunes (the abliterated one also
 has its refusal direction removed; no ~3B abliterated Dolphin exists), pinned to one Hugging Face commit and
 checked against their sha256 (`crates/lillith-setup/src/download.rs`, `catalog`; the
 exact files are listed in INSTALL.md). The download:

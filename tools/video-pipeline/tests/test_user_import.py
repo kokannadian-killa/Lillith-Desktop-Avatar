@@ -349,5 +349,155 @@ class Units(unittest.TestCase):
         self.assertLess(ui.rss_mb(), base + 180)      # the importer itself never held it
 
 
+class CloseLoopHelpers(unittest.TestCase):
+    """No ffmpeg: loop-close + temporal matte helpers on synthetic cells."""
+
+    @staticmethod
+    def _ui():
+        sys.path.insert(0, str(TOOL.parent))
+        import user_import
+        return user_import
+
+    @staticmethod
+    def _rect(x0, y0, x1, y1, col=(200, 160, 140), a=255):
+        import numpy as np
+        c = np.zeros((400, 400, 4), np.uint8); c[y0:y1, x0:x1, :3] = col; c[y0:y1, x0:x1, 3] = a
+        return c
+
+    @staticmethod
+    def _body():
+        import numpy as np, cv2
+        c = np.zeros((400, 400, 4), np.uint8)
+        cv2.ellipse(c, (200, 250), (60, 130), 0, 0, 360, (200, 160, 140, 255), -1)
+        cv2.circle(c, (200, 80), 40, (220, 180, 160, 255), -1)
+        return c
+
+    def test_close_when_ends_match(self):
+        ui = self._ui()
+        cells = [self._rect(150, 100, 250, 300) for _ in range(20)]
+        out, looping = ui.close_loop_if_near(cells)
+        self.assertTrue(looping)
+        self.assertEqual(len(out), 20)
+
+    def test_one_shot_when_ends_differ(self):
+        ui = self._ui()
+        cells = [self._rect(150, 100, 250, 300) for _ in range(20)]
+        cells[-1] = self._rect(20, 20, 80, 80, (10, 10, 10))
+        out, looping = ui.close_loop_if_near(cells)
+        self.assertFalse(looping)
+        for a, b in zip(out, cells):
+            self.assertTrue((a == b).all())          # one-shot output is untouched
+
+    def test_crossfade_weight_grows_toward_the_end(self):
+        import numpy as np
+        ui = self._ui()
+        cells = [self._rect(150, 100, 250, 300, (100, 100, 100)) for _ in range(20)]
+        # tail drifts but stays near frame 0; last frame is close to frame 0
+        for k, v in zip(range(16, 20), (116, 114, 112, 110)):
+            cells[k] = self._rect(150, 100, 250, 300, (v, v, v))
+        out, looping = ui.close_loop_if_near(cells)
+        self.assertTrue(looping)
+        w = []
+        for k in range(16, 20):
+            o, v = int(out[k][200, 200, 0]), int(cells[k][200, 200, 0])
+            w.append((v - o) / (v - 100))             # share of frame 0 mixed in
+        self.assertEqual(w, sorted(w), w)             # grows toward the end
+        self.assertGreater(w[-1], w[0])
+        self.assertAlmostEqual(w[-1], 0.8, delta=0.05)  # last frame is closest to frame 0
+        self.assertAlmostEqual(w[0], 0.2, delta=0.05)
+        for k in range(0, 16):
+            self.assertTrue((out[k] == cells[k]).all())
+
+    def test_moved_hand_does_not_pass_as_match(self):
+        import cv2
+        ui = self._ui()
+        for w in (8, 12, 24):
+            cells = [self._body() for _ in range(20)]
+            a = self._body(); cv2.rectangle(a, (138 - w, 200), (138, 200 + w), (220, 180, 160, 255), -1)
+            b = self._body(); cv2.rectangle(b, (262, 200), (262 + w, 200 + w), (220, 180, 160, 255), -1)
+            cells[0], cells[-1] = a, b
+            mean, local = ui.seam_distance(a, b)
+            self.assertLessEqual(mean, 18.0, (w, mean))   # the old mean-only check would have closed this
+            _, looping = ui.close_loop_if_near(cells)
+            self.assertFalse(looping, (w, mean, local))
+
+    def test_small_shift_still_closes(self):
+        import numpy as np
+        ui = self._ui()
+        cells = [self._body() for _ in range(20)]
+        cells[-1] = np.roll(self._body(), 1, axis=1)
+        _, looping = ui.close_loop_if_near(cells)
+        self.assertTrue(looping)
+
+    def test_zoomed_tail_frame_is_not_dragged_to_frame_0(self):
+        import cv2
+        ui = self._ui()
+        body = self._body()
+        cells = [body.copy() for _ in range(16)]
+        # cleavage zoom still easing out 4 frames from the end (N=16: zoom 1.4 there), ends match
+        M = cv2.getRotationMatrix2D((200, 200), 0, 1.4)
+        cells[12] = cv2.warpAffine(body, M, (400, 400), flags=cv2.INTER_LINEAR)
+        out, looping = ui.close_loop_if_near(cells)
+        self.assertTrue(looping)
+        self.assertTrue((out[12] == cells[12]).all())
+        self.assertEqual(len(out), 16)
+
+    def test_temporal_never_eats_coverage(self):
+        ui = self._ui()
+        cells = [self._rect(100, 100, 200, 200, (180, 180, 180), 200) for _ in range(5)]
+        cells[2][150:160, 150:160, 3] = 255  # brighter coverage mid
+        out = ui.temporal_matte_smooth(cells)
+        self.assertGreaterEqual(int(out[2][155, 155, 3]), 255)
+        for k in range(5):
+            self.assertTrue((out[k][..., 3] >= cells[k][..., 3]).all())
+
+    def test_no_ghosting_on_a_moving_shape(self):
+        import numpy as np
+        ui = self._ui()
+        cells = []
+        for k in range(6):
+            c = self._rect(150, 100, 250, 300)
+            c[200:230, 40 + 30 * k:60 + 30 * k, :3] = (220, 180, 160); c[200:230, 40 + 30 * k:60 + 30 * k, 3] = 255
+            cells.append(c)
+        # interior colour changes every frame
+        for k, c in enumerate(cells):
+            c[150:170, 180:220, :3] = (100 + 30 * k, 100, 100)
+        out = ui.temporal_matte_smooth(cells)
+        for k in range(6):
+            self.assertTrue((out[k] == cells[k]).all(), k)   # no 25% trail, no interior blur
+        self.assertEqual(len(out), 6)
+
+    def test_single_frame_dropout_is_filled(self):
+        ui = self._ui()
+        cells = [self._rect(150, 100, 250, 300) for _ in range(5)]
+        cells[2][150:160, 180:190, :] = 0                     # one-frame matte hole
+        cells[2][250:256, 200:206, 3] = 100                   # one-frame partial dropout
+        out = ui.temporal_matte_smooth(cells)
+        self.assertGreaterEqual(int(out[2][155, 185, 3]), 250)
+        self.assertTrue((abs(out[2][155, 185, :3].astype(int) - [200, 160, 140]) <= 2).all())
+        self.assertGreaterEqual(int(out[2][252, 202, 3]), 250)
+        for k in (0, 1, 3, 4):
+            self.assertTrue((out[k] == cells[k]).all())
+
+    def test_outline_gaps_and_outside_background_are_not_filled(self):
+        import numpy as np, cv2
+        ui = self._ui()
+        def figure(notch):
+            c = self._body()
+            cv2.rectangle(c, (262, 150), (282, 300), (60, 40, 60, 255), -1)   # arm beside the body
+            cv2.rectangle(c, (250, 290), (282, 305), (60, 40, 60, 255), -1)   # hand closes the gap at the bottom
+            if notch:
+                c[240:250, 140:146, :] = 0                                     # bite from outside into the body edge
+            return c
+        cells = [figure(False) for _ in range(5)]
+        cells[2] = figure(True)
+        # one-frame loss of the arm/body gap edge and an outside bite: neighbours agree, centre differs
+        gap = np.zeros((400, 400), bool); gap[200:230, 251:261] = True
+        cells[2][gap] = 0
+        out = ui.temporal_matte_smooth(cells)
+        self.assertTrue((out[2][gap] == cells[2][gap]).all())          # enclosed gap between arm and body stays open
+        self.assertTrue((out[2][240:250, 140:146] == 0).all())         # outside background is never filled
+
+
 if __name__ == '__main__':
     unittest.main()

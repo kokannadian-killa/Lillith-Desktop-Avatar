@@ -115,10 +115,45 @@ pub enum FootprintError {
 }
 
 /// Checks whether path is protected and must NEVER be cleaned or deleted by Balam.
+/// Refuses any symlink component below `env.home` (or anywhere along the path if outside
+/// `env.home`), and checks both lexical and resolved paths against every protection rule.
 pub fn protected_privacy_reason(path: &Path, env: &FootprintEnv) -> Option<String> {
-    let abs = normalize_path(path);
+    if let Some(sym) = symlink_component_below(path, Some(&env.home)) {
+        return Some(format!(
+            "{} contains symlink {} (symlinks are never followed for cleanup)",
+            path.display(),
+            sym.display()
+        ));
+    }
 
-    if let Some(reason) = protected_reason(&abs, Some(&env.lillith_data_dir)) {
+    let abs = normalize_path(path);
+    if let Some(reason) = protected_privacy_reason_for(&abs, env, false) {
+        return Some(reason);
+    }
+
+    let resolved = resolve_path(path);
+    if let Some(reason) = protected_privacy_reason_for(&resolved, env, true) {
+        return Some(reason);
+    }
+
+    None
+}
+
+fn protected_privacy_reason_for(
+    abs: &Path,
+    env: &FootprintEnv,
+    use_resolved_env: bool,
+) -> Option<String> {
+    let env_dir = |p: &Path| {
+        if use_resolved_env {
+            resolve_path(p)
+        } else {
+            normalize_path(p)
+        }
+    };
+
+    let data_dir = env_dir(&env.lillith_data_dir);
+    if let Some(reason) = protected_reason(abs, Some(&data_dir)) {
         return Some(reason);
     }
 
@@ -127,14 +162,14 @@ pub fn protected_privacy_reason(path: &Path, env: &FootprintEnv) -> Option<Strin
         (&env.lillith_data_dir, "Lillith memory, data and audit logs"),
         (&env.models_dir, "local AI models"),
     ] {
-        let norm = normalize_path(dir);
+        let norm = env_dir(dir);
         if abs.starts_with(&norm) {
             return Some(format!("{} is protected ({})", abs.display(), label));
         }
     }
 
     if let Some(rt) = &env.xdg_runtime_dir {
-        let stop_dir = normalize_path(&rt.join("lillith"));
+        let stop_dir = env_dir(&rt.join("lillith"));
         if abs.starts_with(&stop_dir) {
             return Some(format!(
                 "{} is protected (Lillith stop barrier / runtime state)",
@@ -207,7 +242,7 @@ pub fn protected_privacy_reason(path: &Path, env: &FootprintEnv) -> Option<Strin
         "Music",
         "Projects",
     ] {
-        let protected_dir = normalize_path(&env.home.join(folder));
+        let protected_dir = env_dir(&env.home.join(folder));
         if abs.starts_with(&protected_dir) {
             return Some(format!(
                 "{} is protected (personal {} folder)",
@@ -295,7 +330,9 @@ pub fn scan_footprint(env: &FootprintEnv) -> Vec<FootprintItem> {
             ];
 
             for (id, category, label, path) in candidates {
-                if !path.exists() {
+                if symlink_component_below(&path, Some(&env.home)).is_some()
+                    || std::fs::symlink_metadata(&path).is_err()
+                {
                     continue;
                 }
                 if protected_privacy_reason(&path, env).is_some() {
@@ -335,7 +372,10 @@ pub fn scan_footprint(env: &FootprintEnv) -> Vec<FootprintItem> {
                 ),
             ];
             for (id, category, label, path) in win_candidates {
-                if !path.exists() || protected_privacy_reason(&path, env).is_some() {
+                if symlink_component_below(&path, Some(&env.home)).is_some()
+                    || std::fs::symlink_metadata(&path).is_err()
+                    || protected_privacy_reason(&path, env).is_some()
+                {
                     continue;
                 }
                 let (size_bytes, file_count) = measure_path(&path);
@@ -393,6 +433,16 @@ pub fn plan_footprint_cleanup(
     }
 
     let manifest = DeletionManifest::build(&paths, Some(&env.lillith_data_dir))?;
+    for root in &manifest.roots {
+        if let Some(reason) = protected_privacy_reason(root, env) {
+            return Err(FootprintError::ProtectedPath(reason));
+        }
+    }
+    for entry in &manifest.entries {
+        if let Some(reason) = protected_privacy_reason(&entry.path, env) {
+            return Err(FootprintError::ProtectedPath(reason));
+        }
+    }
     let requires_permanent_phrase = active.iter().any(|i| i.permanent_history);
     let required_phrase = manifest.phrase();
 
@@ -423,6 +473,16 @@ pub fn execute_footprint_cleanup(
             return Err(FootprintError::ProtectedPath(reason));
         }
     }
+    for root in &plan.manifest.roots {
+        if let Some(reason) = protected_privacy_reason(root, env) {
+            return Err(FootprintError::ProtectedPath(reason));
+        }
+    }
+    for entry in &plan.manifest.entries {
+        if let Some(reason) = protected_privacy_reason(&entry.path, env) {
+            return Err(FootprintError::ProtectedPath(reason));
+        }
+    }
 
     if plan.requires_permanent_phrase {
         if mode != DeleteMode::Permanent {
@@ -430,8 +490,9 @@ pub fn execute_footprint_cleanup(
                 expected: plan.required_phrase.clone(),
             });
         }
-        let phrase = typed_phrase.unwrap_or("").trim();
-        if phrase != plan.required_phrase {
+        let typed = normalize_phrase(typed_phrase.unwrap_or(""));
+        let expected = normalize_phrase(&plan.required_phrase);
+        if expected.is_empty() || typed != expected {
             return Err(FootprintError::PermanentPhraseRequired {
                 expected: plan.required_phrase.clone(),
             });
@@ -486,6 +547,95 @@ fn measure_path(path: &Path) -> (u64, usize) {
         }
     }
     (bytes, count)
+}
+
+/// Matches `lillith_theme::egui_deletion::phrase_matches` and `DeletionSignature::sign`:
+/// collapses whitespace and uppercases, without loosening confirmation.
+fn normalize_phrase(s: &str) -> String {
+    s.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_uppercase()
+}
+
+/// Returns the first symlink component along `path` below `trusted_root` (or along the
+/// entire path if `path` is not under `trusted_root`).
+fn symlink_component_below(path: &Path, trusted_root: Option<&Path>) -> Option<PathBuf> {
+    use std::path::Component;
+    if let Some(root) = trusted_root {
+        let resolved_root = resolve_path(root);
+        let matched = path
+            .strip_prefix(root)
+            .ok()
+            .map(|rel| (root.to_path_buf(), rel))
+            .or_else(|| {
+                path.strip_prefix(&resolved_root)
+                    .ok()
+                    .map(|rel| (resolved_root.clone(), rel))
+            });
+        if let Some((mut cur, rel)) = matched {
+            if rel.as_os_str().is_empty() {
+                if std::fs::symlink_metadata(&cur).is_ok_and(|m| m.file_type().is_symlink()) {
+                    return Some(cur);
+                }
+                return None;
+            }
+            for c in rel.components() {
+                match c {
+                    Component::CurDir => {}
+                    Component::ParentDir => {
+                        cur.pop();
+                    }
+                    other => {
+                        cur.push(other.as_os_str());
+                        if std::fs::symlink_metadata(&cur).is_ok_and(|m| m.file_type().is_symlink())
+                        {
+                            return Some(cur);
+                        }
+                    }
+                }
+            }
+            return None;
+        }
+    }
+    let mut cur = PathBuf::new();
+    for c in path.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                cur.pop();
+            }
+            other => {
+                cur.push(other.as_os_str());
+                if std::fs::symlink_metadata(&cur).is_ok_and(|m| m.file_type().is_symlink()) {
+                    return Some(cur);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Resolves symlinks on `path` (or its nearest existing ancestor) for protection checks.
+fn resolve_path(path: &Path) -> PathBuf {
+    if let Ok(c) = std::fs::canonicalize(path) {
+        return c;
+    }
+    let mut cur = path.to_path_buf();
+    let mut suffix = Vec::new();
+    while let Some(name) = cur.file_name() {
+        suffix.push(name.to_os_string());
+        if !cur.pop() {
+            break;
+        }
+        if let Ok(mut base) = std::fs::canonicalize(&cur) {
+            for part in suffix.into_iter().rev() {
+                base.push(part);
+            }
+            return normalize_path(&base);
+        }
+    }
+    normalize_path(path)
 }
 
 fn normalize_path(path: &Path) -> PathBuf {

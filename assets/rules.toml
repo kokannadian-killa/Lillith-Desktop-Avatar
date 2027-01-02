@@ -95,6 +95,22 @@ cooldown_s = 5.0
 source = "/sys/class/backlight inotify or org.kde.Solid.PowerManagement"
 status = "ART"
 
+[[rule]]
+event = "battery.charging"
+pose = "drive_eject"
+priority = 40
+cooldown_s = 60.0
+source = "lillith-sense monitor: discharging -> AC / charging (power_supply, GetSystemPowerStatus)"
+status = "SPEC"
+
+[[rule]]
+event = "disk.full"
+pose = "recycle"
+priority = 60
+cooldown_s = 600.0
+source = "lillith-sense monitor: root / system drive usage (statvfs, GetDiskFreeSpaceExW)"
+status = "SPEC"
+
 # ── Network ───────────────────────────────────────────────────────────────
 [[rule]]
 event = "net.lost"
@@ -662,6 +678,8 @@ status = "PY-missing"
 "vpn.up"               = "event_vpn_up"  # *
 "hotspot.on"           = "event_hotspot_on"
 "usb.added"            = "event_usb_added"
+"battery.charging"     = "event_usb_added"     # charger plugged in: she waves at the plug icon (existing clip)
+"disk.full"            = "event_recycle_bin"   # disk nearly full: she points at the bin, time to clear space (existing clip)
 "clipboard.cut"        = "event_clipboard_cut"  # *
 "start_menu.opened"    = "event_start_menu_opened"  # *
 "search.opened"        = "event_search_opened"

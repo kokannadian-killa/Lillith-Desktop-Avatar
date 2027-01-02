@@ -34,6 +34,9 @@ final class Prefs {
     /** Last idle memory compaction (epoch ms). */
     static final String KEY_MEMORY_COMPACT_MS = "memory_compact_ms";
 
+    /** Selected voice key (VoiceChoices); unset = Candi ("lillith"). */
+    static final String KEY_VOICE = "voice_choice";
+
     private Prefs() {}
 
     static SharedPreferences get(Context c) {
@@ -67,5 +70,14 @@ final class Prefs {
     static String pinnedClip(Context c) {
         String n = get(c).getString(KEY_PINNED_CLIP, null);
         return n == null || n.isEmpty() ? null : n;
+    }
+
+    /** The chosen voice key (a known one; else the default, Candi). */
+    static String voiceChoice(Context c) {
+        return com.kokannadian.lillith.voice.VoiceChoices.byKey(get(c).getString(KEY_VOICE, null)).key;
+    }
+
+    static void setVoiceChoice(Context c, String key) {
+        get(c).edit().putString(KEY_VOICE, com.kokannadian.lillith.voice.VoiceChoices.byKey(key).key).apply();
     }
 }

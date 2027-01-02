@@ -117,7 +117,7 @@ impl TabRegistry {
         bots_tab.set_dream_source(Box::new(crate::bots::LiveDream::new(&shared.config_path)));
         r.register(Box::new(bots_tab));
         r.register(Box::new(knowledge::KnowledgeTab::new(&shared.config_path)));
-        r.register(Box::new(about::AboutTab));
+        r.register(Box::new(about::AboutTab::new()));
         r.register(Box::new(quantumsec::QuantumSecTab::new()));
         // Offline & Entitlements (+ debug-only Dev Mode drawer).
         r.register(Box::new(offline::OfflineTab::new(shared)));

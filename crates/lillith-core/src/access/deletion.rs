@@ -173,15 +173,20 @@ impl DeletionManifest {
 /// One listing row: `  [dir]  /abs/path/` / `  1.2 MiB  /abs/file`.
 pub fn entry_line(e: &DeleteEntry) -> String {
     let indent = "  ".repeat(e.depth.min(12));
+    // Display only: control characters (line breaks included) in a file name or
+    // symlink target are written as \u{hex}, so one entry stays one row.
+    // Backslashes are left alone, and nothing about deletion, fingerprints,
+    // phrases, totals or the deletions log changes.
+    let shown = log_escape(&e.path.display().to_string());
     match e.kind {
-        EntryKind::Dir => format!("{indent}[dir]     {}/", e.path.display()),
+        EntryKind::Dir => format!("{indent}[dir]     {shown}/"),
         EntryKind::Symlink => {
             let t = std::fs::read_link(&e.path)
-                .map(|t| t.display().to_string())
+                .map(|t| log_escape(&t.display().to_string()))
                 .unwrap_or_default();
-            format!("{indent}[link]    {} -> {t}", e.path.display())
+            format!("{indent}[link]    {shown} -> {t}")
         }
-        _ => format!("{indent}{:>9} {}", human_size(e.size), e.path.display()),
+        _ => format!("{indent}{:>9} {shown}", human_size(e.size)),
     }
 }
 
@@ -935,7 +940,7 @@ mod tests {
         }
         let h = super::super::home().unwrap();
         assert!(matches!(
-            DeletionManifest::build(&[h.clone()], None),
+            DeletionManifest::build(std::slice::from_ref(&h), None),
             Err(ManifestError::Protected(_))
         ));
         assert!(matches!(
@@ -1097,5 +1102,53 @@ mod tests {
         let t = trash_date(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000));
         assert_eq!(t.len(), 19, "{t}");
         assert!(!t.ends_with('Z'));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn listing_keeps_one_row_per_entry_when_a_file_name_has_a_newline() {
+        let d = tmp("del-list-newline-name");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("a\n  0 B  FAKE-ROW.txt"), "x").unwrap();
+        std::fs::write(d.join("plain.txt"), "y").unwrap();
+        let m = DeletionManifest::build(std::slice::from_ref(&d), None).unwrap();
+        let l = m.listing();
+        let rows: Vec<&str> = l.lines().collect();
+        // dir + 2 files + totals
+        assert_eq!(rows.len(), m.entries.len() + 1, "{l:?}");
+        assert_eq!(m.entries.len(), 3);
+        assert!(
+            !rows
+                .iter()
+                .any(|r| r.trim_start().starts_with("0 B  FAKE-ROW.txt")),
+            "{l:?}"
+        );
+        assert!(l.contains("a\\u{a}  0 B  FAKE-ROW.txt"), "{l:?}");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn listing_keeps_one_row_per_entry_when_a_symlink_target_has_a_newline() {
+        let d = tmp("del-list-newline-target");
+        std::fs::create_dir_all(&d).unwrap();
+        std::os::unix::fs::symlink("elsewhere\n  0 B  /fake/target.txt", d.join("link")).unwrap();
+        std::fs::write(d.join("plain.txt"), "y").unwrap();
+        let m = DeletionManifest::build(std::slice::from_ref(&d), None).unwrap();
+        let l = m.listing();
+        let rows: Vec<&str> = l.lines().collect();
+        assert_eq!(m.entries.len(), 3);
+        assert_eq!(rows.len(), m.entries.len() + 1, "{l:?}");
+        assert!(
+            !rows
+                .iter()
+                .any(|r| r.trim_start().starts_with("0 B  /fake/target.txt")),
+            "{l:?}"
+        );
+        assert!(
+            l.contains("elsewhere\\u{a}  0 B  /fake/target.txt"),
+            "{l:?}"
+        );
+        let _ = std::fs::remove_dir_all(&d);
     }
 }
