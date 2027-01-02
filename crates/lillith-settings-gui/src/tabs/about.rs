@@ -345,7 +345,7 @@ fn lean_cleanup_command(
     script: &std::path::Path,
     user_dir: Option<&std::path::Path>,
 ) -> std::process::Command {
-    let mut cmd = std::process::Command::new("bash");
+    let mut cmd = lillith_core::proc::command("bash");
     cmd.arg(script).arg("--clean-now");
     if let Some(dir) = user_dir {
         cmd.env("LILLITH_KEEP_BIN_DIR", dir);

@@ -499,7 +499,6 @@ pub fn validate_download_url(url: &str) -> Result<(), UpdateError> {
 #[cfg(target_os = "linux")]
 fn download_validated(url: &str, dest: &Path, resume: bool) -> Result<(), UpdateError> {
     use std::fs::{self, OpenOptions};
-    use std::process::Command;
 
     validate_download_url(url)?;
     let mut header_name = dest.as_os_str().to_os_string();
@@ -511,7 +510,7 @@ fn download_validated(url: &str, dest: &Path, resume: bool) -> Result<(), Update
             validate_download_url(&current)?;
             let before = fs::metadata(dest).ok().map(|m| m.len());
             let _ = fs::remove_file(&headers);
-            let mut cmd = Command::new("curl");
+            let mut cmd = crate::proc::command("curl");
             cmd.args(["-fsS", "--globoff", "--proto", "=https"]);
             if resume {
                 cmd.args(["-C", "-", "--retry", "10"]);
@@ -529,7 +528,7 @@ fn download_validated(url: &str, dest: &Path, resume: bool) -> Result<(), Update
             let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
             let redirect = matches!(code.as_str(), "301" | "302" | "303" | "307" | "308");
             // curl exits with 33 when a resumed request receives GitHub's redirect.
-            if !(redirect && out.status.code() == Some(33)) && !out.stderr.is_empty() {
+            if !(out.stderr.is_empty() || (redirect && out.status.code() == Some(33))) {
                 eprint!("{}", String::from_utf8_lossy(&out.stderr));
             }
             let header_text = fs::read_to_string(&headers).unwrap_or_default();
@@ -553,7 +552,7 @@ fn download_validated(url: &str, dest: &Path, resume: bool) -> Result<(), Update
                     .filter_map(|l| l.split_once(':'))
                     .filter(|(k, _)| k.eq_ignore_ascii_case("location"))
                     .map(|(_, v)| v.trim().to_string())
-                    .last()
+                    .next_back()
                     .ok_or_else(|| {
                         UpdateError::Install("download redirect has no location".into())
                     })?;
@@ -636,7 +635,6 @@ fn lean_disabled() -> bool {
 pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, UpdateError> {
     #[cfg(target_os = "linux")]
     {
-        use std::process::Command;
         if let Some(url) = candidate.installer_url.as_deref() {
             validate_download_url(url)?;
         }
@@ -654,7 +652,7 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
         bins.push(PathBuf::from("/opt/lillith/launch/lillith-update"));
         for bin in bins {
             if bin.is_file() {
-                let mut cmd = Command::new(&bin);
+                let mut cmd = crate::proc::command(&bin);
                 cmd.args(["--tag", &candidate.tag_name, "--yes"]);
                 if skip_lean {
                     cmd.arg("--no-lean");
@@ -701,7 +699,7 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
         let Some(want) = want else {
             return Err(UpdateError::Install("SHA256SUMS has no Lillith-Install.sh entry".into()));
         };
-        let sum_out = Command::new("sha256sum")
+        let sum_out = crate::proc::command("sha256sum")
             .arg(&script)
             .output()
             .map_err(|e| UpdateError::Install(e.to_string()))?;
@@ -719,7 +717,7 @@ pub fn run_approved_update(candidate: &UpdateCandidate) -> Result<String, Update
                 "checksum mismatch for installer (got {got}, expected {want})"
             )));
         }
-        let mut cmd = Command::new("bash");
+        let mut cmd = crate::proc::command("bash");
         cmd.arg(&script).arg("--yes");
         if skip_lean {
             cmd.arg("--no-lean");
