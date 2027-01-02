@@ -470,12 +470,12 @@ class CloseLoopHelpers(unittest.TestCase):
     def test_single_frame_dropout_is_filled(self):
         ui = self._ui()
         cells = [self._rect(150, 100, 250, 300) for _ in range(5)]
-        cells[2][150:160, 180:190, :] = 0                     # one-frame matte hole
+        cells[2][180:190, 180:190, :] = 0                     # one-frame interior matte hole
         cells[2][250:256, 200:206, 3] = 100                   # one-frame partial dropout
         out = ui.temporal_matte_smooth(cells)
-        self.assertGreaterEqual(int(out[2][155, 185, 3]), 250)
-        self.assertTrue((abs(out[2][155, 185, :3].astype(int) - [200, 160, 140]) <= 2).all())
-        self.assertGreaterEqual(int(out[2][252, 202, 3]), 250)
+        self.assertGreaterEqual(int(out[2][185, 185, 3]), 250)
+        self.assertTrue((abs(out[2][185, 185, :3].astype(int) - [200, 160, 140]) <= 2).all())
+        self.assertEqual(int(out[2][252, 202, 3]), 100)        # partial alpha is never raised
         for k in (0, 1, 3, 4):
             self.assertTrue((out[k] == cells[k]).all())
 
@@ -497,6 +497,30 @@ class CloseLoopHelpers(unittest.TestCase):
         out = ui.temporal_matte_smooth(cells)
         self.assertTrue((out[2][gap] == cells[2][gap]).all())          # enclosed gap between arm and body stays open
         self.assertTrue((out[2][240:250, 140:146] == 0).all())         # outside background is never filled
+
+
+    def test_partial_alpha_edges_are_not_raised(self):
+        ui = self._ui()
+        cells = [self._rect(150, 100, 250, 300) for _ in range(5)]
+        cells[2][180:220, 150, 3] = 90                         # soft pixel on the left outline
+        cells[2][180:220, 249, 3] = 140                        # soft pixel on the right outline
+        out = ui.temporal_matte_smooth(cells)
+        self.assertTrue((out[2] == cells[2]).all())
+
+    def test_hair_face_gap_is_not_filled(self):
+        """A narrow enclosed gap whose neighbours stay open, except one flickered pixel, stays open."""
+        import numpy as np
+        ui = self._ui()
+        def figure():
+            c = self._rect(120, 80, 280, 340)
+            c[150:190, 170:176, :] = 0                         # gap between hair and face
+            return c
+        cells = [figure() for _ in range(5)]
+        # neighbours keep the gap; only the top pixel of the gap is covered there, and missing here
+        cells[1][150, 170:176, :] = cells[1][140, 170:176, :]
+        cells[3][150, 170:176, :] = cells[3][140, 170:176, :]
+        out = ui.temporal_matte_smooth(cells)
+        self.assertTrue((out[2][150:190, 170:176] == cells[2][150:190, 170:176]).all())
 
 
 if __name__ == '__main__':
