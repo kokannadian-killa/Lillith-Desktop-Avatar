@@ -24,7 +24,10 @@ fn tmp(name: &str) -> PathBuf {
 }
 
 fn text(m: &[Message]) -> String {
-    m.iter().map(|x| x.content.clone()).collect::<Vec<_>>().join("\n")
+    m.iter()
+        .map(|x| x.content.clone())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Planner: two tasks, "alpha" and "beta". Workers follow `worker`.
@@ -99,7 +102,11 @@ fn history_saves_runs_privately_and_skips_corrupt_entries() {
     assert_eq!(e.outcome, RunOutcome::Finished);
     assert_eq!(e.tasks.len(), 2);
     assert!(e.tasks.iter().all(|t| t.output.contains("wrote it")));
-    assert!(e.produced.iter().any(|f| f == "out.txt"), "{:?}", e.produced);
+    assert!(
+        e.produced.iter().any(|f| f == "out.txt"),
+        "{:?}",
+        e.produced
+    );
 
     #[cfg(unix)]
     {
@@ -123,9 +130,17 @@ fn history_saves_runs_privately_and_skips_corrupt_entries() {
     std::os::unix::fs::symlink("/etc/hostname", hdir.join("glink.json")).unwrap();
     let l = history::list(&store_dir);
     assert_eq!(l.entries.len(), 2);
-    assert!(l.notes.iter().any(|n| n.contains("gbroken.json")), "{:?}", l.notes);
+    assert!(
+        l.notes.iter().any(|n| n.contains("gbroken.json")),
+        "{:?}",
+        l.notes
+    );
     #[cfg(unix)]
-    assert!(l.notes.iter().any(|n| n.contains("glink.json")), "{:?}", l.notes);
+    assert!(
+        l.notes.iter().any(|n| n.contains("glink.json")),
+        "{:?}",
+        l.notes
+    );
 
     // A symlinked history folder is refused.
     #[cfg(unix)]
@@ -136,7 +151,11 @@ fn history_saves_runs_privately_and_skips_corrupt_entries() {
         std::os::unix::fs::symlink(&hdir, sd.join("history")).unwrap();
         let l = history::list(&sd);
         assert!(l.entries.is_empty());
-        assert!(l.notes.iter().any(|n| n.contains("symlink")), "{:?}", l.notes);
+        assert!(
+            l.notes.iter().any(|n| n.contains("symlink")),
+            "{:?}",
+            l.notes
+        );
     }
 }
 
@@ -157,7 +176,10 @@ impl Approvals for HoldingCards {
         let end = Instant::now() + Duration::from_secs(20);
         while Instant::now() < end {
             if c.is_cancelled() {
-                self.returned_cancelled.lock().unwrap().push(r.task_id.clone());
+                self.returned_cancelled
+                    .lock()
+                    .unwrap()
+                    .push(r.task_id.clone());
                 return BatchAnswer::Cancelled;
             }
             std::thread::sleep(Duration::from_millis(5));
@@ -200,11 +222,18 @@ fn cancel_one_task_leaves_the_other_running_and_withdraws_its_card() {
     });
     let rep = c.run_goal("proj", "two things").unwrap();
     let cancelled = canceller.join().unwrap().expect("alpha asked for a card");
-    assert!(!run_cancel.is_cancelled(), "cancelling one task is not Stop all");
+    assert!(
+        !run_cancel.is_cancelled(),
+        "cancelling one task is not Stop all"
+    );
     let a = rep.tasks.iter().find(|t| t.task_id == cancelled).unwrap();
     assert_eq!(a.state, TaskState::Cancelled, "{rep:?}");
     assert_eq!(a.result, "cancelled");
-    let others: Vec<_> = rep.tasks.iter().filter(|t| t.task_id != cancelled).collect();
+    let others: Vec<_> = rep
+        .tasks
+        .iter()
+        .filter(|t| t.task_id != cancelled)
+        .collect();
     assert_eq!(others.len(), 1);
     assert_eq!(others[0].state, TaskState::Done, "{rep:?}");
     assert!(cards
@@ -230,7 +259,10 @@ fn cancel_a_queued_task_before_it_starts() {
     assert!(controls.cancel_task("g1-2"));
     let t = Cancel::with_kill_switch_probe(Arc::new(|| false)).child();
     controls.register("g1-2", t.clone());
-    assert!(t.is_cancelled(), "a task cancelled while queued starts cancelled");
+    assert!(
+        t.is_cancelled(),
+        "a task cancelled while queued starts cancelled"
+    );
     let other = Cancel::with_kill_switch_probe(Arc::new(|| false)).child();
     controls.register("g1-1", other.clone());
     assert!(!other.is_cancelled(), "other tasks are untouched");
