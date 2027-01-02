@@ -13,7 +13,7 @@ Pipeline (docs/VIDEO_IMPORT.md has the full contract):
   zoom    zoom_tease.py placement + slow cleavage zoom (same smoothstep ease-in/hold/ease-out, zmax 1.8) onto the
           400x400 canvas, anchor (200, 392), scale 0.54, premultiplied INTER_AREA downscale, nothing below row 392
   clean   matte_clean.clean_cell (tools/matte-clean, v6) per cell, then cellfix.post (holefill -> edgefix ->
-          pocketfill against the pre-clean cell -> holefill: holefill is the last image step)
+          pocketfill against the pre-clean cell -> holefill), then one-frame dropout fill + optional loop close)
   encode  sheet + json + alpha-packed H.264 mp4 exactly like pack_mp4.py (crf 16, 800x400, no B-frames)
   qa      qa_all.py --white-edge --mp4 and fringeqa.py (FQA_ALL=1) on the candidate dir
 
@@ -29,7 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-VERSION = 'user_import 1'
+VERSION = 'user_import 1.1'
 EXTS = {'.mp4', '.m4v', '.gif', '.webm', '.mov'}
 CANVAS, BASELINE, ANCHOR_X = 400, 392, 200
 FPS = 12
@@ -803,6 +803,109 @@ def zoom_curve(N, zmax):
     return zs, us, ks
 
 
+
+def _prem(c):
+    import numpy as np
+    a = c[..., 3:4].astype(np.float32) / 255.0
+    return np.concatenate([c[..., :3].astype(np.float32) * a, c[..., 3:4].astype(np.float32)], -1)
+
+
+def _unprem(p):
+    import numpy as np
+    a = np.clip(p[..., 3:4], 0, 255)
+    rgb = np.where(a > 1e-3, p[..., :3] * 255.0 / np.maximum(a, 1e-3), 0)
+    o = np.dstack([np.clip(rgb, 0, 255), np.clip(a[..., 0], 0, 255)]).round().astype(np.uint8)
+    o[o[..., 3] == 0] = 0
+    return o
+
+
+FLICKER_AGREE = 32.0   # neighbours "agree" when their premultiplied RGBA differ by at most this (0-255)
+FLICKER_DROP = 48.0    # centre counts as a dropout when its alpha is at least this far below both neighbours
+FLICKER_MAX_HOLE = 150  # largest enclosed background hole (px) treated as a one-frame dropout
+SEAM_LOCAL_MAX = 96.0  # a 12x12 window whose mean max-channel difference exceeds this is a visibly changed part
+
+
+def temporal_matte_smooth(cells, taps=3):
+    """Repair single-frame matte dropouts only. A pixel is filled from the average of its two neighbours
+    only where both neighbours are covered and agree with each other (premultiplied RGBA within
+    FLICKER_AGREE) and the centre frame is clearly less covered than both (by FLICKER_DROP). Moving
+    edges, where the neighbours disagree, and interior colour are left untouched, so nothing ghosts or
+    blurs. Background that connects to the outside of the figure, and enclosed gaps larger than
+    FLICKER_MAX_HOLE px, are never filled, so the outline does not grow. Coverage is never reduced.
+    Ends are left as-is (loop close may rewrite them)."""
+    import numpy as np
+    if len(cells) < 3 or taps < 3:
+        return cells
+    out = list(cells)
+    for i in range(1, len(cells) - 1):
+        pp, pc, pn = _prem(cells[i - 1]), _prem(cells[i]), _prem(cells[i + 1])
+        agree = np.abs(pp - pn).max(-1) <= FLICKER_AGREE
+        ap, ac, an = pp[..., 3], pc[..., 3], pn[..., 3]
+        drop = agree & (np.minimum(ap, an) > 16) & (ac <= np.minimum(ap, an) - FLICKER_DROP)
+        if drop.any():
+            # Only repair dropouts inside the figure: a background pixel (alpha <= 16) is filled only if it
+            # belongs to a small enclosed hole. Background that connects to the outside, and large enclosed
+            # gaps (between an arm and the body, between hair strands), are real background: filling them
+            # grows spikes and bumps on the outline.
+            import cv2
+            bg = (cells[i][..., 3] <= 16).astype(np.uint8)
+            nlab, lab, st, _ = cv2.connectedComponentsWithStats(bg, 4)
+            border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])).tolist())
+            ok = np.zeros(nlab, bool)
+            for k in range(1, nlab):
+                ok[k] = k not in border and st[k, cv2.CC_STAT_AREA] <= FLICKER_MAX_HOLE
+            drop = drop & ((bg == 0) | ok[lab])
+        if not drop.any():
+            continue
+        o = cells[i].copy()
+        o[drop] = _unprem((pp + pn) / 2.0)[drop]
+        # never eat coverage
+        stronger = cells[i][..., 3] > o[..., 3]
+        o[stronger] = cells[i][stronger]
+        out[i] = o
+    return out
+
+
+def seam_distance(a, b):
+    """(mean, local) difference of two cells on premultiplied RGBA, max channel, over pixels either covers.
+    mean catches overall change; local (largest 12x12-window mean) catches a small moved part such as a hand."""
+    import numpy as np, cv2
+    pa, pb = _prem(a), _prem(b)
+    m = (a[..., 3] > 16) | (b[..., 3] > 16)
+    if not m.any():
+        return None
+    d = np.abs(pa - pb).max(-1)
+    return float(d[m].mean()), float(cv2.blur(d, (12, 12)).max())
+
+
+def seam_near(a, b, max_seam_l1=18.0, max_local=SEAM_LOCAL_MAX):
+    s = seam_distance(a, b)
+    return s is not None and s[0] <= max_seam_l1 and s[1] <= max_local
+
+
+def close_loop_if_near(cells, max_seam_l1=18.0, blend=4):
+    """If first and last frames are near (mean and local difference on premultiplied RGBA), crossfade up to
+    the last blend frames toward the first, with the weight of the first frame growing toward the end, and
+    return (cells, True). A tail frame that is not itself near the first (e.g. still cleavage-zoomed) is left
+    alone. Otherwise leave one-shot (False)."""
+    if len(cells) < max(12, blend * 2 + 2):
+        return cells, False
+    if not seam_near(cells[0], cells[-1], max_seam_l1):
+        return cells, False
+    out = [c.copy() for c in cells]
+    for j in range(1, blend + 1):
+        i = len(out) - j
+        if not seam_near(out[i], cells[0], max_seam_l1):
+            continue  # still mid-motion or zoomed: do not drag it toward frame 0
+        t = (blend + 1 - j) / (blend + 1)  # weight of first frame, growing toward the end (0.8 on the last frame)
+        # blend frame i toward frame 0
+        p = (1 - t) * _prem(out[i]) + t * _prem(out[0])
+        o = _unprem(p)
+        o[BASELINE + 1:] = 0
+        out[i] = o
+    return out, True
+
+
 def render_segment(job, seg, name, cdir, meta, work_wh, pct0, pct1):
     """meta: per frame (path or None, x0, y0, top, low) in work-res px. Returns cells + json fields."""
     import numpy as np, cv2
@@ -978,6 +1081,10 @@ def finish_segment(job, k, seg, meta, work_wh, base, info, matter, pct0, pct1):
         shutil.rmtree(cdir, ignore_errors=True)
         job.progress('clean', pct1, f'movement {k}: {fields}, skipped', force=True)
         return None
+    cells = temporal_matte_smooth(cells)
+    cells, looping = close_loop_if_near(cells)
+    fields = dict(fields)
+    fields['loop_closed'] = looping
     N = len(cells)
     job.progress('encode', pct0 + (pct1 - pct0) * 0.78, f'{name}: writing sheet + mp4', force=True)
     sheet = np.zeros((CANVAS, CANVAS * N, 4), np.uint8)
@@ -991,7 +1098,7 @@ def finish_segment(job, k, seg, meta, work_wh, base, info, matter, pct0, pct1):
         bbs.append([int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())] if len(xs) else [0, 0, 0, 0])
     js = {'name': name, 'placeholder': False, 'frame_count': N, 'frame_width': CANVAS, 'frame_height': CANVAS,
           'canvas_w': CANVAS, 'canvas_h': CANVAS, 'layout': 'horizontal_strip', 'sheet': f'{name}_sheet.png',
-          'frames_dir': 'frames/', 'fps': FPS, 'loop': False, 'baseline_y': BASELINE, 'anchor': [ANCHOR_X, BASELINE],
+          'frames_dir': 'frames/', 'fps': FPS, 'loop': looping, 'baseline_y': BASELINE, 'anchor': [ANCHOR_X, BASELINE],
           'source': 'user-video', 'scale': fields['scale'], 'body_anchor_x': ANCHOR_X, 'facing': 'front',
           'source_files': [Path(job.a.input).name],
           'source_frame_range': {'first': seg[0], 'last': seg[1] - 1, 'step': 1, 'video_fps': FPS,
@@ -1011,7 +1118,7 @@ def finish_segment(job, k, seg, meta, work_wh, base, info, matter, pct0, pct1):
           'bbox_per_frame': bbs,
           'canvas_compliant': all(b[0] >= 3 and b[1] <= 396 and b[3] <= 392 for b in bbs),
           'user_import': {'version': VERSION, 'input': str(Path(job.a.input).resolve()), 'movement': k,
-                          'post': ['matte_clean.clean_cell v6', 'cellfix.post (holefill, edgefix, pocketfill vs the raw matte, holefill)'], **fields['stats']}}
+                          'post': ['matte_clean.clean_cell v6', 'cellfix.post (holefill, edgefix, pocketfill vs the raw matte, holefill)', 'temporal_matte_smooth (one-frame dropout fill, coverage never reduced)', 'close_loop_if_near' if looping else 'one-shot (seam too large to close)'], 'loop_closed': looping, **fields['stats']}}
     mp4 = cdir / f'{name}.mp4'
     q = encode(job, cells, mp4)
     js['video'] = {'file': mp4.name, 'layout': 'alpha_side_by_side', 'codec': 'h264 high yuv420p full-range bt709',

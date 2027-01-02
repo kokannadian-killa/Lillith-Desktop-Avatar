@@ -924,6 +924,7 @@ impl ImportTab {
         match r {
             Ok(name) => {
                 self.log_line(format!("✓ added \"{name}\" to {}", dir.display()));
+                self.templates.note_card_choice(&folder, true);
                 self.cards[i].state = CardState::Approved(name);
                 self.remove_candidate(i);
                 self.maybe_finish();
@@ -961,6 +962,9 @@ impl ImportTab {
             return;
         }
         self.cards[i].state = CardState::Rejected;
+        if let Some(f) = self.cards[i].folder.clone() {
+            self.templates.note_card_choice(&f, false);
+        }
         self.remove_candidate(i);
         self.maybe_finish();
     }
@@ -1443,6 +1447,13 @@ impl SettingsTab for ImportTab {
                     ui.add_space(6.0);
                 }
             });
+        }
+
+        if self.mode != PoseMode::Templates {
+            let shown: Vec<PathBuf> = self.cards.iter().filter_map(|c| c.folder.clone()).collect();
+            self.templates.set_staged_hidden(shown);
+            self.templates.staged_ui(ui, !idle);
+            self.templates.draw_contract(ui.ctx());
         }
 
         let choice = self.with_view(|v| soul_contract_popup(ui.ctx(), egui::Id::new(CARD_ID), v));

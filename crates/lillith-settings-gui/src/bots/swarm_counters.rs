@@ -109,7 +109,7 @@ pub fn count(
             }
             BoardStatus::Done => c.tasks_done += 1,
             BoardStatus::Failed => c.tasks_failed += 1,
-            BoardStatus::Stopped => c.tasks_stopped += 1,
+            BoardStatus::Stopped | BoardStatus::Cancelled => c.tasks_stopped += 1,
         }
     }
     // A goal that is over has no bot working, whatever a stale row says.
@@ -304,20 +304,23 @@ mod panel_tests {
         }
     }
 
-    /// Test runner that keeps the goal running until its stop token is set,
-    /// with a time limit so a test can never hang on it.
-    struct WaitRunner;
-    impl GoalRunner for WaitRunner {
+    /// Keeps the goal running until it is stopped, like a real one.
+    struct UntilStopped;
+    impl GoalRunner for UntilStopped {
         fn run(&self, job: RunJob) -> Result<lillith_learn::swarm::GoalReport, String> {
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
-            while !job.cancel.is_cancelled() && std::time::Instant::now() < deadline {
-                std::thread::sleep(std::time::Duration::from_millis(5));
+            let t0 = Instant::now();
+            while !job.cancel.is_cancelled() && t0.elapsed() < Duration::from_secs(30) {
+                std::thread::sleep(Duration::from_millis(5));
             }
-            Err("stopped in tests".into())
+            Err("stopped".into())
         }
     }
 
     fn panel(tag: &str) -> (std::path::PathBuf, SwarmUi) {
+        panel_with(tag, Arc::new(NoRunner))
+    }
+
+    fn panel_with(tag: &str, runner: Arc<dyn GoalRunner>) -> (std::path::PathBuf, SwarmUi) {
         let d = std::env::temp_dir().join(format!(
             "lillith-swarm-counters-{}-{tag}",
             std::process::id()
@@ -334,12 +337,7 @@ mod panel_tests {
                 .unwrap();
         }
         store.save().unwrap();
-        let s = SwarmUi::open(
-            d.join("swarm"),
-            SwarmConfig::under(&d),
-            None,
-            Arc::new(NoRunner),
-        );
+        let s = SwarmUi::open(d.join("swarm"), SwarmConfig::under(&d), None, runner);
         (d, s)
     }
 
@@ -396,10 +394,7 @@ mod panel_tests {
 
     #[test]
     fn stop_all_marks_unfinished_tasks_stopped_in_the_counters() {
-        let (d, mut s) = panel("stop");
-        // Keep the goal running until stop_all, so poll cannot collect a
-        // finished result before the goal_running check.
-        s.runner = Arc::new(WaitRunner);
+        let (d, mut s) = panel_with("stop", Arc::new(UntilStopped));
         s.goal = "do things".into();
         s.run_goal().unwrap();
         s.on_event(planned());

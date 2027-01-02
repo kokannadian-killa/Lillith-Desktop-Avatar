@@ -107,3 +107,89 @@ mkdir -p "$W/opt/lillith/models/rembg"; : > "$W/opt/lillith/models/rembg/isnet-a
 [[ $(U2NET_HOME=/mine "$W/lillith") == "U2=/mine" ]] || fail "wrapper overrode the user's U2NET_HOME"
 ok "wrapper: U2NET_HOME = the bundled models/rembg (yours wins); firstrun verifies the model"
 echo "# $pass passed"
+
+
+# ── lillith-lean.sh tests (fake tools + fake /etc, no root) ─────────
+FAKEBIN="$T/fakebin"; FAKEETC="$T/fakeetc"; FAKEDL="$T/fakedl"; FAKECACHE="$T/fakecache"; LOG="$T/lean.log"
+mkdir -p "$FAKEBIN" "$FAKEETC/snapper/configs" "$FAKEDL" "$FAKECACHE/oldsha" "$FAKECACHE/cursha"
+touch "$FAKEETC/snapper/configs/root"
+touch "$FAKEDL/lillith-bin-0.0.1.old-1-x86_64.pkg.tar.zst" "$FAKEDL/Lillith-Install.p001" "$FAKEDL/keep-me.txt"
+: > "$LOG"
+for tool in pacman paccache systemctl journalctl snapper; do
+  printf '#!/bin/sh\necho "%s $*" >> "%s"\nexit 0\n' "$tool" "$LOG" > "$FAKEBIN/$tool"
+  chmod +x "$FAKEBIN/$tool"
+done
+
+# --no-lean skips everything
+out="$(LILLITH_ETC="$FAKEETC" LILLITH_SUDO="" LILLITH_DL_DIR="$FAKEDL" LILLITH_CACHE_ROOT="$FAKECACHE" LILLITH_CURRENT_BUILD=cursha PATH="$FAKEBIN:$PATH" bash "$HERE/lillith-lean.sh" --no-lean)"
+[[ -e "$FAKEDL/Lillith-Install.p001" ]] || fail "--no-lean should not remove files"
+[[ ! -s "$LOG" ]] || fail "--no-lean should not invoke system tools"
+ok "lillith-lean.sh --no-lean skips all actions"
+
+# Full run configures paccache, journald, snapper, cleans old pieces & cache, keeps current build + unrelated files
+out="$(LILLITH_ETC="$FAKEETC" LILLITH_SUDO="" LILLITH_DL_DIR="$FAKEDL" LILLITH_CACHE_ROOT="$FAKECACHE" LILLITH_CURRENT_BUILD=cursha PATH="$FAKEBIN:$PATH" bash "$HERE/lillith-lean.sh")"
+grep -qx 'ExecStart=/usr/bin/paccache -rk1' "$FAKEETC/systemd/system/paccache.service.d/keep1.conf" || fail "keep1.conf missing"
+grep -qx 'SystemMaxUse=200M' "$FAKEETC/systemd/journald.conf.d/size.conf" || fail "size.conf missing"
+grep -q 'systemctl enable --now paccache.timer' "$LOG" || fail "paccache.timer not enabled"
+grep -q 'journalctl --vacuum-size=200M' "$LOG" || fail "journalctl vacuum not run"
+grep -q 'snapper -c root set-config NUMBER_LIMIT=3 NUMBER_LIMIT_IMPORTANT=2 TIMELINE_CREATE=no' "$LOG" || fail "snapper not configured"
+grep -q 'paccache -rk1 lillith-bin' "$LOG" || fail "paccache -rk1 lillith-bin not run"
+[[ ! -e "$FAKEDL/Lillith-Install.p001" && ! -e "$FAKEDL/lillith-bin-0.0.1.old-1-x86_64.pkg.tar.zst" ]] || fail "old pieces not cleaned"
+[[ -e "$FAKEDL/keep-me.txt" ]] || fail "unrelated file deleted"
+[[ ! -d "$FAKECACHE/oldsha" && -d "$FAKECACHE/cursha" ]] || fail "cache cleanup wrong"
+ok "lillith-lean.sh full run configures paccache/journald/snapper and cleans leftovers"
+
+# Idempotent second run reports already configured
+out2="$(LILLITH_ETC="$FAKEETC" LILLITH_SUDO="" LILLITH_DL_DIR="$FAKEDL" LILLITH_CACHE_ROOT="$FAKECACHE" LILLITH_CURRENT_BUILD=cursha PATH="$FAKEBIN:$PATH" bash "$HERE/lillith-lean.sh")"
+grep -q 'already configured' <<<"$out2" || fail "second run not idempotent: $out2"
+ok "lillith-lean.sh is idempotent on second run"
+
+# Per-user install: programs just installed in ~/.local/bin are not shadows.
+mkdir -p "$HOME/.local/bin"
+printf '#!/bin/sh\necho fresh\n' > "$HOME/.local/bin/lillith"
+chmod +x "$HOME/.local/bin/lillith"
+LILLITH_KEEP_BIN_DIR="$HOME/.local/bin" lillith_move_shadows >/dev/null
+[[ -f $HOME/.local/bin/lillith ]] || fail "per-user install moved its own ~/.local/bin/lillith"
+ok "per-user install keeps the ~/.local/bin programs it just installed"
+# Without the keep dir, a stale ~/.local/bin copy is still moved aside.
+rm -f "$HOME/.local/bin"/lillith.old-* 
+printf '#!/bin/sh\necho stale\n' > "$HOME/.local/bin/lillith"
+lillith_move_shadows >/dev/null
+[[ ! -e $HOME/.local/bin/lillith ]] || fail "stale ~/.local/bin/lillith was not moved"
+ok "stale ~/.local/bin/lillith is still moved when it is not the install just made"
+
+# lillith-update downloads to a tag-specific path and checks SHA256SUMS.
+UPD="$T/upd"; mkdir -p "$UPD/bin" "$UPD/cache"
+cat > "$UPD/bin/curl" << 'EOF'
+#!/bin/sh
+out=""; url=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out="$2"; shift 2 ;;
+    -*) shift ;;
+    *) url="$1"; shift ;;
+  esac
+done
+case "$url" in
+  *SHA256SUMS) printf '%s  Lillith-Install.sh\n' "$UPD_SUM" > "$out" ;;
+  *Lillith-Install.sh) printf '%s' "$UPD_BODY" > "$out" ;;
+  *) echo "unexpected $url" >&2; exit 1 ;;
+esac
+EOF
+chmod +x "$UPD/bin/curl"
+# stale partial from an older tag must not be resumed
+mkdir -p "$UPD/cache/lillith-install/update"
+printf 'OLD-INSTALLER' > "$UPD/cache/lillith-install/update/Lillith-Install.sh"
+body=$'#!/bin/sh\necho installed-new\n'
+sum=$(printf '%s' "$body" | sha256sum | awk '{print $1}')
+UPD_BODY="$body" UPD_SUM="$sum" PATH="$UPD/bin:$PATH" XDG_CACHE_HOME="$UPD/cache" \
+  bash "$HERE/lillith-update" --tag test-build-abcdef1-arch --yes > "$UPD/out" 2>&1 || fail "update failed: $(cat "$UPD/out")"
+[[ -f $UPD/cache/lillith-install/update/Lillith-Install-test-build-abcdef1-arch.sh ]] || fail "tag-specific installer path missing"
+[[ $(cat "$UPD/cache/lillith-install/update/Lillith-Install.sh") == OLD-INSTALLER ]] || fail "old shared installer path was reused"
+grep -q 'Checksum OK' "$UPD/out" || fail "checksum not verified: $(cat "$UPD/out")"
+ok "lillith-update uses a tag-specific download and verifies the checksum"
+UPD_BODY="$body" UPD_SUM="0000000000000000000000000000000000000000000000000000000000000000" PATH="$UPD/bin:$PATH" XDG_CACHE_HOME="$UPD/cache" \
+  bash "$HERE/lillith-update" --tag test-build-abcdef2-arch --yes > "$UPD/bad" 2>&1 && fail "bad checksum was accepted"
+grep -q 'Checksum mismatch' "$UPD/bad" || fail "mismatch not reported: $(cat "$UPD/bad")"
+[[ ! -e $UPD/cache/lillith-install/update/Lillith-Install-test-build-abcdef2-arch.sh ]] || fail "bad installer was kept"
+ok "lillith-update refuses an installer whose checksum does not match"

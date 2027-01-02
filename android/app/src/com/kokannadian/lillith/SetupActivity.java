@@ -141,8 +141,8 @@ public final class SetupActivity extends Activity {
         col.addView(title("3. Local chat model", 18));
         col.addView(text("Lily chats with a GGUF model that runs with llama.cpp right here on the phone, "
                 + "fully offline: nothing you say leaves the phone. Tap Download a model to get "
-                + ModelDownload.ABLITERATED.name + " (4.9 GB, recommended on phones with 8 GB+ RAM such as "
-                + "the S23 Ultra), the standard Dolphin 8B, or the 3B (2.0 GB, any phone); it only downloads "
+                + ModelDownload.SMALL.name + " (2.0 GB, recommended fast uncensored default), "
+                + ModelDownload.ABLITERATED.name + " (4.9 GB), or Dolphin 8B Q4_0 (4.7 GB); it only downloads "
                 + "when you tap, and you can edit her model file while it downloads. "
                 + "Or pick a .gguf you already copied onto the phone."));
         modelStatus = text("");
@@ -206,6 +206,12 @@ public final class SetupActivity extends Activity {
         col.addView(outfitStatus);
         col.addView(button("Choose her outfit...", v -> OutfitPicker.show(this, this::updateOutfitStatus)));
         updateOutfitStatus();
+
+        col.addView(title("Voice", 18));
+        voiceStatus = text("");
+        col.addView(voiceStatus);
+        col.addView(button("Choose her voice...", v -> VoicePicker.show(this, this::updateVoiceStatus)));
+        updateVoiceStatus();
 
         col.addView(title("Offline & Entitlements", 18));
         col.addView(text("Local-only mode, the local model endpoint and offline bots. Nothing here uses the internet."));
@@ -810,6 +816,11 @@ public final class SetupActivity extends Activity {
 
     private TextView pickStatus;
     private TextView outfitStatus;
+    private TextView voiceStatus;
+
+    private void updateVoiceStatus() {
+        voiceStatus.setText(VoicePicker.status(this));
+    }
 
     private void updateOutfitStatus() {
         outfitStatus.setText(OutfitChoice.status(Prefs.outfit(this), OutfitPicker.list(this)));

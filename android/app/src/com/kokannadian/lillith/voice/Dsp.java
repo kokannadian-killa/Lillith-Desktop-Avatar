@@ -152,6 +152,11 @@ public final class Dsp {
     // ------------------------------------------------------------ STFT EQ + de-esser
 
     static float[] eqDeess(float[] x, int sr) {
+        return eqDeess(x, sr, HIGHPASS, BELLS, HISHELF, DEESS_DB);
+    }
+
+    /** dsp.eq_deess with explicit settings (clone_level: 80 Hz high-pass only, no bells/shelf, no de-ess). */
+    static float[] eqDeess(float[] x, int sr, double highpass, double[][] bells, double[] hishelf, double deessDb) {
         if (x.length < 256) return x;
         final int n = 1024, hop = 256, nb = n / 2 + 1;
         float[] w = new float[n];
@@ -167,7 +172,7 @@ public final class Dsp {
         boolean[] band = new boolean[nb];
         for (int k = 0; k < nb; k++) {
             double f = k * (double) sr / n;
-            mag[k] = eqCurve(f, HIGHPASS, BELLS, HISHELF);
+            mag[k] = eqCurve(f, highpass, bells, hishelf);
             band[k] = f >= 5000 && f <= 10000;
         }
         double[] tot = new double[frames], bandE = new double[frames];
@@ -185,7 +190,7 @@ public final class Dsp {
                 if (band[k]) bandE[t] += p;
             }
         }
-        if (DEESS_DB > 0) {
+        if (deessDb > 0) {
             double mx = 0;
             for (double v : tot) mx = Math.max(mx, v);
             double[] over = new double[frames];
@@ -196,7 +201,7 @@ public final class Dsp {
             }
             for (int t = 0; t < frames; t++) {
                 double s = over[t] + (t > 0 ? over[t - 1] : 0) + (t + 1 < frames ? over[t + 1] : 0);
-                double g = Math.pow(10, -DEESS_DB * (s / 3) / 20);
+                double g = Math.pow(10, -deessDb * (s / 3) / 20);
                 for (int k = 0; k < nb; k++) {
                     if (band[k]) {
                         re[t][k] *= g;
@@ -361,6 +366,31 @@ public final class Dsp {
         float[] a = trim(raw, sr);
         if (a.length == 0) return new Polished(a, refGainDb);
         float[] y = eqDeess(a, sr);
+        if (refGainDb == null) {
+            double l = loudness(y, sr);
+            refGainDb = Double.isNaN(l) ? 0.0 : Math.max(-18, Math.min(18, LUFS - l));
+        }
+        double gain = Math.pow(10, refGainDb / 20);
+        double[] d = new double[y.length];
+        for (int i = 0; i < y.length; i++) d[i] = y[i] * gain;
+        d = limit(d, sr, Math.pow(10, TRUE_PEAK / 20));
+        float[] f = new float[d.length];
+        for (int i = 0; i < d.length; i++) f[i] = (float) d[i];
+        return new Polished(fade(f, sr, 8.0, 12.0), refGainDb);
+    }
+
+    /** Clean finishing of the 5 ElevenLabs-clone voices: dsp.clone_level. */
+    public static final double CLEAN_HIGHPASS = 80.0;
+
+    /**
+     * dsp.clone_level: trim -> 80 Hz high-pass (nothing else: no EQ, no de-ess, no pitch move, NO added breath or
+     * exhale noise) -> loudness match to {@link #LUFS} -> limiter at {@link #TRUE_PEAK} -> fades. The clone keeps
+     * the reference voice's own timbre. refGainDb: utterance gain from the first sentence (null = measure).
+     */
+    public static Polished cloneLevel(float[] raw, int sr, Double refGainDb) {
+        float[] a = trim(raw, sr);
+        if (a.length == 0) return new Polished(a, refGainDb);
+        float[] y = eqDeess(a, sr, CLEAN_HIGHPASS, new double[0][], null, 0.0);
         if (refGainDb == null) {
             double l = loudness(y, sr);
             refGainDb = Double.isNaN(l) ? 0.0 : Math.max(-18, Math.min(18, LUFS - l));

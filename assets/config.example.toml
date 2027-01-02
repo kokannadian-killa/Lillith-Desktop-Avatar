@@ -176,6 +176,12 @@
 # ram_rearm_percent = 80.0
 # battery_low_percent = 15.0
 # battery_rearm_percent = 20.0
+# Disk nearly full (root / system drive, like `df`): disk.full -> event_recycle_bin.
+# disk_full_percent = 90.0
+# disk_full_rearm_percent = 85.0
+# disk_full_sustain_s = 10.0
+# react_disk_full = true      # event_recycle_bin
+# react_charging = true       # charger plugged in -> battery.charging -> event_usb_added
 # net_debounce_s = 4.0
 # brightness_min_delta_percent = 2.0
 # usb = true

@@ -456,7 +456,7 @@ mod tests {
             "[Desktop Entry]\nType=Application\nName=Hid\nExec=hid\nNoDisplay=true\n",
         );
         write_app(&d, "gimp", "[Desktop Entry]\nType=Application\nName=GNU Image Manipulation Program\nExec=gimp-2.10 %f\n");
-        let apps = apps_in(&[d.clone()]);
+        let apps = apps_in(std::slice::from_ref(&d));
         assert_eq!(apps.len(), 2);
         let kate = find_app(&apps, "kate").unwrap();
         assert_eq!(kate.id, "org.kde.kate");
