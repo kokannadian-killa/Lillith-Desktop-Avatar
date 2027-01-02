@@ -217,4 +217,66 @@ public final class VoiceFx {
         fft.transform(fr, fi, true);
         for (int i = 0; i < n; i++) fr[i] /= n;
     }
+
+    /**
+     * dsp.shorten_pauses: internal pauses (quiet 10 ms frames more than 40 dB under the loudest, runs longer than
+     * 140 ms, not at the very start/end) are cut down to 70 ms with a 6 ms equal-power crossfade. Speech gets faster
+     * without time-stretching the words.
+     */
+    public static float[] shortenPauses(float[] a, int sr) {
+        return shortenPauses(a, sr, 70.0, 140.0, -40.0, 6.0);
+    }
+
+    public static float[] shortenPauses(float[] a, int sr, double keepMs, double minMs, double thrDb, double xfadeMs) {
+        final int hop = Math.max(1, (int) (sr * 0.01));
+        final int n = a.length / hop;
+        if (n < 4) return a;
+        double[] db = new double[n];
+        double mx = -1e9;
+        for (int f = 0; f < n; f++) {
+            double s = 0;
+            for (int i = 0; i < hop; i++) { double v = a[f * hop + i]; s += v * v; }
+            db[f] = 20 * Math.log10(Math.sqrt(s / hop) + 1e-9);
+            mx = Math.max(mx, db[f]);
+        }
+        final int k = (int) (sr * keepMs / 1000);
+        java.util.List<int[]> cuts = new java.util.ArrayList<>();
+        int i = 0;
+        while (i < n) {
+            if (db[i] < mx + thrDb) {
+                int j = i;
+                while (j < n && db[j] < mx + thrDb) j++;
+                int s = i * hop, e = Math.min(a.length, j * hop);
+                if (i > 0 && j < n && (e - s) > sr * minMs / 1000 && (e - s) - k > 0)
+                    cuts.add(new int[] {s + k / 2, e - (k - k / 2)});
+                i = j;
+            } else i++;
+        }
+        if (cuts.isEmpty()) return a;
+        final int x = (int) (sr * xfadeMs / 1000);
+        float[] out = a;
+        for (int c = cuts.size() - 1; c >= 0; c--) {
+            int s = Math.max(x, cuts.get(c)[0]);
+            int e = Math.min(out.length - x, cuts.get(c)[1]);
+            if (e - s < 2) continue;
+            int ll = s, rl = out.length - e;
+            int m = Math.min(x, Math.min(ll, rl));
+            float[] nw;
+            if (m >= 2) {
+                nw = new float[ll - m + m + rl - m];
+                System.arraycopy(out, 0, nw, 0, ll - m);
+                for (int q = 0; q < m; q++) {
+                    double w = Math.PI / 2 * q / (m - 1);
+                    nw[ll - m + q] = (float) (out[ll - m + q] * Math.cos(w) + out[e + q] * Math.sin(w));
+                }
+                System.arraycopy(out, e + m, nw, ll, rl - m);
+            } else {
+                nw = new float[ll + rl];
+                System.arraycopy(out, 0, nw, 0, ll);
+                System.arraycopy(out, e, nw, ll, rl);
+            }
+            out = nw;
+        }
+        return out;
+    }
 }
