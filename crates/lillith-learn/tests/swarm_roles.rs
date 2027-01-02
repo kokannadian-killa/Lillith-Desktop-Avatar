@@ -162,7 +162,7 @@ fn existing_store_gains_roles_without_overwriting_edited_or_restoring_deleted() 
     )
     .unwrap();
     let mut s = BotStore::open(&d).unwrap();
-    assert_eq!(s.bots().len(), 3);
+    assert_eq!(s.bots().len(), 4);
     assert_eq!(s.get("builder").unwrap().name, "My Builder");
     // Ko edits Scout.
     s.get_mut("scout").unwrap().persona = "Ko's own Scout persona".into();

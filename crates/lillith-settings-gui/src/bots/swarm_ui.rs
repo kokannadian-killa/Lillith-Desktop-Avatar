@@ -40,6 +40,8 @@ use std::time::{Duration, Instant};
 pub mod results;
 #[path = "swarm_counters.rs"]
 pub mod counters;
+#[path = "swarm_phantom_ui.rs"]
+pub mod phantom_ui;
 
 /// Live log lines kept in memory.
 pub const LOG_CAP: usize = 500;
@@ -553,6 +555,8 @@ pub struct SwarmUi {
     pub history_page: usize,
     /// S25: the run opened in the read-only detail view (goal id).
     pub history_open: Option<String>,
+    /// Phantom (S36): the latest what-if preview text, if shown.
+    pub(crate) phantom_preview: Option<String>,
 }
 
 /// S25: saved runs shown per history page.
@@ -603,6 +607,7 @@ impl SwarmUi {
             history_loaded: false,
             history_page: 0,
             history_open: None,
+            phantom_preview: None,
         };
         s.limit_minutes = load_limit_minutes(&s.store_dir);
         s.cfg.time_limit = Duration::from_secs(s.limit_minutes * 60);
@@ -1385,6 +1390,7 @@ impl SwarmUi {
             stop = ui
                 .add_enabled(running, egui::Button::new("■ Stop all bots"))
                 .clicked();
+            self.phantom_button(ui);
         });
         if start {
             if let Err(e) = self.run_goal() {
@@ -1394,6 +1400,7 @@ impl SwarmUi {
         if stop {
             self.stop_all("Stop all bots");
         }
+        self.phantom_preview_ui(ui);
         let mut limit = self.limit_minutes;
         let mut changed = false;
         ui.horizontal(|ui| {
