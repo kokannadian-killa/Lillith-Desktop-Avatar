@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
-from ..lillith_config import LOOPBACK_HOSTS, data_dir
+from ..lillith_config import LOOPBACK_HOSTS, data_dir, is_loopback_host
 from ..attachments.store import AttachmentError, NotFound
 from .. import llm
 from .store import BotError, BotNotFound
@@ -58,12 +58,8 @@ class HTTPError(Exception):
 
 
 def _is_loopback_host(h: str) -> bool:
-    h = (h or "").lower()
-    if h.startswith("["):
-        h = h[: h.find("]") + 1]
-    elif h.count(":") == 1:
-        h = h.split(":")[0]
-    return h in LOOPBACK_HOSTS or h.startswith("127.")
+    # Shared check: parsed as an IP address, loopback only (or "localhost").
+    return is_loopback_host(h or "")
 
 
 class Handler(BaseHTTPRequestHandler):

@@ -205,6 +205,8 @@ pub enum MenuAction {
     /// "Offline & Entitlements…": open Settings on its Offline &
     /// Entitlements tab (debug builds also show the Dev Mode drawer there).
     OpenOfflineEntitlements,
+    /// "Check for updates…": open Settings on the About / Updates tab.
+    CheckUpdates,
     /// "Close": quit Lillith.
     Quit,
 }
@@ -269,6 +271,9 @@ pub struct MenuExtras {
     /// `Some(false)` = idle ("Dream learning…"), `Some(true)` = a session is
     /// running ("End dream early" too).
     pub dream: Option<bool>,
+    /// Release tag the daily update check found, if newer than this build.
+    /// The menu label becomes "Update available: <tag>".
+    pub update_tag: Option<String>,
 }
 
 impl MenuExtras {
@@ -702,6 +707,15 @@ pub fn build_menu(s: &MenuState) -> Menu {
         MenuAction::OpenOfflineEntitlements,
         Check::None,
     ));
+    let update_label = match s.extras.update_tag.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+        Some(tag) => format!("Update available: {tag}"),
+        None => "Check for updates…".to_string(),
+    };
+    items.push(MenuItem::leaf(
+        &update_label,
+        MenuAction::CheckUpdates,
+        Check::None,
+    ));
     items.push(MenuItem::leaf(
         "About Lillith",
         MenuAction::About,
@@ -863,6 +877,8 @@ pub enum MenuEffect {
     OpenQuantumSec,
     /// Open the settings window on its Offline & Entitlements tab.
     OpenOfflineEntitlements,
+    /// Open the settings window on its About / Updates tab.
+    OpenUpdates,
 }
 
 /// What to do after a pick.
@@ -964,6 +980,7 @@ pub fn on_menu_action(action: MenuAction, brain: &mut Brain, state: &MenuState) 
         MenuAction::OpenOfflineEntitlements => {
             out.effects.push(MenuEffect::OpenOfflineEntitlements)
         }
+        MenuAction::CheckUpdates => out.effects.push(MenuEffect::OpenUpdates),
         MenuAction::Quit => out.actions.push(Action::Quit),
     }
     out
@@ -1055,6 +1072,7 @@ pub mod wire {
     pub const QUIT: &str = "quit";
     /// Offline & Entitlements… (opens that Settings tab).
     pub const OPEN_OFFLINE_ENTITLEMENTS: &str = "open_offline_entitlements";
+    pub const CHECK_UPDATES: &str = "check_updates";
     /// config.toml changed on disk (Motion / Avatar / Chat knobs): the
     /// overlay re-reads it and applies it live.
     pub const RELOAD_CONFIG: &str = "reload_config";
@@ -1149,6 +1167,7 @@ pub fn action_line(a: MenuAction) -> String {
         MenuAction::QuantumSecStatus => (QUANTUMSEC_STATUS, None),
         MenuAction::OpenQuantumSec => (OPEN_QUANTUMSEC, None),
         MenuAction::OpenOfflineEntitlements => (OPEN_OFFLINE_ENTITLEMENTS, None),
+        MenuAction::CheckUpdates => (CHECK_UPDATES, None),
         MenuAction::Quit => (QUIT, None),
     };
     line_of(name, value)
@@ -1252,6 +1271,7 @@ pub fn parse_action_line(line: &str) -> Option<MenuAction> {
         QUANTUMSEC_STATUS => MenuAction::QuantumSecStatus,
         OPEN_QUANTUMSEC => MenuAction::OpenQuantumSec,
         OPEN_OFFLINE_ENTITLEMENTS => MenuAction::OpenOfflineEntitlements,
+        CHECK_UPDATES => MenuAction::CheckUpdates,
         QUIT => MenuAction::Quit,
         _ => return None,
     })
@@ -1428,6 +1448,7 @@ mod tests {
                 Some("Reset position"),
                 Some("QuantumSec"),
                 Some("Offline & Entitlements…"),
+                Some("Check for updates…"),
                 Some("About Lillith"),
                 None,
                 Some("Close"),
@@ -1435,7 +1456,7 @@ mod tests {
         );
         // Chat, avatar (Lillith + Custom), resize (5 + 2), minimize, mode,
         // mood, mute/monitor, settings/icon/reset/quantumsec(2)/about, close.
-        assert_eq!(m.leaves().len(), 1 + 2 + 7 + 1 + 3 + 5 + 2 + 4 + 2 + 1 + 1); // + Offline & Entitlements
+        assert_eq!(m.leaves().len(), 1 + 2 + 7 + 1 + 3 + 5 + 2 + 4 + 2 + 1 + 1 + 1); // + Offline & Entitlements + Check for updates
         let moods: Vec<String> = radios(&m, "Mood").into_iter().map(|r| r.0).collect();
         assert_eq!(
             moods,
@@ -1448,6 +1469,22 @@ mod tests {
             m.find(MenuAction::Chat),
             Some(MenuItem::Leaf { enabled: false, .. })
         ));
+    }
+
+    #[test]
+    fn update_menu_label_shows_available_tag() {
+        let b = brain();
+        let mut s = state(&b);
+        let labels_of = |s: &MenuState| {
+            build_menu(s)
+                .items
+                .iter()
+                .filter_map(|i| i.label().map(str::to_string))
+                .collect::<Vec<_>>()
+        };
+        assert!(labels_of(&s).iter().any(|l| l == "Check for updates…"));
+        s.extras.update_tag = Some("test-build-abcdef1-arch".into());
+        assert!(labels_of(&s).iter().any(|l| l == "Update available: test-build-abcdef1-arch"));
     }
 
     fn extras() -> MenuExtras {
@@ -1471,6 +1508,7 @@ mod tests {
             speaker: Some(true),
             lonely: None,
             dream: None,
+            update_tag: None,
             outfits: vec![
                 OutfitChoice {
                     id: "halloween".into(),
@@ -2068,6 +2106,7 @@ mod tests {
         // Idle: "Dream learning…" right after Chat, top level.
         let idle = labels(MenuExtras {
             dream: Some(false),
+            update_tag: None,
             ..Default::default()
         });
         let i = idle.iter().position(|(l, _)| l == "Chat").unwrap();
@@ -2076,6 +2115,7 @@ mod tests {
         // Running: Dream learning… disabled, End dream early offered.
         let run = labels(MenuExtras {
             dream: Some(true),
+            update_tag: None,
             ..Default::default()
         });
         assert!(run.contains(&(DREAM_LABEL.to_string(), false)));

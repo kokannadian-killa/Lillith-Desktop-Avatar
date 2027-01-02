@@ -52,6 +52,12 @@ lillith_move_shadows(){
       real="$(readlink -f "$f" 2>/dev/null || true)"
       pkg="$(readlink -f "$sysbin/$n" 2>/dev/null || true)"
       if [[ -n $real && ( $real == "$pkg" || $real == "$opt"/* ) ]]; then continue; fi
+      # Per-user install.sh puts the programs it just installed in ~/.local/bin
+      # (LILLITH_BIN_DIR). Those are the current install, not stale shadows.
+      if [[ -n ${LILLITH_KEEP_BIN_DIR:-} ]]; then
+        keep="$(readlink -f "$LILLITH_KEEP_BIN_DIR" 2>/dev/null || echo "${LILLITH_KEEP_BIN_DIR%/}")"
+        if [[ $(readlink -f "$d") == "$keep" ]]; then continue; fi
+      fi
       dst="$f.old-$stamp"; local i=1; while [[ -e $dst || -L $dst ]]; do dst="$f.old-$stamp-$i"; i=$((i + 1)); done
       if [[ $dry == 1 ]]; then _lls_say "would move $f -> $dst"; moved=$((moved + 1)); continue; fi
       if mv -- "$f" "$dst" 2>/dev/null; then

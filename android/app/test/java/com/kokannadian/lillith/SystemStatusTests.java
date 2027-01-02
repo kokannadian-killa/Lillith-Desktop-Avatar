@@ -19,6 +19,9 @@ public final class SystemStatusTests {
         calmDoesNotForceIdle();
         unknownFieldsAreIgnored();
         askMatchesAndRateLimits();
+        chargingFiresOnPlugInOnly();
+        chargingSilentAtStartupAndUnknown();
+        quietWhileAsleepOrHushedDropsAndConsumes();
         if (fails != 0) {
             System.err.println(fails + " FAILED");
             System.exit(1);
@@ -131,6 +134,59 @@ public final class SystemStatusTests {
         eq("rate limited", null, a.clipFor("how's my system", 5_000));
         eq("non-match", null, a.clipFor("hello", 60_000));
         eq("after cooldown", SystemStatus.CLIP_DIAGNOSTICS, a.clipFor("system status", 30_000));
+    }
+
+    private static void chargingFiresOnPlugInOnly() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 0;
+        eq("startup on battery", null, r.step(bat(50, false), 0));
+        eq("plugged, debounce", null, r.step(bat(50, true), 2_000));
+        eq("still debouncing", null, r.step(bat(50, true), 4_000));
+        eq("plug-in fires", SystemStatus.CLIP_CHARGING, r.step(bat(50, true), 6_000));
+        eq("stays charging", null, r.step(bat(51, true), 8_000));
+        r.step(bat(51, false), 10_000);
+        eq("unplugged held", null, r.step(bat(51, false), 14_000));
+        eq("flap start", null, r.step(bat(51, true), 16_000));
+        eq("flap end", null, r.step(bat(51, false), 18_000));
+        eq("still unplugged", null, r.step(bat(51, false), 24_000));
+        eq("unknown ignored", null, r.step(new SystemStatus(51, null, null), 26_000));
+        eq("replug debounce", null, r.step(bat(51, true), 28_000));
+        eq("replug fires", SystemStatus.CLIP_CHARGING, r.step(bat(51, true), 32_000));
+    }
+
+    private static void chargingSilentAtStartupAndUnknown() {
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 0;
+        eq("unknown first", null, r.step(new SystemStatus(null, null, null), 0));
+        eq("charging baseline", null, r.step(bat(80, true), 2_000));
+        eq("still charging", null, r.step(bat(80, true), 10_000));
+        SystemStatusReactor c = new SystemStatusReactor();
+        c.cooldownMs = 20_000;
+        eq("low battery at startup, no charging clip", SystemStatus.CLIP_BATTERY_LOW, c.step(bat(10, false), 0));
+    }
+
+    private static void quietWhileAsleepOrHushedDropsAndConsumes() {
+        eq("awake and not hushed", false, SystemStatusReactor.quiet(false, false));
+        eq("asleep", true, SystemStatusReactor.quiet(true, false));
+        eq("hushed", true, SystemStatusReactor.quiet(false, true));
+        SystemStatusReactor r = new SystemStatusReactor();
+        r.cooldownMs = 0;
+        eq("low while asleep dropped", null, r.step(bat(10, false), 0, true, false));
+        eq("dropped edge is consumed", null, r.step(bat(10, false), 2_000, false, false));
+        SystemStatusReactor h = new SystemStatusReactor();
+        h.cooldownMs = 0;
+        h.step(heat(0), 0, false, false);
+        eq("overheat while hushed dropped", null, h.step(heat(3), 2_000, false, true));
+        eq("overheat not replayed later", null, h.step(heat(3), 4_000, false, false));
+        SystemStatusReactor c = new SystemStatusReactor();
+        c.cooldownMs = 0;
+        c.step(bat(50, false), 0, false, false);
+        c.step(bat(50, true), 2_000, true, false);
+        eq("plug-in while asleep dropped", null, c.step(bat(50, true), 6_000, true, false));
+        eq("plug-in not replayed later", null, c.step(bat(50, true), 8_000, false, false));
+        SystemStatusReactor ok = new SystemStatusReactor();
+        ok.cooldownMs = 0;
+        eq("awake low still plays", SystemStatus.CLIP_BATTERY_LOW, ok.step(bat(10, false), 0, false, false));
     }
 
     private static SystemStatus bat(int pct, boolean charging) {

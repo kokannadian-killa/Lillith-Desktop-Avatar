@@ -23,6 +23,7 @@ pub mod atlas;
 pub mod avatar;
 pub mod avatar_edit;
 pub mod catalog;
+pub mod chest_warp;
 pub mod gestures;
 pub mod holds;
 pub mod layered_art;

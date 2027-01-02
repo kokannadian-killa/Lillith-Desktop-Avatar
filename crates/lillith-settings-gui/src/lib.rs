@@ -32,6 +32,7 @@ mod app;
 pub mod bots;
 pub mod chrome;
 pub mod companion;
+pub mod pose_feedback;
 pub mod pose_templates;
 pub mod store;
 pub mod tabs;

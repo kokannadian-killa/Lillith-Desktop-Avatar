@@ -331,6 +331,16 @@ enum CardKind {
     Overwrite,
 }
 
+/// The plain-wording lines of the overwrite card: the project folder,
+/// each file that would be replaced, and that the dropped originals are
+/// kept. Not a command, and never shown as one.
+fn overwrite_card_lines(root: &str, names: &[String]) -> Vec<String> {
+    let mut lines = vec![format!("Project folder: {root}")];
+    lines.extend(names.iter().map(|n| format!("Will be replaced: {n}")));
+    lines.push("The originals you dropped or added are kept.".into());
+    lines
+}
+
 /// The Forge tab.
 pub struct ForgeTab {
     projects_root: PathBuf,
@@ -492,7 +502,15 @@ impl ForgeTab {
         if !rep.needs_overwrite.is_empty() {
             let names: Vec<String> = rep.needs_overwrite.iter().map(|(_, r)| r.clone()).collect();
             self.pending_overwrite = rep.needs_overwrite.clone();
-            let argv = vec!["copy-overwrite".to_string(), names.join(", ")];
+            // Plain wording, not a command: the project folder, then each
+            // file that would be replaced. The approval is bound to this
+            // list and the source hash through the card fingerprint.
+            let root = self
+                .project
+                .as_ref()
+                .map(|p| p.root.display().to_string())
+                .unwrap_or_default();
+            let argv = overwrite_card_lines(&root, &names);
             self.card = Some((
                 CardKind::Overwrite,
                 Card {
@@ -588,8 +606,9 @@ impl ForgeTab {
             match &kind {
                 CardKind::Overwrite => {
                     ui.label("These files already exist in the project and will be replaced by copies (your originals stay as they are):");
-                    let names: Vec<String> = self.pending_overwrite.iter().map(|(_, r)| r.clone()).collect();
-                    chrome::code_block(ui, &workspace::show_safe(&names.join("\n")));
+                    for line in &card.argv {
+                        ui.label(workspace::show_safe(line));
+                    }
                 }
                 CardKind::Run(_) => {
                     ui.label("Exact command:");
@@ -633,8 +652,37 @@ impl ForgeTab {
                             Err(e) => self.status = e,
                         },
                         CardKind::Overwrite => {
-                            let _ = click;
-                            approve = true;
+                            // Bound to exactly what the card showed: the
+                            // same file list, project folder and hash.
+                            let names: Vec<String> = self
+                                .pending_overwrite
+                                .iter()
+                                .map(|(_, r)| r.clone())
+                                .collect();
+                            let root = self
+                                .project
+                                .as_ref()
+                                .map(|p| p.root.display().to_string())
+                                .unwrap_or_default();
+                            let now = self
+                                .project
+                                .as_ref()
+                                .and_then(|p| p.source_hash().ok())
+                                .unwrap_or_default();
+                            let shown = Card {
+                                step: card.step,
+                                argv: overwrite_card_lines(&root, &names),
+                                source_hash: now,
+                            };
+                            if click.shown() != card.fingerprint()
+                                || shown.fingerprint() != card.fingerprint()
+                            {
+                                self.status =
+                                    "The files or the project changed since this card was shown; nothing was replaced. Add the files again."
+                                        .into();
+                            } else {
+                                approve = true;
+                            }
                         }
                     }
                 }
@@ -1155,5 +1203,96 @@ mod tests {
         assert!(t0.elapsed() < Duration::from_secs(30), "stop took too long");
         eprintln!("RAN-BWRAP stop_kills_a_running_sandbox_command");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn forge_overwrite_card_uses_plain_wording_bound_to_files_and_hash() {
+        let base = std::env::temp_dir().join(format!(
+            "lillith-forge-overwrite-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let root = base.join("proj");
+        let p = ForgeProject::create(&root, "proj", Template::RustCli).unwrap();
+        let project_root = p.root.clone();
+        std::fs::write(project_root.join("notes.txt"), "old").unwrap();
+        let drop_dir = base.join("dropped");
+        std::fs::create_dir_all(&drop_dir).unwrap();
+        let dropped = drop_dir.join("notes.txt");
+        std::fs::write(&dropped, "new").unwrap();
+
+        let runner = BwrapRunner::new();
+        let mut tab = ForgeTab {
+            projects_root: base.clone(),
+            config_path: base.join("config.toml"),
+            name: String::new(),
+            project: Some(p),
+            request: String::new(),
+            tool_request: String::new(),
+            selected: None,
+            note_edit: String::new(),
+            log: Arc::new(Mutex::new(Vec::new())),
+            stream: None,
+            live: Vec::new(),
+            job: None,
+            cancel: Cancel::new(),
+            runner_cancel_file: runner.cancel_file.clone(),
+            hush_at_start: 0,
+            card: None,
+            pending_overwrite: Vec::new(),
+            overwrite_ok: Vec::new(),
+            status: String::new(),
+            fix_attempts: 0,
+            dialog: None,
+            sandbox_state: Ok(()),
+            model_state: Ok(()),
+        };
+        tab.add_files(vec![dropped.clone()]);
+        let (kind, card) = tab.card.clone().expect("overwrite card");
+        assert!(matches!(kind, CardKind::Overwrite));
+        assert!(
+            !card.argv.iter().any(|a| a.contains("copy-overwrite")),
+            "{:?}",
+            card.argv
+        );
+        assert_eq!(
+            card.argv[0],
+            format!("Project folder: {}", project_root.display())
+        );
+        assert!(card.argv.iter().any(|a| a == "Will be replaced: notes.txt"));
+        assert!(card.argv.iter().any(|a| a.contains("originals") && a.contains("kept")));
+        // Nothing was replaced before a click, and the original is kept.
+        assert_eq!(
+            std::fs::read_to_string(project_root.join("notes.txt")).unwrap(),
+            "old"
+        );
+        assert_eq!(std::fs::read_to_string(&dropped).unwrap(), "new");
+
+        // Bound to the file list, the folder and the hash.
+        let same = Card {
+            step: card.step,
+            argv: overwrite_card_lines(&project_root.display().to_string(), &["notes.txt".into()]),
+            source_hash: card.source_hash.clone(),
+        };
+        assert_eq!(same.fingerprint(), card.fingerprint());
+        let other_file = Card {
+            argv: overwrite_card_lines(&project_root.display().to_string(), &["other.txt".into()]),
+            ..same.clone()
+        };
+        assert_ne!(other_file.fingerprint(), card.fingerprint());
+        let other_hash = Card {
+            source_hash: "changed".into(),
+            ..same.clone()
+        };
+        assert_ne!(other_hash.fingerprint(), card.fingerprint());
+
+        // A click minted for a different card does not approve this one.
+        let wrong = ClickConfirm::pointer_clicked("forge test", other_file.fingerprint());
+        assert_ne!(wrong.shown(), card.fingerprint());
+        let right = ClickConfirm::pointer_clicked("forge test", card.fingerprint());
+        assert_eq!(right.shown(), card.fingerprint());
     }
 }

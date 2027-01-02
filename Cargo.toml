@@ -46,7 +46,7 @@ default-members = [
 [workspace.package]
 version = "0.0.1"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.89"
 license = "MIT"
 repository = "https://github.com/kokannadian-killa/Lillith-Desktop-Avatar"
 authors = ["Ko Kannadian"]
@@ -113,7 +113,7 @@ wl-clipboard-rs = "0.9"
 x11rb = "0.13"
 
 # Mind / voice
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 rodio = "0.20"
 
