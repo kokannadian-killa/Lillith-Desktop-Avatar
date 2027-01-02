@@ -160,3 +160,50 @@ uploaded-footage checks run before the model is asked and again before its plan 
 
 Tests: `android/app/test/java/com/kokannadian/lillith/ClipCreatorUploadTests.java` (JVM, no device).
 Nothing here has been run on a real phone yet.
+
+---
+
+## 7. Lillith Makes Her Own Clips (Self-Serve)
+
+Lillith can now start a new clip herself from the clips she already has: her generated clip
+library and her saved clips.
+
+**How it works**
+
+- `tools/video-pipeline/clip_self_serve.py` picks a few of her own clips (or uses `--sources`),
+  chooses an idea when no request is given, asks the local loopback planner for recipes (or uses
+  the deterministic CPU planner when the model is off or unavailable), and writes a *proposal*
+  into `<data>/lillith/import-staging/self-serve/proposal-<id>.json`. It renders nothing and
+  saves nothing.
+- Clips made from an uploaded video or photo are never picked for her own clips. A clip counts as
+  uploaded when its JSON has `"from_upload": true`, `"made_from": "uploaded video"`, or
+  `"source": "user-video"` (a desktop Pose Builder import). Remixes rendered from uploaded footage
+  are marked `"from_upload": true` too, so the mark stays with the saved clip.
+- In **Settings → Pose Builder → Create / Remix**, the button **✦ Let Lillith make one herself**
+  starts the same step. Also, once per Settings session, after Settings has been open for about
+  20 seconds and nothing is waiting, Lillith starts it on her own if no proposal is waiting or was
+  already offered.
+- Pose Builder checks the proposal folder every couple of seconds, on every Settings tab. The
+  oldest valid proposal comes up on the existing **Soul Contract** card, marked as her request
+  ("Lillith made N new clip recipe(s) herself from her own clips …"). A proposal whose recipes use
+  a clip outside its own picked sources is ignored.
+- **What you click:** **Yes** on that card renders exactly the recipes she planned (the planner
+  is given the proposal with `--recipes-file`, and checks them again). **No** sets the proposal
+  aside. Each rendered clip then still needs its own **Approve** click before it is saved.
+  Nothing renders, and nothing is saved, without those mouse clicks.
+
+**Content rules**
+
+There is no content moderation on clips made from Lillith's own material. The planner prompt tells
+the local model that the source clips are Lillith's own art of Lillith, an adult character, and
+that explicit adult content of Lillith is allowed, so it follows the request as given. Only two
+hard limits stay, enforced in code (`clip_schema.py`) on the request and on the planned recipe
+names and descriptions:
+
+1. Anything involving minors or young-seeming characters is refused.
+2. Sexual or deepfake content of real people is refused, including when the source is an uploaded
+   video or photo or a saved clip made from one.
+
+Everything stays local: the planner only talks to `127.0.0.1`, and nothing is downloaded.
+
+Tests: `tools/video-pipeline/tests/test_clip_self_serve.py`.

@@ -281,7 +281,7 @@ pub struct JobReport {
 }
 
 impl JobReport {
-    fn new(job: &str, backend: Backend) -> Self {
+    pub(super) fn new(job: &str, backend: Backend) -> Self {
         Self {
             job: job.to_string(),
             status: JobStatus::Queued,

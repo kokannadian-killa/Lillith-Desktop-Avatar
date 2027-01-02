@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -91,6 +92,47 @@ def check_safety(request: str, *, has_uploaded_footage: bool = False) -> tuple[b
             )
 
     return (True, "")
+
+
+def _meta_marks_upload(meta: Any) -> bool:
+    """True when a clip's JSON says it was made from an uploaded video/photo."""
+    if not isinstance(meta, dict):
+        return False
+    if meta.get("from_upload") is True:
+        return True
+    if str(meta.get("made_from") or "").strip().lower() == "uploaded video":
+        return True
+    # Desktop Pose Builder imports of a user's video are saved with this source.
+    if str(meta.get("source") or "").strip().lower() == "user-video":
+        return True
+    prov = meta.get("provenance")
+    if isinstance(prov, dict):
+        if prov.get("from_upload") is True:
+            return True
+        if str(prov.get("made_from") or "").strip().lower() == "uploaded video":
+            return True
+    return False
+
+
+def clip_from_upload(clip_dir: Any, name: str) -> bool:
+    """True when the saved clip <clip_dir>/<name>.json is marked from_upload."""
+    import json
+    try:
+        js = Path(clip_dir) / f"{name}.json"
+        if not js.is_file() or js.stat().st_size > 4 * 1024 * 1024:
+            return False
+        return _meta_marks_upload(json.loads(js.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return False
+
+
+def check_texts(texts: list[str], *, has_uploaded_footage: bool = False) -> tuple[bool, str]:
+    """Run check_safety on every text (request, recipe names/descriptions)."""
+    for t in texts:
+        ok, reason = check_safety(str(t or ""), has_uploaded_footage=has_uploaded_footage)
+        if not ok:
+            return ok, reason
+    return True, ""
 
 
 def validate_loopback_url(url: str) -> str:

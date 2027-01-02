@@ -40,3 +40,5 @@ assets/generated/ditzy_smirk_lipbite_drool/** -filter -diff -merge -text
 assets/generated/ditzy_swirl_giggle/** -filter -diff -merge -text
 assets/generated/ditzy_trip_stumble/** -filter -diff -merge -text
 assets/generated/ditzy_trip_plop/** -filter -diff -merge -text
+# oops_perch_slip stored as ordinary git blobs: Git LFS uploads are over the account budget.
+assets/generated/oops_perch_slip/** -filter -diff -merge -text

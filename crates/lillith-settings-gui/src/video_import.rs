@@ -48,6 +48,10 @@ pub const EXIT_CANCELLED: i32 = 130;
 pub const SCRIPT_REL: &str = "tools/video-pipeline/user_import.py";
 /// The local clip-creator planner script, relative to the repo / install root.
 pub const PLANNER_SCRIPT_REL: &str = "tools/video-pipeline/clip_planner.py";
+/// Lillith's self-serve clip creator (prepares proposals only), relative to the repo / install root.
+pub const SELF_SERVE_SCRIPT_REL: &str = "tools/video-pipeline/clip_self_serve.py";
+/// Folder under the staging root where self-serve proposals wait for the card.
+pub const SELF_SERVE_DIR: &str = "self-serve";
 /// Default loopback LLM URL for clip planning (127.0.0.1 only).
 pub const DEFAULT_LLM_URL: &str = "http://127.0.0.1:8080";
 /// Default wait for the local LLM while planning clips (slow CPU-only machines).
@@ -680,6 +684,151 @@ pub fn find_planner_script() -> Option<PathBuf> {
     c.into_iter().find(|p| p.is_file())
 }
 
+/// Locate `tools/video-pipeline/clip_self_serve.py` next to the planner script.
+pub fn find_self_serve_script() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("LILLITH_CLIP_SELF_SERVE").filter(|v| !v.is_empty()) {
+        let p = PathBuf::from(p);
+        return p.is_file().then_some(p);
+    }
+    let planner = find_planner_script()?;
+    let p = planner.with_file_name("clip_self_serve.py");
+    p.is_file().then_some(p)
+}
+
+/// A clip proposal Lillith prepared herself (clip_self_serve.py). Nothing in
+/// it has been rendered or saved.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SelfServeProposal {
+    pub path: PathBuf,
+    pub request: String,
+    pub sources: Vec<String>,
+    pub batch: u32,
+    pub seed: u32,
+    pub planner: String,
+    pub recipe_names: Vec<String>,
+}
+
+/// Reads and checks one self-serve proposal file. Only proposals whose
+/// recipes use the listed own sources are accepted.
+pub fn read_self_serve_proposal(path: &Path) -> Result<SelfServeProposal, String> {
+    let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
+    if meta.len() > 1024 * 1024 {
+        return Err("proposal file is too large".into());
+    }
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    if v.get("kind").and_then(|k| k.as_str()) != Some("lillith-self-serve-clip") {
+        return Err("not a self-serve clip proposal".into());
+    }
+    let name_ok = |n: &str| {
+        !n.is_empty()
+            && n.len() <= 80
+            && n.chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    };
+    let sources: Vec<String> = v
+        .get("sources")
+        .and_then(|s| s.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    if sources.is_empty() || !sources.iter().all(|s| name_ok(s)) {
+        return Err("proposal has no valid source clips".into());
+    }
+    let recipes = v
+        .get("recipes")
+        .and_then(|r| r.as_array())
+        .ok_or("proposal has no recipes")?;
+    if recipes.is_empty() || recipes.len() > 6 {
+        return Err("proposal must hold 1 to 6 recipes".into());
+    }
+    let mut recipe_names = Vec::new();
+    for r in recipes {
+        let segs = r
+            .get("segments")
+            .and_then(|s| s.as_array())
+            .ok_or("recipe has no segments")?;
+        for seg in segs {
+            let src = seg.get("source").and_then(|s| s.as_str()).unwrap_or("");
+            if !sources.iter().any(|s| s == src) {
+                return Err(format!(
+                    "recipe uses {src:?}, which is not one of her picked clips"
+                ));
+            }
+        }
+        recipe_names.push(
+            r.get("name")
+                .and_then(|n| n.as_str())
+                .unwrap_or("remix")
+                .chars()
+                .take(60)
+                .collect(),
+        );
+    }
+    let request: String = v
+        .get("request")
+        .and_then(|r| r.as_str())
+        .unwrap_or("")
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(300)
+        .collect();
+    Ok(SelfServeProposal {
+        path: path.to_path_buf(),
+        request,
+        sources,
+        batch: recipes.len() as u32,
+        seed: v
+            .get("seed")
+            .and_then(|s| s.as_u64())
+            .unwrap_or(42)
+            .min(u32::MAX as u64) as u32,
+        planner: v
+            .get("planner")
+            .and_then(|s| s.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(40)
+            .collect(),
+        recipe_names,
+    })
+}
+
+/// Self-serve proposals waiting in `<staging root>/self-serve/`, oldest first.
+/// Files already offered (.shown), declined (.denied) or rejected
+/// (.invalid) are not listed again.
+pub fn list_self_serve_proposals(staging_root: &Path) -> Vec<PathBuf> {
+    let dir = staging_root.join(SELF_SERVE_DIR);
+    let Ok(rd) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut v: Vec<PathBuf> = rd
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_file()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with("proposal-") && n.ends_with(".json"))
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+/// Renames a proposal to `<name>.json.<tag>` so it is not offered again.
+pub fn retire_self_serve_proposal(path: &Path, tag: &str) -> std::io::Result<PathBuf> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{tag}"));
+    let to = path.with_file_name(name);
+    std::fs::rename(path, &to)?;
+    Ok(to)
+}
+
 /// Strictly checks that `url` is an `http://` or `https://` loopback URL
 /// (`127.0.0.1`, `localhost`, or `[::1]`) with no credentials.
 pub fn is_loopback_url(url: &str) -> bool {
@@ -779,6 +928,8 @@ pub struct CreateCmd {
     pub model: Option<PathBuf>,
     pub ffmpeg: Option<PathBuf>,
     pub ffprobe: Option<PathBuf>,
+    /// Already planned recipes (a self-serve proposal) to render as they are.
+    pub recipes_file: Option<PathBuf>,
 }
 
 impl CreateCmd {
@@ -808,6 +959,9 @@ impl CreateCmd {
         }
         if !self.sources.is_empty() {
             v.extend(["--sources".into(), self.sources.join(",")]);
+        }
+        if let Some(r) = &self.recipes_file {
+            v.extend(["--recipes-file".into(), r.display().to_string()]);
         }
         if let Some(u) = &self.upload {
             v.extend(["--upload".into(), u.display().to_string()]);
@@ -1673,6 +1827,7 @@ echo '{"event":"done","candidates":0}'"#,
             model: None,
             ffmpeg: None,
             ffprobe: None,
+            recipes_file: None,
         };
         let argv = cmd.argv();
         assert!(argv.contains(&"--sources".to_string()));

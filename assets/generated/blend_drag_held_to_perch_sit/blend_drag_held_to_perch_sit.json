@@ -763,20 +763,20 @@
   "height": 400,
   "frame_count": 70,
   "fps": 12.0,
-  "bytes": 705697,
+  "bytes": 709186,
   "quality": {
-   "edge_mae": 2.373,
-   "edge_p99": 22.55,
-   "halo_dark": 0.044,
-   "halo_light": -0.138,
-   "alpha_mae": 0.0542
+   "edge_mae": 2.416,
+   "edge_p99": 22.85,
+   "halo_dark": 0.046,
+   "halo_light": -0.141,
+   "alpha_mae": 0.0545
   },
   "tool": "tools/video-pipeline/pack_mp4.py"
  },
  "matte_clean": {
   "version": 1,
   "tool": "tools/matte-clean/matte_clean.py",
-  "sheet_sha256": "8b2302dd41be4c3601740592ff0ab6ddd659f00cb5e6245e5715e1c0bf36f2f0",
+  "sheet_sha256": "aacb3b927229649c88a6a3851c592d28863cfd41f30a1d750fadccded896173d",
   "extra_passes": "after matte_clean --include-locked: residual edge un-mix; enclosed near-white neutral backdrop pockets (hair/neck, limb gaps) set transparent; body parts and skin/tattoo holes removed by the clean restored from the pre-clean sheet; fringeqa white/halo and white_edge light-edge px recoloured to nearest interior colour (alpha kept)"
  },
  "start_match": {

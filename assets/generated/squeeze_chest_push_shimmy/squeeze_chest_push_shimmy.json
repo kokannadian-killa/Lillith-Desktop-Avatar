@@ -1354,20 +1354,20 @@
     "height": 400,
     "frame_count": 180,
     "fps": 12.0,
-    "bytes": 3290460,
+    "bytes": 3284014,
     "quality": {
-      "edge_mae": 2.117,
-      "edge_p99": 17.9,
-      "halo_dark": 0.027,
-      "halo_light": -0.069,
-      "alpha_mae": 0.0783
+      "edge_mae": 2.12,
+      "edge_p99": 17.61,
+      "halo_dark": 0.029,
+      "halo_light": -0.067,
+      "alpha_mae": 0.0785
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 6,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "fd365d8b7c08dad00f8dd70086b77f1560ec5e077a451ec0ebb404112b1ff09c",
+    "sheet_sha256": "07869e2ace53d9af2e36dae95b3e37442ed0589d9febf39e82175e35502ed388",
     "source_sha256": "3d46ad341ccda5680157840d1aa40d37af3520fc3ee9e2a8bfe970050c0df359",
     "polish": "polish/chest-bounce-2: pocket_despill + drool_protect + dropout/mfix (keep bounce)",
     "pocket_despill_px": 0,

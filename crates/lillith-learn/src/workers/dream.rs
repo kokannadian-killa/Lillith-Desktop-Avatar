@@ -77,6 +77,7 @@ pub trait SessionConsent {
 /// The existing click card ([`online::Consent`], e.g.
 /// [`online::CardProcessConsent`]) as a [`SessionConsent`]. That card has
 /// no tick box, so the external option always stays unticked through it.
+/// The app uses CardProcessSessionCard instead, which can show the box.
 pub struct ClickSessionCard<'a>(pub &'a dyn online::Consent);
 
 impl SessionConsent for ClickSessionCard<'_> {
@@ -84,6 +85,52 @@ impl SessionConsent for ClickSessionCard<'_> {
         SessionAnswer::Click {
             answer: self.0.ask(&req.text, stop),
             external_ticked: false,
+        }
+    }
+}
+
+/// The stand-alone card process as a SessionConsent that can show the
+/// separate, unticked "also use my TaskCompletion bots" box when the card
+/// offers it (§11.1). Only a clicked Yes with the box ticked sets
+/// external_ticked; the tick is ignored unless it was offered. Same
+/// safeword handling as online::CardProcessConsent.
+#[derive(Debug, Clone)]
+pub struct CardProcessSessionCard {
+    pub exe: std::path::PathBuf,
+    pub timeout: Duration,
+}
+
+impl CardProcessSessionCard {
+    /// The running binary's card.
+    pub fn current_exe() -> Option<Self> {
+        Some(Self {
+            exe: std::env::current_exe().ok()?,
+            timeout: crate::online::CARD_TIMEOUT,
+        })
+    }
+}
+
+impl SessionConsent for CardProcessSessionCard {
+    fn ask(&self, req: &SessionCardRequest, stop: &dyn Fn() -> bool) -> SessionAnswer {
+        use lillith_core::access::kill_switch::{hush_epoch, hushed_since};
+        let start = hush_epoch();
+        let halted = || stop() || hushed_since(start);
+        let (answer, ticked) = lillith_core::card_process::ask_until_with_option(
+            &self.exe,
+            &req.text,
+            self.timeout,
+            req.external_offered,
+            halted,
+        );
+        if halted() {
+            return SessionAnswer::Click {
+                answer: CardAnswer::Cancelled,
+                external_ticked: false,
+            };
+        }
+        SessionAnswer::Click {
+            answer,
+            external_ticked: req.external_offered && ticked && answer == CardAnswer::Yes,
         }
     }
 }

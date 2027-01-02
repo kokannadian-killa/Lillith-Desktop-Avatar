@@ -293,20 +293,20 @@
     "height": 400,
     "frame_count": 25,
     "fps": 8.0,
-    "bytes": 430810,
+    "bytes": 432645,
     "quality": {
-      "edge_mae": 2.616,
-      "edge_p99": 21.81,
-      "halo_dark": 0.038,
-      "halo_light": -0.158,
-      "alpha_mae": 0.0712
+      "edge_mae": 2.617,
+      "edge_p99": 22.0,
+      "halo_dark": 0.039,
+      "halo_light": -0.157,
+      "alpha_mae": 0.0706
     },
     "tool": "tools/video-pipeline/pack_mp4.py"
   },
   "matte_clean": {
     "version": 2,
     "tool": "tools/matte-clean/matte_clean.py",
-    "sheet_sha256": "a0ae0deaea184ef49f274204ff4e5087c3b122a914c9d67e5bfb8bd56ffb88ec",
+    "sheet_sha256": "5e693726186f24d19da281f15edd1ef45759d86ffadc73a69a48962e1d637190",
     "source_sha256": "c5adb74e29ed04af95da6b13ea89a84132a275ab6e87e01c09b3ef76f6ae6215",
     "hand_pass": "sz_polish (white-fringe s-z hand pass, see commit message)"
   },

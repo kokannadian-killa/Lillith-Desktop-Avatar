@@ -134,6 +134,24 @@ pub fn ask_until(
     show_and_wait(exe, text, timeout, stop)
 }
 
+/// ask_until for the dream-session card: with offer_external the card
+/// shows the separate, unticked "also use my TaskCompletion bots" box, and
+/// the second value is true only for a clicked Yes with that box ticked
+/// (the card prints "yes external").
+pub fn ask_until_with_option(
+    exe: &Path,
+    text: &CardText,
+    timeout: Duration,
+    offer_external: bool,
+    stop: impl Fn() -> bool,
+) -> (CardAnswer, bool) {
+    if !display_available() {
+        return (CardAnswer::NoUi, false);
+    }
+    let _ui = crate::system_ui::SystemUi::enter_shared("card");
+    show_and_wait_raw(exe, text, timeout, offer_external, stop)
+}
+
 /// Spawns the card and waits for its word (no display check; tested).
 fn show_and_wait(
     exe: &Path,
@@ -141,10 +159,24 @@ fn show_and_wait(
     timeout: Duration,
     stop: impl Fn() -> bool,
 ) -> CardAnswer {
-    let mut child = match crate::proc::command(exe)
-        .arg("contract-card")
+    show_and_wait_raw(exe, text, timeout, false, stop).0
+}
+
+fn show_and_wait_raw(
+    exe: &Path,
+    text: &CardText,
+    timeout: Duration,
+    offer_external: bool,
+    stop: impl Fn() -> bool,
+) -> (CardAnswer, bool) {
+    let mut cmd = crate::proc::command(exe);
+    cmd.arg("contract-card")
         .arg("--timeout")
-        .arg(timeout.as_secs().max(1).to_string())
+        .arg(timeout.as_secs().max(1).to_string());
+    if offer_external {
+        cmd.arg("--external-option");
+    }
+    let mut child = match cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -156,7 +188,7 @@ fn show_and_wait(
                 "Soul Contract card could not start ({}): {e}",
                 exe.display()
             );
-            return CardAnswer::NoUi;
+            return (CardAnswer::NoUi, false);
         }
     };
     if let Some(mut i) = child.stdin.take() {
@@ -167,7 +199,7 @@ fn show_and_wait(
         if stop() {
             let _ = child.kill();
             let _ = child.wait();
-            return CardAnswer::Cancelled;
+            return (CardAnswer::Cancelled, false);
         }
         match child.try_wait() {
             Ok(Some(_)) => {
@@ -175,15 +207,18 @@ fn show_and_wait(
                 if let Some(mut o) = child.stdout.take() {
                     let _ = o.read_to_string(&mut out);
                 }
-                return CardAnswer::from_output(&out);
+                if offer_external && out.trim() == "yes external" {
+                    return (CardAnswer::Yes, true);
+                }
+                return (CardAnswer::from_output(&out), false);
             }
             Ok(None) if Instant::now() >= hard => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return CardAnswer::TimedOut;
+                return (CardAnswer::TimedOut, false);
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(20)),
-            Err(_) => return CardAnswer::NoUi,
+            Err(_) => return (CardAnswer::NoUi, false),
         }
     }
 }

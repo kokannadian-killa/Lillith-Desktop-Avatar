@@ -680,7 +680,7 @@ Also built (verified 2026-11-15 by tests on `fix/memory-p7-verify`):
   and an owner that can't be checked fails closed (busy) until half an
   hour past the card deadline (`read_status_file_at`).
 
-Not yet: the external backend (§11.1), self-compression (P8 hook
+Not yet: self-compression (P8 hook
 `DreamSink::after_session` is a no-op). A live-GUI smoke of the Bots tab
 during a real dream is still to do on Ko's machine.
 
@@ -723,17 +723,51 @@ during a real dream is still to do on Ko's machine.
   <date>").
 - **Job log:** each delegated job is also recorded in the D8 job log with
   `bot = taskcompletion:<bot id>` and `backend = external`.
-- **Status: a documented stub, not wired.** `workers::external::send`
-  always refuses (`ExternalError::NotImplemented`) and never touches the
-  network; `Backend::choose` and the request shape / result validation are
-  in place. It was not built because it does not fit cleanly behind the
-  existing card option: the app has no sanctioned agent-messaging
-  transport (it would be the first outgoing path that is not the
-  card-gated Tor trip), no cancel path for a remote job, and the click card
-  (`ClickSessionCard`) has no tick box, so the external option always stays
-  unticked. Wiring it needs Ko's decision on the transport first. When it
-  is built, its topics come from the curiosity queue
-  (`workers::curiosity`), already free of names and blocklist terms.
+- **Status: wired, off by default (Ko approved the hookup on 2027-01-01).**
+  The send path is `workers::external_send::ExternalRunner`, used by the dream orchestration
+  (`DreamRun::with_external`, wired in the app's `dream_wiring`). The old `workers::external::send` stub is kept
+  and still refuses; nothing calls it.
+- **Transport.** The docs named only "Ko's sanctioned agent-messaging
+  channel" and no protocol, so the transport is a generic, configurable
+  HTTPS JSON endpoint. There is **no default URL and no built-in cloud
+  host**. One `POST` per delegated job, HTTP/1.1 over rustls (the same
+  stack as the Tor fetcher, no new dependency), `Content-Type: application/json`,
+  `Authorization: Bearer <token>`, `Connection: close`. Direct, **not through Tor** (this path is labelled not
+  anonymous). No cookies are sent or kept, redirects are not followed, one
+  request at a time. `https://` only; loopback, LAN, link-local and reserved
+  hosts are refused as names and again after DNS. Timeouts are bounded by
+  `external_timeout_s`, the worker wall clock and the session deadline; the response is
+  capped at the worker output budget (at most 1 MiB).
+- **Config (`[learn.dream]`).** `external_bots = false` (the switch); `external_endpoint = ""`; `external_token_file = ""` (a private file,
+  refused if readable by group or others); `external_token_env = ""` (the *name* of an
+  environment variable holding the token, used when the file is empty);
+  `external_bot_id = ""`; `external_timeout_s = 120`. The token itself never goes in `config.toml` and is never logged.
+- **Opt-in.** Nothing is sent unless `external_bots = true` **and** Ko ticked the separate
+  box on **that session's** card. The app's dream card (`lillith contract-card --external-option`) now shows
+  that box, unticked; only a primary-button mouse click toggles it, and
+  only a clicked Yes with it ticked prints `yes external`. A missing endpoint, token
+  or bot id, a refused endpoint or a failed request means the job runs on
+  the local helper workers instead, and the reason is written to a
+  `DREAM\texternal` audit line.
+- **Privacy trade-off.** The endpoint and the bot's operator see the
+  request and Ko's IP address; it is not anonymous. Only the topic (a few
+  plain words), the budget and the deadline are sent, after the identifier
+  denylist check; a topic that fails it is refused outright (nothing sent,
+  nothing researched locally for it either).
+- **Results.** The answer must be `{"results":[{"title","text","url"}]}`. It goes through `sort_external` (the
+  same validation as local workers). Oversized, injection or unexpected
+  content kills the job: nothing from that answer is kept and everything
+  is quarantined read-only, labelled "external (TaskCompletion bot)".
+  Accepted items are only candidates; the orchestrator's sink saves them,
+  and the note body records `backend=external`. Live log lines, dream report items,
+  audit lines and the D8 job log (`backend=external`) carry the label.
+- **Stops.** End early, the plain stop, the kill switch, the deadline,
+  parent exit, low battery, thermal and a failed audit cancel an in-flight
+  request within about a second (the socket is closed; any answer is
+  discarded) and disable external for the rest of the session. There is no
+  separate remote cancel message: closing the connection is the cancel,
+  and anything arriving later is discarded. The safeword "red" stays
+  voice-only and does not stop or disable external.
 
 ## 12. Helper workers: lifespans, capture handling, errors — decided by Ko
 
@@ -898,6 +932,11 @@ min_minutes = 30
 max_minutes = 480
 max_workers = 2                   # local helper workers (§12), the default backend
 external_bots = false             # §11.1: Ko's TaskCompletion bots; LEAVES the machine, not anonymous; Ko opt-in + per-session tick
+external_endpoint = ""            # §11.1: https:// endpoint of Ko's TaskCompletion side; no default; loopback/LAN refused
+external_token_file = ""          # §11.1: private (0600) file with the bearer token; the token never goes in config.toml
+external_token_env = ""           # §11.1: or the NAME of an environment variable holding the token
+external_bot_id = ""              # §11.1: which bot (D8 bot = taskcompletion:<id>)
+external_timeout_s = 120          # §11.1: whole-request timeout, 5-600 s
 fetch_interval_s = 20             # one fetch at a time, ≥ 20 s apart
 max_pages_per_hour = 60
 max_bytes_per_session = 52428800  # 50 MiB fetched
