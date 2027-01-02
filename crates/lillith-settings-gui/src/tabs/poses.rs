@@ -386,7 +386,8 @@ mod tests {
         let path = dir.join("config.toml");
         std::fs::write(
             &path,
-            "# keep me\nscale = 0.8\n\n[anim]\nplayback_speed = 0.7\n",
+            // 0.5, not the old 0.7 default, which config loading now migrates to 1.0.
+            "# keep me\nscale = 0.8\n\n[anim]\nplayback_speed = 0.5\n",
         )
         .unwrap();
         let mut shared = super::super::tests::shared();
@@ -403,7 +404,7 @@ mod tests {
         assert_eq!(cfg.anim.kept_pose.as_deref(), Some("body_roll_slow"));
         assert!(!cfg.anim.zoom_menu && !cfg.anim.longer_holds);
         assert_eq!(cfg.anim.sexy_hold_s, 18.0);
-        assert_eq!(cfg.anim.playback_speed, 0.7);
+        assert_eq!(cfg.anim.playback_speed, 0.5);
         // Restored on the next open.
         shared.store = crate::store::ConfigStore::load(&path);
         assert_eq!(kept(&shared).as_deref(), Some("body_roll_slow"));
