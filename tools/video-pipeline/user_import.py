@@ -826,40 +826,49 @@ SEAM_LOCAL_MAX = 96.0  # a 12x12 window whose mean max-channel difference exceed
 
 
 def temporal_matte_smooth(cells, taps=3):
-    """Repair single-frame matte dropouts only. A pixel is filled from the average of its two neighbours
-    only where both neighbours are covered and agree with each other (premultiplied RGBA within
-    FLICKER_AGREE) and the centre frame is clearly less covered than both (by FLICKER_DROP). Moving
-    edges, where the neighbours disagree, and interior colour are left untouched, so nothing ghosts or
-    blurs. Background that connects to the outside of the figure, and enclosed gaps larger than
-    FLICKER_MAX_HOLE px, are never filled, so the outline does not grow. Coverage is never reduced.
-    Ends are left as-is (loop close may rewrite them)."""
+    """Repair single-frame matte dropouts only when they are fully interior holes.
+
+    A pixel is restored from the average of its two neighbours only when all of these hold:
+    - its alpha is 0 (partly transparent pixels, including soft edges, are never changed);
+    - it belongs to a background component (alpha == 0, 8-connected) that does not touch the frame border,
+      is at most FLICKER_MAX_HOLE px, and is ringed entirely by opaque pixels (alpha >= 250);
+    - every pixel of that hole is a one-frame dropout: both neighbours are covered and agree with each
+      other (premultiplied RGBA within FLICKER_AGREE) and the centre is clearly less covered (FLICKER_DROP).
+    A gap between hair, face or arms is left alone when any part of it stays open in this frame or in the
+    neighbours, or when its ring is soft. Partly transparent edge pixels are never raised. Coverage is
+    never reduced. Ends are left as-is (loop close may rewrite them)."""
     import numpy as np
     if len(cells) < 3 or taps < 3:
         return cells
+    import cv2
     out = list(cells)
+    kern = np.ones((3, 3), np.uint8)
     for i in range(1, len(cells) - 1):
         pp, pc, pn = _prem(cells[i - 1]), _prem(cells[i]), _prem(cells[i + 1])
         agree = np.abs(pp - pn).max(-1) <= FLICKER_AGREE
         ap, ac, an = pp[..., 3], pc[..., 3], pn[..., 3]
         drop = agree & (np.minimum(ap, an) > 16) & (ac <= np.minimum(ap, an) - FLICKER_DROP)
-        if drop.any():
-            # Only repair dropouts inside the figure: a background pixel (alpha <= 16) is filled only if it
-            # belongs to a small enclosed hole. Background that connects to the outside, and large enclosed
-            # gaps (between an arm and the body, between hair strands), are real background: filling them
-            # grows spikes and bumps on the outline.
-            import cv2
-            bg = (cells[i][..., 3] <= 16).astype(np.uint8)
-            nlab, lab, st, _ = cv2.connectedComponentsWithStats(bg, 4)
-            border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])).tolist())
-            ok = np.zeros(nlab, bool)
-            for k in range(1, nlab):
-                ok[k] = k not in border and st[k, cv2.CC_STAT_AREA] <= FLICKER_MAX_HOLE
-            drop = drop & ((bg == 0) | ok[lab])
+        hole = cells[i][..., 3] == 0
+        drop = drop & hole
         if not drop.any():
             continue
+        nlab, lab, st, _ = cv2.connectedComponentsWithStats(hole.astype(np.uint8), 8)
+        border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])).tolist())
+        fill = np.zeros(hole.shape, bool)
+        for k in range(1, nlab):
+            if k in border or st[k, cv2.CC_STAT_AREA] > FLICKER_MAX_HOLE:
+                continue
+            comp = lab == k
+            if not drop[comp].all():
+                continue
+            ring = cv2.dilate(comp.astype(np.uint8), kern).astype(bool) & ~comp
+            if not ring.any() or cells[i][..., 3][ring].min() < 250:
+                continue
+            fill |= comp
+        if not fill.any():
+            continue
         o = cells[i].copy()
-        o[drop] = _unprem((pp + pn) / 2.0)[drop]
-        # never eat coverage
+        o[fill] = _unprem((pp + pn) / 2.0)[fill]
         stronger = cells[i][..., 3] > o[..., 3]
         o[stronger] = cells[i][stronger]
         out[i] = o
@@ -1118,7 +1127,7 @@ def finish_segment(job, k, seg, meta, work_wh, base, info, matter, pct0, pct1):
           'bbox_per_frame': bbs,
           'canvas_compliant': all(b[0] >= 3 and b[1] <= 396 and b[3] <= 392 for b in bbs),
           'user_import': {'version': VERSION, 'input': str(Path(job.a.input).resolve()), 'movement': k,
-                          'post': ['matte_clean.clean_cell v6', 'cellfix.post (holefill, edgefix, pocketfill vs the raw matte, holefill)', 'temporal_matte_smooth (one-frame dropout fill, coverage never reduced)', 'close_loop_if_near' if looping else 'one-shot (seam too large to close)'], 'loop_closed': looping, **fields['stats']}}
+                          'post': ['matte_clean.clean_cell v6', 'cellfix.post (holefill, edgefix, pocketfill vs the raw matte, holefill)', 'temporal_matte_smooth (one-frame interior hole fill, coverage never reduced)', 'close_loop_if_near' if looping else 'one-shot (seam too large to close)'], 'loop_closed': looping, **fields['stats']}}
     mp4 = cdir / f'{name}.mp4'
     q = encode(job, cells, mp4)
     js['video'] = {'file': mp4.name, 'layout': 'alpha_side_by_side', 'codec': 'h264 high yuv420p full-range bt709',
