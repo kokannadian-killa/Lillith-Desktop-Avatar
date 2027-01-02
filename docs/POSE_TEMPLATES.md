@@ -71,3 +71,33 @@ Only template ids and the choice are stored. A missing, oversized or corrupt fil
 no choices. The only effect is order: liked templates are listed first and rejected ones
 last in the Templates grid, and the template planner prefers liked ones and defers rejected
 ones among similar matches. Nothing is hidden or deleted.
+
+## Heavy templates and clip sets
+Add-only expansion, kept in separate files so `library.json` is unchanged:
+- `assets/pose_templates/heavy_templates.json`: 116 heavy templates and 18 clip sets
+  (134 new templates; the library lists 463 in total). Each uses the built-in template
+  schema. `based_on` names the existing template that lends its thumbnail, key poses,
+  silhouette and landmarks, so no new images are needed. Tags include `heavy`,
+  `multi_step` and either `remix` or `clip_set`.
+- `assets/pose_templates/heavy_recipes.json`: the multi-step recipe for each of them.
+  A recipe has `kind` (`heavy` or `clip_set`) and 2 to 6 `steps`. Each step names an
+  existing shipped template and may set `reverse`, `start_frac`/`end_frac` (a centred
+  excerpt, used only when the whole chain would pass 240 frames) and `blend_frames`.
+  Every step plays at speed 1.0; fps and playback speed are unchanged.
+
+A **heavy** template is a longer, more elaborate version of one theme, for example
+`pt_heavy_sit_down_there_and_back` (the motion, then the same motion reversed) or
+`pt_heavy_hip_sway_double_beat`. A **clip set** is a sequenced chain of different clips,
+for example `pt_set_sit_lean_stretch_stand` (sit down, lean, stretch, stand up),
+`pt_set_window_perch_slip_recover_wave` or `pt_set_drool_lean_kiss_wave`.
+
+How they are used:
+- `pose_templates.py sets [--kind heavy|clip_set]` lists them with their steps.
+- `make --template ID` and `plan --templates ID` (also `clip_planner.py --templates ID --plan-only`)
+  turn a heavy template or clip set into one multi-segment remix recipe, in the same
+  segment format the Combine step produces. `--key-from`, `--key-to`, `--still`,
+  `--reverse` and `--speed` are refused for these templates.
+- `verify` also checks the two new files.
+- Settings > Pose Builder > Templates lists them with the built-in templates.
+- The clips are CPU remixes of her existing art, labelled as such. Lillith is an adult,
+  her outfit stays on. Drool into her cleavage is an approved tag (`drool_cleavage`).
