@@ -164,12 +164,7 @@ pub fn overview(sb: &Sandbox, cancel: &Cancel) -> String {
 pub fn structured_findings(summary: &str) -> String {
     let facts: Vec<String> = summary
         .lines()
-        .map(|l| {
-            l.trim()
-                .trim_start_matches(['-', '*'])
-                .trim()
-                .to_string()
-        })
+        .map(|l| l.trim().trim_start_matches(['-', '*']).trim().to_string())
         .filter(|l| !l.is_empty())
         .take(200)
         .map(|l| super::super::redact::redact_text(&l))

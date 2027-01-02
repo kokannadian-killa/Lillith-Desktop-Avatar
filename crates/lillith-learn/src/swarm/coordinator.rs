@@ -155,7 +155,11 @@ pub fn assign(tasks: &[PlannedTask], bots: &[Bot]) -> Result<Vec<String>, SwarmE
         .copied()
         .filter(|b| super::roles::Role::of(&b.id).is_none())
         .collect();
-    let pool: Vec<&Bot> = if ordinary.is_empty() { on.clone() } else { ordinary };
+    let pool: Vec<&Bot> = if ordinary.is_empty() {
+        on.clone()
+    } else {
+        ordinary
+    };
     let builders: Vec<&Bot> = pool.iter().copied().filter(|b| b.toolset.build).collect();
     let (mut rr, mut rb) = (0usize, 0usize);
     Ok(tasks
@@ -613,19 +617,19 @@ impl Coordinator {
                 self.scribe_attempt(bot, &task, goal, sandbox, &bot_cancel, earlier)
             } else {
                 runner::run(&Attempt {
-                bot,
-                task: &task,
-                goal,
-                queue: &self.queue,
-                sandbox,
-                approvals: self.approvals.as_ref(),
-                ledger: &self.ledger,
-                audit_log: Some(&self.cfg.audit_log),
-                cancel: &bot_cancel,
-                max_steps: self.cfg.max_steps,
-                events: &events,
-                findings,
-            })
+                    bot,
+                    task: &task,
+                    goal,
+                    queue: &self.queue,
+                    sandbox,
+                    approvals: self.approvals.as_ref(),
+                    ledger: &self.ledger,
+                    audit_log: Some(&self.cfg.audit_log),
+                    cancel: &bot_cancel,
+                    max_steps: self.cfg.max_steps,
+                    events: &events,
+                    findings,
+                })
             };
             match out {
                 Ok(done) => {

@@ -100,11 +100,13 @@ pub struct Attempt<'a> {
 pub fn run(a: &Attempt<'_>) -> Result<TaskDone, TaskFail> {
     let mut msgs = vec![
         Message::system(system_prompt(a.bot)),
-        Message::user(format!(
-            "Overall goal: {}\nYour task: {}",
-            cut(&super::redact::redact_text(a.goal), 2000),
-            super::redact::redact_text(&a.task.title)
-        ) + &super::roles::scout::findings_block(a.findings)),
+        Message::user(
+            format!(
+                "Overall goal: {}\nYour task: {}",
+                cut(&super::redact::redact_text(a.goal), 2000),
+                super::redact::redact_text(&a.task.title)
+            ) + &super::roles::scout::findings_block(a.findings),
+        ),
     ];
     let mut notes = Vec::new();
     let mut recent_writes: Vec<String> = Vec::new();

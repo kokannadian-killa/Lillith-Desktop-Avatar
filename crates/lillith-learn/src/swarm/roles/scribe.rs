@@ -186,5 +186,6 @@ pub fn write_report(ctx: &ToolCtx<'_>, body: &str, path: &str) -> Result<String,
 
 /// Whether a resolved path (inside the sandbox) is in the output area.
 pub fn in_output_area(sb: &super::super::sandbox::Sandbox, path: &std::path::Path) -> bool {
-    sb.resolve(OUTPUT_DIR).is_ok_and(|root| path.starts_with(root))
+    sb.resolve(OUTPUT_DIR)
+        .is_ok_and(|root| path.starts_with(root))
 }
