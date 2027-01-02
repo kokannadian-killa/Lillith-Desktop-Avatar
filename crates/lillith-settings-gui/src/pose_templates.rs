@@ -416,10 +416,7 @@ fn staged_in(dir: &Path, root_real: &Path, out: &mut Vec<StagedClip>) {
         if !meta.is_object() {
             continue;
         }
-        let frames = meta
-            .get("frame_count")
-            .and_then(Value::as_u64)
-            .unwrap_or(0) as u32;
+        let frames = meta.get("frame_count").and_then(Value::as_u64).unwrap_or(0) as u32;
         let fps = meta
             .get("fps")
             .and_then(Value::as_f64)
@@ -830,10 +827,11 @@ and adds [clips.{name}] ({} frames @ {} fps, tag \"user\") to {}",
             self.error = Some("This staged clip isn't there any more.".into());
             return;
         };
-        let builtin: std::collections::BTreeSet<String> = lillith_anim::atlas::default_manifest_path()
-            .and_then(|p| lillith_anim::atlas::Manifest::load(&p).ok())
-            .map(|m| m.clips.into_keys().collect())
-            .unwrap_or_default();
+        let builtin: std::collections::BTreeSet<String> =
+            lillith_anim::atlas::default_manifest_path()
+                .and_then(|p| lillith_anim::atlas::Manifest::load(&p).ok())
+                .map(|m| m.clips.into_keys().collect())
+                .unwrap_or_default();
         let r = user_clips::install_candidate(
             dir,
             &user_clips::Candidate {
@@ -875,16 +873,13 @@ and adds [clips.{name}] ({} frames @ {} fps, tag \"user\") to {}",
             .and_then(|_| std::fs::read_to_string(&js).ok())
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .and_then(|m| {
-                m.get("provenance")?
-                    .get("templates")?
-                    .as_array()
-                    .map(|a| {
-                        a.iter()
-                            .filter_map(Value::as_str)
-                            .filter(|t| crate::pose_feedback::valid_id(t))
-                            .map(str::to_string)
-                            .collect()
-                    })
+                m.get("provenance")?.get("templates")?.as_array().map(|a| {
+                    a.iter()
+                        .filter_map(Value::as_str)
+                        .filter(|t| crate::pose_feedback::valid_id(t))
+                        .map(str::to_string)
+                        .collect()
+                })
             })
             .unwrap_or_default()
     }
@@ -902,7 +897,11 @@ and adds [clips.{name}] ({} frames @ {} fps, tag \"user\") to {}",
 
     /// Deletes one staged clip folder, only if it sits inside staging.
     fn remove_staged_folder(&self, folder: &Path) {
-        let Some(root) = self.staging_root.as_ref().and_then(|r| r.canonicalize().ok()) else {
+        let Some(root) = self
+            .staging_root
+            .as_ref()
+            .and_then(|r| r.canonicalize().ok())
+        else {
             return;
         };
         let Ok(real) = folder.canonicalize() else {
@@ -911,7 +910,10 @@ and adds [clips.{name}] ({} frames @ {} fps, tag \"user\") to {}",
         if !real.starts_with(&root) || real == root {
             return;
         }
-        let depth = real.strip_prefix(&root).map(|r| r.components().count()).unwrap_or(0);
+        let depth = real
+            .strip_prefix(&root)
+            .map(|r| r.components().count())
+            .unwrap_or(0);
         if depth == 0 || depth > 2 {
             return;
         }
@@ -1452,10 +1454,9 @@ and adds [clips.{name}] ({} frames @ {} fps, tag \"user\") to {}",
             .staged
             .iter()
             .filter(|c| {
-                !self
-                    .staged_hidden
-                    .iter()
-                    .any(|h| h == &c.folder || h.canonicalize().ok() == c.folder.canonicalize().ok())
+                !self.staged_hidden.iter().any(|h| {
+                    h == &c.folder || h.canonicalize().ok() == c.folder.canonicalize().ok()
+                })
             })
             .cloned()
             .collect();
@@ -1475,10 +1476,7 @@ and adds [clips.{name}] ({} frames @ {} fps, tag \"user\") to {}",
                     ui.horizontal(|ui| {
                         let key = format!("staged:{}", c.folder.display());
                         if !self.thumbs.contains_key(&key) {
-                            let tex = c
-                                .preview
-                                .as_deref()
-                                .and_then(|p| load_thumb(&ctx, p, &key));
+                            let tex = c.preview.as_deref().and_then(|p| load_thumb(&ctx, p, &key));
                             self.thumbs.insert(key.clone(), tex);
                         }
                         if let Some(Some(t)) = self.thumbs.get(&key) {
@@ -2069,7 +2067,11 @@ mod tests {
     fn staged_clips_are_listed_after_a_restart_and_need_their_json() {
         let d = tmp("staged-list");
         let staging = d.join("staging");
-        let a = staged_candidate(&staging.join("job-100-1"), "kiss_from_template", &["pt_blow_kiss"]);
+        let a = staged_candidate(
+            &staging.join("job-100-1"),
+            "kiss_from_template",
+            &["pt_blow_kiss"],
+        );
         staged_candidate(&staging.join("job-200-1"), "combo", &["pt_a", "pt_b"]);
         // no clip JSON: can't be installed, so not offered
         make_clip(&staging.join("job-300-1"), "no_json");
@@ -2093,7 +2095,11 @@ mod tests {
     fn approving_a_staged_clip_needs_the_card_then_installs_add_only_and_likes_its_template() {
         let d = tmp("staged-approve");
         let staging = d.join("staging");
-        let folder = staged_candidate(&staging.join("job-100-1"), "kiss_from_template", &["pt_blow_kiss"]);
+        let folder = staged_candidate(
+            &staging.join("job-100-1"),
+            "kiss_from_template",
+            &["pt_blow_kiss"],
+        );
         let clips = d.join("user-clips");
         let mut p = panel(&d);
         p.approve_clips_dir = Some(clips.clone());
@@ -2111,12 +2117,22 @@ mod tests {
         p.propose_approve_staged(&folder);
         p.confirm(&ctx);
         let m = user_clips::load_user_manifest(&clips).unwrap();
-        assert!(m.clips.contains_key("kiss_from_template"), "{:?}", m.clips.keys());
-        assert!(clips.join("kiss_from_template").join("kiss_from_template.mp4").is_file());
+        assert!(
+            m.clips.contains_key("kiss_from_template"),
+            "{:?}",
+            m.clips.keys()
+        );
+        assert!(clips
+            .join("kiss_from_template")
+            .join("kiss_from_template.mp4")
+            .is_file());
         assert!(!folder.exists(), "staged copy removed after install");
         assert!(p.staged.is_empty());
         let fb = crate::pose_feedback::load(&d.join(crate::pose_feedback::FILE_NAME));
-        assert_eq!(fb.get("pt_blow_kiss"), Some(&crate::pose_feedback::Choice::Liked));
+        assert_eq!(
+            fb.get("pt_blow_kiss"),
+            Some(&crate::pose_feedback::Choice::Liked)
+        );
         let log = std::fs::read_to_string(d.join("audit.log")).unwrap_or_default();
         assert!(log.contains("CONFIRM"), "audit: {log}");
 
@@ -2126,7 +2142,11 @@ mod tests {
         p.propose_approve_staged(&again);
         p.confirm(&ctx);
         let m = user_clips::load_user_manifest(&clips).unwrap();
-        assert!(m.clips.contains_key("kiss_from_template_2"), "{:?}", m.clips.keys());
+        assert!(
+            m.clips.contains_key("kiss_from_template_2"),
+            "{:?}",
+            m.clips.keys()
+        );
     }
 
     #[test]
@@ -2145,9 +2165,15 @@ mod tests {
         assert!(b.exists(), "other staged clips stay");
         assert_eq!(p.staged.len(), 1);
         let fb = crate::pose_feedback::load(&d.join(crate::pose_feedback::FILE_NAME));
-        assert_eq!(fb.get("pt_sit"), Some(&crate::pose_feedback::Choice::Rejected));
+        assert_eq!(
+            fb.get("pt_sit"),
+            Some(&crate::pose_feedback::Choice::Rejected)
+        );
         p.reject_staged(&b);
-        assert!(!staging.join("job-100-1").exists(), "empty job folder removed");
+        assert!(
+            !staging.join("job-100-1").exists(),
+            "empty job folder removed"
+        );
     }
 
     #[test]
