@@ -983,6 +983,7 @@ def validate_library(lib: Any) -> list[str]:
 # files next to library.json, so library.json itself is never rewritten.
 HEAVY_FILE = "heavy_templates.json"
 HEAVY_RECIPES_FILE = "heavy_recipes.json"
+GOOFY_FILE = "goofy_drool_templates.json"
 MAX_CHAIN_FRAMES = 240  # clip_schema max_frames upper bound
 MAX_CHAIN_STEPS = 6     # clip_schema segment count upper bound
 
@@ -992,13 +993,15 @@ MAX_CHAIN_STEPS = 6     # clip_schema segment count upper bound
 _ACTIVE_CHAINS: dict[str, Any] = {"recipes": {}}
 
 
-def load_heavy(lib_dir: Path, builtin_ids: set[str]) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+def load_heavy(lib_dir: Path, builtin_ids: set[str], combined: str | None = None) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     """Built-in heavy templates / clip sets and their multi-step recipes.
 
     Missing files mean no additions. Invalid entries are reported by
     heavy_problems() and skipped here so the base library always loads.
     """
     tp, rp = lib_dir / HEAVY_FILE, lib_dir / HEAVY_RECIPES_FILE
+    if combined:
+        tp = rp = lib_dir / combined
     if not tp.is_file():
         return [], {}
     try:
@@ -1021,9 +1024,11 @@ def load_heavy(lib_dir: Path, builtin_ids: set[str]) -> tuple[list[dict[str, Any
     return out, recipes
 
 
-def heavy_problems(lib_dir: Path) -> list[str]:
+def heavy_problems(lib_dir: Path, combined: str | None = None) -> list[str]:
     """Every problem in the heavy/clip-set files (empty list when fine or absent)."""
     tp, rp = lib_dir / HEAVY_FILE, lib_dir / HEAVY_RECIPES_FILE
+    if combined:
+        tp = rp = lib_dir / combined
     if not tp.is_file() and not rp.is_file():
         return []
     problems: list[str] = []
@@ -1086,6 +1091,28 @@ def heavy_problems(lib_dir: Path) -> list[str]:
     return problems
 
 
+def expansion_problems(lib_dir: Path) -> list[str]:
+    """Validate the original heavy expansion and the combined goofy-face expansion."""
+    problems = heavy_problems(lib_dir)
+    if (lib_dir / GOOFY_FILE).is_file():
+        extra = heavy_problems(lib_dir, GOOFY_FILE)
+        problems += [f"{GOOFY_FILE}: {x}" for x in extra]
+        try:
+            previous = read_json(lib_dir / HEAVY_FILE) if (lib_dir / HEAVY_FILE).is_file() else {}
+            previous_recipes = read_json(lib_dir / HEAVY_RECIPES_FILE) if (lib_dir / HEAVY_RECIPES_FILE).is_file() else {}
+            current = read_json(lib_dir / GOOFY_FILE)
+            prior_ids = {t.get("id") for t in previous.get("templates", []) if isinstance(t, dict)} if isinstance(previous, dict) and isinstance(previous.get("templates", []), list) else set()
+            if isinstance(previous_recipes, dict) and isinstance(previous_recipes.get("recipes"), dict):
+                prior_ids.update(previous_recipes["recipes"])
+            if isinstance(current, dict) and isinstance(current.get("templates"), list):
+                for t in current["templates"]:
+                    if isinstance(t, dict) and isinstance(t.get("id"), str) and t["id"] in prior_ids:
+                        problems.append(f"{GOOFY_FILE}: {t['id']}: duplicate id across expansions")
+        except (OSError, ValueError, TypeError) as exc:
+            problems.append(f"{GOOFY_FILE}: unreadable expansion: {exc}")
+    return problems
+
+
 def load_builtin_base(lib_dir: Path) -> dict[str, Any]:
     p = lib_dir / "library.json"
     if not p.is_file():
@@ -1103,6 +1130,11 @@ def load_builtin(lib_dir: Path) -> dict[str, Any]:
     if extra:
         lib = dict(lib, templates=list(lib["templates"]) + extra)
         lib["_heavy_recipes"] = recipes
+    if (lib_dir / GOOFY_FILE).is_file():
+        more, more_recipes = load_heavy(lib_dir, {t["id"] for t in lib["templates"]} | set(recipes), GOOFY_FILE)
+        if more:
+            lib = dict(lib, templates=list(lib["templates"]) + more)
+            lib["_heavy_recipes"] = {**recipes, **{t["id"]: more_recipes[t["id"]] for t in more}}
     return lib
 
 
@@ -1932,7 +1964,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         checked += 1
         if sha256_file(src) != t["source"]["sha256"]:
             problems.append(f"{t['id']}: sha256 mismatch for {src.name}")
-    problems += heavy_problems(lib_dir)
+    problems += expansion_problems(lib_dir)
     heavy = [t for t in lib["templates"] if t["id"] in lib.get("_heavy_recipes", {})]
     print(json.dumps({"templates": len(lib["templates"]), "hash_checked": checked,
                       "held_not_present": held_missing, "problems": problems,
