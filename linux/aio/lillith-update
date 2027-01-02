@@ -124,12 +124,18 @@ download_validated() {
     local -a opts=(-fsS --globoff --proto =https --retry "$retry" --connect-timeout 15)
     [[ $resume != 1 ]] || opts+=(-C -)
     rc=0
-    code="$(curl "${opts[@]}" -D "$headers" -o "$dest" -w '%{http_code}' --url "$current")" || rc=$?
+    code="$(curl "${opts[@]}" -D "$headers" -o "$dest" -w '%{http_code}' --url "$current" 2>"$headers.err")" || rc=$?
     location=""
     if [[ -f $headers ]]; then
       location="$(awk 'tolower($1) == "location:" { sub(/^[^:]*:[ \t]*/, ""); sub(/\r$/, ""); v=$0 } END { print v }' "$headers")"
     fi
     rm -f -- "$headers"
+    if [[ $rc == 33 ]] && [[ $code == 301 || $code == 302 || $code == 303 || $code == 307 || $code == 308 ]]; then
+      : # A resumed download reports 33 when the release URL redirects.
+    elif [[ -f $headers.err ]]; then
+      cat -- "$headers.err" >&2
+    fi
+    rm -f -- "$headers.err"
     case "$code" in
       301|302|303|307|308)
         if [[ -n $before ]]; then truncate -s "$before" "$dest"; else rm -f -- "$dest"; fi

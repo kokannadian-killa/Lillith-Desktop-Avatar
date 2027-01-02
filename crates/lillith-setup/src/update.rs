@@ -524,10 +524,14 @@ fn download_validated(url: &str, dest: &Path, resume: bool) -> Result<(), Update
                 .arg("-o")
                 .arg(dest)
                 .args(["-w", "%{http_code}", "--url", &current])
-                .stderr(std::process::Stdio::inherit())
                 .output()
                 .map_err(|e| UpdateError::Install(e.to_string()))?;
             let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            let redirect = matches!(code.as_str(), "301" | "302" | "303" | "307" | "308");
+            // curl exits with 33 when a resumed request receives GitHub's redirect.
+            if !(redirect && out.status.code() == Some(33)) && !out.stderr.is_empty() {
+                eprint!("{}", String::from_utf8_lossy(&out.stderr));
+            }
             let header_text = fs::read_to_string(&headers).unwrap_or_default();
             let _ = fs::remove_file(&headers);
             if matches!(code.as_str(), "301" | "302" | "303" | "307" | "308") {
