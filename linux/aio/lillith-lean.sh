@@ -154,7 +154,7 @@ lillith_lean_snapper() {
 
 lillith_lean_shadows() {
   local dry="${1:-0}"
-  local here; here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  local here; here="$(cd "$(dirname "$(readlink -f "$BASH_SOURCE")")" && pwd)"
   local shadows=""
   for cand in "$here/lillith-shadows.sh" "/opt/lillith/launch/lillith-shadows.sh"; do
     [[ -r "$cand" ]] && { shadows="$cand"; break; }

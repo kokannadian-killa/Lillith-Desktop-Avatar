@@ -238,6 +238,14 @@ if [[ $UNINSTALL == 1 ]]; then
   for f in "$BIN_DIR/lillith" "$BIN_DIR/lillith-settings" "$APP_FILE"; do
     [[ -e $f ]] && rm -f -- "$f" && ok "removed $f"
   done
+  for pair in "lillith-lean:lillith-lean.sh" "lillith-update:lillith-update" "lillith-shadows.sh:lillith-shadows.sh"; do
+    link="$BIN_DIR/${pair%%:*}"; target="$DATA_DIR/launch/${pair#*:}"
+    if [[ -L $link && "$(readlink -f "$link")" == "$(readlink -f "$target")" ]]; then
+      rm -f -- "$link"; ok "removed $link"
+    fi
+    if [[ -f $target ]]; then rm -f -- "$target"; fi
+  done
+  if [[ -d $DATA_DIR/launch ]]; then rmdir -- "$DATA_DIR/launch" 2>/dev/null || true; fi
   for unit in lillith.service lillith-quantumsec.service; do
     u="$CONFIG_HOME/systemd/user/$unit"
     if [[ -f $u ]]; then
@@ -475,6 +483,10 @@ if [[ $HAS_SETTINGS == 1 && -x $REL/lillith-settings ]]; then
   ok "$BIN_DIR/lillith-settings"
 fi
 mkdir -p "$DATA_DIR"
+if [[ -r "$HERE/aio/install-maintenance.sh" ]]; then
+  bash "$HERE/aio/install-maintenance.sh" user "$BIN_DIR" "$DATA_DIR"
+  ok "$BIN_DIR/lillith-lean, $BIN_DIR/lillith-update"
+fi
 chmod 700 "$DATA_DIR"   # her memory.db and knowledge live here: yours only
 if [[ $ASSET_STATE == ok ]]; then
   python3 "$HERE/stage-assets.py" "$ASSET_SRC" "$ASSET_DIR" | sed 's/^/  /'
