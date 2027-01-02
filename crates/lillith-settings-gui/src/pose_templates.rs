@@ -611,6 +611,18 @@ pub fn load_templates(
         if let Some(a) = v.get("templates").and_then(Value::as_array) {
             out.extend(a.iter().filter_map(|t| Template::from_json(t, true)));
         }
+        // Add-only expansion: heavy templates and clip sets (optional file).
+        if let Ok(text) = std::fs::read_to_string(d.join("heavy_templates.json")) {
+            if let Ok(v) = serde_json::from_str::<Value>(&text) {
+                if let Some(a) = v.get("templates").and_then(Value::as_array) {
+                    for t in a.iter().filter_map(|t| Template::from_json(t, true)) {
+                        if !out.iter().any(|x| x.id == t.id) {
+                            out.push(t);
+                        }
+                    }
+                }
+            }
+        }
     }
     if let Some(u) = user_dir.filter(|u| u.is_dir()) {
         let mut files: Vec<PathBuf> = std::fs::read_dir(u)
